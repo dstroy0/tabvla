@@ -4,11 +4,12 @@
 // kept settings of the plugin of that id. The reader's plugin takes the place of one that comes with tabvla. The tree's
 // tables make the grammar whole, and the file stores it again only where the whole grammar changed. A language
 // `<id>:<name>` is the language of the plugin `<id>` for the folder `<name>`
+#include "../editor/highlight.h"
 #include "base/pool/pool.h"
+#include "plugins_preview.h"
 #include "program/plugins/plugins.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "../editor/highlight.h"
 
 // the max plugins with a stored grammar, and the bytes for a whole grammar
 #define CLI_PLUGIN_GRAMMARS_MAX 1024u
@@ -78,14 +79,10 @@ EMBED_INLINE unsigned long long cli_grammar_stamp(const PluginsGrammarCtx *args)
     return stamp;
 }
 
-// the plugin of the id sought, its grammar made whole from the settings the plugins module keeps for it
-static void cli_grammar_each(const EachPluginCfg *args)
+// The grammar of the plugin at `root` of `json` made whole into the text of `needle`. `made` is then 1, or 0 with why
+// given
+static void grammar_made_whole(CliGrammarNeedle *needle, const Json *json, unsigned int root)
 {
-    CliGrammarNeedle *const needle = (CliGrammarNeedle *)args->context;
-    needle->found = 1;
-    platform_text_reset(needle->whole);
-    const Json *const json = args->plugin->json;
-    const unsigned int root = (json != EMBED_NULL) ? args->plugin->root : JSON_NONE;
     if (root == JSON_NONE)
     {
         command_line_message_put(&(MessageCfg){.id = "plugins-grammar.plugin-s-plugin-json",
@@ -130,6 +127,16 @@ static void cli_grammar_each(const EachPluginCfg *args)
         mmgr_line_ch(&needle->whole->line, '}');
         needle->made = mmgr_line_ok(&needle->whole->line);
     }
+}
+
+// the plugin of the id sought, its grammar made whole from the settings the plugins module keeps for it
+static void cli_grammar_each(const EachPluginCfg *args)
+{
+    CliGrammarNeedle *const needle = (CliGrammarNeedle *)args->context;
+    needle->found = 1;
+    platform_text_reset(needle->whole);
+    const Json *const json = args->plugin->json;
+    grammar_made_whole(needle, json, (json != EMBED_NULL) ? args->plugin->root : JSON_NONE);
 }
 
 // the whole grammar `whole` stored under `key`: 1, or 0 with why given
@@ -302,5 +309,27 @@ int plugins_grammar_store(const PluginsIdKeyCfg *args)
                                                .values = (const char *const[]){plugin_id},
                                                .count = 1u});
     }
+    return stored;
+}
+
+int plugins_preview_store(const PluginsPreviewCfg *args)
+{
+    PlatformText whole;
+    platform_text_begun(&whole, CLI_PLUGIN_GRAMMAR_CAPACITY, platform_place_g_plugins_owner, PLATFORM_TIER_TEMPORARY);
+    if (whole.cell == EMBED_NULL)
+    {
+        mmgr_line_put(args->err_msg, command_line_message("plugins-grammar.not-enough-memory-grammar"));
+        return 0;
+    }
+    char tree[PATH_MAX_LEN];
+    if (!EMBED_CALL(plugins_tree_table.tree, PluginsTreeCfg, .tree_out = tree))
+    {
+        tree[0] = '\0';
+    }
+    CliGrammarNeedle needle = {args->id, "", tree, 1, 0, &whole, args->err_msg};
+    grammar_made_whole(&needle, args->json, args->plugin);
+    const int stored = needle.made && EMBED_CALL(cli_grammar_resolved_store, PluginsGrammarCtx, .key = args->key,
+                                                 .whole = &whole, .err_msg = args->err_msg);
+    platform_text_ended(&whole);
     return stored;
 }

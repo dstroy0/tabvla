@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // plugins_draft.c: the plugin a few answers request: made from nothing, or from a plugin to start from with what the
 // answers name changed
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "embed_types.h"
 #include "program/plugins/plugins.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
-#include "embed_types.h"
 
 // the max bytes of a pattern that the draft makes. The next two are the nodes and bytes of the texts a draft
 // makes, apart from the copies of its answers and its start plugin. A new plugin and grammar are among those texts
@@ -16,6 +16,13 @@
 
 // the number's pattern a grammar made from nothing reads
 static const char s_number[] = "0[xX][\\da-fA-F_]+|0[bB][01_]+|(?:\\d[\\d_]*)?\\.?\\d[\\d_]*(?:[eE][+-]?\\d+)?";
+
+// The palette of a plugin made from nothing: each token that its grammar names, and the color that the plugins of
+// tabvla give that token. `string.escape` takes the color of `string`, the head of its name
+static const char *const s_colors[9][2] = {
+    {"comment", "#6e6b99ff"},    {"delimiter", "#9e9bc4ff"}, {"identifier", "#9ea3b5ff"},
+    {"keyword", "#a48cffff"},    {"number", "#f2d48aff"},    {"operator", "#ffffffff"},
+    {"predefined", "#8ab8ffff"}, {"string", "#9fe3c8ff"},    {"type", "#6fdcb4ff"}};
 
 typedef struct
 {
@@ -494,7 +501,7 @@ EMBED_INLINE unsigned int cli_extensions_read(const PluginsDraftCtx *args)
 }
 
 // a new language's members set on `plugin` from the answers in `spec`. They are its comments, its pairs, its `quotes`,
-// the indent after an open bracket and its grammar, with no hovers or snippets
+// the indent after an open bracket, its palette and its grammar, with no hovers or snippets
 EMBED_INLINE void cli_draft_new(const PluginsDraftCtx *args)
 {
     Json *const json = args->json;
@@ -510,6 +517,16 @@ EMBED_INLINE void cli_draft_new(const PluginsDraftCtx *args)
     EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = json, .object = args->plugin,
                .name = "indentAfter",
                .value = EMBED_CALL(cli_text_init, PluginsDraftCtx, .json = json, .text = "[{[(]\\s*$"));
+    const unsigned int palette =
+        EMBED_CALL(json_tree_type.json_init, JsonTreeTypeCfg, .json = json, .type = CFG_JSON_OBJECT);
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_colors) / EMBED_SIZEOF(s_colors[0])); at += 1u)
+    {
+        EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = json, .object = palette,
+                   .name = s_colors[at][0],
+                   .value = EMBED_CALL(cli_text_init, PluginsDraftCtx, .json = json, .text = s_colors[at][1]));
+    }
+    EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = json, .object = args->plugin,
+               .name = "palette", .value = palette);
     EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = json, .object = args->plugin,
                .name = "grammar",
                .value = EMBED_CALL(cli_grammar_get, PluginsDraftCtx, .json = json, .spec = args->spec,

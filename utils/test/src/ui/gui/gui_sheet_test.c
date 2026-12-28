@@ -3,15 +3,17 @@
 // gui_sheet_test.c: the check of the sheets drawn over the editor. Each sheet draws in the rectangle of the editor and
 // nowhere else. A hit has no palette, as the window gives it none, and it finds each part where the draw put it. A
 // press on the switch of a plugin turns it, and a press on the close closes the sheet. The wheel moves the rows, and
-// stops at the last
+// stops at the last. The form of a new plugin draws its sample in the colors of the plugin
 #include "../../../../../ui/cli/src/plugins/plugins_off.h"
-#include "../../../../../ui/cli/src/sheets/sheet.h"
+#include "../../../../../ui/cli/src/sheets/sheet_plugin.h"
+#include "../../../../../ui/gui/src/gui_palette.h"
 #include "../../../../../ui/gui/src/gui_sheet.h"
 #include "../cli/cli_check.h"
 #include "base/system_calls/system_calls.h"
 #include "program/plugins/plugins.h"
 #include "window/block.h"
 #include "window/glyphs.h"
+#include "window/preferences_view.h"
 
 static WindowFrame s_frame;
 static Raster s_raster;
@@ -73,6 +75,104 @@ static void pressed(unsigned int index)
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = &s_work, .frame = &s_frame, .index = index);
 }
 
+// the open sheet drawn again over what the raster has
+static void drawn_again(void)
+{
+    EMBED_CALL(window_work.draw, WorkCfg, .work_read = &s_work, .frame = &s_frame, .raster = &s_raster,
+               .palette = s_palette);
+}
+
+// how many pixels of the editor right of `left` have the color `color`, with no regard to the alpha
+static unsigned int colored(Color color, int left)
+{
+    unsigned int count = 0u;
+    for (int y = s_frame.editor.y; y < (s_frame.editor.y + s_frame.editor.height); y += 1)
+    {
+        for (int x = left; x < (s_frame.editor.x + s_frame.editor.width); x += 1)
+        {
+            // the point is inside the raster
+            const Color at = s_raster.pixels[((unsigned int)y * s_raster.width) + (unsigned int)x];
+            count += ((at & 0x00ffffffu) == (color & 0x00ffffffu)) ? 1u : 0u;
+        }
+    }
+    return count;
+}
+
+// the token color `name` that the palette of the preview has, through the palette's own call
+static Color token_of(const char *name)
+{
+    static PaletteOwn s_own;
+    s_own.colors = gui_palette.own()->colors;
+    s_own.scheme = gui_palette.own()->scheme;
+    s_own.colors.token = s_own.token;
+    EMBED_CALL(window_palette_own.tokens_clear, PaletteOwnCfg, .own = &s_own);
+    cli_sheet_plugin_colors(window_preferences_view_token_each, &s_own);
+    EMBED_CALL(window_palette_own.tokens_place, PaletteOwnCfg, .own = &s_own);
+    return EMBED_CALL(palette_length.token, PaletteLengthCfg, .palette = &s_own.colors, .name_read = name,
+                      .length = cellul.len(&(CatenaFinitaCfg){.src = name, .cap = NAME_MAX_LEN}));
+}
+
+// How many pixels of the preview right of `left` have the color of a keyword. The form draws half as large again, as a
+// stroke of a smaller text has no pixel of its whole color
+static unsigned int keywords_drawn(int left)
+{
+    EMBED_CALL(frame_scale.layout, FrameScaleCfg, .frame = &s_frame, .width = 1440u, .height = 920u, .scale = 150);
+    drawn_again();
+    const unsigned int count = colored(token_of("keyword"), left);
+    EMBED_CALL(frame_scale.layout, FrameScaleCfg, .frame = &s_frame, .width = 1440u, .height = 920u, .scale = 100);
+    return count;
+}
+
+// the form of a new plugin, with `text` typed in the field `at`
+static void form_typed(unsigned int at, const char *text)
+{
+    pressed(GUI_SHEET_AT_FIELD + at);
+    EMBED_CALL(window_work.text, WorkCfg, .work = &s_work, .frame = &s_frame, .text = text,
+               .length = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = PATH_MAX_LEN}));
+}
+
+// New Language Plugin: its parts, its preview in the colors of the plugin, and the scroll of plugin.json
+static void form_checked(Color ground)
+{
+    int at[2] = {0, 0};
+    opened("new-plugin", ground);
+    cli_check(outside_touched(ground) == 0u, "New Language Plugin draws in the editor alone");
+    cli_check(point_of(GUI_SHEET_AT_FIELD + CLI_SHEET_PLUGIN_QUOTES, at) && point_of(GUI_SHEET_AT_REPLACE, at),
+              "a hit finds its last field and its switch");
+    cli_check(!point_of(GUI_SHEET_AT_HEAD, at) && point_of(GUI_SHEET_AT_HEAD + 1u, at),
+              "Create takes no press before there is a plugin to write, and Cancel does");
+    form_typed(CLI_SHEET_PLUGIN_NAME, "Quill");
+    form_typed(CLI_SHEET_PLUGIN_EXTENSIONS, "quill");
+    const int preview = s_frame.editor.x + (s_frame.editor.width / 2);
+    const unsigned int before = keywords_drawn(preview);
+    form_typed(CLI_SHEET_PLUGIN_KEYWORDS, "let");
+    cli_check(cli_sheet()->ready && point_of(GUI_SHEET_AT_HEAD, at),
+              "with a name and an extension Create takes a press");
+    cli_check((before == 0u) && (keywords_drawn(preview) != 0u),
+              "the sample has the keyword in the color of the plugin, and no such color before it");
+    drawn_again();
+    cli_check(outside_touched(ground) == 0u, "the preview stays in the editor");
+    pressed(GUI_SHEET_AT_REPLACE);
+    cli_check(cli_sheet()->replace, "a press on the switch chooses to write over a plugin");
+    form_typed(CLI_SHEET_PLUGIN_FROM, "python");
+    drawn_again();
+    cli_check(point_of(GUI_SHEET_AT_BAR, at), "a long plugin.json has its scrollbar");
+    static Color s_before[1440u * 920u];
+    const unsigned long long bytes = EMBED_SIZEOF(s_before);
+    memor.cpy(&(MemoriaCfg){.dst = s_before, .src = s_raster.pixels, .bytes = bytes});
+    (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = &s_work, .frame = &s_frame, .x = preview + 40,
+                     .y = s_frame.editor.y + 500, .rows = 5);
+    drawn_again();
+    cli_check(memor.cmp(&(MemoriaCfg){.src = s_before, .other = s_raster.pixels, .bytes = bytes}) != 0,
+              "the wheel moves the text of plugin.json");
+    (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = &s_work, .frame = &s_frame, .x = preview + 40,
+                     .y = s_frame.editor.y + 500, .rows = 100000);
+    drawn_again();
+    cli_check(outside_touched(ground) == 0u, "the last line of plugin.json stops the scroll");
+    pressed(GUI_SHEET_AT_CLOSE);
+    cli_check(cli_sheet()->kind == CLI_SHEET_NONE, "a press on the close closes the form");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -131,6 +231,8 @@ int program_main(int word_count, char **words)
     pressed(GUI_SHEET_AT_CLOSE);
     cli_check(!EMBED_CALL(window_work.is_open, WorkCfg, .work_read = &s_work) && (cli_sheet()->kind == CLI_SHEET_NONE),
               "a press on the close closes the sheet");
+    (void)gui_palette.begin();
+    form_checked(ground);
     plugins_languages_end();
     EMBED_CALL(window_glyphs.free, GlyphsCfg);
     return cli_on_check();

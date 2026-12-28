@@ -207,7 +207,9 @@ Where two plugins name one extension, as MATLAB and Octave both name `.m`, yours
 
 ![File, Plugins: each plugin with its extensions, Octave's .m struck out where MATLAB opens it](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/plugins.png)
 
-File, New Language Plugin asks for a name, the extensions, the comments, the keywords, the types, the constants and the quotes. It can also start from a plugin already there. A sample on the right shows how the plugin colors code as you type, over the `plugin.json` it will write. Create writes it to your plugins folder, with a sample file beside it, and the editor opens those extensions in it at once.
+File, New Language Plugin asks for a name, the extensions, the comments, the keywords, the types, the constants and the quotes. It can also start from a plugin already there: give its id, or step through them with the Up and Down keys. A sample on the right shows how the plugin colors code as you type, over the `plugin.json` it will write. Create writes it to your plugins folder, with a sample file beside it, and the editor opens those extensions in it at once. Open Folder then shows the folder.
+
+![File, New Language Plugin: the answers for a language, the sample in its colors, and the plugin.json that Create writes](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/new_language_plugin.png)
 
 A plugin whose `type` is `tool` adds a check to languages it names, in place of a language of its own. The Lean checker above is one. Its `plugin.json` lists each limit with the words of the Lean stop, the option that raises it, its default and its ceiling. Then come the words to flag and the axioms to trust. File, Plugins shows such a plugin with the languages it checks.
 

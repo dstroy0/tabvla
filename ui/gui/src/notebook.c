@@ -5,14 +5,15 @@
 // its cells and its kernel
 #include "notebook.h"
 
-#include "base/arith/arith.h"
-#include "base/system_calls/command_line_base.h"
-#include "program/command_line/commands.h"
-#include "text/document/document.h"
-#include "text/text.h"
 #include "../../cli/src/notebooks/notebook_cells.h"
 #include "../../cli/src/notebooks/notebook_edit.h"
 #include "../../cli/src/notebooks/notebook_kernel.h"
+#include "base/arith/arith.h"
+#include "base/system_calls/command_line_base.h"
+#include "program/command_line/commands.h"
+#include "source_line.h"
+#include "text/document/document.h"
+#include "text/text.h"
 
 // the key of the notebook that the view shows, empty for none
 static char s_key[NAME_MAX_LEN];
@@ -187,71 +188,17 @@ EMBED_INLINE void notebook_bar_draw(const NotebookCtx *args)
                .color = palette->line);
 }
 
-// the color of the run name `which` of the text under `key`, from the palette's token colors
-EMBED_INLINE Color notebook_name_color(const NotebookCtx *args)
-{
-    char text[NAME_MAX_LEN];
-    VerbaLinea line = {text, EMBED_SIZEOF(text), 0ULL};
-    if (!EMBED_CALL(document_names.read, DocumentNamesCfg, .key = args->key, .name = args->which, .out = &line))
-    {
-        return args->work->palette->editor_text;
-    }
-    const unsigned long long length = mmgr_line_finish(&line);
-    return EMBED_CALL(palette_length.token, PaletteLengthCfg, .palette = args->work->palette, .name_read = text,
-                      .length = length);
-}
-
-// The bytes of the first `units` UTF-16 units of `length` bytes of `text`. A character past U+FFFF takes two units
-EMBED_INLINE unsigned long long notebook_units_bytes(const NotebookCtx *args)
-{
-    unsigned long long at = 0ULL;
-    unsigned long long units = 0ULL;
-    while ((at < args->length) && (units < args->units))
-    {
-        unsigned long long consumed = 0ULL;
-        const unsigned int character = EMBED_CALL(platform_text_at.character, TextAtCfg, .text = args->text,
-                                                  .size = args->length, .at = at, .length = &consumed);
-        at += (consumed != 0ULL) ? consumed : 1ULL;
-        units += (character >= 0x10000u) ? 2ULL : 1ULL;
-    }
-    return at;
-}
-
 // A source line, `length` bytes of `text`, drawn from `x_f32` in `rect`. Each run of the line `units` of the text
 // under `key` takes its name's color
 EMBED_INLINE void notebook_source_draw(const NotebookCtx *args)
 {
     const WorkCfg *const work = args->work;
-    const unsigned long long line = args->units;
-    const unsigned int runs =
-        EMBED_CALL(document_line_run_table.count, DocumentLineRunCfg, .key = args->key, .line = line, .mirrored = 0);
-    float x = args->x_f32;
-    unsigned long long done = 0ULL;
-    unsigned long long done_units = 0ULL;
-    Color color = work->palette->editor_text;
-    for (unsigned int run = 0u; run <= runs; run += 1u)
-    {
-        // the run's first column ends the stretch before it, and the line's end ends the last
-        unsigned int column = 0u;
-        unsigned int name = 0u;
-        const int has =
-            (run < runs) && EMBED_CALL(document_line_run_table.read, DocumentLineRunCfg, .key = args->key, .line = line,
-                                       .mirrored = 0, .run = run, .column = &column, .name = &name);
-        const unsigned long long end =
-            has ? (done + EMBED_CALL(notebook_units_bytes, NotebookCtx, .text = args->text + done,
-                                     .length = args->length - done, .units = column - done_units))
-                : args->length;
-        if (end > done)
-        {
-            x = EMBED_CALL(notebook_text, NotebookCtx, .work = work, .face = FACE_CODE, .size = GUI_NOTEBOOK_LINE_SIZE,
-                           .x_f32 = x, .text = args->text + done, .length = end - done, .color = color,
-                           .rect = args->rect, .clip = args->rect);
-        }
-        done = end;
-        done_units = has ? column : done_units;
-        color =
-            has ? EMBED_CALL(notebook_name_color, NotebookCtx, .work = work, .key = args->key, .which = name) : color;
-    }
+    EMBED_CALL(source_line.draw, SourceLineCfg, .raster = work->raster, .palette = work->palette, .key = args->key,
+               .line = args->units, .text = args->text, .length = args->length,
+               .size = (unsigned int)EMBED_CALL(notebook_scaled, NotebookCtx, .work = work,
+                                                .pixels = (int)GUI_NOTEBOOK_LINE_SIZE),
+               .x = args->x_f32, .rect = args->rect,
+               .clip = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = args->rect, .other = work->rect));
 }
 
 // The stripe color of the row `row_read`'s cell. A cell in the edit has the signal's color, and a cell whose run
@@ -385,7 +332,7 @@ EMBED_INLINE void notebook_caret_draw(const NotebookCtx *args)
             continue;
         }
         const char *const text = frame->bytes + framed->text;
-        const unsigned long long bytes = EMBED_CALL(notebook_units_bytes, NotebookCtx, .text = text,
+        const unsigned long long bytes = EMBED_CALL(source_line.units_bytes, SourceLineCfg, .text = text,
                                                     .length = framed->length, .units = view->cursor.col);
         const float x =
             (float)(body.x + gutter + pad) + EMBED_CALL(notebook_width, NotebookCtx, .work = work, .face = FACE_CODE,

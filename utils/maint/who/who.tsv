@@ -2325,3 +2325,6 @@ number	source
 0x0914	utils/test/ui/cli/src/sheets/test_sheet/unity_runner.c
 0x0915	utils/test/ui/cli/src/sheets/test_sheet_rows/test_sheet_rows.c
 0x0916	utils/test/ui/cli/src/sheets/test_sheet_rows/unity_runner.c
+0x0917	utils/test/src/ui/gui/source_line_test.c
+0x0918	utils/test/ui/cli/src/sheets/test_sheet_plugin/test_sheet_plugin.c
+0x0919	utils/test/ui/cli/src/sheets/test_sheet_plugin/unity_runner.c

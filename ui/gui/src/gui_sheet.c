@@ -5,10 +5,15 @@
 // cannot differ on where a part is
 #include "gui_sheet.h"
 
-#include "../../cli/src/sheets/sheet.h"
+#include "../../cli/src/sheets/sheet_plugin.h"
+#include "base/callback_cfg/callback_cfg.h"
+#include "gui_palette.h"
 #include "gui_redraw.h"
 #include "program/command_line/command_line.h"
+#include "source_line.h"
+#include "text/document/document.h"
 #include "text/messages/messages.h"
+#include "window/preferences_view.h"
 #include "window/scrollbar.h"
 
 // what a text that does not fit ends in, U+2026
@@ -28,9 +33,23 @@ static struct
     Scrollbar bar;
 } s_gui_sheet = {.pointed = GUI_SHEET_AT_REST};
 
+// The palettes of the preview of a new plugin. The sample has the tokens of the draft, and plugin.json has those of the
+// plugin of JSON. `drafts`, `serial` and `scheme` are of the preview that they are for
+static struct
+{
+    unsigned int drafts;
+    unsigned int serial;
+    unsigned int scheme;
+    PaletteOwn sample;
+    PaletteOwn json;
+} s_preview;
+
 // One walk of the sheet. `work` has the raster and the rectangle. `draws` is 1 for the draw, else the walk looks for
 // what is at the point of `work`, and puts it in `found`. `column` is the column of the sheet, and `y` is how far the
-// walk came. `palette` is that of the draw, or one with no colors. `clip` bounds what it draws and finds
+// walk came.
+//
+// `label` is the width of the labels of a form, unscaled. `palette` is that of the draw, or one with no
+// colors. `clip` bounds what it draws and finds
 typedef struct
 {
     const WorkCfg *work;
@@ -41,6 +60,7 @@ typedef struct
     Rect column;
     Rect clip;
     int y;
+    int label;
 } SheetWalk;
 
 typedef struct
@@ -337,7 +357,8 @@ static void walk_buttons(SheetWalk *walk, int form)
         x = EMBED_CALL(sheet_button, SheetPartCtx, .walk = walk, .rect = (Rect){x, walk->y, 0, height},
                        .text = command_line_message(cli_sheet_label(walk->sheet->head[at])),
                        .index = GUI_SHEET_AT_HEAD + at, .bright = form && (at == 0u),
-                       .off = walk->sheet->cloning && (at == 0u)) +
+                       .off = (at == 0u) && (walk->sheet->cloning ||
+                                             ((walk->sheet->kind == CLI_SHEET_PLUGIN_NEW) && !walk->sheet->ready))) +
             sheet_scaled(walk, GUI_SHEET_GAP);
     }
     walk->y += height + sheet_scaled(walk, GUI_SHEET_GAP);
@@ -347,7 +368,7 @@ static void walk_buttons(SheetWalk *walk, int form)
 static void walk_labeled(SheetWalk *walk, unsigned int at)
 {
     const int height = sheet_scaled(walk, GUI_SHEET_FIELD);
-    const int label = sheet_scaled(walk, GUI_SHEET_LABEL);
+    const int label = sheet_scaled(walk, walk->label);
     const Rect line = {walk->column.x, walk->y, walk->column.width, height};
     (void)EMBED_CALL(sheet_text, SheetPartCtx, .walk = walk, .rect = (Rect){line.x, line.y, label, height},
                      .text = command_line_message(walk->sheet->field[at].label), .color = walk->palette->text_2,
@@ -458,6 +479,34 @@ static void walk_clone(SheetWalk *walk)
     walk_buttons(walk, 1);
 }
 
+// A switch in the square `rect`, with its tick where it is `bright`. Its line brightens while it is on, and while the
+// pointer is on the control at `index`
+EMBED_INLINE void walk_switch(const SheetPartCtx *args)
+{
+    SheetWalk *const walk = args->walk;
+    const Palette *const palette = walk->palette;
+    const Rect mark = args->rect;
+    const int on = args->bright;
+    const int pointed = s_gui_sheet.pointed == args->index;
+    sheet_box(
+        &(SheetPartCtx){.walk = walk, .rect = mark, .color = (on || pointed) ? palette->signal : palette->widget_line},
+        on ? palette->signal : palette->well, 3);
+    // the tick in hundredths of the side, drawn once for each pixel of its thickness
+    static const int s_tick[3][2] = {{22, 48}, {42, 68}, {78, 26}};
+    for (int thick = 0; on && walk->draws && (thick < sheet_scaled(walk, 2)); thick += 1)
+    {
+        for (unsigned int leg = 0u; leg < 2u; leg += 1u)
+        {
+            EMBED_CALL(raster_color_x_0.line, RasterColorX0Cfg, .raster = walk->work->raster,
+                       .x0 = mark.x + ((mark.width * s_tick[leg][0]) / 100),
+                       .y0 = mark.y + ((mark.width * s_tick[leg][1]) / 100) + thick,
+                       .x1 = mark.x + ((mark.width * s_tick[leg + 1u][0]) / 100),
+                       .y1 = mark.y + ((mark.width * s_tick[leg + 1u][1]) / 100) + thick, .color = palette->well,
+                       .clip = walk->clip);
+        }
+    }
+}
+
 // The mark at the left of an item. A toolchain has a round one, in the color of what the search found. A plugin has its
 // switch
 EMBED_INLINE void walk_mark(const SheetPartCtx *args)
@@ -469,29 +518,8 @@ EMBED_INLINE void walk_mark(const SheetPartCtx *args)
     const unsigned int kind = args->row->mark;
     if ((kind == CLI_SHEET_MARK_ON) || (kind == CLI_SHEET_MARK_OFF))
     {
-        const int on = kind == CLI_SHEET_MARK_ON;
-        const int pointed = s_gui_sheet.pointed == args->index;
-        sheet_box(&(SheetPartCtx){.walk = walk,
-                                  .rect = mark,
-                                  .color = (on || pointed) ? palette->signal : palette->widget_line},
-                  on ? palette->signal : palette->well, 3);
-        if (on && walk->draws)
-        {
-            // the tick in hundredths of the side, drawn once for each pixel of its thickness
-            static const int s_tick[3][2] = {{22, 48}, {42, 68}, {78, 26}};
-            for (int thick = 0; thick < sheet_scaled(walk, 2); thick += 1)
-            {
-                for (unsigned int leg = 0u; leg < 2u; leg += 1u)
-                {
-                    EMBED_CALL(raster_color_x_0.line, RasterColorX0Cfg, .raster = walk->work->raster,
-                               .x0 = mark.x + ((side * s_tick[leg][0]) / 100),
-                               .y0 = mark.y + ((side * s_tick[leg][1]) / 100) + thick,
-                               .x1 = mark.x + ((side * s_tick[leg + 1u][0]) / 100),
-                               .y1 = mark.y + ((side * s_tick[leg + 1u][1]) / 100) + thick, .color = palette->well,
-                               .clip = walk->clip);
-                }
-            }
-        }
+        EMBED_CALL(walk_switch, SheetPartCtx, .walk = walk, .rect = mark, .index = args->index,
+                   .bright = kind == CLI_SHEET_MARK_ON);
     }
     else
     {
@@ -575,6 +603,215 @@ EMBED_INLINE void walk_item(const SheetPartCtx *args)
                .color = palette->table_line);
 }
 
+// The scrollbar in `rail` beside `view` pixels of `whole`, which the scroll goes through. Returns the pixels that the
+// scroll can go
+static int walk_bar(SheetWalk *walk, Rect rail, int whole, int view)
+{
+    const WorkCfg *const work = walk->work;
+    const int most = (whole > view) ? (whole - view) : 0;
+    s_gui_sheet.whole = whole;
+    s_gui_sheet.view = view;
+    s_gui_sheet.scroll = (s_gui_sheet.scroll > most) ? most : s_gui_sheet.scroll;
+    EMBED_CALL(window_scrollbar.layout, ScrollbarCfg, .bar = &s_gui_sheet.bar, .rect = rail, .across = 0,
+               .scale = work->frame->scale);
+    if (walk->draws)
+    {
+        // the pixels of the rows are positive
+        EMBED_CALL(window_scrollbar.draw, ScrollbarCfg, .bar_read = &s_gui_sheet.bar, .raster = work->raster,
+                   .palette = work->palette, .total = (unsigned long long)whole, .displayed = (unsigned long long)view,
+                   .first = (unsigned long long)s_gui_sheet.scroll);
+    }
+    else if ((most != 0) && EMBED_CALL(sheet_holds, SheetPartCtx, .walk = walk, .rect = rail))
+    {
+        walk->found = GUI_SHEET_AT_BAR;
+    }
+    return most;
+}
+
+// The lines of a text of the preview that show. It has the walk, the key of the text, the first of the lines and the
+// place of that line. Then the box that holds them, and the palette with their tokens
+typedef struct
+{
+    SheetWalk *walk;
+    const char *key;
+    unsigned long long first;
+    int y;
+    Rect inside;
+    const Palette *palette;
+} SheetSource;
+
+// each line of the text read, drawn one under the other
+static void source_each(const EachTextLengthCfg *args)
+{
+    const SheetSource *const source = args->context;
+    SheetWalk *const walk = source->walk;
+    const int height = sheet_scaled(walk, GUI_SHEET_LINE);
+    unsigned long long at = 0ULL;
+    int y = source->y;
+    for (unsigned long long line = source->first; at <= args->length; line += 1ULL)
+    {
+        const char *const end =
+            memor.chr(&(MemoriaCfg){.src = args->text + at, .val = '\n', .bytes = (embed_word)(args->length - at)});
+        // the end of a line is at or after its start
+        const unsigned long long length =
+            (end != EMBED_NULL) ? (unsigned long long)(end - (args->text + at)) : (args->length - at);
+        EMBED_CALL(source_line.draw, SourceLineCfg, .raster = walk->work->raster, .palette = source->palette,
+                   .key = source->key, .line = line, .text = args->text + at, .length = length,
+                   .size = (unsigned int)sheet_scaled(walk, (int)GUI_SHEET_CODE_SIZE), .x = (float)source->inside.x,
+                   .rect = (Rect){source->inside.x, y, source->inside.width, height},
+                   .clip =
+                       EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = source->inside, .other = walk->clip));
+        at += length + 1ULL;
+        y += height;
+    }
+}
+
+// `own` made the colors of the window with no tokens, for those of another plugin
+static void preview_palette_begun(PaletteOwn *own)
+{
+    own->colors = gui_palette.own()->colors;
+    own->scheme = gui_palette.own()->scheme;
+    own->colors.token = own->token;
+    EMBED_CALL(window_palette_own.tokens_clear, PaletteOwnCfg, .own = own);
+}
+
+// the tokens of the two texts of the preview read again, where the preview or the scheme is another
+static void preview_palettes(const CliSheet *sheet)
+{
+    const unsigned int scheme = gui_palette.own()->scheme;
+    if ((s_preview.drafts == sheet->drafts) && (s_preview.serial == sheet->serial) && (s_preview.scheme == scheme))
+    {
+        return;
+    }
+    s_preview.drafts = sheet->drafts;
+    s_preview.serial = sheet->serial;
+    s_preview.scheme = scheme;
+    preview_palette_begun(&s_preview.sample);
+    cli_sheet_plugin_colors(window_preferences_view_token_each, &s_preview.sample);
+    EMBED_CALL(window_palette_own.tokens_place, PaletteOwnCfg, .own = &s_preview.sample);
+    preview_palette_begun(&s_preview.json);
+    (void)EMBED_CALL(plugins_id_each.palette_each, PluginsIdEachCfg, .id = "json",
+                     .each = window_preferences_view_token_each, .context = &s_preview.json);
+    EMBED_CALL(window_palette_own.tokens_place, PaletteOwnCfg, .own = &s_preview.json);
+}
+
+// The text under `key`, `lines` lines of it, in the box `rect`, `scroll` pixels down, with the tokens of `own`. The
+// document store first makes the colors of the lines that show, thus no line shows without them
+static void walk_source(SheetWalk *walk, Rect rect, const char *key, unsigned long long lines, int scroll,
+                        const PaletteOwn *own)
+{
+    if (!walk->draws)
+    {
+        return;
+    }
+    sheet_box(&(SheetPartCtx){.walk = walk, .rect = rect, .color = walk->palette->widget_line}, walk->palette->well,
+              GUI_SHEET_RADIUS);
+    const int inset = sheet_scaled(walk, GUI_SHEET_GAP);
+    const int height = sheet_scaled(walk, GUI_SHEET_LINE);
+    const Rect inside = {rect.x + inset, rect.y + (inset / 2), rect.width - (2 * inset), rect.height - inset};
+    if ((lines == 0ULL) || (inside.height <= 0))
+    {
+        return;
+    }
+    // the lines of the box are few, and the scroll is not negative
+    const unsigned long long first = (unsigned long long)(scroll / height);
+    const unsigned long long past = first + (unsigned long long)(inside.height / height) + 1ULL;
+    const unsigned long long last = (past < lines) ? past : (lines - 1ULL);
+    for (unsigned long long line = first; line <= last; line += 1ULL)
+    {
+        (void)EMBED_CALL(document_runs.runs_walk, DocumentRunsCfg, .key = key, .number = &line, .count = 1ULL);
+    }
+    // the colors of the draw, with the tokens of the plugin of the text
+    Palette palette = *walk->palette;
+    palette.token = own->token;
+    palette.token_count = own->colors.token_count;
+    SheetSource source = {walk, key, first, inside.y - (scroll % height), inside, &palette};
+    (void)EMBED_CALL(document_key.lines_each, DocumentKeyCfg, .key = key, .first = first, .last = last,
+                     .each = source_each, .context = &source);
+}
+
+// a heading of the preview at the y of the walk, which goes past it
+static void walk_heading(SheetWalk *walk, Rect column, const char *text)
+{
+    const int height = sheet_scaled(walk, GUI_SHEET_HEADING);
+    (void)EMBED_CALL(sheet_text, SheetPartCtx, .walk = walk, .rect = (Rect){column.x, walk->y, column.width, height},
+                     .text = text, .color = walk->palette->signal, .face = FACE_HEAD_BOLD, .size = GUI_SHEET_NAME_SIZE);
+    walk->y += height;
+}
+
+// The preview of a new plugin in `column`. It has the sample in the colors of the plugin. Under it is the plugin.json
+// that Create writes, with its scrollbar
+static void walk_preview(SheetWalk *walk, Rect column)
+{
+    const CliSheet *const sheet = walk->sheet;
+    const Rect whole = walk->work->rect;
+    const int line = sheet_scaled(walk, GUI_SHEET_LINE);
+    const int gap = sheet_scaled(walk, GUI_SHEET_GAP);
+    walk->y = column.y;
+    preview_palettes(sheet);
+    walk_heading(walk, column, command_line_message("sheet.sample"));
+    // The box has one height for each sample that the generator writes, and thus plugin.json stays in its place as the
+    // fields change
+    const unsigned long long room = (sheet->sample_lines > GUI_SHEET_SAMPLE) ? sheet->sample_lines : GUI_SHEET_SAMPLE;
+    const int tall = ((int)room * line) + gap;
+    walk_source(walk, (Rect){column.x, walk->y, column.width, tall}, CLI_SHEET_SAMPLE_KEY, sheet->sample_lines, 0,
+                &s_preview.sample);
+    walk->y += tall + gap;
+    walk_heading(walk, column, "plugin.json");
+    const int bar = sheet_scaled(walk, SCROLLBAR_WIDTH);
+    const Rect box = {column.x, walk->y, column.width,
+                      ((whole.y + whole.height) - walk->y) - sheet_scaled(walk, GUI_SHEET_PAD)};
+    if (box.height <= gap)
+    {
+        return;
+    }
+    // the lines of a plugin.json are far inside what an int counts
+    const int most = walk_bar(walk, (Rect){(box.x + box.width) + sheet_scaled(walk, 2), box.y, bar, box.height},
+                              (int)sheet->text_lines * line, box.height - gap);
+    walk_source(walk, box, CLI_SHEET_PLUGIN_KEY, sheet->text_lines,
+                (s_gui_sheet.scroll < most) ? s_gui_sheet.scroll : most, &s_preview.json);
+}
+
+// New Language Plugin under its title: the fields, the choice to write over a plugin, the buttons, and the preview at
+// the right. A sheet too narrow for both has the form alone
+static void walk_plugin(SheetWalk *walk)
+{
+    const Rect whole = walk->column;
+    const int top = walk->y;
+    const int gap = sheet_scaled(walk, GUI_SHEET_PAD);
+    const int form = sheet_scaled(walk, GUI_SHEET_FORM);
+    const int bar = sheet_scaled(walk, SCROLLBAR_WIDTH + 2);
+    const int beside = whole.width >= (form + gap + sheet_scaled(walk, GUI_SHEET_PREVIEW));
+    walk->column.width = beside ? form : whole.width;
+    walk->label = GUI_SHEET_FORM_LABEL;
+    for (unsigned int at = 0u; at < walk->sheet->fields; at += 1u)
+    {
+        walk_labeled(walk, at);
+    }
+    const int height = sheet_scaled(walk, GUI_SHEET_CHOICE);
+    const int side = sheet_scaled(walk, GUI_SHEET_MARK);
+    const int label = sheet_scaled(walk, GUI_SHEET_FORM_LABEL);
+    const Rect line = {walk->column.x + label, walk->y, walk->column.width - label, height};
+    EMBED_CALL(walk_switch, SheetPartCtx, .walk = walk, .index = GUI_SHEET_AT_REPLACE, .bright = walk->sheet->replace,
+               .rect = (Rect){line.x, line.y + ((height - side) / 2), side, side});
+    const int text = side + sheet_scaled(walk, GUI_SHEET_GAP);
+    (void)EMBED_CALL(sheet_text, SheetPartCtx, .walk = walk,
+                     .rect = (Rect){line.x + text, line.y, line.width - text, height},
+                     .text = command_line_message(cli_sheet_label(CLI_SHEET_ACT_REPLACE)), .color = walk->palette->text,
+                     .face = FACE_HEAD, .size = GUI_SHEET_NAME_SIZE);
+    if (!walk->draws && EMBED_CALL(sheet_holds, SheetPartCtx, .walk = walk, .rect = line))
+    {
+        walk->found = GUI_SHEET_AT_REPLACE;
+    }
+    walk->y += height + sheet_scaled(walk, GUI_SHEET_GAP);
+    walk_buttons(walk, 1);
+    walk->column = whole;
+    if (beside)
+    {
+        walk_preview(walk, (Rect){whole.x + form + gap, top, (whole.width - (form + gap)) - bar, 0});
+    }
+}
+
 // the rows of a list under its search, scrolled, with the scrollbar at their right
 static void walk_rows(SheetWalk *walk)
 {
@@ -589,10 +826,9 @@ static void walk_rows(SheetWalk *walk)
     {
         whole += (cli_sheet_row(at)->kind == CLI_SHEET_ROW_GROUP) ? group : item;
     }
-    s_gui_sheet.whole = whole;
-    s_gui_sheet.view = view.height;
-    const int most = (whole > view.height) ? (whole - view.height) : 0;
-    s_gui_sheet.scroll = (s_gui_sheet.scroll > most) ? most : s_gui_sheet.scroll;
+    const Rect rail = {(sheet.x + sheet.width) - (bar + sheet_scaled(walk, SCROLLBAR_STANDOFF)), view.y, bar,
+                       view.height};
+    (void)walk_bar(walk, rail, whole, view.height);
     walk->clip = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = view, .other = sheet);
     int y = view.y - s_gui_sheet.scroll;
     for (unsigned int at = 0u; at < walk->sheet->count; at += 1u)
@@ -620,21 +856,6 @@ static void walk_rows(SheetWalk *walk)
         }
     }
     walk->clip = sheet;
-    const Rect rail = {(sheet.x + sheet.width) - (bar + sheet_scaled(walk, SCROLLBAR_STANDOFF)), view.y, bar,
-                       view.height};
-    EMBED_CALL(window_scrollbar.layout, ScrollbarCfg, .bar = &s_gui_sheet.bar, .rect = rail, .across = 0,
-               .scale = work->frame->scale);
-    if (walk->draws)
-    {
-        // the pixels of the rows are positive
-        EMBED_CALL(window_scrollbar.draw, ScrollbarCfg, .bar_read = &s_gui_sheet.bar, .raster = work->raster,
-                   .palette = work->palette, .total = (unsigned long long)whole,
-                   .displayed = (unsigned long long)view.height, .first = (unsigned long long)s_gui_sheet.scroll);
-    }
-    else if ((most != 0) && EMBED_CALL(sheet_holds, SheetPartCtx, .walk = walk, .rect = rail))
-    {
-        walk->found = GUI_SHEET_AT_BAR;
-    }
 }
 
 // The whole sheet walked, for its draw or for the point of `args`. Returns the index at the point
@@ -646,7 +867,8 @@ static unsigned int sheet_walked(const WorkCfg *args, int draws)
                       .palette = draws ? args->palette : &s_colorless,
                       .sheet = cli_sheet(),
                       .draws = draws,
-                      .found = GUI_SHEET_AT_REST};
+                      .found = GUI_SHEET_AT_REST,
+                      .label = GUI_SHEET_LABEL};
     if (walk.sheet->serial != s_gui_sheet.serial)
     {
         s_gui_sheet.serial = walk.sheet->serial;
@@ -655,7 +877,8 @@ static unsigned int sheet_walked(const WorkCfg *args, int draws)
     }
     const int list = (walk.sheet->kind == CLI_SHEET_PLUGINS) || (walk.sheet->kind == CLI_SHEET_TOOLCHAINS);
     const int pad = sheet_scaled(&walk, GUI_SHEET_PAD);
-    const int most = sheet_scaled(&walk, list ? GUI_SHEET_WIDTH : ((GUI_SHEET_WIDTH * 3) / 5));
+    const int wide = list || (walk.sheet->kind == CLI_SHEET_PLUGIN_NEW);
+    const int most = sheet_scaled(&walk, wide ? GUI_SHEET_WIDTH : ((GUI_SHEET_WIDTH * 3) / 5));
     const int room = args->rect.width - (2 * pad);
     const int width = (room < most) ? room : most;
     walk.column = (Rect){args->rect.x + ((args->rect.width - width) / 2), args->rect.y, width, args->rect.height};
@@ -665,6 +888,10 @@ static unsigned int sheet_walked(const WorkCfg *args, int draws)
     if (walk.sheet->kind == CLI_SHEET_CLONE)
     {
         walk_clone(&walk);
+    }
+    else if (walk.sheet->kind == CLI_SHEET_PLUGIN_NEW)
+    {
+        walk_plugin(&walk);
     }
     else if (list)
     {
@@ -759,6 +986,10 @@ static unsigned int sheet_press(const WorkCfg *args)
     {
         gui_redraw.owe();
         return WORK_CLOSES;
+    }
+    else if (index == GUI_SHEET_AT_REPLACE)
+    {
+        act.act = CLI_SHEET_ACT_REPLACE;
     }
     else if (index != GUI_SHEET_AT_REST)
     {

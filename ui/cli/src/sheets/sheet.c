@@ -13,6 +13,7 @@
 #include "program/command_line/command_line.h"
 #include "program/command_line/command_line_internal.h"
 #include "program/plugins/plugins.h"
+#include "sheet_plugin.h"
 #include "sheet_rows.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
@@ -20,6 +21,8 @@
 // the most words of a command that an act asks for, and of the addition of a toolchain
 #define SHEET_WORDS 4u
 #define SHEET_ADD_WORDS 12u
+// the fields of the form that adds a toolchain
+#define SHEET_ADD_FIELDS 6u
 
 static CliSheet s_sheet;
 static CliSheetRows s_rows;
@@ -27,6 +30,8 @@ static const char *s_words[SHEET_WORDS];
 static char s_word_id[CLI_SHEET_ID];
 // the toolchain that the open picker of the system chooses a folder for, empty where the picker is for the clone
 static char s_picked_id[CLI_SHEET_ID];
+// the folder of the plugin that the form made last
+static char s_made[PATH_MAX_LEN];
 
 // A job of the toolchains: one change, with its toolchain and its texts, and then the search. The thread of the job
 // alone has the record from its start until `ended` is 1. `out` is 1 until the step takes the record in. `failed` is 1
@@ -39,7 +44,7 @@ typedef struct
     unsigned int act;
     int versions;
     char id[CLI_SHEET_ID];
-    char text[CLI_SHEET_FIELDS][PATH_MAX_LEN];
+    char text[SHEET_ADD_FIELDS][PATH_MAX_LEN];
     int failed;
     char told[ERR_MSG_MAX_LEN];
     char line[CLI_SHEET_DETAIL * 2u];
@@ -87,6 +92,9 @@ const char *cli_sheet_label(unsigned int act)
         [CLI_SHEET_ACT_CLONE] = "sheet.clone",
         [CLI_SHEET_ACT_ADD] = "sheet.add",
         [CLI_SHEET_ACT_CANCEL] = "sheet.cancel",
+        [CLI_SHEET_ACT_CREATE] = "sheet.create",
+        [CLI_SHEET_ACT_REPLACE] = "sheet.replace",
+        [CLI_SHEET_ACT_OPEN_FOLDER] = "sheet.open-folder",
     };
     return s_labels[(act < CLI_SHEET_ACTS) ? act : CLI_SHEET_ACT_NONE];
 }
@@ -220,11 +228,11 @@ static void job_line(char *out, unsigned long long capacity)
 // or 0 with why given
 static int job_added(const SheetJob *job, VerbaLinea *out, VerbaLinea *err_msg)
 {
-    static const char *const s_options[CLI_SHEET_FIELDS] = {"",          "--group",   "--for",
+    static const char *const s_options[SHEET_ADD_FIELDS] = {"",          "--group",   "--for",
                                                             "--program", "--version", "--install"};
     const char *words[SHEET_ADD_WORDS] = {job->text[0]};
     unsigned int count = 1u;
-    for (unsigned int at = 1u; at < CLI_SHEET_FIELDS; at += 1u)
+    for (unsigned int at = 1u; at < SHEET_ADD_FIELDS; at += 1u)
     {
         if (job->text[at][0] != '\0')
         {
@@ -431,19 +439,49 @@ static void sheet_clone(void)
     s_sheet.head[1] = CLI_SHEET_ACT_CANCEL;
 }
 
+// The preview of the form of a new plugin made again from its fields. The line under the title has why there is none
+static void sheet_plugin_read(void)
+{
+    VerbaLinea why = {s_sheet.line, EMBED_SIZEOF(s_sheet.line), 0ULL};
+    s_sheet.ready = cli_sheet_plugin_read(&s_sheet, &why);
+    s_sheet.line[s_sheet.ready ? 0ULL : mmgr_line_finish(&why)] = '\0';
+}
+
+static void sheet_plugin_new(void)
+{
+    sheet_begun(CLI_SHEET_PLUGIN_NEW, "sheet.new-plugin");
+    sheet_field("sheet.name", "sheet.name-hint");
+    sheet_field("sheet.id", "sheet.id-hint");
+    sheet_field("sheet.extensions", "sheet.extensions-hint");
+    sheet_field("sheet.start-from", "sheet.start-from-hint");
+    sheet_field("sheet.line-comment", "sheet.line-comment-hint");
+    sheet_field("sheet.block-opens", "sheet.block-opens-hint");
+    sheet_field("sheet.block-closes", "sheet.block-closes-hint");
+    sheet_field("sheet.keywords", "sheet.keywords-hint");
+    sheet_field("sheet.types", "sheet.types-hint");
+    sheet_field("sheet.constants", "sheet.constants-hint");
+    sheet_field("sheet.quotes", "sheet.quotes-hint");
+    s_sheet.head[0] = CLI_SHEET_ACT_CREATE;
+    s_sheet.head[1] = CLI_SHEET_ACT_CANCEL;
+    sheet_plugin_read();
+}
+
 int cli_sheet_command(const CliViewCommandsCfg *args)
 {
     static const struct
     {
         const char *name;
         void (*open)(void);
-    } s_opens[3] = {{"clone", sheet_clone}, {"plugins", sheet_plugins}, {"toolchains", sheet_toolchains}};
+    } s_opens[4] = {{"clone", sheet_clone},
+                    {"plugins", sheet_plugins},
+                    {"toolchains", sheet_toolchains},
+                    {"new-plugin", sheet_plugin_new}};
     // with words, the command runs in the terminal as it does at the command line
     if ((args->count != 0u) && (args->words[0][0] != '\0'))
     {
         return 0;
     }
-    for (unsigned int at = 0u; at < 3u; at += 1u)
+    for (unsigned int at = 0u; at < 4u; at += 1u)
     {
         if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = s_opens[at].name, .cap = LABEL_MAX_LEN}))
         {
@@ -505,11 +543,54 @@ static void sheet_plugins_folder(void)
     }
 }
 
-// the plugins read again, by the command that does it for the whole window. Then their rows
-static void sheet_plugins_again(void)
+// the plugins read again, by the command that does it for the whole window
+static void sheet_plugins_reloaded(void)
 {
     int ran = 0;
     (void)cli_project_commands_command(&(CliViewCommandsCfg){.name = "reload-plugins", .ran_out = &ran});
+}
+
+// the plugin of the form written, and read with the others. The line under the title has its folder, or why there is
+// none
+static void sheet_plugin_created(void)
+{
+    char why_text[ERR_MSG_MAX_LEN];
+    VerbaLinea why = {why_text, EMBED_SIZEOF(why_text), 0ULL};
+    VerbaLinea line = {s_sheet.line, EMBED_SIZEOF(s_sheet.line), 0ULL};
+    if (!cli_sheet_plugin_created(&s_sheet, s_made, &why))
+    {
+        why_text[mmgr_line_finish(&why)] = '\0';
+        mmgr_line_put(&line, why_text);
+        s_sheet.line[mmgr_line_finish(&line)] = '\0';
+        return;
+    }
+    plugins_settings_changed();
+    plugins_languages_changed();
+    sheet_plugins_reloaded();
+    command_line_message_put(&(MessageCfg){.id = "sheet.made",
+                                           .out = &line,
+                                           .names = (const char *const[]){"folder"},
+                                           .values = (const char *const[]){s_made},
+                                           .count = 1u});
+    s_sheet.line[mmgr_line_finish(&line)] = '\0';
+    s_sheet.head[2] = CLI_SHEET_ACT_OPEN_FOLDER;
+}
+
+// the folder of the plugin that the form made, opened in the file manager of the system
+static void sheet_made_opened(void)
+{
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    if (!EMBED_CALL(path_err_msg_name_internal.home_reveal, PathErrMsgNameCtx, .path = s_made, .err_msg = &err_msg))
+    {
+        sheet_told((mmgr_line_finish(&err_msg) != 0ULL) ? why : command_line_message("sheet.no-plugins-folder"), 1);
+    }
+}
+
+// the plugins read again, and then their rows
+static void sheet_plugins_again(void)
+{
+    sheet_plugins_reloaded();
     cli_sheet_rows_plugins(&s_rows);
     sheet_filter();
 }
@@ -539,7 +620,7 @@ static void sheet_added(void)
         sheet_told(command_line_message("sheet.no-name"), 1);
         return;
     }
-    for (unsigned int at = 0u; at < CLI_SHEET_FIELDS; at += 1u)
+    for (unsigned int at = 0u; at < SHEET_ADD_FIELDS; at += 1u)
     {
         change_text(at, (at < s_sheet.fields) ? s_sheet.field[at].text : "");
     }
@@ -624,6 +705,18 @@ unsigned int cli_sheet_act(const CliSheetCfg *args)
     case CLI_SHEET_ACT_ADD:
         sheet_added();
         return CLI_SHEET_STAYS;
+    case CLI_SHEET_ACT_CREATE:
+        if (s_sheet.ready)
+        {
+            sheet_plugin_created();
+        }
+        return CLI_SHEET_STAYS;
+    case CLI_SHEET_ACT_REPLACE:
+        s_sheet.replace = !s_sheet.replace;
+        return CLI_SHEET_STAYS;
+    case CLI_SHEET_ACT_OPEN_FOLDER:
+        sheet_made_opened();
+        return CLI_SHEET_STAYS;
     case CLI_SHEET_ACT_CANCEL:
         if ((s_sheet.kind == CLI_SHEET_TOOLCHAIN_ADD) || (s_sheet.kind == CLI_SHEET_GROUP_ADD))
         {
@@ -646,6 +739,31 @@ unsigned int cli_sheet_act(const CliSheetCfg *args)
 
 // ---- the fields ----
 
+// what follows a change of a field: the rows that the search lets through, or the preview of a new plugin
+static void sheet_field_changed(void)
+{
+    if (s_sheet.kind == CLI_SHEET_PLUGIN_NEW)
+    {
+        sheet_plugin_read();
+        return;
+    }
+    sheet_filter();
+}
+
+// a notice that the text of `field` is longer than a field can be
+static void sheet_field_full(const CliSheetField *field)
+{
+    char told[ERR_MSG_MAX_LEN];
+    VerbaLinea line = {told, EMBED_SIZEOF(told), 0ULL};
+    command_line_message_put(&(MessageCfg){.id = "debug-start.field-too-long",
+                                           .out = &line,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){command_line_message(field->label)},
+                                           .count = 1u});
+    told[mmgr_line_finish(&line)] = '\0';
+    sheet_told(told, 1);
+}
+
 void cli_sheet_focus(const CliSheetCfg *args)
 {
     s_sheet.focused = (args->at < s_sheet.fields) ? args->at : s_sheet.focused;
@@ -660,13 +778,18 @@ void cli_sheet_typed(const CliSheetCfg *args)
     }
     if (args->length >= (PATH_MAX_LEN - field->length))
     {
+        if (s_sheet.kind == CLI_SHEET_PLUGIN_NEW)
+        {
+            sheet_field_full(field);
+            return;
+        }
         sheet_told(command_line_message("view-files.path-longer-than-path"), 1);
         return;
     }
     memor.cpy(&(MemoriaCfg){.dst = field->text + field->length, .src = args->text, .bytes = (embed_word)args->length});
     field->length += args->length;
     field->text[field->length] = '\0';
-    sheet_filter();
+    sheet_field_changed();
 }
 
 // the last character of the field with the keys gone
@@ -680,7 +803,16 @@ static void sheet_erased(void)
         more = (field->length != 0ULL) && (((unsigned char)field->text[field->length] & 0xC0u) == 0x80u);
     }
     field->text[field->length] = '\0';
-    sheet_filter();
+    sheet_field_changed();
+}
+
+// the plugin to start from, moved to the next one by its id, or to the one before where `way` is below 0
+static void sheet_from_moved(int way)
+{
+    char next[NAME_MAX_LEN];
+    cli_sheet_plugin_next(s_sheet.field[CLI_SHEET_PLUGIN_FROM].text, way, next);
+    sheet_field_text(CLI_SHEET_PLUGIN_FROM, next);
+    sheet_plugin_read();
 }
 
 static int sheet_key_is(const CliSheetCfg *args, const char *name)
@@ -691,12 +823,17 @@ static int sheet_key_is(const CliSheetCfg *args, const char *name)
 unsigned int cli_sheet_key(const CliSheetCfg *args)
 {
     const int form = (s_sheet.kind == CLI_SHEET_CLONE) || (s_sheet.kind == CLI_SHEET_TOOLCHAIN_ADD) ||
-                     (s_sheet.kind == CLI_SHEET_GROUP_ADD);
+                     (s_sheet.kind == CLI_SHEET_GROUP_ADD) || (s_sheet.kind == CLI_SHEET_PLUGIN_NEW);
+    const int from = (s_sheet.kind == CLI_SHEET_PLUGIN_NEW) && (s_sheet.focused == CLI_SHEET_PLUGIN_FROM);
     // the field of the folder shows only while the clone goes elsewhere
     const unsigned int fields = ((s_sheet.kind == CLI_SHEET_CLONE) && !s_sheet.elsewhere) ? 1u : s_sheet.fields;
     if (sheet_key_is(args, "Backspace"))
     {
         sheet_erased();
+    }
+    else if (from && (sheet_key_is(args, "Down") || sheet_key_is(args, "Up")))
+    {
+        sheet_from_moved(sheet_key_is(args, "Down") ? 1 : -1);
     }
     else if (sheet_key_is(args, "Tab") && (fields != 0u))
     {
@@ -721,6 +858,10 @@ unsigned int cli_sheet_key(const CliSheetCfg *args)
 
 void cli_sheet_closed(void)
 {
+    if (s_sheet.kind == CLI_SHEET_PLUGIN_NEW)
+    {
+        cli_sheet_plugin_ended();
+    }
     s_sheet.kind = CLI_SHEET_NONE;
     s_sheet.count = 0u;
     s_rows.count = 0u;

@@ -1,9 +1,9 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// sheet.h: the sheets that open over the editor. They are Clone Repository, Plugins and Toolchains, and the two forms
-// that add a toolchain and a group. A sheet is a title, the buttons under it, its fields and its rows. The window
-// draws them from here, and gives back each press and each key (sheet.c). The file sheet_rows.c makes the rows of the
-// plugins and the toolchains
+// sheet.h: the sheets that open over the editor. They are Clone Repository, Plugins, Toolchains and New Language
+// Plugin, and the two forms that add a toolchain and a group. A sheet is a title, the buttons under it, its fields and
+// its rows. The window draws them from here, and gives back each press and each key (sheet.c). The file sheet_rows.c
+// makes the rows of the plugins and the toolchains
 #ifndef CLI_SHEET_H
 #define CLI_SHEET_H
 #include "../command_line/view_commands.h"
@@ -18,6 +18,7 @@ typedef struct CliSheetCfg CliSheetCfg;
 #define CLI_SHEET_TOOLCHAINS 3u
 #define CLI_SHEET_TOOLCHAIN_ADD 4u
 #define CLI_SHEET_GROUP_ADD 5u
+#define CLI_SHEET_PLUGIN_NEW 6u
 
 // The acts of the buttons, the switches and the choices, with none first. The label of each is in cli_sheet_label
 #define CLI_SHEET_ACT_NONE 0u
@@ -41,7 +42,14 @@ typedef struct CliSheetCfg CliSheetCfg;
 #define CLI_SHEET_ACT_CLONE 18u
 #define CLI_SHEET_ACT_ADD 19u
 #define CLI_SHEET_ACT_CANCEL 20u
-#define CLI_SHEET_ACTS 21u
+#define CLI_SHEET_ACT_CREATE 21u
+#define CLI_SHEET_ACT_REPLACE 22u
+#define CLI_SHEET_ACT_OPEN_FOLDER 23u
+#define CLI_SHEET_ACTS 24u
+
+// the texts of the document store that the preview of a new plugin shows: the sample, and the plugin.json
+#define CLI_SHEET_SAMPLE_KEY "sheet:sample"
+#define CLI_SHEET_PLUGIN_KEY "sheet:plugin.json"
 
 // what the window does after an act or a key: nothing, the sheet closed, or the command of cli_sheet_words run
 #define CLI_SHEET_STAYS 0u
@@ -53,7 +61,7 @@ typedef struct CliSheetCfg CliSheetCfg;
 #define CLI_SHEET_ROWS 192u
 #define CLI_SHEET_ROW_ACTS 3u
 #define CLI_SHEET_HEAD_ACTS 4u
-#define CLI_SHEET_FIELDS 6u
+#define CLI_SHEET_FIELDS 11u
 #define CLI_SHEET_ID 64u
 #define CLI_SHEET_TITLE 128u
 #define CLI_SHEET_NOTE 256u
@@ -103,7 +111,11 @@ typedef struct
 
 // The sheet that is open. `serial` is new for each sheet, and the window starts each at its top. `line` is a sentence
 // under the title. `shown` holds the places of the rows that the search lets through. `elsewhere` is the choice of the
-// clone's folder. While a clone runs, `cloning` is 1, `stage` has the ID of what git does, and `percent` is how far
+// clone's folder. While a clone runs, `cloning` is 1, `stage` has the ID of what git does, and `percent` is how far.
+//
+// The form of a new plugin has the lines of its two texts, and `ready` is 1 where Create can write them. `replace` is
+// the choice to write over a plugin of the same id. `drafts` counts the previews made, and the window reads their
+// colors again as it changes
 typedef struct
 {
     unsigned int kind;
@@ -121,10 +133,15 @@ typedef struct
     int cloning;
     const char *stage;
     unsigned int percent;
+    unsigned long long sample_lines;
+    unsigned long long text_lines;
+    int ready;
+    int replace;
+    unsigned int drafts;
 } CliSheet;
 
-// The command of `args` run where it opens a sheet: clone, plugins or toolchains with no words. 1, or 0 where the
-// command is none of them
+// The command of `args` run where it opens a sheet: clone, plugins, toolchains or new-plugin with no words. 1, or 0
+// where the command is none of them
 int cli_sheet_command(const CliViewCommandsCfg *args);
 const CliSheet *cli_sheet(void);
 // the row at the place `at` of those that show, EMBED_NULL past them

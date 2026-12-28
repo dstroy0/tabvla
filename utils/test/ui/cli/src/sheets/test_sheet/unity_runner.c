@@ -14,6 +14,10 @@
 extern void setUp(void);
 extern void tearDown(void);
 extern void test_the_three_commands_open_their_sheets_and_words_leave_them_to_the_terminal(void);
+extern void test_the_form_of_a_new_plugin_makes_its_preview_as_the_fields_change(void);
+extern void test_down_and_up_step_the_plugin_that_a_new_one_starts_from(void);
+extern void test_create_writes_the_plugin_once_and_replace_writes_over_it(void);
+extern void test_a_field_of_the_form_that_is_full_names_itself(void);
 extern void test_the_search_shows_the_items_that_have_its_text_in_any_case(void);
 extern void test_a_search_of_the_toolchains_shows_the_group_of_each_item_found(void);
 extern void test_the_switch_turns_a_plugin_off_and_the_search_stays(void);
@@ -95,6 +99,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_three_commands_open_their_sheets_and_words_leave_them_to_the_terminal");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_form_of_a_new_plugin_makes_its_preview_as_the_fields_change");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_down_and_up_step_the_plugin_that_a_new_one_starts_from");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_create_writes_the_plugin_once_and_replace_writes_over_it");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_field_of_the_form_that_is_full_names_itself");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_the_search_shows_the_items_that_have_its_text_in_any_case");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_search_of_the_toolchains_shows_the_group_of_each_item_found");
@@ -122,16 +134,20 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 #endif
   UnityBegin("utils/test/ui/cli/src/sheets/test_sheet/test_sheet.c");
   run_test(test_the_three_commands_open_their_sheets_and_words_leave_them_to_the_terminal, "test_the_three_commands_open_their_sheets_and_words_leave_them_to_the_terminal", 163);
-  run_test(test_the_search_shows_the_items_that_have_its_text_in_any_case, "test_the_search_shows_the_items_that_have_its_text_in_any_case", 178);
-  run_test(test_a_search_of_the_toolchains_shows_the_group_of_each_item_found, "test_a_search_of_the_toolchains_shows_the_group_of_each_item_found", 195);
-  run_test(test_the_switch_turns_a_plugin_off_and_the_search_stays, "test_the_switch_turns_a_plugin_off_and_the_search_stays", 206);
-  run_test(test_a_group_and_a_toolchain_go_in_by_their_forms_and_out_by_their_buttons, "test_a_group_and_a_toolchain_go_in_by_their_forms_and_out_by_their_buttons", 218);
-  run_test(test_a_form_with_no_name_says_so_and_a_cancel_goes_back_to_the_list, "test_a_form_with_no_name_says_so_and_a_cancel_goes_back_to_the_list", 256);
-  run_test(test_a_change_that_comes_while_one_runs_says_so, "test_a_change_that_comes_while_one_runs_says_so", 269);
-  run_test(test_a_toolchain_goes_to_the_path_a_folder_or_the_terminal, "test_a_toolchain_goes_to_the_path_a_folder_or_the_terminal", 280);
-  run_test(test_a_clone_goes_beside_the_tree_or_where_the_reader_says, "test_a_clone_goes_beside_the_tree_or_where_the_reader_says", 308);
-  run_test(test_with_no_tree_open_a_clone_goes_to_a_folder_of_the_reader, "test_with_no_tree_open_a_clone_goes_to_a_folder_of_the_reader", 340);
-  run_test(test_each_act_with_a_button_has_a_label, "test_each_act_with_a_button_has_a_label", 351);
+  run_test(test_the_form_of_a_new_plugin_makes_its_preview_as_the_fields_change, "test_the_form_of_a_new_plugin_makes_its_preview_as_the_fields_change", 178);
+  run_test(test_down_and_up_step_the_plugin_that_a_new_one_starts_from, "test_down_and_up_step_the_plugin_that_a_new_one_starts_from", 201);
+  run_test(test_create_writes_the_plugin_once_and_replace_writes_over_it, "test_create_writes_the_plugin_once_and_replace_writes_over_it", 213);
+  run_test(test_a_field_of_the_form_that_is_full_names_itself, "test_a_field_of_the_form_that_is_full_names_itself", 233);
+  run_test(test_the_search_shows_the_items_that_have_its_text_in_any_case, "test_the_search_shows_the_items_that_have_its_text_in_any_case", 244);
+  run_test(test_a_search_of_the_toolchains_shows_the_group_of_each_item_found, "test_a_search_of_the_toolchains_shows_the_group_of_each_item_found", 261);
+  run_test(test_the_switch_turns_a_plugin_off_and_the_search_stays, "test_the_switch_turns_a_plugin_off_and_the_search_stays", 272);
+  run_test(test_a_group_and_a_toolchain_go_in_by_their_forms_and_out_by_their_buttons, "test_a_group_and_a_toolchain_go_in_by_their_forms_and_out_by_their_buttons", 284);
+  run_test(test_a_form_with_no_name_says_so_and_a_cancel_goes_back_to_the_list, "test_a_form_with_no_name_says_so_and_a_cancel_goes_back_to_the_list", 322);
+  run_test(test_a_change_that_comes_while_one_runs_says_so, "test_a_change_that_comes_while_one_runs_says_so", 335);
+  run_test(test_a_toolchain_goes_to_the_path_a_folder_or_the_terminal, "test_a_toolchain_goes_to_the_path_a_folder_or_the_terminal", 346);
+  run_test(test_a_clone_goes_beside_the_tree_or_where_the_reader_says, "test_a_clone_goes_beside_the_tree_or_where_the_reader_says", 374);
+  run_test(test_with_no_tree_open_a_clone_goes_to_a_folder_of_the_reader, "test_with_no_tree_open_a_clone_goes_to_a_folder_of_the_reader", 406);
+  run_test(test_each_act_with_a_button_has_a_label, "test_each_act_with_a_button_has_a_label", 417);
 
   return UNITY_END();
 }

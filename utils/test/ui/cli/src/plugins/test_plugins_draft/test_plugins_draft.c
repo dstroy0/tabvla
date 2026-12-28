@@ -122,6 +122,15 @@ void test_a_drafted_plugin_has_each_keyword_once(void)
                 "[\"let\",\"in\"]");
 }
 
+void test_a_drafted_plugin_has_a_color_for_each_of_its_tokens(void)
+{
+    assert_node(EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &s_json,
+                           .object = toy_drafted(), .name = "palette"),
+                "{\"comment\":\"#6e6b99ff\",\"delimiter\":\"#9e9bc4ff\",\"identifier\":\"#9ea3b5ff\","
+                "\"keyword\":\"#a48cffff\",\"number\":\"#f2d48aff\",\"operator\":\"#ffffffff\","
+                "\"predefined\":\"#8ab8ffff\",\"string\":\"#9fe3c8ff\",\"type\":\"#6fdcb4ff\"}");
+}
+
 void test_a_block_comment_opens_the_comment_state(void)
 {
     const unsigned int grammar = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &s_json,

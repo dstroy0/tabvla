@@ -175,6 +175,72 @@ void test_the_three_commands_open_their_sheets_and_words_leave_them_to_the_termi
     TEST_ASSERT_FALSE(opened("save", EMBED_NULL));
 }
 
+void test_the_form_of_a_new_plugin_makes_its_preview_as_the_fields_change(void)
+{
+    TEST_ASSERT_TRUE(opened("new-plugin", EMBED_NULL));
+    TEST_ASSERT_EQUAL_UINT(CLI_SHEET_PLUGIN_NEW, cli_sheet()->kind);
+    TEST_ASSERT_FALSE(opened("new-plugin", "Quill"));
+    TEST_ASSERT_FALSE(cli_sheet()->ready);
+    CLI_TEST_ASSERT_CONTAINS("needs a name", cli_sheet()->line);
+    typed("Quill");
+    CLI_TEST_ASSERT_CONTAINS("needs an extension", cli_sheet()->line);
+    (void)key("Tab");
+    (void)key("Tab");
+    typed("quill");
+    TEST_ASSERT_TRUE(cli_sheet()->ready);
+    TEST_ASSERT_EQUAL_STRING("", cli_sheet()->line);
+    TEST_ASSERT_GREATER_THAN_UINT64(0ULL, cli_sheet()->sample_lines);
+    TEST_ASSERT_GREATER_THAN_UINT64(10ULL, cli_sheet()->text_lines);
+    for (unsigned int at = 0u; at < 5u; at += 1u)
+    {
+        (void)key("Backspace");
+    }
+    TEST_ASSERT_FALSE(cli_sheet()->ready);
+}
+
+void test_down_and_up_step_the_plugin_that_a_new_one_starts_from(void)
+{
+    (void)opened("new-plugin", EMBED_NULL);
+    (void)key("Down");
+    TEST_ASSERT_EQUAL_UINT64(0ULL, cli_sheet()->field[CLI_SHEET_PLUGIN_FROM].length);
+    EMBED_CALL(cli_sheet_table.focus, CliSheetCfg, .at = CLI_SHEET_PLUGIN_FROM);
+    (void)key("Down");
+    TEST_ASSERT_GREATER_THAN_UINT64(0ULL, cli_sheet()->field[CLI_SHEET_PLUGIN_FROM].length);
+    (void)key("Up");
+    TEST_ASSERT_EQUAL_UINT64(0ULL, cli_sheet()->field[CLI_SHEET_PLUGIN_FROM].length);
+}
+
+void test_create_writes_the_plugin_once_and_replace_writes_over_it(void)
+{
+    (void)opened("new-plugin", EMBED_NULL);
+    (void)act(CLI_SHEET_ACT_CREATE, 0u);
+    TEST_ASSERT_EQUAL_UINT(CLI_SHEET_ACT_NONE, cli_sheet()->head[2]);
+    typed("Reed");
+    EMBED_CALL(cli_sheet_table.focus, CliSheetCfg, .at = CLI_SHEET_PLUGIN_EXTENSIONS);
+    typed("reed");
+    (void)act(CLI_SHEET_ACT_REPLACE, 0u);
+    TEST_ASSERT_TRUE(cli_sheet()->replace);
+    TEST_ASSERT_EQUAL_UINT(CLI_SHEET_STAYS, key("Enter"));
+    CLI_TEST_ASSERT_CONTAINS("Made ", cli_sheet()->line);
+    CLI_TEST_ASSERT_CONTAINS("reed", cli_sheet()->line);
+    TEST_ASSERT_EQUAL_UINT(CLI_SHEET_ACT_OPEN_FOLDER, cli_sheet()->head[2]);
+    (void)act(CLI_SHEET_ACT_REPLACE, 0u);
+    (void)act(CLI_SHEET_ACT_CREATE, 0u);
+    CLI_TEST_ASSERT_CONTAINS("is there already", cli_sheet()->line);
+    TEST_ASSERT_EQUAL_UINT(CLI_SHEET_CLOSES, key("Escape"));
+}
+
+void test_a_field_of_the_form_that_is_full_names_itself(void)
+{
+    static char s_long[PATH_MAX_LEN];
+    memor.set(&(MemoriaCfg){.dst = s_long, .val = 'a', .bytes = EMBED_SIZEOF(s_long)});
+    (void)opened("new-plugin", EMBED_NULL);
+    EMBED_CALL(cli_sheet_table.focus, CliSheetCfg, .at = CLI_SHEET_PLUGIN_KEYWORDS);
+    EMBED_CALL(cli_sheet_table.typed, CliSheetCfg, .text = s_long, .length = EMBED_SIZEOF(s_long));
+    CLI_TEST_ASSERT_CONTAINS("Keywords", s_notice);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, cli_sheet()->field[CLI_SHEET_PLUGIN_KEYWORDS].length);
+}
+
 void test_the_search_shows_the_items_that_have_its_text_in_any_case(void)
 {
     (void)opened("plugins", EMBED_NULL);
