@@ -40,6 +40,16 @@ void gui_chrome_claim_turn(const GuiChromeCfg *args)
     EMBED_CALL(autohide_on.set, AutohideOnCfg, .claim = &s_chrome.claim, .on = args->on, .now_ms = args->time_ms);
 }
 
+void gui_chrome_foot_keep(const GuiChromeCfg *args)
+{
+    if (EMBED_CALL(autohide_on.foot_keep, AutohideOnCfg, .claim = &s_chrome.claim, .on = args->on,
+                   .now_ms = args->time_ms))
+    {
+        // the view then ticks, and the frame takes its place for the foot. Less motion leaves no slide that asks for it
+        s_chrome.autohide_moving = 1;
+    }
+}
+
 int gui_chrome_begin(const WindowChromeCfg *args)
 {
     WindowChromeCfg own = *args;

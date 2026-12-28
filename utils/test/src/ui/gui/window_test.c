@@ -1559,6 +1559,16 @@ static void displayed_waited(unsigned int part)
              (clock_milliseconds() < until));
 }
 
+// each notice of an earlier check pressed away. The bar comes out for a failure, and a check of the edges wants none
+static void notices_pressed_away(void)
+{
+    while (notice_displayed(&(NoticesCfg){.text_out = EMBED_NULL}))
+    {
+        notices_press(&(NoticesCfg){.part = NOTICES_PRESS_NOTICE});
+        stepped();
+    }
+}
+
 // `command` asked for with `word`, EMBED_NULL for none, and the window stepped until the command no longer waits for
 // its answer. What the ask gave
 static int asked_whole_of(const char *command, const char *word)
@@ -1655,6 +1665,7 @@ static void map_collapses_checked(void)
 {
     tabs_closed("first.txt", "one\n", EMBED_NULL, EMBED_NULL);
     cli_check(tab_opened("first.txt"), "a file opens for the right edge");
+    notices_pressed_away();
     typed("x");
     cli_check(gui_chrome_record.state()->claim.autohidden, "typing claims the edges");
     moved((int)s_window.frame.width - 2, 400);
@@ -1669,6 +1680,31 @@ static void map_collapses_checked(void)
     displayed_waited(AUTOHIDE_NONE);
     cli_check(gui_chrome_record.state()->claim.displayed == AUTOHIDE_NONE,
               "the pointer moved into the text takes the map away");
+}
+
+// A failure brings the status bar out. With the claim on and the pointer in the text, a command that fails shows the
+// bar. The bar goes once a press takes the notice away
+static void failure_bar_checked(void)
+{
+    tabs_closed("first.txt", "one\n", EMBED_NULL, EMBED_NULL);
+    cli_check(tab_opened("first.txt"), "a file opens for a failure");
+    notices_pressed_away();
+    typed("x");
+    const Rect editor = s_window.frame.editor;
+    moved(editor.x + (editor.width / 2), editor.y + (editor.height / 2));
+    displayed_waited(AUTOHIDE_NONE);
+    cli_check(gui_chrome_record.state()->claim.autohidden &&
+                  (gui_chrome_record.state()->claim.displayed == AUTOHIDE_NONE),
+              "typing claims the edges, and no part shows");
+    (void)asked("attach-address", EMBED_NULL);
+    displayed_waited(AUTOHIDE_BOTTOM);
+    cli_check(command_line_notice_failed() && (gui_chrome_record.state()->claim.displayed == AUTOHIDE_BOTTOM),
+              "a command that fails brings the status bar out");
+    stepped_for(AUTOHIDE_HIDE_DELAY_MS + 100ULL);
+    cli_check(gui_chrome_record.state()->claim.displayed == AUTOHIDE_BOTTOM, "the bar stays while the failure shows");
+    notices_pressed_away();
+    displayed_waited(AUTOHIDE_NONE);
+    cli_check(gui_chrome_record.state()->claim.displayed == AUTOHIDE_NONE, "the bar goes with the failure");
 }
 
 // the button `button` pressed at x, y as the system passes it on
@@ -2797,9 +2833,15 @@ static void themes_checked(void)
     state_entries_release(&(StateEntriesCfg){.entries = &entries});
 }
 
-// the pixel of the window's raster near the bottom right corner of the editor, where no text is
+// The pixel of the window's raster near the bottom right corner of the editor, where no text is. The bar of a failure
+// makes the editor shorter, and the corner is then at another place. Each notice goes first, and the bar with it
 static Color editor_corner(void)
 {
+    notices_pressed_away();
+    if (gui_chrome_record.state()->claim.displayed == AUTOHIDE_BOTTOM)
+    {
+        displayed_waited(AUTOHIDE_NONE);
+    }
     EMBED_CALL(gui_window_table.draw, GuiWindowCfg, .window = &s_window);
     const Rect editor = s_window.frame.editor;
     // the editor is inside the raster
@@ -5671,6 +5713,7 @@ static const WindowCheck s_checks[] = {{"saves", saves_checked},
                                        {"sessions", sessions_checked},
                                        {"raw", raw_checked},
                                        {"map_collapses", map_collapses_checked},
+                                       {"failure_bar", failure_bar_checked},
                                        {"themes", themes_checked},
                                        {"theme_image", theme_image_checked},
                                        {"groups", groups_checked},

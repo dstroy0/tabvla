@@ -33,6 +33,8 @@ void gui_chrome_preferences_view(const GuiChromeCfg *args);
 void gui_chrome_tool_dock(const GuiChromeCfg *args);
 void gui_chrome_panel_show(const GuiChromeCfg *args);
 void gui_chrome_claim_turn(const GuiChromeCfg *args);
+// the foot of the window kept out while `on` is 1, where the claim hides it (autohide_foot_keep)
+void gui_chrome_foot_keep(const GuiChromeCfg *args);
 // the calls of chrome.h on the program's chrome and menu bar
 int gui_chrome_begin(const WindowChromeCfg *args);
 void gui_chrome_end(const WindowChromeCfg *args);
@@ -96,8 +98,9 @@ typedef struct
     void (*tool_dock)(const GuiChromeCfg *args);
     void (*panel_show)(const GuiChromeCfg *args);
     void (*claim_turn)(const GuiChromeCfg *args);
+    void (*foot_keep)(const GuiChromeCfg *args);
 } GuiChromeRecordNs;
-EMBED_TABLE_LAYOUT(GuiChromeRecordNs, state, clear, preferences_view, tool_dock, panel_show, claim_turn);
+EMBED_TABLE_LAYOUT(GuiChromeRecordNs, state, clear, preferences_view, tool_dock, panel_show, claim_turn, foot_keep);
 EMBED_TABLE_STORAGE GuiChromeRecordNs gui_chrome_record EMBED_UNUSED = {
     .state = gui_chrome_state,
     .clear = gui_chrome_clear,
@@ -105,6 +108,7 @@ EMBED_TABLE_STORAGE GuiChromeRecordNs gui_chrome_record EMBED_UNUSED = {
     .tool_dock = gui_chrome_tool_dock,
     .panel_show = gui_chrome_panel_show,
     .claim_turn = gui_chrome_claim_turn,
+    .foot_keep = gui_chrome_foot_keep,
 };
 
 typedef struct

@@ -449,5 +449,35 @@ int program_main(int word_count, char **words)
     (void)EMBED_CALL(autohide_state.step, AutohideStateCfg, .claim = &corner, .time_ms = clock_milliseconds());
     cli_check(corner.displayed == AUTOHIDE_TABS,
               "off the controls, a rest in the tabs row's band brings the row once the controls go");
+    // the foot kept out for a message comes with no pointer near it, and it stays through each deadline
+    Autohide foot;
+    test_clock_set(60000ULL);
+    EMBED_CALL(autohide_still_table.init, AutohideStillCfg, .claim = &foot, .now_ms = clock_milliseconds());
+    cli_check(!EMBED_CALL(autohide_on.foot_keep, AutohideOnCfg, .claim = &foot, .on = 1, .now_ms = 60000ULL) &&
+                  (foot.displayed == AUTOHIDE_NONE),
+              "with no claim, the foot is in its place and none comes");
+    EMBED_CALL(autohide_on.set, AutohideOnCfg, .claim = &foot, .on = 1, .now_ms = 60000ULL);
+    cli_check(foot.displayed == AUTOHIDE_BOTTOM, "a claim made while the foot is kept brings the foot");
+    EMBED_CALL(autohide_pointer.move, AutohidePointerCfg, .claim = &foot, .x = 500, .y = 400, .zone = AUTOHIDE_NONE,
+               .over_parts = 0, .now_ms = 60500ULL);
+    (void)EMBED_CALL(autohide_state.step, AutohideStateCfg, .claim = &foot, .time_ms = 61000ULL);
+    cli_check(foot.displayed == AUTOHIDE_BOTTOM, "a pointer that moves elsewhere leaves the kept foot out");
+    // the part of another edge takes the place of the foot, and the foot comes back after it
+    EMBED_CALL(autohide_pointer.show_now, AutohidePointerCfg, .claim = &foot, .x = 2, .y = 400, .zone = AUTOHIDE_LEFT,
+               .over_parts = 0, .now_ms = 62000ULL);
+    cli_check(foot.displayed == AUTOHIDE_LEFT, "a press at another edge brings its part over the kept foot");
+    EMBED_CALL(autohide_pointer.move, AutohidePointerCfg, .claim = &foot, .x = 500, .y = 400, .zone = AUTOHIDE_NONE,
+               .over_parts = 0, .now_ms = 63000ULL);
+    (void)EMBED_CALL(autohide_state.step, AutohideStateCfg, .claim = &foot, .time_ms = 64000ULL);
+    (void)EMBED_CALL(autohide_state.step, AutohideStateCfg, .claim = &foot, .time_ms = 65000ULL);
+    cli_check(foot.displayed == AUTOHIDE_BOTTOM, "the kept foot comes back once that part goes");
+    (void)EMBED_CALL(autohide_on.foot_keep, AutohideOnCfg, .claim = &foot, .on = 0, .now_ms = 66000ULL);
+    (void)EMBED_CALL(autohide_state.step, AutohideStateCfg, .claim = &foot, .time_ms = 66100ULL);
+    cli_check(foot.displayed == AUTOHIDE_BOTTOM, "the foot let go lingers");
+    (void)EMBED_CALL(autohide_state.step, AutohideStateCfg, .claim = &foot, .time_ms = 67000ULL);
+    cli_check(foot.displayed == AUTOHIDE_NONE, "after the linger the foot goes");
+    cli_check(EMBED_CALL(autohide_on.foot_keep, AutohideOnCfg, .claim = &foot, .on = 1, .now_ms = 68000ULL) &&
+                  (foot.displayed == AUTOHIDE_BOTTOM),
+              "a message while the claim hides the foot brings it at once");
     return cli_on_check();
 }
