@@ -418,6 +418,21 @@ void test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account(voi
     TEST_ASSERT_FALSE(EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = account_path()));
 }
 
+void test_the_tree_of_tessera_itself_builds_from_its_own_sources(void)
+{
+    char folder[PATH_MAX_LEN];
+    cli_unity_folder("tessera_service", s_root);
+    cli_unity_folder("tessera_service/includes/compute/tessera/service", folder);
+    TEST_ASSERT_TRUE(asked("install"));
+    char expected[PATH_MAX_LEN + 64u];
+    VerbaLinea line = {expected, EMBED_SIZEOF(expected), 0ULL};
+    mmgr_line_put(&line, "|  $ /bin/bash ");
+    mmgr_line_put(&line, s_root);
+    mmgr_line_put(&line, "/includes/compute/tessera/build.sh|start|");
+    (void)mmgr_line_finish(&line);
+    CLI_TEST_ASSERT_CONTAINS(expected, s_said);
+}
+
 void test_a_stop_says_the_daemon_drains_and_a_start_does_not(void)
 {
     TEST_ASSERT_TRUE(asked("stop"));

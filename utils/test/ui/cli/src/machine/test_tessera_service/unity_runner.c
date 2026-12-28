@@ -19,6 +19,7 @@ extern void test_a_job_that_is_not_one_of_the_jobs_is_refused(void);
 extern void test_a_tree_too_long_or_that_is_not_orior_s_is_refused(void);
 extern void test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing(void);
 extern void test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account(void);
+extern void test_the_tree_of_tessera_itself_builds_from_its_own_sources(void);
 extern void test_a_stop_says_the_daemon_drains_and_a_start_does_not(void);
 extern void test_a_reinstall_whose_build_fails_installs_nothing(void);
 extern void test_an_install_with_no_bash_or_a_build_script_past_its_room_builds_nothing(void);
@@ -119,6 +120,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_tree_of_tessera_itself_builds_from_its_own_sources");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_stop_says_the_daemon_drains_and_a_start_does_not");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_reinstall_whose_build_fails_installs_nothing");
@@ -157,17 +160,18 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_tree_too_long_or_that_is_not_orior_s_is_refused, "test_a_tree_too_long_or_that_is_not_orior_s_is_refused", 378);
   run_test(test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing, "test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing", 392);
   run_test(test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account, "test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account", 399);
-  run_test(test_a_stop_says_the_daemon_drains_and_a_start_does_not, "test_a_stop_says_the_daemon_drains_and_a_start_does_not", 421);
-  run_test(test_a_reinstall_whose_build_fails_installs_nothing, "test_a_reinstall_whose_build_fails_installs_nothing", 431);
-  run_test(test_an_install_with_no_bash_or_a_build_script_past_its_room_builds_nothing, "test_an_install_with_no_bash_or_a_build_script_past_its_room_builds_nothing", 439);
-  run_test(test_a_raised_job_that_fails_or_never_runs_says_why, "test_a_raised_job_that_fails_or_never_runs_says_why", 475);
-  run_test(test_an_account_with_no_file_or_no_line_end_says_nothing_more, "test_an_account_with_no_file_or_no_line_end_says_nothing_more", 489);
-  run_test(test_an_account_whose_file_cannot_be_made_runs_nothing, "test_an_account_whose_file_cannot_be_made_runs_nothing", 501);
-  run_test(test_a_temp_folder_too_long_for_the_account_runs_nothing, "test_a_temp_folder_too_long_for_the_account_runs_nothing", 530);
-  run_test(test_a_raised_job_writes_each_line_it_says_to_its_account, "test_a_raised_job_writes_each_line_it_says_to_its_account", 563);
-  run_test(test_a_raised_job_that_is_not_one_of_the_jobs_writes_why, "test_a_raised_job_that_is_not_one_of_the_jobs_writes_why", 571);
-  run_test(test_a_raised_job_that_fails_writes_why_or_that_it_failed, "test_a_raised_job_that_fails_writes_why_or_that_it_failed", 583);
-  run_test(test_an_account_line_past_the_room_is_left_out, "test_an_account_line_past_the_room_is_left_out", 601);
+  run_test(test_the_tree_of_tessera_itself_builds_from_its_own_sources, "test_the_tree_of_tessera_itself_builds_from_its_own_sources", 421);
+  run_test(test_a_stop_says_the_daemon_drains_and_a_start_does_not, "test_a_stop_says_the_daemon_drains_and_a_start_does_not", 436);
+  run_test(test_a_reinstall_whose_build_fails_installs_nothing, "test_a_reinstall_whose_build_fails_installs_nothing", 446);
+  run_test(test_an_install_with_no_bash_or_a_build_script_past_its_room_builds_nothing, "test_an_install_with_no_bash_or_a_build_script_past_its_room_builds_nothing", 454);
+  run_test(test_a_raised_job_that_fails_or_never_runs_says_why, "test_a_raised_job_that_fails_or_never_runs_says_why", 490);
+  run_test(test_an_account_with_no_file_or_no_line_end_says_nothing_more, "test_an_account_with_no_file_or_no_line_end_says_nothing_more", 504);
+  run_test(test_an_account_whose_file_cannot_be_made_runs_nothing, "test_an_account_whose_file_cannot_be_made_runs_nothing", 516);
+  run_test(test_a_temp_folder_too_long_for_the_account_runs_nothing, "test_a_temp_folder_too_long_for_the_account_runs_nothing", 545);
+  run_test(test_a_raised_job_writes_each_line_it_says_to_its_account, "test_a_raised_job_writes_each_line_it_says_to_its_account", 578);
+  run_test(test_a_raised_job_that_is_not_one_of_the_jobs_writes_why, "test_a_raised_job_that_is_not_one_of_the_jobs_writes_why", 586);
+  run_test(test_a_raised_job_that_fails_writes_why_or_that_it_failed, "test_a_raised_job_that_fails_writes_why_or_that_it_failed", 598);
+  run_test(test_an_account_line_past_the_room_is_left_out, "test_an_account_line_past_the_room_is_left_out", 616);
 
   return UNITY_END();
 }
