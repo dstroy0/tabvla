@@ -65,7 +65,7 @@ def host_from_preference():
     """The host the reader's settings.json names under checks.host, or "" where it names none."""
     import harness_window
 
-    path = os.path.join(harness_window.orior_home(), "settings.json")
+    path = os.path.join(harness_window.tabvla_home(), "settings.json")
     try:
         with open(path, encoding="utf-8") as read:
             settings = json.load(read)

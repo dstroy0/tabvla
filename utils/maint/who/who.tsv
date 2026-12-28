@@ -2313,3 +2313,5 @@ number	source
 0x0908	deps/base/utils/bench/bench_exact_arms.c
 0x0909	deps/export/includes/platform/posix/linux/linux_clipboard_window.c
 0x090a	deps/window/includes/platform/posix/linux/wayland_clipboard.c
+0x090b	utils/test/ui/cli/src/machine/test_settings_home/test_settings_home.c
+0x090c	utils/test/ui/cli/src/machine/test_settings_home/unity_runner.c

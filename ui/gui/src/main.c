@@ -13,6 +13,7 @@
 #include "program/machine/overseer.h"
 #include "text/messages/messages.h"
 #include "window/system.h"
+#include "../../cli/src/machine/settings_home.h"
 #include "../../cli/src/scripts/scripts.h"
 #include "thread.h"
 
@@ -402,11 +403,17 @@ static void main_err(const MainCtx *args)
                .length = mmgr_line_ok(&line) ? line.at : 0ULL);
 }
 
+// The folder of the settings as the start of the program made it, and whether the copy into it ended whole. The first
+// read of a setting is the pool's budget, before program_main
+static char s_home[PATH_MAX_LEN];
+static int s_home_whole;
+
 // the window's pool at the budget that its setting asks for, View's Memory Budget
 unsigned long long program_pool_bytes(int count, char **words)
 {
     (void)count;
     (void)words;
+    s_home_whole = EMBED_CALL(settings_home.init, SettingsHomeCfg, .folder_out = s_home);
     return pool_budget_bytes() - (unsigned long long)MMGR_CARCER_REGION_AREA;
 }
 
@@ -421,6 +428,16 @@ int program_main(int word_count, char **words)
         return code;
     }
     char error_text[ERR_MSG_MAX_LEN];
+    if (!s_home_whole)
+    {
+        VerbaLinea home_why = {error_text, EMBED_SIZEOF(error_text), 0ULL};
+        command_line_message_put(&(MessageCfg){.id = "install.could-not-made-2",
+                                               .out = &home_why,
+                                               .names = (const char *const[]){"home"},
+                                               .values = (const char *const[]){s_home},
+                                               .count = 1u});
+        EMBED_CALL(main_err, MainCtx, .err_msg = &home_why);
+    }
     VerbaLinea why = {error_text, EMBED_SIZEOF(error_text), 0ULL};
     unsigned int display_width = 0u;
     unsigned int display_height = 0u;

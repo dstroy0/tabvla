@@ -195,7 +195,7 @@ To make a theme of your own, choose Light or Dark under Color Theme and press Ne
 
 File, User Stylesheet, Export writes the window colors of the theme that shows to `user.css` in orior's own folder, and opens it. Each color is a CSS variable with the name that Preferences lists, and `-` for each `.`: `--fuse-fire: #ff7a1a;` is the flame of the fuse. Import reads the file into a new theme and shows it. The file has no colors of a language.
 
-orior's own folder is `%APPDATA%\orior` on Windows and `~/.config/orior` elsewhere, or the folder `ORIOR_HOME` names.
+tabvla's own folder is `%APPDATA%\tabvla` on Windows and `~/.config/tabvla` elsewhere, or the folder `ORIOR_HOME` names. Where it is not there, the first start copies the folder `orior` beside it into it. The copy leaves out `windows` and `r2d`, and the folder `orior` stays as it is.
 
 ## Languages and plugins
 

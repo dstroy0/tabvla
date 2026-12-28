@@ -8,6 +8,7 @@
 #include "program/machine/overseer.h"
 #include "text/messages/messages.h"
 #include "../machine/host.h"
+#include "../machine/settings_home.h"
 #include "../scripts/scripts.h"
 
 // What the process works in: the words that it took, what they came to, and the texts of a command that acts in the
@@ -61,8 +62,23 @@ static int impero_with(const ImperoCtx *args)
 
 int program_main(int count, char **supplied)
 {
+    // the settings' folder is there before anything reads a setting
+    char home[PATH_MAX_LEN];
+    const int home_whole = EMBED_CALL(settings_home.init, SettingsHomeCfg, .folder_out = home);
     (void)pool_made(POOL_BYTES);
     command_line_catalog_alloc();
+    if (!home_whole)
+    {
+        char line[PATH_MAX_LEN + 256u];
+        VerbaLinea msg = {line, EMBED_SIZEOF(line), 0ULL};
+        command_line_message_put(&(MessageCfg){.id = "install.could-not-made-2",
+                                               .out = &msg,
+                                               .names = (const char *const[]){"home"},
+                                               .values = (const char *const[]){home},
+                                               .count = 1u});
+        EMBED_CALL(command_line_text_size_internal.err_line, CommandLineTextSizeCtx, .text = line,
+                   .size = mmgr_line_ok(&msg) ? msg.at : 0ULL);
+    }
     // inside a Flatpak's sandbox the machine's own programs run on the machine
     char why[4096];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};

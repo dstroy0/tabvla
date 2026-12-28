@@ -125,9 +125,9 @@ The app works on the tree where it starts, or the one that `ORIOR_ROOT` names. `
 `ORIOR_PYTHON` name the bash and the Python for the jobs, where the ones on the path are the wrong
 ones.
 
-## orior's own folder
+## tabvla's own folder
 
-orior keeps what it carries from one run to the next in a folder of its own. That is `orior` in
+tabvla keeps what it carries from one run to the next in a folder of its own. That is `tabvla` in
 `%APPDATA%` on Windows, in `$XDG_CONFIG_HOME` or `~/.config` elsewhere, or the folder that `ORIOR_HOME`
 names.
 

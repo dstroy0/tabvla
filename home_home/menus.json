@@ -1,0 +1,6 @@
+{
+  "about": "Each item is a command's name, as <menu> <command> names it, or { \"command\": name, \"label\": text, \"icon\": name }, or \"-\" for a line; { \"label\": text, \"items\": [...] } contains more. A menu named as one of orior's is in its place, the others are before Help, and hide takes orior's away by name.",
+  "menus": [],
+  "hide": [],
+  "toolbar": []
+}
