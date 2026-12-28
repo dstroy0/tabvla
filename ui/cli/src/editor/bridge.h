@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // bridge.h: the bridge between languages as the editor reads it (bridge.c). That is Lstar.klq, each language's .klm,
-// and every ruleset, all in src/cu/transpiler/lstar/protocol/table.
+// and every ruleset, all in deps/base/includes/file_defs/table.
 //
 // A language's name goes through its .klm to a key of the bridge, and the key's pairs and their verdicts are in
 // Lstar.klq. Each ruleset's entry of the key's name is the form that it writes. The forms of each line are in
@@ -19,7 +19,7 @@
 typedef struct CliBridgePathCfg CliBridgePathCfg;
 typedef struct CliBridgeCfg CliBridgeCfg;
 
-#define CLI_BRIDGE_DIR "src/cu/transpiler/lstar/protocol/table"
+#define CLI_BRIDGE_DIR "deps/base/includes/file_defs/table"
 
 // the bridge of the tree at `root`, read into `json` as the window and the command line read it. It goes in a cell of
 // its own sized to the bridge's files, which buf_release releases. JSON_NONE where the tree is full.

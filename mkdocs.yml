@@ -99,5 +99,6 @@ extra:
 nav:
   - Home: index.md
   - The app: app.md
+  - The command line's tests: tests.md
   - The conditions of use: condition_of_use.md
   - Licensing: licensing.md
