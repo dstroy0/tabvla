@@ -5770,6 +5770,14 @@ static int view_paste_one(const ViewCtx *args)
                       .err_msg = args->err_msg);
 }
 
+// The first piece of a text that the clipboard has, which ends the read
+static int view_paste_there(const ClipboardPiece *piece)
+{
+    // Explicit cast reads the context as the flag that view_pasted_each gave
+    *(int *)piece->context = 1;
+    return 0;
+}
+
 // The clipboard's text put at each cursor as one step, as VS Code spreads it. A line end at the end of the text does
 // not count. Where the lines are as many as the cursors, each cursor takes one line in the order of the text. Else each
 // takes it all
@@ -5780,7 +5788,15 @@ EMBED_INLINE int view_pasted_each(const ViewCtx *args)
     if ((units == EMBED_NULL) || (count == 0ULL))
     {
         clipboard_units_close(&(ClipboardUnitsCtx){.count = 0ULL});
-        return 1;
+        // A text past the bound of that call gives no units, as an empty clipboard does. A first piece tells the two
+        // apart, and a text that does not go in needs a reason
+        int there = 0;
+        (void)clipboard_text_each(&(ClipboardEachCtx){.each = view_paste_there, .context = &there});
+        if (there)
+        {
+            mmgr_line_put(args->err_msg, command_line_message("view-write.paste-cursors"));
+        }
+        return !there;
     }
     const unsigned long long bytes = view_units_bytes(units, count);
     char *const text = g_platform_guard->temporary_buf_alloc(bytes + 1ULL, g_views_owner);

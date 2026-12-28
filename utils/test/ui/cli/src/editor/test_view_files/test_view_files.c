@@ -48,11 +48,20 @@ static int clipboard_given(const ClipboardEachCtx *args)
     return 1;
 }
 
+// the clipboard of a case gives no units, as one with a text past their bound does
+static const unsigned short *units_given(const ClipboardUnitsCtx *args)
+{
+    *args->count_out = 0ULL;
+    return EMBED_NULL;
+}
+
 #define command_line_root root_given
+#define clipboard_units_open units_given
 #define clipboard_text_each clipboard_given
 // the source under test asks for the folder of the program and for the clipboard, and this suite gives its own
 #include "ui/cli/src/editor/view.c" // NOLINT(bugprone-suspicious-include)
 #undef clipboard_text_each
+#undef clipboard_units_open
 #undef command_line_root
 
 // the most bytes of a text here, past the bound of one edit of a put
@@ -282,4 +291,22 @@ void test_a_paste_whose_program_stops_leaves_no_part_of_it(void)
     const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
     TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
     saved_as(key, "stopped.txt", "one\n", 4ULL);
+}
+
+void test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("cursors.txt", "one\ntwo\n", key);
+    const ViewInput below = {.type = EDITOR_VIEW_KEY, .name = "cursor-below"};
+    TEST_ASSERT_TRUE(took(key, &below));
+    const ViewInput paste = {.type = EDITOR_VIEW_KEY, .name = "paste"};
+    clipboard_has("", 0ULL, 0ULL);
+    TEST_ASSERT_TRUE(took(key, &paste));
+    TEST_ASSERT_EQUAL(0, s_why[0]);
+    clipboard_has("three", 5ULL, 5ULL);
+    TEST_ASSERT_FALSE(took(key, &paste));
+    TEST_ASSERT_NOT_EQUAL(0, s_why[0]);
+    // both cursors stay, and the text has no part of the paste
+    TEST_ASSERT_TRUE(typed(key, "x", 1ULL));
+    saved_as(key, "cursors.txt", "xone\nxtwo\n", 10ULL);
 }

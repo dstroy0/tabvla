@@ -2041,6 +2041,7 @@
     "view-tidy.not-enough-memory-formatted": "not enough memory for the formatted text",
     "view-write.not-enough-memory-undo": "not enough memory for the undo steps",
     "view-write.not-enough-memory-word": "not enough memory for the word wrap",
+    "view-write.paste-cursors": "the text is too long to paste at more than one cursor",
     "view-write.paste-stopped": "the other program stopped before the end of its text, and nothing was pasted",
     "view.memory-budget-bounds": "a memory budget is {u} MiB at least and {u2} MiB at most",
     "view.memory-budget-set": "memory budget {u} MiB",
