@@ -181,6 +181,10 @@ typedef struct
     unsigned long long presented_at_us;
 } ViewFrameTelemetry;
 
+// The border of a window that has the focus, on a system where the program draws it. It is the accent of Windows with
+// the name Purple shadow dark, as Windows draws the border in the accent of the user
+#define VIEW_BORDER_ACTIVE FORMATS_RGB(0x6bu, 0x69u, 0xd6u)
+
 // the gap between two frames displayed that counts as a rest, not a late frame
 #define VIEW_GAP_IDLE_US 250000ULL
 
@@ -805,7 +809,7 @@ static void view_preferences_follow(void)
             const CliViewOrder order = {.type = CLI_VIEW_ORDER_PRESENT,
                                         .surface = VIEW_PREFERENCES,
                                         .raster = *preferences_raster,
-                                        .border_active = window->palette->signal,
+                                        .border_active = VIEW_BORDER_ACTIVE,
                                         .border_inactive = window->palette->line};
             if (EMBED_CALL(view_order_write, ViewThreadCtx, .order = &order))
             {
@@ -859,7 +863,7 @@ static void view_dialog_follow(void)
             const CliViewOrder order = {.type = CLI_VIEW_ORDER_PRESENT,
                                         .surface = VIEW_DIALOG,
                                         .raster = dialog->raster,
-                                        .border_active = window->palette->signal,
+                                        .border_active = VIEW_BORDER_ACTIVE,
                                         .border_inactive = window->palette->line};
             if (EMBED_CALL(view_order_write, ViewThreadCtx, .order = &order))
             {
@@ -918,7 +922,7 @@ static void view_floated_follow(void)
             const CliViewOrder order = {.type = CLI_VIEW_ORDER_PRESENT,
                                         .surface = VIEW_FLOATED,
                                         .raster = *raster,
-                                        .border_active = window->palette->signal,
+                                        .border_active = VIEW_BORDER_ACTIVE,
                                         .border_inactive = window->palette->line};
             if (EMBED_CALL(view_order_write, ViewThreadCtx, .order = &order))
             {
@@ -944,7 +948,7 @@ static void view_part_order(const ViewThreadCtx *args)
                                 .surface = VIEW_MAIN,
                                 .part = args->part,
                                 .raster = *((window->displayed != EMBED_NULL) ? window->displayed : window->raster),
-                                .border_active = window->palette->signal,
+                                .border_active = VIEW_BORDER_ACTIVE,
                                 .border_inactive = window->palette->line};
     s_view.presenting_main = EMBED_CALL(view_order_write, ViewThreadCtx, .order = &order);
 }
@@ -983,7 +987,7 @@ static void view_frame(void)
         const CliViewOrder order = {.type = CLI_VIEW_ORDER_PRESENT,
                                     .surface = VIEW_MAIN,
                                     .raster = *window->raster,
-                                    .border_active = window->palette->signal,
+                                    .border_active = VIEW_BORDER_ACTIVE,
                                     .border_inactive = window->palette->line};
         if (EMBED_CALL(view_order_write, ViewThreadCtx, .order = &order))
         {
