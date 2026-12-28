@@ -3722,8 +3722,8 @@ typedef struct
 static void view_taken_flush(ViewTaken *taken)
 {
     unsigned long long at = 0ULL;
-    const int put = cli_pages_undo_put(&(CliPagesUndoCfg){
-        .key = taken->view->key, .text = taken->stage, .size = taken->staged, .at_out = &at});
+    const int put = cli_pages_undo_put(
+        &(CliPagesUndoCfg){.key = taken->view->key, .text = taken->stage, .size = taken->staged, .at_out = &at});
     taken->at = (taken->written == 0ULL) ? at : taken->at;
     // the span is one run of the shadow, as a step has one place for it
     taken->failed = taken->failed || !put || (at != (taken->at + taken->written));
@@ -3777,10 +3777,10 @@ static CliViewEdit *view_edit_taken(const ViewCtx *args, int *shorter)
     }
     read = read && !taken.failed;
     g_platform_guard->buf_release(taken.stage, g_views_owner);
-    CliViewEdit *const made =
-        (read && !*shorter) ? g_platform_guard->temporary_buf_alloc(
-                                  EMBED_SIZEOF(CliViewEdit) + args->append_bytes + 1ULL, g_views_owner)
-                            : EMBED_NULL;
+    CliViewEdit *const made = (read && !*shorter)
+                                  ? g_platform_guard->temporary_buf_alloc(
+                                        EMBED_SIZEOF(CliViewEdit) + args->append_bytes + 1ULL, g_views_owner)
+                                  : EMBED_NULL;
     if (made != EMBED_NULL)
     {
         *made = (CliViewEdit){.from = args->from,
@@ -3834,12 +3834,12 @@ static int view_edit_cell_write(const ViewCtx *args)
     // goes there too. Where the shadow takes none, the step keeps the text itself
     unsigned long long taken_at = args->made->consumed_at;
     const int put_kept = args->view->paged && (args->made->append_length >= VIEW_UNDO_KEPT);
-    const int taken_kept = args->made->consumed_kept ||
-                           (args->view->paged && (args->made->consumed_length >= VIEW_UNDO_KEPT) &&
-                           cli_pages_undo_put(&(CliPagesUndoCfg){.key = args->view->key,
-                                                                 .text = args->made->consumed,
-                                                                 .size = args->made->consumed_length,
-                                                                 .at_out = &taken_at}));
+    const int taken_kept =
+        args->made->consumed_kept || (args->view->paged && (args->made->consumed_length >= VIEW_UNDO_KEPT) &&
+                                      cli_pages_undo_put(&(CliPagesUndoCfg){.key = args->view->key,
+                                                                            .text = args->made->consumed,
+                                                                            .size = args->made->consumed_length,
+                                                                            .at_out = &taken_at}));
     // The step the edit joins or begins. An edit after the first of one input run at each cursor joins the step of that
     // input, whatever its type
     CliViewStep step;
@@ -3886,9 +3886,9 @@ static int view_edit(const ViewCtx *args)
                           .append_spans = 0ULL,
                           .err_msg = args->err_msg};
     // A unit takes three bytes at most. A span inside one line with fewer units than that bound needs no look
-    const int can_be_long = args->view->paged && !args->view->sealed &&
-                            ((args->to.line != args->from.line) ||
-                             ((args->to.col - args->from.col) >= (VIEW_UNDO_KEPT / 3ULL)));
+    const int can_be_long =
+        args->view->paged && !args->view->sealed &&
+        ((args->to.line != args->from.line) || ((args->to.col - args->from.col) >= (VIEW_UNDO_KEPT / 3ULL)));
     int shorter = 1;
     CliViewEdit *made = can_be_long ? view_edit_taken(&call, &shorter) : EMBED_NULL;
     made = shorter ? view_edit_cell(&call) : made;
