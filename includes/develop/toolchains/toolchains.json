@@ -3,7 +3,7 @@
     {
       "id": "git",
       "name": "Git",
-      "group": "orior's own",
+      "group": "tabvla's own",
       "needed": true,
       "for": "the gutter's changes, the Timeline and Revert, and on Windows the bash every job runs in",
       "programs": ["git"],
@@ -13,7 +13,7 @@
     {
       "id": "bash",
       "name": "Bash",
-      "group": "orior's own",
+      "group": "tabvla's own",
       "needed": true,
       "for": "every job's script and the terminal; on Windows it is the one that comes with Git",
       "programs": ["bash"],
@@ -26,7 +26,7 @@
     {
       "id": "python",
       "name": "Python",
-      "group": "orior's own",
+      "group": "tabvla's own",
       "needed": true,
       "for": "the tree's Python scripts, the jobs that run them, and Black",
       "programs": ["python3", "python"],
@@ -40,7 +40,7 @@
     {
       "id": "pwsh",
       "name": "PowerShell 7",
-      "group": "orior's own",
+      "group": "tabvla's own",
       "for": "the PowerShell scripts of the tree",
       "uses": ["*.ps1", "*.psm1", "*.psd1"],
       "programs": ["pwsh"],
@@ -51,7 +51,7 @@
     {
       "id": "gh",
       "name": "GitHub CLI",
-      "group": "orior's own",
+      "group": "tabvla's own",
       "for": "filing error reports and bug reports as issues",
       "programs": ["gh"],
       "version": ["--version"],
@@ -60,7 +60,7 @@
     {
       "id": "ssh",
       "name": "OpenSSH",
-      "group": "orior's own",
+      "group": "tabvla's own",
       "for": "trees on other machines, the tunnels to databases, profiling elsewhere and deployments, each with the reader's own keys and agent",
       "programs": ["ssh"],
       "version": ["-V"],
@@ -655,7 +655,7 @@
       "id": "docker",
       "name": "Docker",
       "group": "Containers",
-      "for": "the Containers window, trees in containers and dev containers, deployments to containers, and the servers orior's own tests run against",
+      "for": "the Containers window, trees in containers and dev containers, deployments to containers, and the servers tabvla's own tests run against",
       "uses": ["Dockerfile", "*.dockerfile", "compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml", "devcontainer.json"],
       "programs": ["docker"],
       "version": ["--version"],

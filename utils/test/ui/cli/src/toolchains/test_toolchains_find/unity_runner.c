@@ -3,8 +3,8 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "includes/develop/toolchains/toolchains_internal.h"
 #include "base/system_calls/command_line_base.h"
+#include "includes/develop/toolchains/toolchains_internal.h"
 #include "program/machine/report.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
@@ -132,9 +132,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_version_is_the_first_line_with_a_dotted_number_else_the_first_line_cut_to_120_characters, "test_a_version_is_the_first_line_with_a_dotted_number_else_the_first_line_cut_to_120_characters", 531);
   run_test(test_a_version_that_cannot_be_asked_says_why, "test_a_version_that_cannot_be_asked_says_why", 549);
   run_test(test_a_tools_folder_and_a_program_beside_it_are_where_the_search_found_it, "test_a_tools_folder_and_a_program_beside_it_are_where_the_search_found_it", 571);
-  run_test(test_a_tools_setup_line_and_its_install_page_are_its_systems_or_none, "test_a_tools_setup_line_and_its_install_page_are_its_systems_or_none", 604);
-  run_test(test_an_install_page_past_a_paths_room_opens_nothing_and_one_that_fits_opens, "test_an_install_page_past_a_paths_room_opens_nothing_and_one_that_fits_opens", 628);
-  run_test(test_a_release_with_no_tree_lets_the_paths_folders_go, "test_a_release_with_no_tree_lets_the_paths_folders_go", 659);
+  run_test(test_a_tools_setup_line_and_its_install_page_are_its_systems_or_none, "test_a_tools_setup_line_and_its_install_page_are_its_systems_or_none", 601);
+  run_test(test_an_install_page_past_a_paths_room_opens_nothing_and_one_that_fits_opens, "test_an_install_page_past_a_paths_room_opens_nothing_and_one_that_fits_opens", 625);
+  run_test(test_a_release_with_no_tree_lets_the_paths_folders_go, "test_a_release_with_no_tree_lets_the_paths_folders_go", 656);
 
   return UNITY_END();
 }

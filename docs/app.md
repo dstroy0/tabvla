@@ -230,7 +230,7 @@ The list takes toolchains and groups of your own. Add Toolchain asks for its nam
 
 tabvla keeps them in `user_toolchains.json` in its own folder, each in the form of its own `toolchains.json`. By hand you can add a field there that the sheet does not ask for, such as how a file runs or its language server. `imp file toolchains add <name> --group <group> --program <name,...>`, `add-group`, `remove` and `remove-group` do the same from a terminal.
 
-Above the list, Add imp to PATH puts the folder of `imp` and `tab` on your PATH, and `imp` then works in any terminal. On Windows a folder goes on your own Path in the registry, and its `%VARIABLES%` stay as written. Elsewhere it is a line at the end of `~/.profile`. The runs of orior and its terminal read the PATH again each time, and put your folders first. A change shows there at once, and a terminal opened before it does not have it. orior keeps your folders in `toolchains.json` in its own folder.
+Above the list, Add imp to PATH puts the folder of `imp` and `tab` on your PATH, and `imp` then works in any terminal. On Windows a folder goes on your own Path in the registry, and its `%VARIABLES%` stay as written. Elsewhere it is a line at the end of `~/.profile`. The runs of tabvla and its terminal read the PATH again each time, and put your folders first. A change shows there at once, and a terminal opened before it does not have it. tabvla keeps your folders in `toolchains.json` in its own folder.
 
 ## The terminal
 
