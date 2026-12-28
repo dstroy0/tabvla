@@ -233,7 +233,7 @@ static void main_dialog_open(const MainCtx *args)
     char error_text[ERR_MSG_MAX_LEN];
     VerbaLinea why = {error_text, EMBED_SIZEOF(error_text), 0ULL};
     s_dialog = EMBED_CALL(system_position_title.owner_open, SystemPositionTitleCfg, .owner = owner, .place = &place,
-                          .title = "orior", .events = &s_events, .context = (void *)&s_dialog_surface, .err_msg = &why,
+                          .title = "tabvla", .events = &s_events, .context = (void *)&s_dialog_surface, .err_msg = &why,
                           .modal = 1);
     if (s_dialog == EMBED_NULL)
     {
@@ -270,7 +270,7 @@ static void main_floated_open(const MainCtx *args)
     VerbaLinea why = {error_text, EMBED_SIZEOF(error_text), 0ULL};
     s_floated =
         EMBED_CALL(system_position_title.owner_open, SystemPositionTitleCfg, .owner = s_system, .place = &place,
-                   .title = "orior", .events = &s_events, .context = (void *)&s_floated_surface, .err_msg = &why);
+                   .title = "tabvla", .events = &s_events, .context = (void *)&s_floated_surface, .err_msg = &why);
     if (s_floated == EMBED_NULL)
     {
         const CliViewEvent refused = {.type = CLI_VIEW_EVENT_REFUSED, .surface = VIEW_FLOATED};
@@ -391,12 +391,12 @@ static void main_woken(void *context)
     }
 }
 
-// a line of the errors, with `orior: ` before the text
+// a line of the errors, with `tabvla: ` before the text
 static void main_err(const MainCtx *args)
 {
-    char text[ERR_MSG_MAX_LEN + 8u];
+    char text[ERR_MSG_MAX_LEN + 16u];
     VerbaLinea line = {text, EMBED_SIZEOF(text), 0ULL};
-    mmgr_line_put(&line, "orior: ");
+    mmgr_line_put(&line, "tabvla: ");
     mmgr_line_put_n(&line, args->err_msg->out, mmgr_line_ok(args->err_msg) ? args->err_msg->at : 0ULL);
     mmgr_line_ch(&line, '\n');
     EMBED_CALL(query_errors_internal.terminal_write, QueryErrorsCtx, .errors = 1, .text = text,
@@ -469,7 +469,7 @@ int program_main(int word_count, char **words)
     // The window opens with the system's decorations where View's System Title Bar asks. The window manager then
     // places the window with its frame
     s_system =
-        EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place, .title = "orior",
+        EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place, .title = "tabvla",
                    .events = &s_events, .context = (void *)&s_main_surface, .err_msg = &why, .decorated = decorated);
     if (s_system == EMBED_NULL)
     {

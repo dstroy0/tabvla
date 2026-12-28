@@ -137,23 +137,23 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_command_line_toolchains/test_command_line_toolchains.c");
-  run_test(test_the_toolchains_are_listed_a_group_at_a_time_with_their_state_and_program, "test_the_toolchains_are_listed_a_group_at_a_time_with_their_state_and_program", 371);
-  run_test(test_check_alone_lists_the_toolchains_and_says_where_impero_is_not, "test_check_alone_lists_the_toolchains_and_says_where_impero_is_not", 389);
-  run_test(test_toolchains_that_are_not_found_or_not_a_list_list_no_group, "test_toolchains_that_are_not_found_or_not_a_list_list_no_group", 398);
-  run_test(test_a_listing_whose_own_folder_is_not_found_says_why, "test_a_listing_whose_own_folder_is_not_found_says_why", 410);
-  run_test(test_a_toolchain_line_past_its_room_is_put_out_empty, "test_a_toolchain_line_past_its_room_is_put_out_empty", 424);
-  run_test(test_add_passes_its_words_on_and_writes_what_it_did, "test_add_passes_its_words_on_and_writes_what_it_did", 439);
-  run_test(test_a_group_added_or_taken_out_says_so, "test_a_group_added_or_taken_out_says_so", 450);
-  run_test(test_a_toolchain_taken_out_or_forgotten_says_so_or_why_not, "test_a_toolchain_taken_out_or_forgotten_says_so_or_why_not", 466);
-  run_test(test_a_folder_put_on_the_path_says_it_is_there_from_now, "test_a_folder_put_on_the_path_says_it_is_there_from_now", 481);
-  run_test(test_a_tool_used_from_a_folder_says_what_impero_runs, "test_a_tool_used_from_a_folder_says_what_impero_runs", 489);
-  run_test(test_where_puts_out_a_tools_path_alone_with_its_program_or_none, "test_where_puts_out_a_tools_path_alone_with_its_program_or_none", 498);
-  run_test(test_an_out_or_a_why_past_its_room_is_put_out_empty, "test_an_out_or_a_why_past_its_room_is_put_out_empty", 508);
-  run_test(test_words_the_command_does_not_take_give_its_usage, "test_words_the_command_does_not_take_give_its_usage", 521);
-  run_test(test_a_tool_is_installed_by_its_makers_line_run_in_bash_on_the_run_path, "test_a_tool_is_installed_by_its_makers_line_run_in_bash_on_the_run_path", 537);
-  run_test(test_an_install_whose_bash_or_run_fails_says_why, "test_an_install_whose_bash_or_run_fails_says_why", 550);
-  run_test(test_a_tool_with_no_install_line_opens_its_install_page, "test_a_tool_with_no_install_line_opens_its_install_page", 563);
-  run_test(test_an_install_page_that_does_not_open_says_why_and_a_url_past_its_room_is_left_out, "test_an_install_page_that_does_not_open_says_why_and_a_url_past_its_room_is_left_out", 576);
+  run_test(test_the_toolchains_are_listed_a_group_at_a_time_with_their_state_and_program, "test_the_toolchains_are_listed_a_group_at_a_time_with_their_state_and_program", 370);
+  run_test(test_check_alone_lists_the_toolchains_and_says_where_impero_is_not, "test_check_alone_lists_the_toolchains_and_says_where_impero_is_not", 388);
+  run_test(test_toolchains_that_are_not_found_or_not_a_list_list_no_group, "test_toolchains_that_are_not_found_or_not_a_list_list_no_group", 397);
+  run_test(test_a_listing_whose_own_folder_is_not_found_says_why, "test_a_listing_whose_own_folder_is_not_found_says_why", 409);
+  run_test(test_a_toolchain_line_past_its_room_is_put_out_empty, "test_a_toolchain_line_past_its_room_is_put_out_empty", 423);
+  run_test(test_add_passes_its_words_on_and_writes_what_it_did, "test_add_passes_its_words_on_and_writes_what_it_did", 438);
+  run_test(test_a_group_added_or_taken_out_says_so, "test_a_group_added_or_taken_out_says_so", 449);
+  run_test(test_a_toolchain_taken_out_or_forgotten_says_so_or_why_not, "test_a_toolchain_taken_out_or_forgotten_says_so_or_why_not", 465);
+  run_test(test_a_folder_put_on_the_path_says_it_is_there_from_now, "test_a_folder_put_on_the_path_says_it_is_there_from_now", 480);
+  run_test(test_a_tool_used_from_a_folder_says_what_impero_runs, "test_a_tool_used_from_a_folder_says_what_impero_runs", 488);
+  run_test(test_where_puts_out_a_tools_path_alone_with_its_program_or_none, "test_where_puts_out_a_tools_path_alone_with_its_program_or_none", 497);
+  run_test(test_an_out_or_a_why_past_its_room_is_put_out_empty, "test_an_out_or_a_why_past_its_room_is_put_out_empty", 507);
+  run_test(test_words_the_command_does_not_take_give_its_usage, "test_words_the_command_does_not_take_give_its_usage", 520);
+  run_test(test_a_tool_is_installed_by_its_makers_line_run_in_bash_on_the_run_path, "test_a_tool_is_installed_by_its_makers_line_run_in_bash_on_the_run_path", 536);
+  run_test(test_an_install_whose_bash_or_run_fails_says_why, "test_an_install_whose_bash_or_run_fails_says_why", 549);
+  run_test(test_a_tool_with_no_install_line_opens_its_install_page, "test_a_tool_with_no_install_line_opens_its_install_page", 562);
+  run_test(test_an_install_page_that_does_not_open_says_why_and_a_url_past_its_room_is_left_out, "test_an_install_page_that_does_not_open_says_why_and_a_url_past_its_room_is_left_out", 575);
 
   return UNITY_END();
 }

@@ -119,7 +119,7 @@ void test_two_parts_and_a_channel_list_by_name_with_their_counts(void)
     TEST_ASSERT_EQUAL_UINT(COMMS_ROW_PART, alpha.type);
     CLI_TEST_ASSERT_TEXT("alpha", alpha.name, alpha.name_length);
     CLI_TEST_ASSERT_TEXT("1 sent", alpha.status, alpha.status_length);
-    CLI_TEST_ASSERT_TEXT("in orior; listens on demo/*; sends on demo/*", alpha.detail, alpha.detail_length);
+    CLI_TEST_ASSERT_TEXT("in the program; listens on demo/*; sends on demo/*", alpha.detail, alpha.detail_length);
     CLI_TEST_ASSERT_TEXT("zeta", zeta.name, zeta.name_length);
     CLI_TEST_ASSERT_TEXT("0 sent", zeta.status, zeta.status_length);
     CLI_TEST_ASSERT_TEXT("1", channels.status, channels.status_length);

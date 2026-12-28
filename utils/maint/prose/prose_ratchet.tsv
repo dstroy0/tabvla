@@ -254,7 +254,6 @@ utils/test/ui/cli/src/text/test_reply/test_reply.c	1
 utils/test/ui/cli/src/text/test_sift/test_sift.c	7
 utils/test/ui/cli/src/toolchains/test_format/test_format.c	1
 utils/test/ui/cli/src/toolchains/test_format_width/test_format_width.c	1
-utils/test/ui/cli/src/toolchains/test_toolchains_added/test_toolchains_added.c	7
 utils/test/ui/cli/src/toolchains/test_toolchains_chosen/test_toolchains_chosen.c	5
 utils/test/window_cpu.ps1	1
 utils/tools/findroot.py	3

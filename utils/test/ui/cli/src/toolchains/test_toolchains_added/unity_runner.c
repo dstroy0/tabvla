@@ -3,8 +3,8 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "includes/develop/toolchains/toolchains_internal.h"
 #include "base/system_calls/command_line_base.h"
+#include "includes/develop/toolchains/toolchains_internal.h"
 #include "text/text.h"
 
 /*=======External Functions This Runner Calls=====*/
@@ -115,16 +115,16 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/toolchains/test_toolchains_added/test_toolchains_added.c");
-  run_test(test_a_check_stores_what_each_search_found_in_oriors_folder, "test_a_check_stores_what_each_search_found_in_oriors_folder", 160);
-  run_test(test_a_toolchain_is_added_its_id_created_from_its_name, "test_a_toolchain_is_added_its_id_created_from_its_name", 171);
-  run_test(test_a_toolchain_is_not_added_twice, "test_a_toolchain_is_not_added_twice", 178);
-  run_test(test_an_id_impero_has_is_refused, "test_an_id_impero_has_is_refused", 185);
-  run_test(test_an_empty_group_is_added_and_the_readers_groups_are_stored, "test_an_empty_group_is_added_and_the_readers_groups_are_stored", 191);
-  run_test(test_the_readers_groups_come_after_oriors_own, "test_the_readers_groups_come_after_oriors_own", 198);
-  run_test(test_a_group_containing_a_tool_stays, "test_a_group_containing_a_tool_stays", 206);
-  run_test(test_a_toolchain_impero_has_is_not_removed, "test_a_toolchain_impero_has_is_not_removed", 212);
-  run_test(test_a_readers_toolchain_and_its_empty_group_are_removed_and_the_other_group_stays, "test_a_readers_toolchain_and_its_empty_group_are_removed_and_the_other_group_stays", 219);
-  run_test(test_a_group_of_the_readers_file_past_a_names_room_goes_unlisted, "test_a_group_of_the_readers_file_past_a_names_room_goes_unlisted", 227);
+  run_test(test_a_check_stores_what_each_search_found_in_oriors_folder, "test_a_check_stores_what_each_search_found_in_oriors_folder", 154);
+  run_test(test_a_toolchain_is_added_its_id_created_from_its_name, "test_a_toolchain_is_added_its_id_created_from_its_name", 165);
+  run_test(test_a_toolchain_is_not_added_twice, "test_a_toolchain_is_not_added_twice", 172);
+  run_test(test_an_id_impero_has_is_refused, "test_an_id_impero_has_is_refused", 179);
+  run_test(test_an_empty_group_is_added_and_the_readers_groups_are_stored, "test_an_empty_group_is_added_and_the_readers_groups_are_stored", 185);
+  run_test(test_the_readers_groups_come_after_oriors_own, "test_the_readers_groups_come_after_oriors_own", 192);
+  run_test(test_a_group_containing_a_tool_stays, "test_a_group_containing_a_tool_stays", 200);
+  run_test(test_a_toolchain_impero_has_is_not_removed, "test_a_toolchain_impero_has_is_not_removed", 206);
+  run_test(test_a_readers_toolchain_and_its_empty_group_are_removed_and_the_other_group_stays, "test_a_readers_toolchain_and_its_empty_group_are_removed_and_the_other_group_stays", 213);
+  run_test(test_a_group_of_the_readers_file_past_a_names_room_goes_unlisted, "test_a_group_of_the_readers_file_past_a_names_room_goes_unlisted", 221);
 
   return UNITY_END();
 }

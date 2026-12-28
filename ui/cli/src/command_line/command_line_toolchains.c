@@ -4,10 +4,10 @@
 // at a time, with its version where it reports one. It also says whether impero itself is on the PATH.
 //
 // The word `install` opens a tool's install page, or runs in this terminal the line that its makers give to install it.
-// The word `add-path` puts on the reader's PATH the folder that has its program, or orior's own. The word `use` has imp
-// run a tool from a folder, and `forget` drops that folder. The word `where` prints the path of a tool's program alone,
-// for a script to run it. The words `add` and `add-group` add a toolchain or a group of the reader's, and `remove` and
-// `remove-group` take one out again
+// The word `add-path` puts on the reader's PATH the folder that has its program, or its own for `imp`. The word `use`
+// has imp run a tool from a folder, and `forget` drops that folder. The word `where` prints the path of a tool's
+// program alone, for a script to run it. The words `add` and `add-group` add a toolchain or a group of the reader's, and
+// `remove` and `remove-group` take one out again
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"

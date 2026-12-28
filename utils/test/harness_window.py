@@ -158,7 +158,7 @@ def window_placed(process_id, display, titled=True):
         print("no display %s (attached: %s)" % (display, " ".join(sorted(areas))))
         return False
     left, top, right, bottom = areas[display]
-    titles_wanted = (gui_name(), "orior")
+    titles_wanted = (gui_name(), "tabvla")
     for _ in range(PLACE_TRIES):
         time.sleep(PLACE_POLL_S)
         handle, title = win.main_window(process_id)

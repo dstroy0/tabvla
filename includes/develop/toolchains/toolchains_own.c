@@ -351,7 +351,7 @@ EMBED_INLINE int add_folder(const ToolchainsOwnCtx *args)
 
 int toolchains_add_to_path(const ToolchainsErrMsgFolderCfg *args)
 {
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->what, .other = "orior", .cap = POOL_BYTES}))
+    if (cellul.eq(&(CatenaFinitaCfg){.src = args->what, .other = "imp", .cap = POOL_BYTES}))
     {
         int on_path = 0;
         if (!EMBED_CALL(toolchains_err_msg_folder_on_path.own, ToolchainsErrMsgFolderOnPathCfg, .folder = args->folder,

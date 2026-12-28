@@ -54,12 +54,12 @@ typedef struct
     const VerbaLinea *err_msg;
 } CliCommandLineWindowCtx;
 
-// a line of the errors, with `orior: ` before the written text
+// a line of the errors, with `tabvla: ` before the written text
 EMBED_INLINE void window_err(const CliCommandLineWindowCtx *args)
 {
-    char text[ERR_MSG_MAX_LEN + 8u];
+    char text[ERR_MSG_MAX_LEN + 16u];
     VerbaLinea line = {text, EMBED_SIZEOF(text), 0ULL};
-    mmgr_line_put(&line, "orior: ");
+    mmgr_line_put(&line, "tabvla: ");
     mmgr_line_put_n(&line, args->err_msg->out, mmgr_line_ok(args->err_msg) ? args->err_msg->at : 0ULL);
     mmgr_line_ch(&line, '\n');
     EMBED_CALL(query_errors_internal.terminal_write, QueryErrorsCtx, .errors = 1, .text = text,

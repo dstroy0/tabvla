@@ -4,13 +4,8 @@
 // Each function of the source gets a case that shows what it does. The source:
 // includes/develop/toolchains/toolchains_added.c
 //
-// Its cases come from the first suite test_toolchains.
-//
-// test_toolchains.c: a login shell's PATH is read; the jobs need git, bash and python; a tree uses only the tools its
-// files call for; what each search found is stored for the next, and a changed PATH searches again; the manifest reads
-// and each id is one tool; the reader adds and removes toolchains and groups; a star matches any run and versions sort
-// as numbers; a folder on the PATH is not added twice; a tool in a chosen folder is found there first; and the PATH a
-// step runs with begins with the folders put ahead of it
+// The reader adds and removes toolchains and groups. The manifest reads, and each id is one tool. The program refuses to
+// remove a toolchain of its own
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base.h"
 #include "includes/develop/toolchains/toolchains_internal.h"
@@ -53,7 +48,7 @@ static int s_empty_group_removed;
 
 static char s_groups_after[1024];
 
-// the reader's toolchain added: 1, its id into `id`, or 0 with why into `why`, which is sized for `capacity`
+// the reader's toolchain added: 1, its id into `id`, or 0 with why into `why`, sized for `capacity`
 static int toolchain_added(const char *tool, char *id, char *why, unsigned long long capacity)
 {
     unsigned int root = JSON_NONE;
@@ -65,7 +60,7 @@ static int toolchain_added(const char *tool, char *id, char *why, unsigned long 
     return added;
 }
 
-// the groups of the reader's file, joined by `|`, into `out`, which is sized for `capacity`
+// the groups of the reader's file, joined by `|`, into `out`, sized for `capacity`
 static void reader_groups_read(char *out, unsigned long long capacity)
 {
     Json json;
@@ -212,7 +207,7 @@ void test_a_toolchain_impero_has_is_not_removed(void)
 {
     reader_run_result();
     TEST_ASSERT_FALSE(s_git_removed);
-    CLI_TEST_ASSERT_CONTAINS("comes with orior", s_git_removed_error);
+    CLI_TEST_ASSERT_CONTAINS("comes with tabvla", s_git_removed_error);
 }
 
 void test_a_readers_toolchain_and_its_empty_group_are_removed_and_the_other_group_stays(void)

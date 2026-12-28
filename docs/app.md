@@ -1,10 +1,10 @@
 # The app
 
-`orior` is one program with two faces. One is a window that runs each job in the tree and edits its files. The other is a command line over the same jobs. You do the majority of what follows from the window, and each menu command is a word at the command line as well.
+tabvla is one program with two faces. One, `tab`, is a window that runs each job in the tree and edits its files. The other, `imp`, is a command line over the same jobs. You do the majority of what follows from the window, and each menu command is a word at the command line as well.
 
 ## Get started
 
-1. **Install orior.** [The latest release](https://github.com/dstroy0/tabvla/releases/latest) has one archive for each system, with impero (`imp`), tabvla (`tab`) and the license texts in it. Unpack it anywhere, open a terminal in the folder and run the install:
+1. **Install tabvla.** [The latest release](https://github.com/dstroy0/tabvla/releases/latest) has one archive for each system, with impero (`imp`), tabvla (`tab`) and the license texts in it. Unpack it anywhere, open a terminal in the folder and run the install:
 
     ```sh
     ./imp file install          # Linux and macOS
@@ -15,7 +15,7 @@
 
     The programs are not signed. Windows warns before the first run; choose More info, then Run anyway. On macOS, right-click the program and choose Open the first time.
 
-2. **Open it and clone orior.** Started outside a tree, orior offers Open and Clone Repository. Clone Repository already holds orior's own address: choose the folder the clone goes in and press Clone. The window opens on the tree when the clone is complete. It needs [git](https://git-scm.com/downloads), and on Windows, Git for Windows, whose bash the jobs run in.
+2. **Open it and clone orior.** Started outside a tree, tabvla offers Open and Clone Repository. Clone Repository already holds orior's own address: choose the folder the clone goes in and press Clone. The window opens on the tree when the clone is complete. It needs [git](https://git-scm.com/downloads), and on Windows, Git for Windows, whose bash the jobs run in.
 
     ![Clone Repository with orior's address, the folder to clone into, and the progress bar while git receives the objects](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/clone.png)
 
@@ -34,7 +34,7 @@ The window works on the tree it starts in, or the one `ORIOR_ROOT` names. Starte
 | File | holds |
 | --- | --- |
 | Create | File (Ctrl+N) and Folder, each named by its path from the tree's top, the open file's folder to start with; and Repository, which asks whether git makes it here in the open tree or in a folder chosen |
-| Open | File (Ctrl+O), a file of the tree from the system's picker; Folder, another tree; and Repository, an address that is cloned into orior's own folder and opened, or opened as it is where it was cloned before |
+| Open | File (Ctrl+O), a file of the tree from the system's picker; Folder, another tree; and Repository, an address that is cloned into tabvla's own folder and opened, or opened as it is where it was cloned before |
 | Clone Repository | an address and the folder its clone goes in: beside the open tree, or somewhere else |
 
 [The app's own page](https://github.com/dstroy0/tabvla/blob/main/ui/README.md) covers the installers, what each platform needs, and where the window reads each job from.
@@ -70,7 +70,7 @@ The wheel over either one zooms the time down to a few milliseconds across, and 
 
 ## Edit a file
 
-Open a file from the tree, from Go to File (Ctrl+P), or from the command line with `orior <file>:<line>:<column>`. The editor colors `.g`, `.gsm`, the k-files and every language under `src/lng/`, and shows the type's definition beside the file. In a file of `src/cu/transpiler/lstar/protocol/table/`, the bridge shows beside it. For the key under the cursor it lists its pairs and their verdicts, its name in each language, and the entry of each ruleset. Each line is a click from its file. A file that is not text opens as its bytes.
+Open a file from the tree, from Go to File (Ctrl+P), or from the command line with `imp <file>:<line>:<column>`. The editor colors `.g`, `.gsm`, the k-files and every language under `src/lng/`, and shows the type's definition beside the file. In a file of `src/cu/transpiler/lstar/protocol/table/`, the bridge shows beside it. For the key under the cursor it lists its pairs and their verdicts, its name in each language, and the entry of each ruleset. Each line is a click from its file. A file that is not text opens as its bytes.
 
 A file too large to read whole opens at your last line in it, and reads outward from there.
 
@@ -119,7 +119,7 @@ Where the program stops, its file opens at the line, marked until it runs on. Th
 | pause | F6 |
 | stop, or start again | Shift+F5 or Ctrl+F2; Ctrl+Shift+F5 |
 
-The lldb-dap of the LLVM release loads the library of Python 3.11, and orior gives it the install folder of Python 3.11. Where it does not start, File, Toolchains says what it lacks. debugpy goes into the Python orior uses with `python -m pip install debugpy`.
+The lldb-dap of the LLVM release loads the library of Python 3.11, and tabvla gives it the install folder of Python 3.11. Where it does not start, File, Toolchains says what it lacks. debugpy goes into the Python tabvla uses with `python -m pip install debugpy`.
 
 ![A C file with factor not declared: a red wave under it, and the hover with what clangd found](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/clangd.png)
 
@@ -138,7 +138,7 @@ A `set_option` in the file rises with it. The file itself stays as it is: the ch
 | axiom | a theorem rests on an axiom past `propext`, `Classical.choice` and `Quot.sound`: `sorryAx` from a `sorry`, or the answer of compiled code that `native_decide` took |
 | flag | a place where an exact number is carried in a type that can lose it, such as `Float` or `UInt64`, or where compiled code is in for the definition the proof reads |
 
-Each one shows in the editor as a wave with its hover, and the status bar says whether the file holds and at which settings. Inside a Lake project, found by its `lakefile.lean`, `lakefile.toml` or `lean-toolchain`, the check runs `lake env lean`. `orior run validate <file>...` does the same from the command line and exits 1 when a file does not hold; `--json` prints the report.
+Each one shows in the editor as a wave with its hover, and the status bar says whether the file holds and at which settings. Inside a Lake project, found by its `lakefile.lean`, `lakefile.toml` or `lean-toolchain`, the check runs `lake env lean`. `imp run validate <file>...` does the same from the command line and exits 1 when a file does not hold; `--json` prints the report.
 
 View turns three aids on and off. Sticky Scroll holds the opening line of each block around the top of the screen. Breadcrumbs shows the folders, the file and the symbols around the cursor, each a click from its target. Bracket Pair Colorization colors each pair of brackets by its depth.
 
@@ -165,7 +165,7 @@ Ctrl+S saves the file displayed and File, Save All saves every one. File, Auto S
 
 ## Search
 
-Ctrl+F finds in the file and Ctrl+H replaces, with F3 and Shift+F3 for the next and the previous match. Ctrl+Shift+F opens Find in Files, the Search pane of the explorer. Case, whole words and regular expressions each turn on beside the field. The row of each file holds its count, and the row of a line opens the file at the match. `orior edit search <text>` searches the tree from the command line.
+Ctrl+F finds in the file and Ctrl+H replaces, with F3 and Shift+F3 for the next and the previous match. Ctrl+Shift+F opens Find in Files, the Search pane of the explorer. Case, whole words and regular expressions each turn on beside the field. The row of each file holds its count, and the row of a line opens the file at the match. `imp edit search <text>` searches the tree from the command line.
 
 ![The Search pane with makeRuler found four times in three files, beside the file it opened](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/find_in_files.png)
 
@@ -193,15 +193,15 @@ To make a theme of your own, choose Light or Dark under Color Theme and press Ne
 
 ![Preferences: the settings, the color theme and its palette](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/preferences.png)
 
-File, User Stylesheet, Export writes the window colors of the theme that shows to `user.css` in orior's own folder, and opens it. Each color is a CSS variable with the name that Preferences lists, and `-` for each `.`: `--fuse-fire: #ff7a1a;` is the flame of the fuse. Import reads the file into a new theme and shows it. The file has no colors of a language.
+File, User Stylesheet, Export writes the window colors of the theme that shows to `user.css` in tabvla's own folder, and opens it. Each color is a CSS variable with the name that Preferences lists, and `-` for each `.`: `--fuse-fire: #ff7a1a;` is the flame of the fuse. Import reads the file into a new theme and shows it. The file has no colors of a language.
 
 tabvla's own folder is `%APPDATA%\tabvla` on Windows and `~/.config/tabvla` elsewhere, or the folder `ORIOR_HOME` names. Where it is not there, the first start copies the folder `orior` beside it into it. The copy leaves out `windows` and `r2d`, and the folder `orior` stays as it is.
 
 ## Languages and plugins
 
-Each language that the editor colors is a plugin. orior comes with plugins for MATLAB, Octave, R, Python, C, C++ and CUDA, Rust and JavaScript. Others cover Lean, VHDL, SHARC assembly, LTspice, ngspice, TeX, Markdown, HTML and XML, CSS, JSON, TOML, YAML, the shells and plain text.
+Each language that the editor colors is a plugin. tabvla comes with plugins for MATLAB, Octave, R, Python, C, C++ and CUDA, Rust and JavaScript. Others cover Lean, VHDL, SHARC assembly, LTspice, ngspice, TeX, Markdown, HTML and XML, CSS, JSON, TOML, YAML, the shells and plain text.
 
-A plugin is a folder with a `plugin.json`. It names the extensions that the plugin opens, its comments, brackets and quotes, a grammar, and the words and snippets that it completes. File, Plugins lists each plugin with what it opens, turns each on or off, and shows the fault of one that does not read. Your own plugins go in `plugins` in orior's own folder. Open Plugins Folder opens it, and Reload reads them again. One of yours with the id of a plugin of orior takes its place.
+A plugin is a folder with a `plugin.json`. It names the extensions that the plugin opens, its comments, brackets and quotes, a grammar, and the words and snippets that it completes. File, Plugins lists each plugin with what it opens, turns each on or off, and shows the fault of one that does not read. Your own plugins go in `plugins` in tabvla's own folder. Open Plugins Folder opens it, and Reload reads them again. One of yours with the id of a plugin of tabvla takes its place.
 
 Where two plugins name one extension, as MATLAB and Octave both name `.m`, yours comes first, then the first by id. The list strikes out an extension that another plugin opens, and with that plugin off, the extension passes on.
 
@@ -213,7 +213,7 @@ A plugin whose `type` is `tool` adds a check to languages it names, in place of 
 
 ## Toolchains
 
-orior installs no compiler or language of its own. File, Toolchains lists each one that the tree and the app use, with its purpose, where orior found it, and its version. The list runs from Git, Bash and Python through CUDA, MSVC, GCC, LLVM, Rust, Node.js, Ruby and R. It goes on through MATLAB, Octave, Lean, TeX, ngspice, LTspice, GHDL and CrossCore Embedded Studio, to the formatters Black, clang-format and Prettier.
+tabvla installs no compiler or language of its own. File, Toolchains lists each one that the tree and the app use, with its purpose, where tabvla found it, and its version. The list runs from Git, Bash and Python through CUDA, MSVC, GCC, LLVM, Rust, Node.js, Ruby and R. It goes on through MATLAB, Octave, Lean, TeX, ngspice, LTspice, GHDL and CrossCore Embedded Studio, to the formatters Black, clang-format and Prettier.
 
 ![File, Toolchains: Git, Bash, Python, PowerShell and the GitHub CLI, then the C, C++ and CUDA compilers. Each was on PATH, with its version and its folder.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/toolchains.png)
 
@@ -222,15 +222,15 @@ orior installs no compiler or language of its own. File, Toolchains lists each o
 | on PATH | found on your PATH | Choose Folder to use another copy |
 | installed, not on PATH | found where it usually installs | Add to PATH, or Use This Folder |
 | not found | not on your PATH or in its usual folders | Install Page opens its makers' download page; Choose Folder takes its `bin` folder. For Lean, Install runs elan's installer in the terminal. |
-| from your folder | orior runs it from the folder you gave | Forget Folder |
+| from your folder | tabvla runs it from the folder you gave | Forget Folder |
 
-Every job needs Git, Bash and Python. As a tree opens, the status bar names any of them orior cannot find, and a press on it opens File, Toolchains.
+Every job needs Git, Bash and Python. As a tree opens, the status bar names any of them tabvla cannot find, and a press on it opens File, Toolchains.
 
-The list takes toolchains and groups of your own. Add Toolchain asks for its name, and its group, one already there or a new one. It asks for its purpose, its programs, the words that make it say its version, and its install page. The app then finds it and offers it as it does its own. Add Group adds a group that is empty until a toolchain goes in it. Remove on a toolchain that you added, and Remove Group on an empty group, take them out again; orior's own stay.
+The list takes toolchains and groups of your own. Add Toolchain asks for its name, and its group, one already there or a new one. It asks for its purpose, its programs, the words that make it say its version, and its install page. The app then finds it and offers it as it does its own. Add Group adds a group that is empty until a toolchain goes in it. Remove on a toolchain that you added, and Remove Group on an empty group, take them out again; tabvla's own stay.
 
-orior keeps them in `user_toolchains.json` in its own folder, each in the form of its own `toolchains.json`. By hand you can add a field there that the sheet does not ask for, such as how a file runs or its language server. `orior file toolchains add <name> --group <group> --program <name,...>`, `add-group`, `remove` and `remove-group` do the same from a terminal.
+tabvla keeps them in `user_toolchains.json` in its own folder, each in the form of its own `toolchains.json`. By hand you can add a field there that the sheet does not ask for, such as how a file runs or its language server. `imp file toolchains add <name> --group <group> --program <name,...>`, `add-group`, `remove` and `remove-group` do the same from a terminal.
 
-Above the list, Add orior to PATH puts orior's own folder on your PATH, and `orior` then works in any terminal. On Windows a folder goes on your own Path in the registry, and its `%VARIABLES%` stay as written. Elsewhere it is a line at the end of `~/.profile`. The runs of orior and its terminal read the PATH again each time, and put your folders first. A change shows there at once, and a terminal opened before it does not have it. orior keeps your folders in `toolchains.json` in its own folder.
+Above the list, Add imp to PATH puts the folder of `imp` and `tab` on your PATH, and `imp` then works in any terminal. On Windows a folder goes on your own Path in the registry, and its `%VARIABLES%` stay as written. Elsewhere it is a line at the end of `~/.profile`. The runs of orior and its terminal read the PATH again each time, and put your folders first. A change shows there at once, and a terminal opened before it does not have it. orior keeps your folders in `toolchains.json` in its own folder.
 
 ## The terminal
 
@@ -258,45 +258,45 @@ Ctrl+` opens and closes the terminal, and Ctrl+Shift+` starts a new shell. Closi
 | Alt+F5 | the next change since the last commit |
 | Ctrl+, | Preferences |
 
-Help, Keyboard Shortcuts lists every one, and `orior help keys` prints them.
+Help, Keyboard Shortcuts lists every one, and `imp help keys` prints them.
 
 ## The command line
 
-Given no words, `orior` opens the window. Given words, it runs them in the terminal: a menu's title and one of its commands. `orior help` lists every one, and a command marked `*` there acts in the window, and opens the window if it is not open.
+Given no words, `imp` opens the window. Given words, it runs them in the terminal: a menu's title and one of its commands. `imp help` lists every one, and a command marked `*` there acts in the window, and opens the window if it is not open.
 
 ```
-orior run list [word]                   the jobs, or those whose id, title or about holds the word
-orior run show <job>                    a job's file, values and the commands it runs
-orior run <job> [key=value] [-- words]  run a job; a key given twice gives two values
-orior run run-without-debugging <file>  run a file with its language's toolchain
-orior run validate [--json] <file>...   check Lean proofs, lifting the limits Lean stops at
-orior build [job]                       the build jobs, or one of them; each type of job is a word
-orior edit search [--case] [--word] [--regex] <text>
-orior edit format [--check] <file>...   format files in place; --check names those that would change
-orior go bridge [key]                   the keys of Lstar.klq, or one key's pairs, maps and rulesets
-orior view scheme dark                  any window command, here switching to the dark scheme
-orior file plugins                      every plugin, where it comes from and what it opens
-orior file new-plugin <name> --ext <e>  write a language plugin; orior help names its other words
-orior file user-css-export              the window colors written to user.css
-orior file user-css-import              a theme made from the window colors in user.css
-orior file clone [url] [folder]         clone a repository, orior's where none is named, into a folder
-orior file toolchains                   each toolchain, where it was found and its version
-orior file toolchains install <tool>    run its installer where orior has one, else open its install page
-orior file toolchains add-path <tool>   put its folder on your PATH; add-path orior adds orior
-orior file toolchains use <tool> <dir>  run a toolchain from a folder; forget <tool> drops it
-orior file toolchains where <tool> [p]  the path of its program, or of program p beside it, for a script
-orior file tessera <job>                tessera's service: install, start, stop, reinstall or clean
-orior <file>[:line[:column]]            open a file of the tree in the window
-orior --completions <shell>             completions for bash, zsh, fish or powershell
+imp run list [word]                     the jobs, or those whose id, title or about holds the word
+imp run show <job>                      a job's file, values and the commands it runs
+imp run <job> [key=value] [-- words]    run a job; a key given twice gives two values
+imp run run-without-debugging <file>    run a file with its language's toolchain
+imp run validate [--json] <file>...     check Lean proofs, lifting the limits Lean stops at
+imp build [job]                         the build jobs, or one of them; each type of job is a word
+imp edit search [--case] [--word] [--regex] <text>
+imp edit format [--check] <file>...     format files in place; --check names those that would change
+imp go bridge [key]                     the keys of Lstar.klq, or one key's pairs, maps and rulesets
+imp view scheme dark                    any window command, here switching to the dark scheme
+imp file plugins                        every plugin, where it comes from and what it opens
+imp file new-plugin <name> --ext <e>    write a language plugin; imp help names its other words
+imp file user-css-export                the window colors written to user.css
+imp file user-css-import                a theme made from the window colors in user.css
+imp file clone [url] [folder]           clone a repository, orior's where none is named, into a folder
+imp file toolchains                     each toolchain, where it was found and its version
+imp file toolchains install <tool>      run its installer where tabvla has one, else open its install page
+imp file toolchains add-path <tool>     put its folder on your PATH; add-path imp adds imp and tab
+imp file toolchains use <tool> <dir>    run a toolchain from a folder; forget <tool> drops it
+imp file toolchains where <tool> [p]    the path of its program, or of program p beside it, for a script
+imp file tessera <job>                  tessera's service: install, start, stop, reinstall or clean
+imp <file>[:line[:column]]              open a file of the tree in the window
+imp --completions <shell>               completions for bash, zsh, fish or powershell
 ```
 
-`list`, `show` and `bridge` work alone as well. You name a job by its id, by the end of its id after a slash, or by its title, where that names only one: `orior run sim/noise_floor`, `orior run show noise_floor`. A run's output streams as it comes, and `orior` exits with the code of its last step.
+`list`, `show` and `bridge` work alone as well. You name a job by its id, by the end of its id after a slash, or by its title, where that names only one: `imp run sim/noise_floor`, `imp run show noise_floor`. A run's output streams as it comes, and `imp` exits with the code of its last step.
 
-`orior file tessera <job>` runs a job of tessera's service, the one daemon of the system, which gates the host's processors and each GPU. A job runs only when you name it. `install` and `reinstall` build the daemon in the tree first, with your own rights. The system then prompts you for its rights, and the job runs with them.
+`imp file tessera <job>` runs a job of tessera's service, the one daemon of the system, which gates the host's processors and each GPU. A job runs only when you name it. `install` and `reinstall` build the daemon in the tree first, with your own rights. The system then prompts you for its rights, and the job runs with them.
 
 A stop is graceful: the daemon admits no new job, and the stop waits until the jobs that it holds end. `install`, `reinstall` and `clean` stop the service first. `clean` removes the service, the daemon, its user and its folder. The daemon's [README](https://github.com/dstroy0/tessera/blob/main/includes/compute/tessera/README.md) says what each system holds.
 
-To complete words as you type, load the script for your shell: `eval "$(orior --completions bash)"` in bash, `orior --completions fish | source` in fish, and `orior --completions powershell | Out-String | Invoke-Expression` in PowerShell.
+To complete words as you type, load the script for your shell: `eval "$(imp --completions bash)"` in bash, `imp --completions fish | source` in fish, and `imp --completions powershell | Out-String | Invoke-Expression` in PowerShell.
 
 | setting | names |
 | --- | --- |
@@ -304,10 +304,10 @@ To complete words as you type, load the script for your shell: `eval "$(orior --
 | `ORIOR_ROOT` | the tree, ahead of the one the working folder or the program is in |
 | `ORIOR_BASH`, `ORIOR_PYTHON` | the bash and the Python the jobs run with, where the ones on the path are not the ones to use |
 | `ORIOR_NO_REPORTS` | no error reports for this run |
-| `ORIOR_HOME` | orior's own folder, for the settings, the plugins and `user.css` |
+| `ORIOR_HOME` | tabvla's own folder, for the settings, the plugins and `user.css` |
 
 ## When something goes wrong
 
-The app files the errors it meets as issues on dstroy0/orior, and asks once whether to. Help, Automatic Error Reports turns that on or off, and the status bar shows where each report went. Help, Report Issue opens a form for a report of your own, and `orior help report` does the same from the command line.
+The app files the errors it meets as issues on dstroy0/tabvla, and asks once whether to. Help, Automatic Error Reports turns that on or off, and the status bar shows where each report went. Help, Report Issue opens a form for a report of your own, and `imp help report` does the same from the command line.
 
 **Author:** dstroy0 (Douglas Quigg) <dquigg123@gmail.com>

@@ -99,11 +99,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_command_line_window/test_command_line_window.c");
-  run_test(test_a_far_tree_over_ssh_begins_with_its_user_its_host_and_the_far_imps_command, "test_a_far_tree_over_ssh_begins_with_its_user_its_host_and_the_far_imps_command", 108);
-  run_test(test_a_far_tree_in_a_container_or_a_distribution_begins_with_no_user, "test_a_far_tree_in_a_container_or_a_distribution_begins_with_no_user", 120);
-  run_test(test_the_far_imp_is_the_one_that_orior_remote_imp_names, "test_the_far_imp_is_the_one_that_orior_remote_imp_names", 131);
-  run_test(test_no_far_tree_an_address_that_does_not_read_or_ssh_with_no_user_begins_nothing, "test_no_far_tree_an_address_that_does_not_read_or_ssh_with_no_user_begins_nothing", 138);
-  run_test(test_a_command_past_its_room_says_so_and_a_mode_that_does_not_begin_says_why, "test_a_command_past_its_room_says_so_and_a_mode_that_does_not_begin_says_why", 147);
+  run_test(test_a_far_tree_over_ssh_begins_with_its_user_its_host_and_the_far_imps_command, "test_a_far_tree_over_ssh_begins_with_its_user_its_host_and_the_far_imps_command", 109);
+  run_test(test_a_far_tree_in_a_container_or_a_distribution_begins_with_no_user, "test_a_far_tree_in_a_container_or_a_distribution_begins_with_no_user", 121);
+  run_test(test_the_far_imp_is_the_one_that_orior_remote_imp_names, "test_the_far_imp_is_the_one_that_orior_remote_imp_names", 132);
+  run_test(test_no_far_tree_an_address_that_does_not_read_or_ssh_with_no_user_begins_nothing, "test_no_far_tree_an_address_that_does_not_read_or_ssh_with_no_user_begins_nothing", 139);
+  run_test(test_a_command_past_its_room_says_so_and_a_mode_that_does_not_begin_says_why, "test_a_command_past_its_room_says_so_and_a_mode_that_does_not_begin_says_why", 148);
 
   return UNITY_END();
 }

@@ -73,7 +73,7 @@
         "-",
         { "label": "menu.file.environment", "command": "environment", "args": "[place|none]", "input": "menu.file.environment.input", "hint": "menu.file.environment.hint" },
         { "label": "menu.file.maven-settings", "command": "maven-settings" },
-        { "label": "menu.file.toolchains", "command": "toolchains", "args": "[check|install <tool>|add-path <tool|orior>|use <tool> <folder>|where <tool> [program]|forget <tool>|add <name> --group <group> --program <name,...> [--for <text>] [--id <id>] [--version <word,...>] [--install <url>]|add-group <group>|remove <tool>|remove-group <group>]", "console": true },
+        { "label": "menu.file.toolchains", "command": "toolchains", "args": "[check|install <tool>|add-path <tool|imp>|use <tool> <folder>|where <tool> [program]|forget <tool>|add <name> --group <group> --program <name,...> [--for <text>] [--id <id>] [--version <word,...>] [--install <url>]|add-group <group>|remove <tool>|remove-group <group>]", "console": true },
         { "label": "menu.file.install", "command": "install", "args": "[folder] [--accept] [--yes] [--no-imp] [--no-tab] [--aliases]", "console": true },
         { "label": "menu.file.uninstall", "command": "uninstall", "args": "[--files] [--yes]", "console": true },
         { "label": "menu.file.tessera", "command": "tessera", "args": "<install|start|stop|reinstall|clean>", "console": true },

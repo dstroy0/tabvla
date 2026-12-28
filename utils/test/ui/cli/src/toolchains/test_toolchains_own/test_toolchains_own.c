@@ -562,13 +562,13 @@ void test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void)
     s_test_facts.path_in_profiles = 0;
     char folder[PATH_MAX_LEN];
     // the call puts neither orior with no folder of its own, nor a toolchain that the manifest does not name, on it
-    TEST_ASSERT_FALSE(put_on_path("orior", folder));
+    TEST_ASSERT_FALSE(put_on_path("imp", folder));
     TEST_ASSERT_FALSE(put_on_path("no-such-toolchain", folder));
     TEST_ASSERT_NOT_EQUAL_UINT8('\0', s_own_why[0]);
     // orior's own folder goes on it
     s_program = "/o/bin/orior";
     s_full_found = 1;
-    TEST_ASSERT_TRUE(put_on_path("orior", folder));
+    TEST_ASSERT_TRUE(put_on_path("imp", folder));
     TEST_ASSERT_EQUAL_STRING("/o/bin", folder);
     TEST_ASSERT_EQUAL_STRING("/o/bin", s_registry_set);
     // a toolchain whose program the search does not find names itself in why, and one it finds goes on

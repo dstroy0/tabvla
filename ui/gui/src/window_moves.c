@@ -210,7 +210,7 @@ static int window_tip_point(const GuiWindowCtx *args)
     }
     else if (hit->hit == GUI_HIT_WORDMARK)
     {
-        label = "orior";
+        label = "tabvla";
         anchor =
             EMBED_CALL(wordmark_frame.logo_square, WordmarkFrameCfg, .frame = frame, .now_ms = clock_milliseconds());
     }

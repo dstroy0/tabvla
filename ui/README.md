@@ -1,4 +1,4 @@
-# The orior app
+# The tabvla app
 
 One window for the engine. **Run** starts each build, ingest, run, render, sim, viewer, stage pipeline
 and test suite in the tree. It shows their output as it arrives, and opens each page that a viewer
@@ -110,7 +110,7 @@ The programs land under `build/cli/<target>/`: `imp`, the command line, and `tab
 `bin_names.tsv` at the top of the tree names them. `python utils/test/harness.py package` makes
 the install bundle of a target with the license texts, and `package --check` installs and removes it.
 
-orior files the errors it meets as issues on dstroy0/orior on its own, and asks once whether to,
+tabvla files the errors it meets as issues on dstroy0/tabvla on its own, and asks once whether to,
 yes the answer given by default. The installer asks as it installs; every other install asks on its
 first run, in the window or at the terminal. Help, Automatic Error Reports turns it on or off later,
 and `ORIOR_NO_REPORTS` turns it off for a run.
@@ -145,7 +145,7 @@ names.
 | the repositories File, Open, Repository clones | `repositories/` |
 | the hashes of the files each deployment last sent to each place | `deployed/`, a file each |
 | each taking of another machine's settings, the files it wrote over as they were | `carried/`, a folder each |
-| each address orior has reached off this machine, when and what for, the last thousand | `network.jsonl` |
+| each address tabvla has reached off this machine, when and what for, the last thousand | `network.jsonl` |
 | the reader's language files, which give the window's texts in another language | `languages/`, `<tag>.json` each |
 
 `settings.json` and `state.json` hold each entry under its own key, as JSON. The app reads the folder
@@ -209,7 +209,7 @@ Nothing goes to disk until the reader takes the chosen part. `carried/` keeps ea
 there undoes it. `machine`, `signing.`, `environment.`, `memory-budget`, `cores-reserved` and
 `carry.place` stay on the machine that set them.
 
-orior reaches an address off this machine only for what the reader asked of it:
+tabvla reaches an address off this machine only for what the reader asked of it:
 - a request sent, or a database connected;
 - a debug adapter joined, or a command run over ssh;
 - a repository cloned, pulled or pushed;
@@ -259,7 +259,7 @@ and how many releases each place keeps.
 A place is an address as File, Open, Folder on Another Machine… takes one, or a folder on this
 machine. A machine takes each deployment as a new release under `releases/`, and `current` turns
 to it once each place holds it. `"inPlace": true` sends the files into the folder itself, as a folder
-on this machine always takes them. `deployed/` in orior's own folder keeps the hashes of the files
+on this machine always takes them. `deployed/` in tabvla's own folder keeps the hashes of the files
 last sent to each place. They tell when a file changed at a place since.
 
 A tree's builds sign the programs they make where `settings.json` names how:

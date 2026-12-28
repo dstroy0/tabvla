@@ -86,7 +86,7 @@ int program_main(int count, char **supplied)
     {
         char line[4096u + 8u];
         VerbaLinea msg = {line, EMBED_SIZEOF(line), 0ULL};
-        mmgr_line_put(&msg, "orior: ");
+        mmgr_line_put(&msg, "imp: ");
         mmgr_line_put_n(&msg, why, mmgr_line_ok(&err_msg) ? err_msg.at : 0ULL);
         EMBED_CALL(command_line_text_size_internal.err_line, CommandLineTextSizeCtx, .text = line,
                    .size = mmgr_line_ok(&msg) ? msg.at : 0ULL);
