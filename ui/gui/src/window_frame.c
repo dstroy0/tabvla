@@ -67,6 +67,7 @@
 #include "../../cli/src/editor/history.h"
 #include "../../cli/src/editor/marks.h"
 #include "../../cli/src/editor/view_edits.h"
+#include "../../cli/src/editor/view_paste.h"
 #include "../../cli/src/editor/view_tidy.h"
 #include "../../cli/src/machine/settings_sync.h"
 #include "../../cli/src/machine/trust.h"
@@ -195,7 +196,20 @@ WindowStatus window_status_read(const GuiWindowCtx *args)
                       editor_view_key(&(ViewAtCfg){.at = (unsigned int)at, .key_out = key});
     // the notice on show: its first line copied into the window thread's own buffer, which the status reads
     static char s_status_notice[PATH_MAX_LEN];
-    const int noticed = notice_displayed(&(NoticesCfg){.text_out = s_status_notice});
+    const int posted = notice_displayed(&(NoticesCfg){.text_out = s_status_notice});
+    // a paste that goes on tells how far it is, where no notice is on show
+    const unsigned long long pasting = posted ? 0ULL : view_paste_going();
+    if (pasting != 0ULL)
+    {
+        VerbaLinea told = {s_status_notice, EMBED_SIZEOF(s_status_notice), 0ULL};
+        command_line_message_put(&(MessageCfg){.id = "view-write.paste-goes-on",
+                                               .out = &told,
+                                               .number_names = (const char *const[]){"u"},
+                                               .numbers = (const unsigned long long[]){pasting >> 20u},
+                                               .number_count = 1u});
+        (void)mmgr_line_finish(&told);
+    }
+    const int noticed = posted || (pasting != 0ULL);
     const Position none = {0ULL, 0ULL};
     const Position cursor = (displayed != EMBED_NULL) ? displayed->cursor : none;
     const Position anchor = (displayed != EMBED_NULL) ? displayed->anchor : none;
@@ -217,7 +231,7 @@ WindowStatus window_status_read(const GuiWindowCtx *args)
                           (displayed != EMBED_NULL) ? displayed->indent_size : 4u,
                           gui_memory.bytes(),
                           noticed ? s_status_notice : "",
-                          command_line_notice_failed(),
+                          posted && command_line_notice_failed(),
                           notices_focused(),
                           notices_waiting(),
                           &s_status_layout,
@@ -225,7 +239,9 @@ WindowStatus window_status_read(const GuiWindowCtx *args)
                           gui_status_items,
                           gui_status_items_count,
                           EMBED_NULL,
-                          gui_crumbs_status};
+                          gui_crumbs_status,
+                          // the progress of a paste is no notice, and thus it has no Silence beside it
+                          pasting != 0ULL};
 }
 
 void window_theme_image_draw(const GuiWindowCtx *args)

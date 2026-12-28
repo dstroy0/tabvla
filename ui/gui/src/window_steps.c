@@ -17,6 +17,7 @@
 #include "wordmark.h"
 
 #include "../../cli/src/comms/cli_comms_command.h"
+#include "../../cli/src/editor/view_paste.h"
 #include "../../cli/src/print/print_form.h"
 #include "../../cli/src/sheets/sheet.h"
 
@@ -164,9 +165,10 @@ void window_answers_step(const GuiWindowCtx *args)
     }
     EMBED_CALL(window_own_notebook_follow, GuiWindowCtx);
     EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = notices_step());
-    // a failure is on the status bar, and the bar comes out for it where the claim hides it
-    EMBED_CALL(gui_chrome_record.foot_keep, GuiChromeCfg, .on = command_line_notice_failed(),
-               .time_ms = clock_milliseconds());
+    // A failure is on the status bar, and so is a paste that goes on. The bar comes out for them where the claim hides
+    // it
+    EMBED_CALL(gui_chrome_record.foot_keep, GuiChromeCfg,
+               .on = command_line_notice_failed() || (view_paste_going() != 0ULL), .time_ms = clock_milliseconds());
     if (menus_rest())
     {
         EMBED_CALL(window_own_menus_positioned, GuiWindowCtx);

@@ -41,6 +41,7 @@
 #include "view_keys.h"
 #include "view_lines.h"
 #include "view_pairs.h"
+#include "view_paste.h"
 #include "view_rows.h"
 #include "view_sort.h"
 #include "view_tidy.h"
@@ -222,6 +223,35 @@ static int s_view_word_wrap = 0;
 // the width Fill Paragraph fills to, in cells; 0 for the view's own columns
 static unsigned long long s_view_fill_columns;
 
+// The place of a paste that goes on. It has the key of its view, and the span that the paste replaces. Each edit of
+// the text carries the span. `left` is 1 where no text waits for the paste: the user stopped it, or the view closed
+typedef struct
+{
+    int taken;
+    int left;
+    char key[NAME_MAX_LEN];
+    Position from;
+    Position to;
+} ViewPasteMark;
+static ViewPasteMark s_view_paste_mark;
+
+// whether a long paste goes on while the edits do (view_paste_later)
+static int s_view_paste_later;
+
+// whether the view under `key` waits for a paste that goes on
+static int view_paste_waits(const char *key)
+{
+    return s_view_paste_mark.taken && !s_view_paste_mark.left &&
+           cellul.eq(&(CatenaFinitaCfg){.src = s_view_paste_mark.key, .other = key, .cap = NAME_MAX_LEN});
+}
+
+// the paste told to stop, with no text that waits for it. A step gives its cells back as its worker ends
+static void view_paste_left(void)
+{
+    s_view_paste_mark.left = 1;
+    view_paste_stop();
+}
+
 // the cursors that the edits carry while the view runs an input at each of its cursors
 static ViewCarried s_view_carried;
 
@@ -379,6 +409,10 @@ static void view_step_moved(const UndoMovedCfg *args)
 // cell
 static void view_cells_released(const ViewCtx *args)
 {
+    if (view_paste_waits(args->view->key))
+    {
+        view_paste_left();
+    }
     EMBED_CALL(undo_steps.end, UndoStepsCfg, .steps = &args->view->undo);
     (void)g_platform_guard->movable_buf_release(args->view->fold, g_views_owner);
     (void)g_platform_guard->movable_buf_release(args->view->find_query, g_views_owner);
@@ -3561,6 +3595,17 @@ static unsigned long long view_span_bytes(const ViewCtx *args);
 // the bytes from which a text of an undo step stays in the shadow of a paged text, and takes no room of the pool
 #define VIEW_UNDO_KEPT (64ULL * 1024ULL)
 
+// the whole text of the view put into the pages. A text with no file that the pages can read stays whole
+EMBED_INLINE void view_paged_made(CliView *view)
+{
+    view->paged = view_file_paged(&(ViewFilePagedCfg){.root = command_line_root(),
+                                                      .path = view->path,
+                                                      .key = view->key,
+                                                      .from = view->top,
+                                                      .to = view->top + view->rows + 1ULL});
+    view->line_known = 0;
+}
+
 // The whole text of the view put into the pages where the edits make it longer than the store holds whole. A file of
 // that size opens in the pages too. A text with no file that the pages can read stays whole
 EMBED_INLINE void view_paged_where_long(const ViewCtx *args)
@@ -3585,17 +3630,13 @@ EMBED_INLINE void view_paged_where_long(const ViewCtx *args)
     }
     if (bytes > CLI_WINDOW_FROM)
     {
-        view->paged = view_file_paged(&(ViewFilePagedCfg){.root = command_line_root(),
-                                                          .path = view->path,
-                                                          .key = view->key,
-                                                          .from = view->top,
-                                                          .to = view->top + view->rows + 1ULL});
+        view_paged_made(view);
     }
     view->line_known = 0;
 }
 
-// one change of one edit written to the text, a paged text's through the pages, the closed folds moved with it: 1, or
-// 0 with why given
+// One change of one edit written to the text, whose text ends at `end`. A paged text takes it through the pages. The
+// closed folds and the place of a paste move with it. 1, or 0 with why given
 EMBED_INLINE int view_write(const ViewCtx *args)
 {
     const Edit *const *edits = args->edits;
@@ -3620,6 +3661,14 @@ EMBED_INLINE int view_write(const ViewCtx *args)
     for (unsigned int at = 0u; written && (at < args->counts[0]); at += 1u)
     {
         EMBED_CALL(view_folds_edit, ViewCtx, .view = args->view, .edit = &edits[0][at]);
+    }
+    if (written && view_paste_waits(args->view->key))
+    {
+        ViewPasteMark *const mark = &s_view_paste_mark;
+        mark->from = EMBED_CALL(view_position_map, ViewCtx, .place = mark->from, .from = edits[0]->from,
+                                .to = edits[0]->to, .end = args->end, .after = 0);
+        mark->to = EMBED_CALL(view_position_map, ViewCtx, .place = mark->to, .from = edits[0]->from, .to = edits[0]->to,
+                              .end = args->end, .after = 0);
     }
     args->view->find_stale = args->view->find_stale || written;
     args->view->changed = args->view->changed || written;
@@ -3815,25 +3864,35 @@ static int view_edit_cell_write(const ViewCtx *args)
         return 0;
     }
     // the edit made, a paged text's through the pages, and the line cell read anew after it
-    const Edit edit = {args->made->from, args->made->to, args->made->put, args->made->append_length};
+    const EditKept appended = {args->made->append_at, args->made->append_lines};
+    const Edit edit = {.from = args->made->from,
+                       .to = args->made->to,
+                       .text = args->made->put,
+                       .length = args->made->append_length,
+                       .kept = args->made->append_kept ? &appended : EMBED_NULL};
+    if (!args->made->append_kept)
+    {
+        args->made->end = EMBED_CALL(view_position_end, ViewCtx, .from = args->made->from, .text = args->made->put,
+                                     .bytes = args->made->append_length);
+    }
     const Edit *const edits[1] = {&edit};
     const unsigned int counts[1] = {1u};
     unsigned long long put_at = 0ULL;
     args->view->line_known = 0;
     if (!EMBED_CALL(view_write, ViewCtx, .view = args->view, .edits = edits, .counts = counts, .put_at = &put_at,
-                    .err_msg = args->err_msg))
+                    .end = args->made->end, .err_msg = args->err_msg))
     {
         g_platform_guard->buf_release(args->made, g_views_owner);
         return 0;
     }
-    args->made->end = EMBED_CALL(view_position_end, ViewCtx, .from = args->made->from, .text = args->made->put,
-                                 .bytes = args->made->append_length);
+    put_at = args->made->append_kept ? args->made->append_at : put_at;
     // the view's other cursors carried through the edit
     EMBED_CALL(view_cursors_carry, ViewCtx, .view = args->view, .made_read = args->made);
     // The shadow of a paged text has the text put in, and a long one stays there for the step. A long text taken out
     // goes there too. Where the shadow takes none, the step keeps the text itself
     unsigned long long taken_at = args->made->consumed_at;
-    const int put_kept = args->view->paged && (args->made->append_length >= VIEW_UNDO_KEPT);
+    const int put_kept =
+        args->made->append_kept || (args->view->paged && (args->made->append_length >= VIEW_UNDO_KEPT));
     const int taken_kept =
         args->made->consumed_kept || (args->view->paged && (args->made->consumed_length >= VIEW_UNDO_KEPT) &&
                                       cli_pages_undo_put(&(CliPagesUndoCfg){.key = args->view->key,
@@ -3875,9 +3934,9 @@ static int view_edit_cell_write(const ViewCtx *args)
     return 1;
 }
 
-// `length` bytes of `text` written over the span from `from` to `to`, as view_edit_cell_write writes them: 1, or 0
-// with why given
-static int view_edit(const ViewCtx *args)
+// The cell of an edit of the span from `from` to `to`, with room for `length` bytes of text. A long span of a paged
+// text goes to the shadow, and the cell has a short one. EMBED_NULL with why given where the call makes none
+static CliViewEdit *view_edit_made(const ViewCtx *args)
 {
     const ViewCtx call = {.view = args->view,
                           .from = args->from,
@@ -3890,8 +3949,15 @@ static int view_edit(const ViewCtx *args)
         args->view->paged && !args->view->sealed &&
         ((args->to.line != args->from.line) || ((args->to.col - args->from.col) >= (VIEW_UNDO_KEPT / 3ULL)));
     int shorter = 1;
-    CliViewEdit *made = can_be_long ? view_edit_taken(&call, &shorter) : EMBED_NULL;
-    made = shorter ? view_edit_cell(&call) : made;
+    CliViewEdit *const made = can_be_long ? view_edit_taken(&call, &shorter) : EMBED_NULL;
+    return shorter ? view_edit_cell(&call) : made;
+}
+
+// `length` bytes of `text` written over the span from `from` to `to`, as view_edit_cell_write writes them: 1, or 0
+// with why given
+static int view_edit(const ViewCtx *args)
+{
+    CliViewEdit *const made = view_edit_made(args);
     if (made == EMBED_NULL)
     {
         return 0;
@@ -3916,7 +3982,7 @@ static int view_undo_write(const UndoWriteCfg *write)
                        .kept = write->kept ? &kept : EMBED_NULL};
     const Edit *const edits[1] = {&edit};
     const unsigned int counts[1] = {1u};
-    return EMBED_CALL(view_write, ViewCtx, .view = args->view, .edits = edits, .counts = counts,
+    return EMBED_CALL(view_write, ViewCtx, .view = args->view, .edits = edits, .counts = counts, .end = write->end,
                       .err_msg = args->err_msg);
 }
 
@@ -5698,10 +5764,6 @@ EMBED_INLINE unsigned long long view_units_bytes(const unsigned short *units, un
     return bytes;
 }
 
-// The bytes of a paste that one edit takes. A shorter paste is one edit. A longer one is more of them, in one step of
-// undo, and no cell takes its whole text
-#define VIEW_PASTE_EDIT (8ULL << 20u)
-
 // A paste as its text comes. It has the call, the cell that takes the text and the bytes in it. Then come the edits
 // written, and whether one of them failed
 typedef struct
@@ -5754,7 +5816,7 @@ static int view_paste_piece(const ClipboardPiece *piece)
 // This function puts the clipboard's text in place of the selection, or at the cursor where no selection is. The text
 // comes a piece at a time, and thus it has no bound. It goes in whole or not at all. Where an edit fails or the other
 // program stops, the edits before go back. It gives 1, or 0 with why given
-EMBED_INLINE int view_pasted(const ViewCtx *args)
+EMBED_INLINE int view_pasted_here(const ViewCtx *args)
 {
     CliView *const view = args->view;
     ViewPasteTaken taken = {args, g_platform_guard->temporary_buf_alloc(VIEW_PASTE_EDIT, g_views_owner), 0ULL, 0ULL, 0};
@@ -5781,6 +5843,111 @@ EMBED_INLINE int view_pasted(const ViewCtx *args)
         EMBED_CALL(undo_steps.cut, UndoStepsCfg, .steps = &view->undo, .at = view->undo.done);
     }
     return pasted;
+}
+
+// The clipboard's text put in as view_pasted_here puts it, where the text ends in the first cell. A longer text comes
+// on the worker while the user edits, and a step puts it in at its end (view_paste_step). A second paste in that time,
+// and a text that the pages cannot take, come on this thread
+EMBED_INLINE int view_pasted(const ViewCtx *args)
+{
+    CliView *const view = args->view;
+    const ViewPasteState state = (s_view_paste_later && !command_line_remote())
+                                     ? view_paste_begin(&(ViewPasteCfg){view->key, clipboard_text_each})
+                                     : VIEW_PASTE_NONE;
+    if (state == VIEW_PASTE_LONG)
+    {
+        if (!view->paged)
+        {
+            view_paged_made(view);
+        }
+        if (view->paged)
+        {
+            ViewPasteMark *const mark = &s_view_paste_mark;
+            EMBED_CALL(view_selection, ViewCtx, .view_read = view, .from_pointer = &mark->from,
+                       .to_pointer = &mark->to);
+            (void)cellul.copy(&(CatenaFinitaCfg){.dst = mark->key, .src = view->key, .cap = NAME_MAX_LEN});
+            mark->left = 0;
+            mark->taken = 1;
+            view_paste_go();
+            return 1;
+        }
+    }
+    unsigned long long size = 0ULL;
+    const char *const text = (state == VIEW_PASTE_NONE) ? EMBED_NULL : view_paste_text(&size);
+    int pasted = 1;
+    if ((state == VIEW_PASTE_WHOLE) && (size != 0ULL))
+    {
+        pasted = EMBED_CALL(view_type, ViewCtx, .view = view, .text = text, .length = size, .type = UNDO_ALONE,
+                            .err_msg = args->err_msg);
+    }
+    else if ((state == VIEW_PASTE_STOPPED) && (size != 0ULL))
+    {
+        mmgr_line_put(args->err_msg, command_line_message("view-write.paste-stopped"));
+        pasted = 0;
+    }
+    if (state != VIEW_PASTE_NONE)
+    {
+        view_paste_end();
+    }
+    // a full cell of a text that stays whole, a second paste, and a worker with no cell
+    const int here = (state != VIEW_PASTE_WHOLE) && (state != VIEW_PASTE_STOPPED);
+    return here ? view_pasted_here(args) : pasted;
+}
+
+// The stretches of a paste that came whole put over its span, as one step of undo. The cursor and the anchor move with
+// the text, and a cursor at the paste goes after it. 1, or 0 with why given and the text as it was
+static int view_paste_put(const ViewCtx *args)
+{
+    CliView *const view = args->view;
+    unsigned int count = 0u;
+    const ViewPasteStretch *const stretch = view_paste_runs(&count);
+    const Position cursor = view->cursor;
+    const Position anchor = view->anchor;
+    Position from = args->from;
+    Position to = args->to;
+    unsigned int written = 0u;
+    int put = 1;
+    while (put && (written < count))
+    {
+        const ViewPasteStretch *const part = &stretch[written];
+        CliViewEdit *const made =
+            EMBED_CALL(view_edit_made, ViewCtx, .view = view, .from = from, .to = to, .err_msg = args->err_msg);
+        put = made != EMBED_NULL;
+        if (put)
+        {
+            const Position end = {from.line + part->lines, part->units + ((part->lines == 0ULL) ? from.col : 0ULL)};
+            made->end = end;
+            made->append_kept = 1;
+            made->append_at = part->at;
+            made->append_length = part->size;
+            made->append_lines = part->lines;
+            put = EMBED_CALL(view_edit_cell_write, ViewCtx, .view = view, .made = made,
+                             .type = (count == 1u) ? UNDO_ALONE : ((written == 0u) ? UNDO_DRAG : UNDO_DRAGGED),
+                             .err_msg = args->err_msg);
+            from = end;
+            to = end;
+        }
+        written += put ? 1u : 0u;
+    }
+    if (!put && (written != 0u) && view_undone(args))
+    {
+        // the step of a paste that did not end is no step to redo
+        EMBED_CALL(undo_steps.cut, UndoStepsCfg, .steps = &view->undo, .at = view->undo.done);
+    }
+    if (put && (count != 0u))
+    {
+        EMBED_CALL(view_settle, ViewCtx, .view = view,
+                   .cursor = EMBED_CALL(view_position_map, ViewCtx, .place = cursor, .from = args->from, .to = args->to,
+                                        .end = from, .after = 1),
+                   .anchor = EMBED_CALL(view_position_map, ViewCtx, .place = anchor, .from = args->from, .to = args->to,
+                                        .end = from, .after = 1));
+    }
+    else
+    {
+        view->cursor = cursor;
+        view->anchor = anchor;
+    }
+    return put;
 }
 
 // A cut at each cursor of a view that holds more than one. It holds the cursors in order as they were before the cut,
@@ -6321,6 +6488,12 @@ static int view_input_taken(const ViewCtx *args)
     switch (args->input->type)
     {
     case EDITOR_VIEW_KEY: {
+        if (view_paste_waits(view->key) && !(view->find_open && view->find_focus) &&
+            EMBED_CALL(view_by_name, ViewCtx, .name = args->input->name, .required = "Escape"))
+        {
+            view_paste_left();
+            break;
+        }
         if (several && !(view->find_open && view->find_focus) &&
             EMBED_CALL(view_by_name, ViewCtx, .name = args->input->name, .required = "Escape"))
         {
@@ -6856,6 +7029,72 @@ int editor_view_input(const ViewInputCfg *args)
     CliViewsJobViewInput call = {args, 0};
     cli_view_run(cli_view_input_job, &call);
     return call.result;
+}
+
+// ---- the paste that goes on (view_paste.h) ----
+
+void view_paste_later(int later)
+{
+    s_view_paste_later = later;
+}
+
+// one call of view_paste_step as a job of the views, with its result as the job ends
+typedef struct
+{
+    VerbaLinea *err_msg;
+    int result;
+} CliViewsJobPasteStep;
+
+// the job of view_paste_step, run by the thread that holds the claim of the views
+static void cli_view_paste_step_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliViewsJobPasteStep *const call = (CliViewsJobPasteStep *)context;
+    ViewPasteMark *const mark = &s_view_paste_mark;
+    const ViewPasteState state = view_paste_state();
+    call->result = mark->taken && ((state == VIEW_PASTE_GOES_ON) || (state == VIEW_PASTE_LONG));
+    if (!mark->taken || call->result)
+    {
+        return;
+    }
+    const ViewPasteMark ended = *mark;
+    // the edits of the paste carry no mark of it
+    mark->taken = 0;
+    CliView copy;
+    CliView *const view = ended.left ? EMBED_NULL : EMBED_CALL(view_get, ViewCtx, .key = ended.key, .copy = &copy);
+    if ((view != EMBED_NULL) && (state == VIEW_PASTE_WHOLE))
+    {
+        (void)EMBED_CALL(view_paste_put, ViewCtx, .view = view, .key = view->key, .from = ended.from, .to = ended.to,
+                         .err_msg = call->err_msg);
+        (void)g_platform_guard->movable_buf_write(
+            &(CarcerMovableCfg){.cell = s_views,
+                                .offset = (unsigned long long)view->place * EMBED_SIZEOF(CliView),
+                                .src = view,
+                                .bytes = EMBED_SIZEOF(CliView)});
+    }
+    else if (view != EMBED_NULL)
+    {
+        mmgr_line_put(call->err_msg,
+                      command_line_message((state == VIEW_PASTE_UNWRITTEN) ? "view-write.paste-unwritten"
+                                           : (state == VIEW_PASTE_NO_ROOM) ? "pages-edit.not-enough-memory-edit"
+                                                                           : "view-write.paste-stopped"));
+    }
+    view_paste_end();
+}
+
+int view_paste_step(VerbaLinea *err_msg)
+{
+    CliViewsJobPasteStep call = {err_msg, 0};
+    cli_view_run(cli_view_paste_step_job, &call);
+    return call.result;
+}
+
+unsigned long long view_paste_going(void)
+{
+    const int going = s_view_paste_mark.taken && !s_view_paste_mark.left;
+    // a paste that goes on has more than a cell of text
+    const unsigned long long bytes = view_paste_bytes();
+    return going ? ((bytes < VIEW_PASTE_EDIT) ? VIEW_PASTE_EDIT : bytes) : 0ULL;
 }
 
 // The frame `frame_read` of `bytes` bytes, built in a cell of this call, kept in the movable cell of the view `view`.

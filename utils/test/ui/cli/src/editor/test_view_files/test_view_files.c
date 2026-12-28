@@ -28,16 +28,29 @@ static const char *root_given(void)
 static const char *s_clipboard;
 static unsigned long long s_clipboard_size;
 static unsigned long long s_clipboard_stop;
+// the bytes after which the program waits until the gate opens, 0 for no wait
+static unsigned long long s_clipboard_wait;
+static embed_atomic_u32 s_clipboard_shut;
 
-// the bytes of one piece of that clipboard. No line of a case ends at a piece, and thus an edit cuts inside of one
+// The bytes of one piece of that clipboard. No line of a case ends at a piece, and thus an edit cuts inside of one. A
+// piece ends at a character, as the call promises
 #define CLIPBOARD_GIVEN 1000003ULL
 
 static int clipboard_given(const ClipboardEachCtx *args)
 {
     for (unsigned long long at = 0ULL; at < s_clipboard_size;)
     {
+        while ((s_clipboard_wait != 0ULL) && (at >= s_clipboard_wait) && (EMBED_ATOMIC_LOAD(&s_clipboard_shut) != 0u))
+        {
+            EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+        }
         const unsigned long long left = s_clipboard_size - at;
-        const unsigned long long size = (left < CLIPBOARD_GIVEN) ? left : CLIPBOARD_GIVEN;
+        unsigned long long size = (left < CLIPBOARD_GIVEN) ? left : CLIPBOARD_GIVEN;
+        // Explicit cast reads the char as its byte
+        while ((size < left) && (((unsigned char)s_clipboard[at + size] & 0xc0u) == 0x80u))
+        {
+            size -= 1ULL;
+        }
         if ((at >= s_clipboard_stop) ||
             !args->each(&(ClipboardPiece){.bytes = s_clipboard + at, .size = size, .context = args->context}))
         {
@@ -389,4 +402,144 @@ void test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back(void)
     file_has_copies("taken.txt", size, 3u);
     TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
     saved_as(key, "taken.txt", "z", 1ULL);
+}
+
+// a paste of `size` bytes at s_pasted begun in the view under `key`, whose program waits after two cells of text
+static void paste_begun(const char *key, unsigned long long size, unsigned long long stop)
+{
+    const ViewInput paste = {.type = EDITOR_VIEW_KEY, .name = "paste"};
+    clipboard_has(s_pasted, size, stop);
+    s_clipboard_wait = 2ULL * VIEW_PASTE_EDIT;
+    EMBED_ATOMIC_STORE(&s_clipboard_shut, 1u);
+    view_paste_later(1);
+    const int taken = took(key, &paste);
+    view_paste_later(0);
+    TEST_ASSERT_TRUE_MESSAGE(taken, s_why);
+    TEST_ASSERT_TRUE(view_paste_going() >= VIEW_PASTE_EDIT);
+}
+
+// the bytes of the paste waited for until it has `size` of them
+static void paste_came(unsigned long long size)
+{
+    for (unsigned int turn = 0u; (view_paste_bytes() < size) && (turn < 20000u); turn += 1u)
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+    }
+    TEST_ASSERT_TRUE(view_paste_bytes() >= size);
+}
+
+// the gate opened, and the steps run until the paste ended. Its reason goes into s_why
+static void paste_ended(void)
+{
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    EMBED_ATOMIC_STORE(&s_clipboard_shut, 0u);
+    unsigned int turn = 0u;
+    while (view_paste_step(&err_msg) && (turn < 20000u))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+        turn += 1u;
+    }
+    (void)mmgr_line_finish(&err_msg);
+    s_clipboard_wait = 0ULL;
+    TEST_ASSERT_TRUE(turn < 20000u);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_paste_going());
+}
+
+void test_a_long_paste_goes_in_where_it_began_while_the_edits_go_on(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("later.txt", "one\ntwo\nthree\n", key);
+    const ViewInput at_two = {.type = VIEW_POSITION, .row = 1ULL, .column = 1ULL};
+    const ViewInput start = {.type = VIEW_POSITION, .row = 0ULL, .column = 0ULL};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    const ViewInput redo = {.type = EDITOR_VIEW_KEY, .name = "redo"};
+    TEST_ASSERT_TRUE(took(key, &at_two));
+    const unsigned long long size = pasted_lines(700000u);
+    paste_begun(key, size, size);
+    paste_came(VIEW_PASTE_EDIT);
+    // no part of the paste is in the text yet
+    saved_as(key, "later.txt", "one\ntwo\nthree\n", 14ULL);
+    // an undo and a redo before the place of the paste carry it as the edit does
+    TEST_ASSERT_TRUE(took(key, &start));
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "zero\n0", 6ULL), s_why);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
+    paste_ended();
+    TEST_ASSERT_EQUAL_STRING("", s_why);
+    VerbaLinea wanted = {s_wanted, TEXT_MAX, 0ULL};
+    mmgr_line_put(&wanted, "zero\n0one\nt");
+    mmgr_line_put_n(&wanted, s_pasted, size);
+    mmgr_line_put(&wanted, "wo\nthree\n");
+    const unsigned long long whole = mmgr_line_finish(&wanted);
+    saved_as(key, "later.txt", s_wanted, whole);
+    // the cursor stayed at the edit of the user, and one undo takes the paste alone
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "later.txt", "zero\n0one\ntwo\nthree\n", 20ULL);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
+    saved_as(key, "later.txt", s_wanted, whole);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "later.txt", "one\ntwo\nthree\n", 14ULL);
+}
+
+void test_a_long_paste_takes_the_place_of_the_selection_and_the_text_typed_goes_after_it(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("selected.txt", "one\ntwo\n", key);
+    const ViewInput all = {.type = EDITOR_VIEW_KEY, .name = "select-all"};
+    const ViewInput end = {.type = VIEW_POSITION, .row = 2ULL, .column = 0ULL};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    TEST_ASSERT_TRUE(took(key, &all));
+    const unsigned long long size = pasted_lines(700000u);
+    paste_begun(key, size, size);
+    TEST_ASSERT_TRUE(took(key, &end));
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "after", 5ULL), s_why);
+    paste_ended();
+    TEST_ASSERT_EQUAL_STRING("", s_why);
+    VerbaLinea wanted = {s_wanted, TEXT_MAX, 0ULL};
+    mmgr_line_put_n(&wanted, s_pasted, size);
+    mmgr_line_put(&wanted, "after");
+    saved_as(key, "selected.txt", s_wanted, mmgr_line_finish(&wanted));
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "selected.txt", "one\ntwo\nafter", 13ULL);
+}
+
+void test_escape_and_a_program_that_stops_leave_the_text_of_a_long_paste_out(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("left.txt", "one\n", key);
+    const ViewInput escape = {.type = EDITOR_VIEW_KEY, .name = "Escape"};
+    const unsigned long long size = pasted_lines(700000u);
+    paste_begun(key, size, size);
+    TEST_ASSERT_TRUE(took(key, &escape));
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_paste_going());
+    paste_ended();
+    // the user knows why, and no reason comes
+    TEST_ASSERT_EQUAL_STRING("", s_why);
+    saved_as(key, "left.txt", "one\n", 4ULL);
+    paste_begun(key, size, 3ULL * VIEW_PASTE_EDIT);
+    paste_ended();
+    TEST_ASSERT_NOT_EQUAL(0, s_why[0]);
+    saved_as(key, "left.txt", "one\n", 4ULL);
+    // the worker takes the next paste
+    paste_begun(key, size, size);
+    paste_ended();
+    TEST_ASSERT_EQUAL_STRING("", s_why);
+}
+
+void test_a_view_that_closes_in_a_long_paste_lets_the_paste_go(void)
+{
+    char key[NAME_MAX_LEN];
+    char full[PATH_MAX_LEN];
+    unsigned long long size = 0ULL;
+    opened("closed.txt", "one\n", key);
+    const unsigned long long pasted = pasted_lines(700000u);
+    paste_begun(key, pasted, pasted);
+    view_close(&(ViewCfg){.key = key});
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_paste_going());
+    paste_ended();
+    TEST_ASSERT_EQUAL_STRING("", s_why);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = "closed.txt", .joined = full);
+    TEST_ASSERT_TRUE(platform_file_size(full, &size));
+    TEST_ASSERT_EQUAL_UINT64(4ULL, size);
 }

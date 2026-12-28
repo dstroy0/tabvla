@@ -42,8 +42,11 @@
 #define CLI_VIEW_GROWN 32u
 
 // An edit as the view makes it, one temporary cell with its texts after it. It holds the span it replaced, and where
-// the text it put in ends. Last, that text and the text it took out. A long text taken out of a paged text is in the
-// shadow from `consumed_at`. `consumed_kept` is then 1, and `consumed` is EMBED_NULL
+// the text it put in ends. Last, that text and the text it took out.
+//
+// A long text taken out of a paged text is in the shadow from `consumed_at`. `consumed_kept` is then 1, and `consumed`
+// is EMBED_NULL. A long paste is there before its edit, from `append_at` with `append_lines` line ends. `append_kept`
+// is then 1, and the caller gives `end`
 typedef struct
 {
     Position from;
@@ -55,6 +58,9 @@ typedef struct
     unsigned long long consumed_length;
     int consumed_kept;
     unsigned long long consumed_at;
+    int append_kept;
+    unsigned long long append_at;
+    unsigned long long append_lines;
 } CliViewEdit;
 
 // One cursor of a view: its place and its anchor. Then come the cells it keeps as it moves up and down, and whether it

@@ -29,15 +29,16 @@ there before the index ends.
   place of yours. You can edit while the save runs.
 - **Undo reads the shadow.** A long text of an undo step stays in the shadow and takes no memory. The steps stay
   through a save. The shadow goes when you close the file, and until then it only grows.
-- **A paste has no limit at one cursor.** The text comes from the clipboard a piece at a time. If the other program
-  stops before the end, no part of the text stays.
+- **A paste has no limit at one cursor.** Past 8 MiB, a worker puts the text into the shadow while you edit and save.
+  The status bar shows how much came, and Esc stops it. The text goes in where you pasted it, as one step of undo. If
+  the other program stops before the end, no part of the text stays.
 
 A short file moves into pages when an edit takes it past 1 MiB. These limits remain:
 
 - One line takes 16 MiB at most.
 - A paste at more than one cursor takes 64 MiB at most.
 - An indent, or another change of the selected lines, takes 65 MiB at most for its old and new text together.
-- The window does no other work during a long paste. A paste of 230 MB took 7 seconds on a Raspberry Pi 5.
+- The window waits as a long paste goes in at its end. For 230 MB that took half a second on a Raspberry Pi 5.
 
 ## Build
 

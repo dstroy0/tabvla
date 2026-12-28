@@ -48,6 +48,7 @@
 #include "window_wakes.h"
 #include "wordmark.h"
 
+#include "../../cli/src/editor/view_paste.h"
 #include "../../cli/src/print/print_form.h"
 #include "../../cli/src/sheets/sheet.h"
 
@@ -204,6 +205,8 @@ static int window_begin_called(const GuiWindowWokenCfg *args)
 int gui_window_begin(const GuiWindowWokenCfg *args)
 {
     window_own_frames_taken();
+    // the tick of the window puts a long paste in at its end
+    view_paste_later(1);
     const int answer = window_begin_called(args);
     gui_frames.given();
     return answer;
@@ -213,6 +216,7 @@ void gui_window_end(const GuiWindowCfg *args)
 {
     (void)args;
     gui_frames.given();
+    view_paste_end();
     cli_save_commands_ended();
     view_session_save(&(ViewAtCfg){.root = command_line_root()});
     terminal_tabs_end();
@@ -564,6 +568,11 @@ static void window_tick_called(const GuiWindowCfg *args)
     EMBED_CALL(window_scroll_step, GuiWindowCtx, .window_read = args->window);
     const unsigned long long now_ms = clock_milliseconds();
     cli_save_commands_step(now_ms);
+    // the status bar has the MiB of a paste that goes on, and its end changes the text
+    static unsigned long long s_pasted_shown;
+    const unsigned long long pasted = view_paste_going() >> 20u;
+    EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = pasted != s_pasted_shown);
+    s_pasted_shown = pasted;
     window_saved_done(args->window);
     gui_questions.trust_answered();
     gui_questions.rights_answered();
