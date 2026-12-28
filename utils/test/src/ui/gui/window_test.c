@@ -2855,7 +2855,16 @@ static void theme_image_checked(void)
     cli_check(asked("theme-image-remove", EMBED_NULL) && (theme_at(before)->image[0] == '\0') &&
                   (EMBED_CALL(gui_theme_image.raster, ThemeImageCfg)->pixels == EMBED_NULL),
               "theme-image-remove takes the image off and gives its pages back");
-    cli_check(editor_corner() == ground, "the frame draws the ground alone again");
+    // a check that fails prints the color that came
+    char ground_text[24];
+    char again_text[24];
+    VerbaLinea ground_line = {ground_text, EMBED_SIZEOF(ground_text), 0ULL};
+    VerbaLinea again_line = {again_text, EMBED_SIZEOF(again_text), 0ULL};
+    mmgr_line_decimal(&ground_line, ground, 1u);
+    mmgr_line_decimal(&again_line, editor_corner(), 1u);
+    (void)mmgr_line_finish(&ground_line);
+    const unsigned long long again_size = mmgr_line_finish(&again_line);
+    cli_check_text(again_text, again_size, ground_text, "the frame draws the ground alone again");
     cli_check(asked("theme-delete", EMBED_NULL) && (themes_now()->count == before), "the theme of the check goes");
 }
 
