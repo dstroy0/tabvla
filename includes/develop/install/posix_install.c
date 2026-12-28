@@ -1,12 +1,12 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// posix_install.c: orior's install on Linux and macOS. The default folder is .local/orior under the reader's home, and
-// a copied program's mode lets its owner alone run it. A name reaches the PATH as a link in ~/.local/bin, or as an
+// posix_install.c: tabvla's install on Linux and macOS. The default folder is .local/tabvla under the reader's home,
+// and a copied program's mode lets its owner alone run it. A name reaches the PATH as a link in ~/.local/bin, or as an
 // alias in the reader's shell profiles
-#include "base/system_calls/query_calls.h"
-#include "text/messages/messages.h"
 #include "../toolchains/toolchains_calls.h"
+#include "base/system_calls/query_calls.h"
 #include "install_calls.h"
+#include "text/messages/messages.h"
 
 #if !defined(_WIN32)
 #include "platform/posix/posix_kernel.h"
@@ -21,7 +21,7 @@ int install_default_folder(const InstallCfg *args)
         return 0;
     }
     mmgr_line_put(&folder, base);
-    mmgr_line_put(&folder, "/.local/orior");
+    mmgr_line_put(&folder, "/.local/tabvla");
     return mmgr_line_finish(&folder) != 0ULL;
 }
 

@@ -1,12 +1,12 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// windows_install.c: orior's install on Windows. The default folder is under the reader's local application data. A
+// windows_install.c: tabvla's install on Windows. The default folder is under the reader's local application data. A
 // name reaches the PATH as a .cmd shim in the install folder's bin. The folder of the running program goes after the
 // program ends
 #include "base/system_calls/query_calls.h"
 #include "base/system_calls/system_calls.h"
-#include "text/messages/messages.h"
 #include "install_calls.h"
+#include "text/messages/messages.h"
 
 #if defined(_WIN32)
 
@@ -20,7 +20,7 @@ int install_default_folder(const InstallCfg *args)
         return 0;
     }
     mmgr_line_put(&folder, base);
-    mmgr_line_put(&folder, "/Programs/orior");
+    mmgr_line_put(&folder, "/Programs/tabvla");
     return mmgr_line_finish(&folder) != 0ULL;
 }
 
@@ -123,7 +123,7 @@ int install_removed_later(const InstallCtx *args)
     char script[PATH_MAX_LEN];
     VerbaLinea script_line = {script, EMBED_SIZEOF(script), 0ULL};
     EMBED_CALL(install_shared.joined, InstallCtx, .line = &script_line, .folder = temporary,
-               .name = "orior-uninstall.cmd");
+               .name = "tabvla-uninstall.cmd");
     char text[PATH_MAX_LEN + 128u];
     VerbaLinea text_line = {text, EMBED_SIZEOF(text), 0ULL};
     mmgr_line_put(&text_line, "@echo off\r\nping -n 3 127.0.0.1 >nul\r\nrmdir /s /q \"");

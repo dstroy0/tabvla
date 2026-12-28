@@ -45,7 +45,7 @@ typedef struct
 // The words after `install` or `uninstall` read into `options`, for the `program_count` programs at `programs`: 1, or 0
 // with why written to `err_msg`
 int install_options(const InstallCfg *args);
-// the default install folder into `folder_out`: Programs/orior under `local_app_data` on Windows, .local/orior under
+// the default install folder into `folder_out`: Programs/tabvla under `local_app_data` on Windows, .local/tabvla under
 // `home` elsewhere; 1, or 0 where the base is empty
 int install_default_folder(const InstallCfg *args);
 // whether `name` already names a program in one of the `folder_count` PATH folders at `folders`, other than `own` and

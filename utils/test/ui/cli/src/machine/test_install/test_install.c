@@ -756,9 +756,9 @@ void test_the_default_folder_is_under_the_readers_programs(void)
     TEST_ASSERT_TRUE(EMBED_CALL(install_install.default_folder, InstallCfg, .home = "/home/reader",
                                 .local_app_data = "C:/Users/reader/AppData/Local", .folder_out = folder));
 #if defined(_WIN32)
-    TEST_ASSERT_EQUAL_STRING("C:/Users/reader/AppData/Local/Programs/orior", folder);
+    TEST_ASSERT_EQUAL_STRING("C:/Users/reader/AppData/Local/Programs/tabvla", folder);
 #else
-    TEST_ASSERT_EQUAL_STRING("/home/reader/.local/orior", folder);
+    TEST_ASSERT_EQUAL_STRING("/home/reader/.local/tabvla", folder);
 #endif
 }
 

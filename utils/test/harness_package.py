@@ -7,7 +7,7 @@ archive.
 - `harness.py package --target T`: the target T, as ui/cli/build.sh names one.
 - `harness.py package --no-build`: the programs as they are in build/cli/<target>, with no build.
 
-The bundle is build/package/orior-<version>-<target>/ with imp, tab, LICENSE, LICENSES/ and INSTALL.txt. Beside
+The bundle is build/package/tabvla-<version>-<target>/ with imp, tab, LICENSE, LICENSES/ and INSTALL.txt. Beside
 it is the archive of that folder: a .zip for a Windows target, a .tar.gz for every other. Unpacked anywhere, `imp file
 install` in the folder installs it; `imp file uninstall` takes it out again.
 """
@@ -25,7 +25,7 @@ from utils.tools import findroot  # noqa: E402
 ROOT = findroot.root()
 VERSION_HEADER = os.path.join(ROOT, "deps", "export", "includes", "base", "system_calls", "command_line_base.h")
 INSTALL_TEXT = (
-    "orior: impero (imp) and tabvla (tab)\n"
+    "impero (imp) and tabvla (tab)\n"
     "\n"
     "Windows: open a terminal in this folder and run  imp.exe file install\n"
     "Linux and macOS: open a terminal in this folder and run  ./imp file install\n"
@@ -155,7 +155,7 @@ def cmd_package(a):
             print("the window did not build for %s: the bundle carries the command line alone" % target, flush=True)
     built = os.path.join(ROOT, "build", "cli", target)
     cli_name, gui_name = program_names()
-    name = "orior-%s-%s" % (version(), target)
+    name = "tabvla-%s-%s" % (version(), target)
     bundle = os.path.join(ROOT, "build", "package", name)
     shutil.rmtree(bundle, ignore_errors=True)
     os.makedirs(bundle)
