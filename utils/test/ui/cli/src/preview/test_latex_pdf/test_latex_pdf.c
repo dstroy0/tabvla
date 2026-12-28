@@ -173,7 +173,7 @@ void test_a_research_paper_goes_out_on_as_many_pages_as_its_shipped_pdf(void)
         TEST_IGNORE_MESSAGE("no Linux Libertine on this machine");
     }
     // the suite runs in build/cli_unit, two folders under the tree's top
-    static const char s_paper[] = "../../theory/theory/crystallography";
+    static const char s_paper[] = "../../utils/test/fixtures/papers/crystallography";
     char source[PATH_MAX_LEN];
     VerbaLinea named = {source, EMBED_SIZEOF(source), 0ULL};
     mmgr_line_put(&named, s_paper);
@@ -225,7 +225,7 @@ void test_a_tikz_picture_goes_out_with_its_boxes_its_lines_and_its_labels(void)
 void test_a_png_goes_out_as_an_image_once_for_each_file(void)
 {
     // the suite runs in build/cli_unit, two folders under the tree's top
-    static const char s_folder_of[] = "../../theory/theory/cryptography/twiddle_constants";
+    static const char s_folder_of[] = "../../utils/test/fixtures/pictures";
     static const char s_text[] = "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n"
                                  "\\includegraphics[width=100pt]{twiddle_group_in_field.png}\n\n"
                                  "\\includegraphics[width=50pt]{twiddle_group_in_field.png}\n\\end{document}\n";
@@ -254,7 +254,7 @@ void test_a_png_goes_out_as_an_image_once_for_each_file(void)
 
 void test_a_jpeg_goes_out_as_the_bytes_of_its_file(void)
 {
-    static const char s_folder_of[] = "../../theory/figures/theory/boundary/state-deformation";
+    static const char s_folder_of[] = "../../utils/test/fixtures/pictures";
     static const char s_text[] = "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n"
                                  "\\includegraphics[width=200pt]{round-01}\n\\end{document}\n";
     char path[PATH_MAX_LEN];
@@ -271,8 +271,8 @@ void test_a_jpeg_goes_out_as_the_bytes_of_its_file(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, written, why);
     static char s_photograph[1u << 16u];
     unsigned long long bytes = 0ULL;
-    TEST_ASSERT_TRUE(platform_file_read("../../theory/figures/theory/boundary/state-deformation/round-01.jpg",
-                                        s_photograph, EMBED_SIZEOF(s_photograph), &bytes));
+    TEST_ASSERT_TRUE(platform_file_read("../../utils/test/fixtures/pictures/round-01.jpg", s_photograph,
+                                        EMBED_SIZEOF(s_photograph), &bytes));
     s_pdf_bytes = 0ULL;
     TEST_ASSERT_TRUE(platform_file_read(path, s_pdf, EMBED_SIZEOF(s_pdf) - 1u, &s_pdf_bytes));
     s_pdf[s_pdf_bytes] = '\0';
@@ -294,9 +294,10 @@ void test_a_page_of_a_pdf_goes_out_as_a_form_that_draws(void)
     static Color s_pixels[1224u * 1584u];
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    const int written = EMBED_CALL(
-        cli_latex_pdf.written, CliLatexPdfCfg, .text = s_text, .length = CLI_UNITY_LENGTH(s_text), .path = s_path,
-        .title = "sheet", .folder = "../../theory/theory/Salishan/chapters", .plugin = "tex", .err_msg = &err_msg);
+    const int written =
+        EMBED_CALL(cli_latex_pdf.written, CliLatexPdfCfg, .text = s_text, .length = CLI_UNITY_LENGTH(s_text),
+                   .path = s_path, .title = "sheet", .folder = "../../utils/test/fixtures/papers/Salishan/chapters",
+                   .plugin = "tex", .err_msg = &err_msg);
     (void)mmgr_line_finish(&err_msg);
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, written, why);
     s_pdf_bytes = 0ULL;
@@ -343,7 +344,7 @@ static void paper_written(void *context, const char *folder)
     mmgr_line_put(&named, s_folder);
     mmgr_line_ch(&named, '/');
     const unsigned long long from = named.at;
-    mmgr_line_put(&named, folder + EMBED_SIZEOF("../../theory/") - 1u);
+    mmgr_line_put(&named, folder + EMBED_SIZEOF("../../utils/test/fixtures/papers/") - 1u);
     mmgr_line_put(&named, ".pdf");
     const unsigned long long to = named.at;
     TEST_ASSERT_TRUE(mmgr_line_finish(&named) != 0ULL);

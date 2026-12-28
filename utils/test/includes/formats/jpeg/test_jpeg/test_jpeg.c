@@ -492,7 +492,7 @@ void test_a_file_that_is_no_jpeg_and_a_form_that_the_call_does_not_read_refuse(v
 void test_a_photograph_gives_the_pixels_that_another_reader_gives(void)
 {
     // the suite runs in build/cli_unit, two folders under the tree's top
-    static const char s_path[] = "../../theory/figures/theory/boundary/state-deformation/round-01.jpg";
+    static const char s_path[] = "../../utils/test/fixtures/pictures/round-01.jpg";
     static const unsigned int s_known[9][3] = {
         {5u, 5u, 0x11151eu},     {174u, 6u, 0xff9955u},   {100u, 60u, 0x22344cu},
         {219u, 158u, 0x4e95b3u}, {300u, 200u, 0x3e5370u}, {60u, 250u, 0x302b31u},

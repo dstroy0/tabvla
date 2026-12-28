@@ -101,11 +101,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/runs/test_query_jobs/test_query_jobs.c");
-  run_test(test_the_courses_command_leaves_every_file, "test_the_courses_command_leaves_every_file", 111);
-  run_test(test_the_courses_command_starts_where_requested, "test_the_courses_command_starts_where_requested", 117);
-  run_test(test_a_query_with_no_part_names_the_bridge_alone, "test_a_query_with_no_part_names_the_bridge_alone", 123);
-  run_test(test_the_toolchains_find_the_c_compiler_or_report_error, "test_the_toolchains_find_the_c_compiler_or_report_error", 129);
-  run_test(test_every_program_runs_with_a_path, "test_every_program_runs_with_a_path", 148);
+  run_test(test_the_courses_command_leaves_every_file, "test_the_courses_command_leaves_every_file", 116);
+  run_test(test_the_courses_command_starts_where_requested, "test_the_courses_command_starts_where_requested", 122);
+  run_test(test_a_query_with_no_part_names_the_bridge_alone, "test_a_query_with_no_part_names_the_bridge_alone", 128);
+  run_test(test_the_toolchains_find_the_c_compiler_or_report_error, "test_the_toolchains_find_the_c_compiler_or_report_error", 134);
+  run_test(test_every_program_runs_with_a_path, "test_every_program_runs_with_a_path", 158);
 
   return UNITY_END();
 }

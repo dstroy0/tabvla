@@ -1,0 +1,33 @@
+\chapter{Where the precision comes from}
+
+This chapter explains how a gridded reading lands finer than the grid it samples, and why the exact reading has no such question to answer.
+
+\section{The objection}
+
+On a grid of 0.25 angstroms, errors below that spacing are reported. A reader should stop there and ask how a measurement resolves anything finer than the spacing it samples at, because the majority of the time the answer is that it does not and the extra digits are decoration.
+
+The objection is correct to raise and it has an answer. The mechanism is real and applies to any measurement taken on a grid. The better resolution is that the grid is not necessary.
+
+\section{Quantization moves the period, it does not destroy it}
+
+A cell edge is almost never a whole number of voxels. On a 4.148 angstrom axis at 0.25 the period is 16.59 voxels. Successive tiles therefore do not land on the same lag: they land alternately on 16 and on 17, and the share of the agreement sitting at the upper lag carries the fraction between them.
+
+The quantity is not lost at quantization; it is moved into the ratio between two adjacent lags. The recovered edge is the lag plus that fraction, times the voxel. Nothing is interpolated between samples that were never taken. Both lags are measured, and their relative weight is a measured quantity too.
+
+\textbf{Tiling matters beyond having more than one period.} The fraction is only readable because many tiles are present and their offsets accumulate. One period gives one lag and no ratio.
+
+Measured, that recovery works. Three cells at 10.1000, 8.6633 and 14.0574 angstroms come back at 10.1018, 8.6545 and 14.0568, and across the whole sweep 453 axes land inside a voxel at a median absolute error of 0.0108.
+
+\section{The grid is the reader's}
+
+The voxel comes from the reader and not from the deposit: a CIF publishes a cell edge to five decimal places, and a grid is imposed before the detector sees it.
+
+Carry the sites as exact integers instead and the objection dissolves. It is not answered. There is no sample spacing to beat, no straddling lags, no fraction to resolve, and no error distribution to report. The same 453 axes come back equal to their published edges.
+
+The lesson generalizes past crystals. An instrument that answers finer than its own resolution deserves the scrutiny this chapter opens with. Sometimes the mechanism is sound, as it is here. It is still worth asking first whether the resolution was anybody's to impose.
+
+\section{What this does not license}
+
+It does not license a claim that a cell edge is known to a thousand digits. The exact reading recovers the number the deposit carries and stops there. A deposited edge written as 4.76050(5) has an uncertainty of five in its last place, fixed upstream by the people who measured the crystal, and dropping that bracket is all this work does with it.
+
+The exactness means that no second uncertainty is added underneath the first. The instrument contributes nothing to the error. Whatever error remains belongs to the deposit and can be argued about on its own terms.

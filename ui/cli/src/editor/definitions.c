@@ -7,19 +7,21 @@
 // The search's text is in a movable cell of its own, taken once at its max (typed.h).
 #include "definitions.h"
 
-#include "base/pool/pool.h"
 #include "../../../../includes/develop/editor/view.h"
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "base/pool/pool.h"
+#include "bridge.h"
+#include "defs.h"
 #include "text/document/document.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "text/typed.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
-#include "bridge.h"
-#include "defs.h"
 
 // the oracle table of a type, from the tree's top, in three parts with the type between them
 #define DEFINITIONS_TABLE_HEAD "includes/file_defs/"
+// the folder of a library ahead of that head, where the library has the type
+#define DEFINITIONS_LIBRARIES 4u
 #define DEFINITIONS_TABLE_END ".oracle.tsv"
 // no column
 #define DEFINITIONS_NO_COLUMN 0xffffffffu
@@ -204,18 +206,29 @@ EMBED_INLINE void definitions_type_read(const DefinitionsCtx *args)
     DefinitionsBuild *const build = args->build;
     const char *const type = EMBED_CALL(definitions_ending, DefinitionsCtx, .path = args->path);
     const unsigned long long type_length = cellul.len(&(CatenaFinitaCfg){.src = type, .cap = PATH_MAX_LEN});
-    VerbaLinea table = {build->table, EMBED_SIZEOF(build->table), 0ULL};
-    mmgr_line_put(&table, DEFINITIONS_TABLE_HEAD);
-    mmgr_line_put_n(&table, type, type_length);
-    mmgr_line_ch(&table, '/');
-    mmgr_line_put_n(&table, type, type_length);
-    mmgr_line_put(&table, DEFINITIONS_TABLE_END);
-    if ((type_length == 0ULL) || (mmgr_line_finish(&table) == 0ULL))
+    static const char *const s_libraries[DEFINITIONS_LIBRARIES] = {"", "deps/base/", "deps/verto/", "deps/LStar/"};
+    char whole[PATH_MAX_LEN];
+    int found = 0;
+    for (unsigned int library = 0u; !found && (library < DEFINITIONS_LIBRARIES); library += 1u)
+    {
+        VerbaLinea table = {build->table, EMBED_SIZEOF(build->table), 0ULL};
+        mmgr_line_put(&table, s_libraries[library]);
+        mmgr_line_put(&table, DEFINITIONS_TABLE_HEAD);
+        mmgr_line_put_n(&table, type, type_length);
+        mmgr_line_ch(&table, '/');
+        mmgr_line_put_n(&table, type, type_length);
+        mmgr_line_put(&table, DEFINITIONS_TABLE_END);
+        if ((type_length == 0ULL) || (mmgr_line_finish(&table) == 0ULL))
+        {
+            return;
+        }
+        EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->root, .relative = build->table, .joined = whole);
+        found = EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = whole);
+    }
+    if (!found)
     {
         return;
     }
-    char whole[PATH_MAX_LEN];
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->root, .relative = build->table, .joined = whole);
     const unsigned int head = build->count;
     EMBED_CALL(definitions_row_added, DefinitionsCtx, .build = build, .kind = CLI_DEFINITIONS_HEAD, .text = type,
                .text_length = type_length, .aside = "", .path = build->table);

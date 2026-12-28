@@ -89,6 +89,10 @@ void setUp(void)
     char table[PATH_MAX_LEN];
     char path[PATH_MAX_LEN];
     cli_unity_begun();
+    if (!CLI_PROTOCOL_PRESENT)
+    {
+        TEST_IGNORE_MESSAGE("the checkout has no protocol");
+    }
     cli_unity_folder("query_jobs", s_root);
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = QUERY_TABLE, .joined = table);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = table));
@@ -129,6 +133,7 @@ void test_a_query_with_no_part_names_the_bridge_alone(void)
 
 void test_the_toolchains_find_the_c_compiler_or_report_error(void)
 {
+#if CLI_PROTOCOL_PRESENT
     const QueryPrograms programs = cli_protocol_programs();
     char path[PATH_MAX_LEN];
     char why[512];
@@ -145,12 +150,19 @@ void test_the_toolchains_find_the_c_compiler_or_report_error(void)
     {
         CLI_TEST_ASSERT_CONTAINS("Toolchains", why);
     }
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }
 
 void test_every_program_runs_with_a_path(void)
 {
+#if CLI_PROTOCOL_PRESENT
     const QueryPrograms programs = cli_protocol_programs();
     const char *const run_path = programs.run_path(programs.context);
     TEST_ASSERT_NOT_NULL(run_path);
     TEST_ASSERT_NOT_EQUAL('\0', run_path[0]);
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }

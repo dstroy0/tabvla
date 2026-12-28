@@ -77,6 +77,17 @@ static unsigned int row_found(unsigned int kind, const char *text, CliDefinition
     return count;
 }
 
+// The bridge is in LStar. The call ignores a case of the bridge where the tree does not have it
+static void bridge_required(void)
+{
+    char table[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = CLI_BRIDGE_DIR, .joined = table);
+    if (!EMBED_CALL(query_path_seconds_internal.is_folder, QueryPathSecondsCtx, .path = table))
+    {
+        TEST_IGNORE_MESSAGE("the tree has no bridge");
+    }
+}
+
 void setUp(void)
 {
     cli_unity_begun();
@@ -120,6 +131,7 @@ void test_a_ruleset_outside_the_bridges_folder_has_no_bridge(void)
 
 void test_a_map_outside_the_bridges_folder_shows_the_bridge_of_its_key(void)
 {
+    bridge_required();
     opened(s_map_text, "x/cu.klm", 1ULL, 0ULL);
     TEST_ASSERT_TRUE(read_for("x/cu.klm", 0));
     TEST_ASSERT_EQUAL_STRING("word_copy", EMBED_CALL(cli_definitions.word, CliDefinitionsCfg, .at = 0u));
@@ -143,6 +155,7 @@ void test_a_klq_line_gives_the_key_of_the_key_line_above_it(void)
 
 void test_a_type_line_of_a_map_gives_its_names_key_and_its_notes(void)
 {
+    bridge_required();
     opened(s_type_text, CLI_BRIDGE_DIR "/cu.klm", 2ULL, 0ULL);
     TEST_ASSERT_TRUE(read_for(CLI_BRIDGE_DIR "/cu.klm", 0));
     TEST_ASSERT_EQUAL_STRING("lane_body", EMBED_CALL(cli_definitions.word, CliDefinitionsCfg, .at = 0u));
@@ -162,6 +175,7 @@ void test_a_type_line_of_a_map_gives_its_names_key_and_its_notes(void)
 
 void test_an_entry_of_a_ruleset_gives_its_second_word(void)
 {
+    bridge_required();
     opened(s_rules_text, CLI_BRIDGE_DIR "/cu.krs", 1ULL, 30ULL);
     TEST_ASSERT_TRUE(read_for(CLI_BRIDGE_DIR "/cu.krs", 0));
     TEST_ASSERT_EQUAL_STRING("word_copy", EMBED_CALL(cli_definitions.word, CliDefinitionsCfg, .at = 0u));
@@ -172,6 +186,7 @@ void test_an_entry_of_a_ruleset_gives_its_second_word(void)
 
 void test_the_search_lists_the_keys_that_hold_its_text_with_their_tally(void)
 {
+    bridge_required();
     opened(s_map_text, CLI_BRIDGE_DIR "/cu.klm", 1ULL, 0ULL);
     TEST_ASSERT_TRUE(read_for(CLI_BRIDGE_DIR "/cu.klm", 0));
     EMBED_CALL(cli_definitions.type, CliDefinitionsCfg, .text = "WORD_CO", .length = 7ULL);
@@ -198,6 +213,7 @@ void test_the_search_lists_the_keys_that_hold_its_text_with_their_tally(void)
 
 void test_a_bridge_file_shows_the_bridge_of_the_key_under_the_cursor(void)
 {
+    bridge_required();
     opened(s_map_text, CLI_BRIDGE_DIR "/cu.klm", 1ULL, 6ULL);
     TEST_ASSERT_TRUE(read_for(CLI_BRIDGE_DIR "/cu.klm", 0));
     TEST_ASSERT_EQUAL_STRING("word_copy", EMBED_CALL(cli_definitions.word, CliDefinitionsCfg, .at = 0u));

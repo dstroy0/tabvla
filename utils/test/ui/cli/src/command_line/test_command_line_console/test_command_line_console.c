@@ -913,6 +913,7 @@ void test_the_console_with_no_cell_for_its_texts_ends_at_once(void)
 
 void test_a_protocol_command_goes_to_the_window_open_on_the_tree(void)
 {
+#if CLI_PROTOCOL_PRESENT
     s_reach_answer = 1;
     s_reach_text = "ran";
     TEST_ASSERT_EQUAL_INT(0, console("course", (const char *const[]){"a"}, 1u));
@@ -932,10 +933,14 @@ void test_a_protocol_command_goes_to_the_window_open_on_the_tree(void)
     TEST_ASSERT_EQUAL_INT(WRONG, console("sweep", EMBED_NULL, 0u));
     TEST_ASSERT_TRUE(printed(&s_err, "the window refused"));
     TEST_ASSERT_EQUAL_STRING("", s_calls);
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }
 
 void test_the_window_of_another_program_takes_no_command_and_no_setting(void)
 {
+#if CLI_PROTOCOL_PRESENT
     s_reach_answer = 1;
     s_reach_done = 0;
     s_reach_other = 1;
@@ -944,10 +949,14 @@ void test_the_window_of_another_program_takes_no_command_and_no_setting(void)
     TEST_ASSERT_EQUAL_STRING(" protocol-here", s_calls);
     TEST_ASSERT_EQUAL_INT(0, setting("theme", "<name>", (const char *const[]){"dark"}, 1u));
     TEST_ASSERT_FALSE(printed(&s_err, "not a command of the window"));
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }
 
 void test_a_protocol_command_with_no_window_runs_here(void)
 {
+#if CLI_PROTOCOL_PRESENT
     TEST_ASSERT_EQUAL_INT(0, console("query", (const char *const[]){"a", "b"}, 2u));
     TEST_ASSERT_EQUAL_STRING(" protocol-here", s_calls);
     TEST_ASSERT_EQUAL_UINT(3u, s_protocol_count);
@@ -956,10 +965,14 @@ void test_a_protocol_command_with_no_window_runs_here(void)
     TEST_ASSERT_EQUAL_INT(WRONG, console("query", EMBED_NULL, 0u));
     s_protocol_code = 4;
     TEST_ASSERT_EQUAL_INT(4, console("query", EMBED_NULL, 0u));
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }
 
 void test_a_reading_or_the_command_of_a_job_runs_here(void)
 {
+#if CLI_PROTOCOL_PRESENT
     s_reach_answer = 1;
     static const char *const words[2][1] = {{"read"}, {"fields"}};
     TEST_ASSERT_EQUAL_INT(0, console("decode", EMBED_NULL, 0u));
@@ -975,10 +988,14 @@ void test_a_reading_or_the_command_of_a_job_runs_here(void)
     s_in_job = "7";
     TEST_ASSERT_EQUAL_INT(0, console("tables", EMBED_NULL, 0u));
     TEST_ASSERT_EQUAL_STRING(" protocol-here", s_calls);
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }
 
 void test_a_protocol_command_keeps_the_words_that_a_launch_takes(void)
 {
+#if CLI_PROTOCOL_PRESENT
     static const char *words[LAUNCH_ARGS + 4u];
     for (unsigned int at = 0u; at < LAUNCH_ARGS + 4u; at += 1u)
     {
@@ -988,6 +1005,9 @@ void test_a_protocol_command_keeps_the_words_that_a_launch_takes(void)
     TEST_ASSERT_EQUAL_UINT(LAUNCH_ARGS + 1u, s_protocol_count);
     s_refused_size = EMBED_SIZEOF(CliConsoleProtocolCell);
     TEST_ASSERT_EQUAL_INT(NO_CODE, console("write", EMBED_NULL, 0u));
+#else
+    TEST_IGNORE_MESSAGE("the checkout has no protocol");
+#endif
 }
 
 // ---- the settings ----

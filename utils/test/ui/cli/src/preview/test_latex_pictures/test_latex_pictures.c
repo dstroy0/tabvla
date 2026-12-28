@@ -10,7 +10,7 @@
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 // the suite runs in build/cli_unit, two folders under the tree's top
-#define PICTURE_PATH "../../theory/theory/cryptography/twiddle_constants/twiddle_group_in_field.png"
+#define PICTURE_PATH "../../utils/test/fixtures/pictures/twiddle_group_in_field.png"
 
 void setUp(void)
 {
@@ -38,7 +38,7 @@ void test_a_picture_reads_at_the_size_of_its_file_with_no_clear_pixel(void)
 
 void test_a_jpeg_reads_as_a_picture_and_fits_its_place(void)
 {
-    static const char s_photograph[] = "../../theory/figures/theory/boundary/state-deformation/round-01.jpg";
+    static const char s_photograph[] = "../../utils/test/fixtures/pictures/round-01.jpg";
     JpegHead head = {0};
     TEST_ASSERT_EQUAL_INT(1, latex_picture_jpeg(s_photograph, &head));
     TEST_ASSERT_EQUAL_INT(0, latex_picture_jpeg(PICTURE_PATH, &head));
@@ -55,7 +55,7 @@ void test_a_jpeg_reads_as_a_picture_and_fits_its_place(void)
 
 void test_a_page_of_a_pdf_draws_at_the_size_of_its_place(void)
 {
-    static const char s_paper[] = "../../theory/theory/quantum/quantum.pdf";
+    static const char s_paper[] = "../../utils/test/fixtures/papers/quantum/quantum.pdf";
     PdfHead head = {0};
     TEST_ASSERT_EQUAL_INT(1, latex_picture_page(s_paper, 9u, &head));
     TEST_ASSERT_EQUAL_UINT(20u, head.pages);

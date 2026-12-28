@@ -8,16 +8,16 @@
 // A sample goes out through the command of the CLI. It has text, math, rules, frames, pictures, a drawing and
 // characters that its faces do not hold. Each research paper of the tree goes out into the folder of the check, and the
 // PDF beside the paper stays as it is
-#include "base/arith/arith.h"
 #include "../../../../../includes/develop/editor/view.h"
-#include "formats/pdf/pdf.h"
-#include "window/block.h"
-#include "window/faces.h"
 #include "../../../../../ui/cli/src/preview/latex_export.h"
 #include "../../../../../ui/cli/src/preview/latex_pdf.h"
 #include "../../../../../ui/gui/src/page_faces.h"
 #include "../../../../../ui/gui/src/preview.h"
 #include "../cli/cli_check.h"
+#include "base/arith/arith.h"
+#include "formats/pdf/pdf.h"
+#include "window/block.h"
+#include "window/faces.h"
 
 // the width of a page in pixels, the pad of the preview on each side of it, and the height of the raster
 #define SHEET_WIDTH 1000u
@@ -425,8 +425,8 @@ int program_main(int word_count, char **words)
     file_compared(s_root, "sample.tex", "sample", 1);
 
     char theory[PATH_MAX_LEN];
-    cli_check(EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = "../../theory",
-                         .full = theory, .capacity = EMBED_SIZEOF(theory)),
+    cli_check(EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx,
+                         .path = "../../utils/test/fixtures/papers", .full = theory, .capacity = EMBED_SIZEOF(theory)),
               "the papers of the tree are there");
     papers_compared(theory, "", "", 0u);
 

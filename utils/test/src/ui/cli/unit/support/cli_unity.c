@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // cli_unity.c: what impero's Unity suites share
 #include "cli_unity.h"
-#include "platform/platform.h"
 #include "embed_types.h"
+#include "platform/platform.h"
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/pool/pool.h"
@@ -119,7 +119,7 @@ static void papers_walked(const char *folder, unsigned int depth, void (*heard)(
 
 void cli_unity_papers(void (*heard)(void *context, const char *folder), void *context)
 {
-    papers_walked("../../theory", 0u, heard, context);
+    papers_walked("../../utils/test/fixtures/papers", 0u, heard, context);
 }
 
 void cli_unity_git(const char *root, const char *const *words, unsigned int count)

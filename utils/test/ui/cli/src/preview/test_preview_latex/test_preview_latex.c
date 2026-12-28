@@ -2202,8 +2202,7 @@ static unsigned int pictures_of(const char *folder, const char *name, const char
 // the same for the test's PNG. The suite runs in build/cli_unit, two folders under the tree's top
 static unsigned int pictures_set(const char *options, CliPreviewItem *picture)
 {
-    return pictures_of("../../theory/theory/cryptography/twiddle_constants", "twiddle_group_in_field", options,
-                       picture);
+    return pictures_of("../../utils/test/fixtures/pictures", "twiddle_group_in_field", options, picture);
 }
 
 void test_a_graphic_goes_into_its_line_as_one_box(void)
@@ -2214,10 +2213,9 @@ void test_a_graphic_goes_into_its_line_as_one_box(void)
                                  "\\includegraphics[width=50pt,height=30pt]{twiddle_group_in_field}\n\n"
                                  "\\includegraphics[width=80pt,height=30pt]{absent}\n\\end{document}\n";
     CliPreviewItems items = {0};
-    TEST_ASSERT_EQUAL_INT(1, EMBED_CALL(cli_preview_latex.layout, CliPreviewLatexCfg, .text = s_text,
-                                        .length = EMBED_SIZEOF(s_text) - 1u,
-                                        .folder = "../../theory/theory/cryptography/twiddle_constants", .plugin = "tex",
-                                        .items = &items));
+    TEST_ASSERT_EQUAL_INT(
+        1, EMBED_CALL(cli_preview_latex.layout, CliPreviewLatexCfg, .text = s_text, .length = EMBED_SIZEOF(s_text) - 1u,
+                      .folder = "../../utils/test/fixtures/pictures", .plugin = "tex", .items = &items));
     CliPreviewItem picture[3] = {0};
     CliPreviewItem box = {0};
     unsigned int pictures = 0u;
@@ -2257,14 +2255,15 @@ void test_a_page_of_a_pdf_sets_as_a_picture_of_its_box(void)
 {
     CliPreviewItem natural = {0};
     CliPreviewItem paged = {0};
-    TEST_ASSERT_EQUAL_UINT(
-        1u, pictures_of("../../theory/theory/Salishan/chapters", "corpus-derivation", "[width=300pt]", &natural));
+    TEST_ASSERT_EQUAL_UINT(1u, pictures_of("../../utils/test/fixtures/papers/Salishan/chapters", "corpus-derivation",
+                                           "[width=300pt]", &natural));
     TEST_ASSERT_EQUAL_INT(30000, natural.width);
     // the page is 972 by 403.2 big points
     TEST_ASSERT_INT_WITHIN(1, 12444, natural.height);
     TEST_ASSERT_EQUAL_UINT(0u, natural.page);
     // a file with its objects in packed streams gives the box of its page too, and the option counts from 1
-    TEST_ASSERT_EQUAL_UINT(1u, pictures_of("../../theory/theory/quantum", "quantum", "[page=3,scale=0.5]", &paged));
+    TEST_ASSERT_EQUAL_UINT(
+        1u, pictures_of("../../utils/test/fixtures/papers/quantum", "quantum", "[page=3,scale=0.5]", &paged));
     TEST_ASSERT_EQUAL_UINT(2u, paged.page);
     TEST_ASSERT_INT_WITHIN(2, 29875, paged.width);
     TEST_ASSERT_INT_WITHIN(2, 42253, paged.height);

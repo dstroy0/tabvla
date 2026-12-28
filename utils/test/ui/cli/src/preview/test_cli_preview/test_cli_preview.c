@@ -161,7 +161,7 @@ void test_type_answers_each_ending_and_none_for_others(void)
 void test_the_pages_of_a_pdf_file_go_out_as_a_column_of_pictures(void)
 {
     // the suite runs in build/cli_unit, two folders under the tree's top
-    static const char s_paper[] = "../../theory/theory/quantum/quantum.pdf";
+    static const char s_paper[] = "../../utils/test/fixtures/papers/quantum/quantum.pdf";
     CliPreviewItems items = {0};
     TEST_ASSERT_EQUAL_INT(
         0, EMBED_CALL(cli_preview_pdf.layout, CliPreviewPdfCfg, .path = "../../README.md", .items = &items));

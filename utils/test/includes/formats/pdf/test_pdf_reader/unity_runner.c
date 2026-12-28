@@ -143,22 +143,22 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_box_fills_its_pixels_and_a_part_of_a_pixel_mixes, "test_a_box_fills_its_pixels_and_a_part_of_a_pixel_mixes", 75);
   run_test(test_the_two_rules_of_a_fill_differ_where_a_path_goes_round_twice, "test_the_two_rules_of_a_fill_differ_where_a_path_goes_round_twice", 92);
   run_test(test_a_curve_fills_as_a_circle, "test_a_curve_fills_as_a_circle", 103);
-  run_test(test_a_stroke_covers_its_width_its_joins_its_caps_and_its_dashes, "test_a_stroke_covers_its_width_its_joins_its_caps_and_its_dashes", 119);
-  run_test(test_a_clip_cuts_and_goes_with_its_state, "test_a_clip_cuts_and_goes_with_its_state", 152);
-  run_test(test_the_color_spaces_and_the_functions_give_their_colors, "test_the_color_spaces_and_the_functions_give_their_colors", 171);
-  run_test(test_an_alpha_and_a_blend_mode_mix_with_the_ground, "test_an_alpha_and_a_blend_mode_mix_with_the_ground", 196);
-  run_test(test_a_form_and_an_image_draw_in_their_places, "test_a_form_and_an_image_draw_in_their_places", 205);
-  run_test(test_an_image_of_fax_data_draws_its_rows, "test_an_image_of_fax_data_draws_its_rows", 235);
-  run_test(test_a_glyph_that_is_a_content_takes_the_color_and_the_width_of_the_text, "test_a_glyph_that_is_a_content_takes_the_color_and_the_width_of_the_text", 293);
-  run_test(test_a_font_of_type_1_draws_its_glyphs_its_flex_and_its_accents, "test_a_font_of_type_1_draws_its_glyphs_its_flex_and_its_accents", 384);
-  run_test(test_a_shading_goes_along_its_axis_between_its_circles_and_by_its_place, "test_a_shading_goes_along_its_axis_between_its_circles_and_by_its_place", 469);
-  run_test(test_a_mesh_shades_its_triangles_its_lattice_and_its_patches, "test_a_mesh_shades_its_triangles_its_lattice_and_its_patches", 511);
-  run_test(test_the_tiles_of_a_pattern_fill_and_stroke_a_path, "test_the_tiles_of_a_pattern_fill_and_stroke_a_path", 541);
-  run_test(test_a_font_that_the_file_does_not_hold_draws_with_a_face_of_the_caller, "test_a_font_that_the_file_does_not_hold_draws_with_a_face_of_the_caller", 595);
-  run_test(test_the_disc_of_the_dingbats_has_its_own_size_in_any_face, "test_the_disc_of_the_dingbats_has_its_own_size_in_any_face", 623);
-  run_test(test_the_head_gives_the_pages_and_a_file_that_is_no_pdf_refuses, "test_the_head_gives_the_pages_and_a_file_that_is_no_pdf_refuses", 643);
-  run_test(test_a_page_copied_as_a_form_draws_the_same_in_another_pdf, "test_a_page_copied_as_a_form_draws_the_same_in_another_pdf", 673);
-  run_test(test_pages_of_the_research_papers_draw, "test_pages_of_the_research_papers_draw", 749);
+  run_test(test_a_stroke_covers_its_width_its_joins_its_caps_and_its_dashes, "test_a_stroke_covers_its_width_its_joins_its_caps_and_its_dashes", 121);
+  run_test(test_a_clip_cuts_and_goes_with_its_state, "test_a_clip_cuts_and_goes_with_its_state", 154);
+  run_test(test_the_color_spaces_and_the_functions_give_their_colors, "test_the_color_spaces_and_the_functions_give_their_colors", 175);
+  run_test(test_an_alpha_and_a_blend_mode_mix_with_the_ground, "test_an_alpha_and_a_blend_mode_mix_with_the_ground", 200);
+  run_test(test_a_form_and_an_image_draw_in_their_places, "test_a_form_and_an_image_draw_in_their_places", 209);
+  run_test(test_an_image_of_fax_data_draws_its_rows, "test_an_image_of_fax_data_draws_its_rows", 239);
+  run_test(test_a_glyph_that_is_a_content_takes_the_color_and_the_width_of_the_text, "test_a_glyph_that_is_a_content_takes_the_color_and_the_width_of_the_text", 299);
+  run_test(test_a_font_of_type_1_draws_its_glyphs_its_flex_and_its_accents, "test_a_font_of_type_1_draws_its_glyphs_its_flex_and_its_accents", 390);
+  run_test(test_a_shading_goes_along_its_axis_between_its_circles_and_by_its_place, "test_a_shading_goes_along_its_axis_between_its_circles_and_by_its_place", 475);
+  run_test(test_a_mesh_shades_its_triangles_its_lattice_and_its_patches, "test_a_mesh_shades_its_triangles_its_lattice_and_its_patches", 518);
+  run_test(test_the_tiles_of_a_pattern_fill_and_stroke_a_path, "test_the_tiles_of_a_pattern_fill_and_stroke_a_path", 549);
+  run_test(test_a_font_that_the_file_does_not_hold_draws_with_a_face_of_the_caller, "test_a_font_that_the_file_does_not_hold_draws_with_a_face_of_the_caller", 604);
+  run_test(test_the_disc_of_the_dingbats_has_its_own_size_in_any_face, "test_the_disc_of_the_dingbats_has_its_own_size_in_any_face", 631);
+  run_test(test_the_head_gives_the_pages_and_a_file_that_is_no_pdf_refuses, "test_the_head_gives_the_pages_and_a_file_that_is_no_pdf_refuses", 650);
+  run_test(test_a_page_copied_as_a_form_draws_the_same_in_another_pdf, "test_a_page_copied_as_a_form_draws_the_same_in_another_pdf", 680);
+  run_test(test_pages_of_the_research_papers_draw, "test_pages_of_the_research_papers_draw", 756);
 
   return UNITY_END();
 }

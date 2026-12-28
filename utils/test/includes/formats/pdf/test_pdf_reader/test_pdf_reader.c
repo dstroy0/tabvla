@@ -756,12 +756,12 @@ static void picture_put(const char *name)
 void test_pages_of_the_research_papers_draw(void)
 {
     static const Known s_known[] = {
-        {"../../theory/theory/Salishan/chapters/corpus-derivation.pdf", 0u, "corpus"},
-        {"../../theory/theory/crystallography/crystallography.pdf", 0u, "crystal_0"},
-        {"../../theory/theory/crystallography/crystallography.pdf", 8u, "crystal_8"},
-        {"../../theory/theory/boundary/boundary.pdf", 11u, "boundary_11"},
-        {"../../theory/theory/Salishan/Salishan.pdf", 20u, "salishan_20"},
-        {"../../theory/theory/quantum/quantum.pdf", 9u, "quantum_9"},
+        {"../../utils/test/fixtures/papers/Salishan/chapters/corpus-derivation.pdf", 0u, "corpus"},
+        {"../../utils/test/fixtures/papers/crystallography/crystallography.pdf", 0u, "crystal_0"},
+        {"../../utils/test/fixtures/papers/crystallography/crystallography.pdf", 8u, "crystal_8"},
+        {"../../utils/test/fixtures/papers/boundary/boundary.pdf", 11u, "boundary_11"},
+        {"../../utils/test/fixtures/papers/Salishan/Salishan.pdf", 20u, "salishan_20"},
+        {"../../utils/test/fixtures/papers/quantum/quantum.pdf", 9u, "quantum_9"},
     };
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_known) / EMBED_SIZEOF(s_known[0])); at += 1u)
     {

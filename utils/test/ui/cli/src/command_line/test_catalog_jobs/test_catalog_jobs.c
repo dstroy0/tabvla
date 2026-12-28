@@ -61,10 +61,15 @@ void tearDown(void)
 
 void test_the_tree_has_a_job_of_every_group(void)
 {
-    static const char *const s_groups[10] = {"build", "protocol", "ingest", "run",      "render",
-                                             "sim",   "view",     "stage",  "pipeline", "test"};
+    // every tree has builds. The groups after them are of the engine's tree
+    static const char *const s_groups[9] = {"build", "test", "ingest", "run",     "render",
+                                            "sim",   "view", "stage",  "pipeline"};
     tree_read();
-    for (unsigned int group = 0u; group < 10u; group += 1u)
+    char sims[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "src/sims/run.sh", .joined = sims);
+    const unsigned int groups =
+        EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = sims) ? 9u : 1u;
+    for (unsigned int group = 0u; group < groups; group += 1u)
     {
         int found = 0;
         for (unsigned int at = 0u; !found && (at < s_catalog.jobs); at += 1u)

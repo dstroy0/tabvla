@@ -168,6 +168,13 @@ void test_a_drivers_parts_are_read_from_its_usage(void)
     tree_read();
     const unsigned int run =
         EMBED_CALL(catalog_id.find, CatalogIdCfg, .catalog_read = &s_catalog, .id = "run/track_driver");
+    char driver[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root,
+               .relative = "examples/cell_tracking/src/track_driver/track_driver.cu", .joined = driver);
+    if (!EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = driver))
+    {
+        TEST_IGNORE_MESSAGE("the tree has no driver");
+    }
     TEST_ASSERT_NOT_EQUAL(CATALOG_NONE, run);
     const Param *const parts = param_of(run, "run");
     TEST_ASSERT_NOT_NULL(parts);
@@ -269,6 +276,10 @@ static void query_jobs_set_up(void)
     char table[PATH_MAX_LEN];
     char path[PATH_MAX_LEN];
     cli_unity_begun();
+    if (!CLI_PROTOCOL_PRESENT)
+    {
+        TEST_IGNORE_MESSAGE("the checkout has no protocol");
+    }
     cli_unity_folder("query_jobs", query_jobs_s_root);
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = query_jobs_s_root, .relative = QUERY_TABLE, .joined = table);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = table));
