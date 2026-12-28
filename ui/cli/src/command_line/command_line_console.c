@@ -13,6 +13,7 @@
 #include "../../../../includes/develop/runner/runner.h"
 #include "../comms/sessions.h"
 #include "../editor/files.h"
+#include "../plugins/plugins_off.h"
 #include "../programs/disasm_verify.h"
 #include "../remote/remote.h"
 #include "../runs/protocol.h"
@@ -398,6 +399,42 @@ EMBED_INLINE int console_tessera(const CommandLineConsoleCtx *args)
     return 0;
 }
 
+// `imp file plugins` with its words. With none it lists the plugins, and `on` or `off` with an id turns that plugin on
+// or off. The code to exit with
+static int plugins_words(const char *const *words, unsigned int count)
+{
+    if (count == 0u)
+    {
+        return plugins_list();
+    }
+    const int on = cellul.eq(&(CatenaFinitaCfg){.src = words[0], .other = "on", .cap = POOL_BYTES});
+    const int off = cellul.eq(&(CatenaFinitaCfg){.src = words[0], .other = "off", .cap = POOL_BYTES});
+    if ((count != 2u) || (!on && !off))
+    {
+        EMBED_CALL(command_line_internal.err, CommandLineCommandLineCtx,
+                   .text = command_line_message("command-line-console.plugins-usage"));
+        return WRONG;
+    }
+    const int set = EMBED_CALL(plugins_off_table.set, PluginsOffCfg, .id = words[1], .off = off);
+    const char *const id = set ? (off ? "command-line-console.plugin-off" : "command-line-console.plugin-on")
+                               : "command-line-console.no-plugin";
+    char text[ERR_MSG_MAX_LEN];
+    VerbaLinea line = {text, EMBED_SIZEOF(text), 0ULL};
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = &line,
+                                           .names = (const char *const[]){"id"},
+                                           .values = (const char *const[]){words[1]},
+                                           .count = 1u});
+    text[mmgr_line_finish(&line)] = '\0';
+    if (!set)
+    {
+        EMBED_CALL(command_line_internal.err, CommandLineCommandLineCtx, .text = text);
+        return NO_CODE;
+    }
+    EMBED_CALL(command_line_internal.out, CommandLineCommandLineCtx, .text = text);
+    return 0;
+}
+
 // the commands that need no tree, each run: 1 with the code to exit with into `code`, or 0 where `command` is none of
 // them
 EMBED_INLINE int console_treeless(const CommandLineConsoleCtx *args)
@@ -435,7 +472,7 @@ EMBED_INLINE int console_treeless(const CommandLineConsoleCtx *args)
     }
     else if (cellul.eq(&(CatenaFinitaCfg){.src = args->command, .other = "plugins", .cap = POOL_BYTES}))
     {
-        *code = plugins_list();
+        *code = plugins_words(words, count);
     }
     else if (cellul.eq(&(CatenaFinitaCfg){.src = args->command, .other = "new-plugin", .cap = POOL_BYTES}))
     {

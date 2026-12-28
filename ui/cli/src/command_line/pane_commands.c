@@ -6,6 +6,7 @@
 #include "pane_commands.h"
 
 #include "../print/print_form.h"
+#include "../sheets/sheet.h"
 #include "comment_commands.h"
 #include "compare_commands.h"
 #include "cursor_commands.h"
@@ -339,20 +340,23 @@ static const char *pane_named(const PaneCommand *table, unsigned long long count
 
 int cli_pane_commands_command(const CliViewCommandsCfg *args)
 {
-    // a row of the menus that runs in the console can have the name of a command of a pane
-    return !args->console &&
-           (pane_ran(s_changes, CHANGES_COMMANDS, args) || pane_ran(s_search, SEARCH_COMMANDS, args) ||
-            pane_ran(s_git, GIT_COMMANDS, args) || pane_ran(s_problems, PROBLEMS_COMMANDS, args) ||
-            pane_ran(s_panels, PANELS_COMMANDS, args) || pane_ran(s_tests, TESTS_COMMANDS, args) ||
-            pane_ran(s_builds, BUILDS_COMMANDS, args) || cli_view_panes_command(args) ||
-            cli_file_commands_command(args) || cli_project_commands_command(args) || cli_tab_commands_command(args) ||
-            cli_line_commands_command(args) || cli_job_commands_command(args) || cli_save_commands_command(args) ||
-            cli_tool_commands_command(args) || cli_comment_commands_command(args) || cli_theme_commands_command(args) ||
-            cli_place_commands_command(args) || cli_print_form_command(args) || cli_debug_commands_command(args) ||
-            cli_notebook_commands_command(args) || cli_symbol_commands_command(args) ||
-            cli_history_commands_command(args) || cli_macro_commands_command(args) ||
-            cli_split_commands_command(args) || cli_cursor_commands_command(args) || cli_door_commands_command(args) ||
-            cli_compare_commands_command(args));
+    // a row of the menus that opens a sheet runs in the console at the command line. Any other row that runs in the
+    // console can have the name of a command of a pane
+    return cli_sheet_command(args) ||
+           (!args->console &&
+            (pane_ran(s_changes, CHANGES_COMMANDS, args) || pane_ran(s_search, SEARCH_COMMANDS, args) ||
+             pane_ran(s_git, GIT_COMMANDS, args) || pane_ran(s_problems, PROBLEMS_COMMANDS, args) ||
+             pane_ran(s_panels, PANELS_COMMANDS, args) || pane_ran(s_tests, TESTS_COMMANDS, args) ||
+             pane_ran(s_builds, BUILDS_COMMANDS, args) || cli_view_panes_command(args) ||
+             cli_file_commands_command(args) || cli_project_commands_command(args) || cli_tab_commands_command(args) ||
+             cli_line_commands_command(args) || cli_job_commands_command(args) || cli_save_commands_command(args) ||
+             cli_tool_commands_command(args) || cli_comment_commands_command(args) ||
+             cli_theme_commands_command(args) || cli_place_commands_command(args) || cli_print_form_command(args) ||
+             cli_debug_commands_command(args) || cli_notebook_commands_command(args) ||
+             cli_symbol_commands_command(args) || cli_history_commands_command(args) ||
+             cli_macro_commands_command(args) || cli_split_commands_command(args) ||
+             cli_cursor_commands_command(args) || cli_door_commands_command(args) ||
+             cli_compare_commands_command(args)));
 }
 
 void cli_pane_commands_views(const CliPaneCommandsCfg *args)

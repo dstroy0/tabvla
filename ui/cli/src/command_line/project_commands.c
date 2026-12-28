@@ -280,10 +280,66 @@ typedef struct
 
 static ProjectClone s_clone;
 
-// a line of the progress of git, which no view shows
+// What git does as it clones: the words that start its line, and the ID of the message. The first has no words, and is
+// for the time before git writes a line
+static const struct
+{
+    const char *words;
+    const char *text;
+} s_clone_stages[6] = {
+    {"", "sheet.stage-start"},
+    {"remote: Counting objects:", "sheet.stage-counting"},
+    {"remote: Compressing objects:", "sheet.stage-compressing"},
+    {"Receiving objects:", "sheet.stage-receiving"},
+    {"Resolving deltas:", "sheet.stage-resolving"},
+    {"Updating files:", "sheet.stage-updating"},
+};
+// the percents of one stage, and the hundredths that no percent reaches
+#define PROJECT_CLONE_PERCENTS 101u
+// The progress of the clone, which its thread stores and the view loads. It is the place of the stage times
+// PROJECT_CLONE_PERCENTS, and the percent
+static embed_atomic_u32 s_clone_progress;
+
+// a line of the progress of git, stored where its stage or its percent is new. The view then wakes
 static void project_clone_line(const EachLineEndedCfg *args)
 {
-    (void)args;
+    for (unsigned int at = 1u; at < EMBED_SIZEOF(s_clone_stages) / EMBED_SIZEOF(s_clone_stages[0]); at += 1u)
+    {
+        const char *const words = s_clone_stages[at].words;
+        if (!cellul.starts(&(CatenaFinitaCfg){.src = args->line, .other = words, .cap = NAME_MAX_LEN}))
+        {
+            continue;
+        }
+        const char *const after = args->line + cellul.len(&(CatenaFinitaCfg){.src = words, .cap = NAME_MAX_LEN});
+        const char *const number =
+            after + cellul.span(&(CatenaFinitaCfg){.src = after, .other = " ", .cap = NAME_MAX_LEN});
+        const char *stop = EMBED_NULL;
+        const unsigned long long percent = cellul.to_ulong(&(TransfiguroCfg){.src = number, .end = &stop});
+        // the percent is at most 100, and so the narrower type holds it
+        const embed_u32 progress =
+            (at * PROJECT_CLONE_PERCENTS) + ((percent < PROJECT_CLONE_PERCENTS) ? (embed_u32)percent : 0u);
+        if (EMBED_ATOMIC_LOAD(&s_clone_progress) != progress)
+        {
+            EMBED_ATOMIC_STORE(&s_clone_progress, progress);
+            if (s_woken != EMBED_NULL)
+            {
+                s_woken();
+            }
+        }
+        return;
+    }
+}
+
+const CliProjectClone *cli_project_commands_clone_read(void)
+{
+    static CliProjectClone s_read;
+    const embed_u32 progress = EMBED_ATOMIC_LOAD(&s_clone_progress);
+    s_read.out = s_clone.out;
+    s_read.cloned = !s_clone.out && s_clone.cloned;
+    s_read.stage = s_clone_stages[progress / PROJECT_CLONE_PERCENTS].text;
+    s_read.percent = progress % PROJECT_CLONE_PERCENTS;
+    s_read.target = s_clone.target;
+    return &s_read;
 }
 
 // the clone run on its own thread, with its record pushed on the ring of the ended threads as its last act
@@ -298,15 +354,18 @@ static void project_clone_run(void *context)
 }
 
 // The system's picker for a command with no words, on a thread of its own. It holds the command, the kind of
-// pick, the path chosen, and whether there is one. Then its thread, and whether it is out until the
-// step takes it. The thread of the view alone reads and writes `out`. It writes the rest only while the picker is not
-// out. The picker's thread writes the path and `chosen`, and then pushes the record
+// pick, the path chosen, and whether there is one. `picked` takes the path in place of the command, EMBED_NULL for the
+// command. Then its thread, and whether it is out until the step takes it.
+//
+// The thread of the view alone reads and writes `out`. It writes the rest only while the picker is not out. The
+// picker's thread writes the path and `chosen`, and then pushes the record
 typedef struct
 {
     char name[NAME_MAX_LEN];
     char path[PATH_MAX_LEN];
     unsigned int type;
     int chosen;
+    void (*picked)(const char *path);
     Thread thread;
     int out;
 } ProjectPick;
@@ -322,10 +381,10 @@ static void project_pick_run(void *context)
     project_end_pushed(pick);
 }
 
-// The repository at the address `url` cloned into its own folder under the repositories' folder of tabvla. Then it
-// opens in a window of its own. A clone made before opens as it is. The clone runs on a thread of its own, and
-// cli_project_commands_step opens it. 1, or 0 with a notice
-static int project_clone_open(const char *url)
+// The repository at the address `url` cloned into its own folder under `parent`, EMBED_NULL for the repositories'
+// folder of tabvla. Then it opens in a window of its own. A clone made before opens as it is. The clone runs on a
+// thread of its own, and cli_project_commands_step opens it. 1, or 0 with a notice
+static int project_clone_open(const char *url, const char *parent)
 {
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
@@ -333,11 +392,11 @@ static int project_clone_open(const char *url)
     {
         return project_refused("git.clone-running");
     }
-    char parent[PATH_MAX_LEN];
-    if (!EMBED_CALL(cli_git_err_msg_folder.opened_parent, CliGitErrMsgFolderCfg, .folder = parent,
-                    .err_msg = &err_msg) ||
-        !EMBED_CALL(cli_git_err_msg_folder.clone_folder, CliGitErrMsgFolderCfg, .url = url, .parent = parent,
-                    .folder = s_clone.target, .err_msg = &err_msg))
+    char own[PATH_MAX_LEN];
+    if (((parent == EMBED_NULL) && !EMBED_CALL(cli_git_err_msg_folder.opened_parent, CliGitErrMsgFolderCfg,
+                                               .folder = own, .err_msg = &err_msg)) ||
+        !EMBED_CALL(cli_git_err_msg_folder.clone_folder, CliGitErrMsgFolderCfg, .url = url,
+                    .parent = (parent != EMBED_NULL) ? parent : own, .folder = s_clone.target, .err_msg = &err_msg))
     {
         return project_failed("window-runs.window-cannot-clone-repository", &err_msg);
     }
@@ -356,6 +415,8 @@ static int project_clone_open(const char *url)
     {
         return project_refused("git.url-too-long");
     }
+    EMBED_ATOMIC_STORE(&s_clone_progress, 0u);
+    s_clone.cloned = 0;
     s_clone.thread = (Thread){project_clone_run, &s_clone};
     s_clone.out = 1;
     if (!EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &s_clone.thread))
@@ -367,9 +428,15 @@ static int project_clone_open(const char *url)
     return 1;
 }
 
+int cli_project_commands_clone(const CliProjectCfg *args)
+{
+    return project_clone_open(args->address, args->folder);
+}
+
 // The picker of the system opened for the command `name`, with the kind of pick in `type`. The view goes on while the
-// picker is open, and cli_project_commands_step runs the command on the path chosen. 1, or 0 with a notice
-static int project_pick_open(const char *name, unsigned int type)
+// picker is open, and cli_project_commands_step runs the command on the path chosen. Where `picked` is not EMBED_NULL,
+// the step gives it the path in place of the command. 1, or 0 with a notice
+static int project_pick_begin(const char *name, unsigned int type, void (*picked)(const char *path))
 {
     if (s_pick.out)
     {
@@ -379,6 +446,7 @@ static int project_pick_open(const char *name, unsigned int type)
     mmgr_line_put(&line, name);
     (void)mmgr_line_finish(&line);
     s_pick.type = type;
+    s_pick.picked = picked;
     s_pick.thread = (Thread){project_pick_run, &s_pick};
     s_pick.out = 1;
     if (!EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &s_pick.thread))
@@ -387,6 +455,16 @@ static int project_pick_open(const char *name, unsigned int type)
         return project_refused("dialog.picker-failed");
     }
     return 1;
+}
+
+static int project_pick_open(const char *name, unsigned int type)
+{
+    return project_pick_begin(name, type, EMBED_NULL);
+}
+
+int cli_project_commands_pick(const CliProjectCfg *args)
+{
+    return project_pick_begin("", PICK_FOLDER, args->picked);
 }
 
 // The repository that a command makes. While `work` goes on, the worker alone uses `path`, `made` and `why`. `here` is
@@ -461,7 +539,12 @@ int cli_project_commands_step(void)
         else if (record == &s_pick) // GCOVR_EXCL_BR_WITHOUT_HIT: 1/2
         {
             s_pick.out = 0;
-            if (s_pick.chosen)
+            if (s_pick.chosen && (s_pick.picked != EMBED_NULL))
+            {
+                s_pick.picked(s_pick.path);
+                ran = 1;
+            }
+            else if (s_pick.chosen)
             {
                 const char *const words[1] = {s_pick.path};
                 int answer = 0;
@@ -685,7 +768,7 @@ static int project_names(const CliViewCommandsCfg *args)
 
 static int project_clone(const CliViewCommandsCfg *args)
 {
-    return (args->count != 0u) ? project_clone_open(args->words[0]) : project_ask(args);
+    return (args->count != 0u) ? project_clone_open(args->words[0], EMBED_NULL) : project_ask(args);
 }
 
 // the place in `root` of its last part, past its last slash of either type

@@ -16,6 +16,17 @@
 
 typedef struct CliProjectCfg CliProjectCfg;
 
+// The clone that runs or ran last, as the step of the view reads it. `out` is 1 while it runs, and `cloned` is 1 where
+// it made the folder `target`. `stage` is the ID of the message of what git does, and `percent` is how far that is
+typedef struct
+{
+    int out;
+    int cloned;
+    const char *stage;
+    unsigned int percent;
+    const char *target;
+} CliProjectClone;
+
 // The command of `args` run where it is one of this module, as cli_view_commands_command runs it. 1, or 0 where the
 // name is no command of this module
 int cli_project_commands_command(const CliViewCommandsCfg *args);
@@ -34,6 +45,12 @@ int cli_project_commands_waits(void);
 // `file`, each EMBED_NULL for none. Then one on the far tree at `address`. Each returns 1, or 0 with a notice
 int cli_project_commands_window(const CliProjectCfg *args);
 int cli_project_commands_remote(const CliProjectCfg *args);
+// The repository at `address` cloned into its own folder under the folder `folder`, and then opened in a window of its
+// own. 1, or 0 with a notice. Then that clone, as a step of the view reads it
+int cli_project_commands_clone(const CliProjectCfg *args);
+const CliProjectClone *cli_project_commands_clone_read(void);
+// the picker of the system opened for a folder, which `picked` takes at a step of the view. 1, or 0 with a notice
+int cli_project_commands_pick(const CliProjectCfg *args);
 // `path` whole into `path_out`: as it is from a root, else under the top of the tree, and empty with no tree
 void cli_project_commands_whole(const CliProjectCfg *args);
 
@@ -45,6 +62,7 @@ struct CliProjectCfg
     const char *address;
     const char *path;
     char *path_out;
+    void (*picked)(const char *path);
 };
 
 typedef struct
@@ -52,12 +70,16 @@ typedef struct
     int (*window)(const CliProjectCfg *args);
     int (*remote)(const CliProjectCfg *args);
     void (*whole)(const CliProjectCfg *args);
+    int (*clone)(const CliProjectCfg *args);
+    int (*pick)(const CliProjectCfg *args);
 } CliProjectCommandsNs;
-EMBED_TABLE_LAYOUT(CliProjectCommandsNs, window, remote, whole);
+EMBED_TABLE_LAYOUT(CliProjectCommandsNs, window, remote, whole, clone, pick);
 EMBED_TABLE_STORAGE CliProjectCommandsNs cli_project_commands EMBED_UNUSED = {
     .window = cli_project_commands_window,
     .remote = cli_project_commands_remote,
     .whole = cli_project_commands_whole,
+    .clone = cli_project_commands_clone,
+    .pick = cli_project_commands_pick,
 };
 
 #endif

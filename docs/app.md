@@ -215,7 +215,7 @@ A plugin whose `type` is `tool` adds a check to languages it names, in place of 
 
 tabvla installs no compiler or language of its own. File, Toolchains lists each one that the tree and the app use, with its purpose, where tabvla found it, and its version. The list runs from Git, Bash and Python through CUDA, MSVC, GCC, LLVM, Rust, Node.js, Ruby and R. It goes on through MATLAB, Octave, Lean, TeX, ngspice, LTspice, GHDL and CrossCore Embedded Studio, to the formatters Black, clang-format and Prettier.
 
-![File, Toolchains: Git, Bash, Python, PowerShell and the GitHub CLI, then the C, C++ and CUDA compilers. Each was on PATH, with its version and its folder.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/toolchains.png)
+![File, Toolchains: Git, Bash, Python, PowerShell, the GitHub CLI and OpenSSH, then the C, C++ and CUDA compilers. Each one found has its version and its folder.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/toolchains.png)
 
 | displayed | means | what you can do |
 | --- | --- | --- |
@@ -278,6 +278,7 @@ imp edit format [--check] <file>...     format files in place; --check names tho
 imp go bridge [key]                     the keys of Lstar.klq, or one key's pairs, maps and rulesets
 imp view scheme dark                    any window command, here switching to the dark scheme
 imp file plugins                        every plugin, where it comes from and what it opens
+imp file plugins off <plugin>           a plugin turned off; on <plugin> turns it on again
 imp file new-plugin <name> --ext <e>    write a language plugin; its --help names its other words
 imp file user-css-export                the window colors written to user.css
 imp file user-css-import                a theme made from the window colors in user.css

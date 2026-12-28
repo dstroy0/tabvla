@@ -67,7 +67,7 @@
         },
         { "label": "menu.file.menus-and-toolbar", "command": "menus-and-toolbar" },
         "-",
-        { "label": "menu.file.plugins", "command": "plugins", "console": true },
+        { "label": "menu.file.plugins", "command": "plugins", "args": "[on|off <plugin>]", "console": true },
         { "label": "menu.file.new-plugin", "command": "new-plugin", "args": "<name> --ext <ext,...> [--from <plugin>] [--line-comment <text>] [--block-comment <open> <close>] [--keywords <a,b>] [--types <a,b>] [--constants <a,b>] [--quotes <q,q>] [--replace]", "console": true },
         { "label": "menu.file.reload-plugins", "command": "reload-plugins" },
         "-",

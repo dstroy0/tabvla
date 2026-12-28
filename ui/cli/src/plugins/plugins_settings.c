@@ -3,13 +3,14 @@
 // plugins_settings.c: the settings of each plugin, its plugin.json read once into a tree and kept in memory. Every
 // reader of a plugin gets the kept tree, and a dotted key reaches a setting. A change of a setting changes the kept
 // tree in place (plugins.h)
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "embed_types.h"
+#include "plugins_off.h"
 #include "program/plugins/plugins.h"
 #include "text/json_tree/json_tree.h"
 #include "text/text.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
-#include "embed_types.h"
 
 // One plugin as the table keeps it. The record holds the plugin's id, whether it is the reader's, and its folder. It
 // holds the place of its text among the plugins that come with tabvla, or the cell of the reader's text. It also holds
@@ -35,12 +36,14 @@ typedef struct
 // the offset in the table's cell of the plugin `at`
 #define PLUGINS_ENTRY_AT(at) (EMBED_SIZEOF(PluginsTableHead) + ((unsigned long long)(at) * EMBED_SIZEOF(PluginsEntry)))
 
-// The table as the build fills it: a cell of the temporary tier of `capacity` plugins, `count` of them kept
+// The table as the build fills it: a cell of the temporary tier of `capacity` plugins, `count` of them kept. Also the
+// settings that tell which plugins the reader turned off
 typedef struct
 {
     PluginsEntry *retained;
     unsigned int count;
     unsigned int capacity;
+    StateEntries off;
 } PluginsBuilt;
 
 typedef struct
@@ -91,7 +94,9 @@ EMBED_INLINE void plugins_text_copy(char *out, unsigned long long capacity, cons
 static void plugins_entry_add(const EachPluginCfg *args)
 {
     PluginsBuilt *const built = (PluginsBuilt *)args->context;
-    if (built->count >= built->capacity)
+    // the table leaves out a plugin that is off
+    if ((built->count >= built->capacity) ||
+        EMBED_CALL(plugins_off_table.is, PluginsOffCfg, .entries = &built->off, .id = args->plugin->id))
     {
         return;
     }
@@ -149,7 +154,7 @@ EMBED_INLINE void plugins_entry_release(PluginsEntry *retained)
 // cell
 static const CarcerMovableEntry *plugins_table_build(void)
 {
-    PluginsBuilt built = {EMBED_NULL, 0u, 0u};
+    PluginsBuilt built = {EMBED_NULL, 0u, 0u, {EMBED_NULL, EMBED_NULL, 0u}};
     plugins_files_each(&(PluginsEachCfg){.each = plugins_count, .context = &built});
     built.retained = (built.capacity != 0u)
                          ? g_platform_guard->temporary_buf_alloc(
@@ -159,7 +164,9 @@ static const CarcerMovableEntry *plugins_table_build(void)
     {
         return EMBED_NULL;
     }
+    built.off = plugins_off_alloc();
     plugins_files_each(&(PluginsEachCfg){.each = plugins_entry_add, .context = &built});
+    plugins_off_release(&built.off);
     const CarcerMovableEntry *const table =
         g_platform_guard->movable_buf_alloc(PLUGINS_ENTRY_AT(built.count), g_plugins_owner);
     if (table == EMBED_NULL)

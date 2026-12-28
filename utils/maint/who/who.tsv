@@ -2318,3 +2318,10 @@ number	source
 0x090d	utils/test/src/ui/gui/program_icon_test.c
 0x090e	utils/test/ui/cli/src/editor/test_view_files/test_view_files.c
 0x090f	utils/test/ui/cli/src/editor/test_view_files/unity_runner.c
+0x0910	utils/test/src/ui/gui/gui_sheet_test.c
+0x0911	utils/test/ui/cli/src/plugins/test_plugins_off/test_plugins_off.c
+0x0912	utils/test/ui/cli/src/plugins/test_plugins_off/unity_runner.c
+0x0913	utils/test/ui/cli/src/sheets/test_sheet/test_sheet.c
+0x0914	utils/test/ui/cli/src/sheets/test_sheet/unity_runner.c
+0x0915	utils/test/ui/cli/src/sheets/test_sheet_rows/test_sheet_rows.c
+0x0916	utils/test/ui/cli/src/sheets/test_sheet_rows/unity_runner.c

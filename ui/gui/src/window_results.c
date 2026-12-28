@@ -6,6 +6,7 @@
 #include "gui_frames.h"
 #include "gui_preferences.h"
 #include "gui_questions.h"
+#include "gui_sheet.h"
 #include "gui_work.h"
 #include "window_file_opens.h"
 #include "window_floated.h"
@@ -334,11 +335,10 @@ static void window_project_wish_done(const GuiWindowCtx *args)
 void window_view_result_shown(const GuiWindowCtx *args)
 {
     const WindowWindow *const window = args->window_read;
-    static const WorkTable *(*const s_over[5])(void) = {
-        [CLI_VIEW_OVER_CHANGES] = gui_diffview_work_table,
-        [CLI_VIEW_OVER_CONFLICTS] = gui_mergeview_work_table,
-        [CLI_VIEW_OVER_REVIEW] = gui_reviewview_work_table,
-        [CLI_VIEW_OVER_PRINT] = gui_printform_work_table,
+    static const WorkTable *(*const s_over[6])(void) = {
+        [CLI_VIEW_OVER_CHANGES] = gui_diffview_work_table,  [CLI_VIEW_OVER_CONFLICTS] = gui_mergeview_work_table,
+        [CLI_VIEW_OVER_REVIEW] = gui_reviewview_work_table, [CLI_VIEW_OVER_PRINT] = gui_printform_work_table,
+        [CLI_VIEW_OVER_SHEET] = gui_sheet_work_table,
     };
     window_question_shown();
     const CliViewWish wish = cli_view_commands_wish_taken();

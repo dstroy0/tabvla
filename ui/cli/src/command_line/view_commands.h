@@ -16,6 +16,7 @@
 #define CLI_VIEW_OVER_CONFLICTS 2u
 #define CLI_VIEW_OVER_REVIEW 3u
 #define CLI_VIEW_OVER_PRINT 4u
+#define CLI_VIEW_OVER_SHEET 5u
 
 // what a command asks of the zoom: nothing, a step in, a step out, or its default
 #define CLI_VIEW_ZOOM_NONE 0u

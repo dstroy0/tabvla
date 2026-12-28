@@ -2,9 +2,9 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
 #include "program/command_line/command_line.h"
-#include "base/system_calls/command_line_base.h"
 #include "program/command_line/saved_setting.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/code/git.h"
@@ -33,6 +33,8 @@ extern void test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_
 extern void test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_once(void);
 extern void test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so(void);
 extern void test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_chosen(void);
+extern void test_a_clone_into_a_folder_tells_how_far_it_is_and_where_it_went(void);
+extern void test_a_pick_of_a_part_of_the_window_gives_it_the_path_and_runs_no_command(void);
 
 
 /*=======Mock Management=====*/
@@ -138,30 +140,36 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_chosen");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_clone_into_a_folder_tells_how_far_it_is_and_where_it_went");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_pick_of_a_part_of_the_window_gives_it_the_path_and_runs_no_command");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_project_commands/test_project_commands.c");
-  run_test(test_a_path_is_whole_from_a_root_and_else_under_the_tree, "test_a_path_is_whole_from_a_root_and_else_under_the_tree", 305);
-  run_test(test_a_setting_saves_under_the_name_of_its_command_and_needs_its_word, "test_a_setting_saves_under_the_name_of_its_command_and_needs_its_word", 317);
-  run_test(test_the_view_shows_the_box_of_a_far_tree_the_trust_and_the_plugins_once, "test_the_view_shows_the_box_of_a_far_tree_the_trust_and_the_plugins_once", 327);
-  run_test(test_a_file_made_or_named_waits_for_the_view, "test_a_file_made_or_named_waits_for_the_view", 339);
-  run_test(test_create_folder_makes_a_folder_in_the_tree, "test_create_folder_makes_a_folder_in_the_tree", 351);
-  run_test(test_a_file_added_mounts_and_opens_and_a_folder_added_only_mounts, "test_a_file_added_mounts_and_opens_and_a_folder_added_only_mounts", 360);
-  run_test(test_with_no_tree_a_project_with_no_folder_named_a_template_saved_and_a_trust_ask_are_refused, "test_with_no_tree_a_project_with_no_folder_named_a_template_saved_and_a_trust_ask_are_refused", 374);
-  run_test(test_a_workspaces_folder_is_whole_or_from_its_files_own_folder_and_a_missing_one_is_none, "test_a_workspaces_folder_is_whole_or_from_its_files_own_folder_and_a_missing_one_is_none", 392);
-  run_test(test_a_workspaces_folder_past_a_paths_room_is_none, "test_a_workspaces_folder_past_a_paths_room_is_none", 411);
-  run_test(test_a_window_of_a_workspace_mounts_each_folder_after_the_first_and_a_refusal_says_why, "test_a_window_of_a_workspace_mounts_each_folder_after_the_first_and_a_refusal_says_why", 442);
-  run_test(test_a_folder_opens_in_a_window_of_its_own_with_its_workspace_or_its_file, "test_a_folder_opens_in_a_window_of_its_own_with_its_workspace_or_its_file", 467);
-  run_test(test_a_workspace_opens_on_its_first_folder_and_one_with_none_says_so, "test_a_workspace_opens_on_its_first_folder_and_one_with_none_says_so", 492);
-  run_test(test_a_far_tree_opens_in_a_window_of_its_own_and_an_address_that_is_not_far_says_so, "test_a_far_tree_opens_in_a_window_of_its_own_and_an_address_that_is_not_far_says_so", 503);
-  run_test(test_a_worker_makes_a_repository_and_a_step_tells_the_end, "test_a_worker_makes_a_repository_and_a_step_tells_the_end", 533);
-  run_test(test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_a_window_of_its_own, "test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_a_window_of_its_own", 566);
-  run_test(test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_once, "test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_once", 585);
-  run_test(test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so, "test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so", 600);
-  run_test(test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_chosen, "test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_chosen", 627);
+  run_test(test_a_path_is_whole_from_a_root_and_else_under_the_tree, "test_a_path_is_whole_from_a_root_and_else_under_the_tree", 309);
+  run_test(test_a_setting_saves_under_the_name_of_its_command_and_needs_its_word, "test_a_setting_saves_under_the_name_of_its_command_and_needs_its_word", 321);
+  run_test(test_the_view_shows_the_box_of_a_far_tree_the_trust_and_the_plugins_once, "test_the_view_shows_the_box_of_a_far_tree_the_trust_and_the_plugins_once", 331);
+  run_test(test_a_file_made_or_named_waits_for_the_view, "test_a_file_made_or_named_waits_for_the_view", 343);
+  run_test(test_create_folder_makes_a_folder_in_the_tree, "test_create_folder_makes_a_folder_in_the_tree", 355);
+  run_test(test_a_file_added_mounts_and_opens_and_a_folder_added_only_mounts, "test_a_file_added_mounts_and_opens_and_a_folder_added_only_mounts", 364);
+  run_test(test_with_no_tree_a_project_with_no_folder_named_a_template_saved_and_a_trust_ask_are_refused, "test_with_no_tree_a_project_with_no_folder_named_a_template_saved_and_a_trust_ask_are_refused", 378);
+  run_test(test_a_workspaces_folder_is_whole_or_from_its_files_own_folder_and_a_missing_one_is_none, "test_a_workspaces_folder_is_whole_or_from_its_files_own_folder_and_a_missing_one_is_none", 396);
+  run_test(test_a_workspaces_folder_past_a_paths_room_is_none, "test_a_workspaces_folder_past_a_paths_room_is_none", 415);
+  run_test(test_a_window_of_a_workspace_mounts_each_folder_after_the_first_and_a_refusal_says_why, "test_a_window_of_a_workspace_mounts_each_folder_after_the_first_and_a_refusal_says_why", 446);
+  run_test(test_a_folder_opens_in_a_window_of_its_own_with_its_workspace_or_its_file, "test_a_folder_opens_in_a_window_of_its_own_with_its_workspace_or_its_file", 471);
+  run_test(test_a_workspace_opens_on_its_first_folder_and_one_with_none_says_so, "test_a_workspace_opens_on_its_first_folder_and_one_with_none_says_so", 496);
+  run_test(test_a_far_tree_opens_in_a_window_of_its_own_and_an_address_that_is_not_far_says_so, "test_a_far_tree_opens_in_a_window_of_its_own_and_an_address_that_is_not_far_says_so", 507);
+  run_test(test_a_worker_makes_a_repository_and_a_step_tells_the_end, "test_a_worker_makes_a_repository_and_a_step_tells_the_end", 537);
+  run_test(test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_a_window_of_its_own, "test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_a_window_of_its_own", 570);
+  run_test(test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_once, "test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_once", 589);
+  run_test(test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so, "test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so", 604);
+  run_test(test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_chosen, "test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_chosen", 631);
+  run_test(test_a_clone_into_a_folder_tells_how_far_it_is_and_where_it_went, "test_a_clone_into_a_folder_tells_how_far_it_is_and_where_it_went", 661);
+  run_test(test_a_pick_of_a_part_of_the_window_gives_it_the_path_and_runs_no_command, "test_a_pick_of_a_part_of_the_window_gives_it_the_path_and_runs_no_command", 684);
 
   return UNITY_END();
 }

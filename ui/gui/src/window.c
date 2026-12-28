@@ -49,6 +49,7 @@
 #include "wordmark.h"
 
 #include "../../cli/src/print/print_form.h"
+#include "../../cli/src/sheets/sheet.h"
 
 // the bar's tools, left to right, and how many
 static const TopMenuTool s_top_menu_tools[] = {
@@ -1188,7 +1189,7 @@ static void window_step_called(const GuiWindowCfg *args)
     EMBED_CALL(busy_running.work, BusyRunningCfg,
                .running =
                    servers_problems_checking() || cli_symbol_commands_waits() || cli_debug_commands_waits() ||
-                   cli_print_form_waits() || EMBED_CALL(debug_pane_view.waits, DebugPaneViewCfg, .at = 0u) ||
+                   cli_print_form_waits() || cli_sheet_waits() || EMBED_CALL(debug_pane_view.waits, DebugPaneViewCfg, .at = 0u) ||
                    EMBED_CALL(cli_review_opening.reading, CliReviewOpenCfg, .root = EMBED_NULL) ||
                    EMBED_CALL(cli_diff_view_source_err_msg.reading, CliDiffViewSourceErrMsgCfg, .root = EMBED_NULL) ||
                    EMBED_CALL(cli_merge.working, CliMergeCfg, .at = 0u) || cli_history_commands_waits() ||

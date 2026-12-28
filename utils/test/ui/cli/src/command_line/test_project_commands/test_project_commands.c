@@ -174,9 +174,13 @@ static int clone_folder_given(const CliGitErrMsgFolderCfg *args)
     return 1;
 }
 
+// the last line of the progress of git
+static const char *s_progress = "Receiving objects:  62% (3/5)";
+
 static int clone_given(const CliGitErrMsgCfg *args)
 {
     args->progress_line(&(EachLineEndedCfg){.context = args->context, .line = "Cloning", .ended = 1});
+    args->progress_line(&(EachLineEndedCfg){.context = args->context, .line = s_progress});
     if (!s_clones)
     {
         mmgr_line_put(args->err_msg, s_git_why);
@@ -566,11 +570,11 @@ static int ends_stepped(void)
 void test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_a_window_of_its_own(void)
 {
     cli_project_commands_begin(woken_given);
-    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git", EMBED_NULL));
     TEST_ASSERT_TRUE(holds(s_calls, "woken"));
     TEST_ASSERT_TRUE(holds(s_notice, "repo"));
     // one clone at a time, until the step takes its end
-    TEST_ASSERT_FALSE(project_clone_open("https://host/other.git"));
+    TEST_ASSERT_FALSE(project_clone_open("https://host/other.git", EMBED_NULL));
     TEST_ASSERT_EQUAL_STRING(command_line_message("git.clone-running"), s_notice);
     s_calls[0] = '\0';
     (void)ends_stepped();
@@ -586,14 +590,14 @@ void test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_on
 {
     s_clones = 0;
     s_git_why = "no such repository";
-    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git", EMBED_NULL));
     (void)ends_stepped();
     TEST_ASSERT_TRUE(holds(s_notice, "no such repository"));
     // the folder holds a repository already: it opens with no clone
     char git[PATH_MAX_LEN];
     cli_unity_folder("build/project_tree/repo/.git", git);
     s_calls[0] = '\0';
-    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git", EMBED_NULL));
     TEST_ASSERT_TRUE(holds(s_calls, " ORIOR_ROOT="));
 }
 
@@ -601,26 +605,26 @@ void test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so(v
 {
     s_parent_refused = 1;
     s_git_why = "no home";
-    TEST_ASSERT_FALSE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_FALSE(project_clone_open("https://host/repo.git", EMBED_NULL));
     TEST_ASSERT_TRUE(holds(s_notice, "no home"));
     s_parent_refused = 0;
     s_folder_refused = 1;
     s_git_why = "";
     s_notice[0] = '\0';
-    TEST_ASSERT_FALSE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_FALSE(project_clone_open("https://host/repo.git", EMBED_NULL));
     TEST_ASSERT_TRUE(s_notice[0] != '\0');
     s_folder_refused = 0;
     static char s_url[PATH_MAX_LEN + 8u];
     memor.set(&(MemoriaCfg){.dst = s_url, .val = 'u', .bytes = EMBED_SIZEOF(s_url) - 1u});
-    TEST_ASSERT_FALSE(project_clone_open(s_url));
+    TEST_ASSERT_FALSE(project_clone_open(s_url, EMBED_NULL));
     TEST_ASSERT_EQUAL_STRING(command_line_message("git.url-too-long"), s_notice);
     s_threads_start = 0;
-    TEST_ASSERT_FALSE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_FALSE(project_clone_open("https://host/repo.git", EMBED_NULL));
     TEST_ASSERT_EQUAL_STRING(command_line_message("git.clone-not-started"), s_notice);
     // a folder whose .git passes a path's room clones all the same
     s_threads_start = 1;
     s_long_target = 1;
-    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git"));
+    TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git", EMBED_NULL));
     (void)ends_stepped();
 }
 
@@ -644,4 +648,44 @@ void test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_c
     s_threads_start = 0;
     TEST_ASSERT_EQUAL_INT(0, ran("open-folder", EMBED_NULL, EMBED_NULL));
     TEST_ASSERT_EQUAL_STRING(command_line_message("dialog.picker-failed"), s_notice);
+}
+
+// the path that a pick of a part of the window gave
+static char s_taken_path[PATH_MAX_LEN];
+
+static void path_taken(const char *path)
+{
+    (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_taken_path, .src = path, .cap = PATH_MAX_LEN});
+}
+
+void test_a_clone_into_a_folder_tells_how_far_it_is_and_where_it_went(void)
+{
+    cli_project_commands_begin(woken_given);
+    TEST_ASSERT_EQUAL_INT(1, EMBED_CALL(cli_project_commands.clone, CliProjectCfg, .address = "https://host/repo.git",
+                                        .folder = "/mine"));
+    const CliProjectClone *const clone = cli_project_commands_clone_read();
+    TEST_ASSERT_TRUE(clone->out);
+    TEST_ASSERT_FALSE(clone->cloned);
+    TEST_ASSERT_EQUAL_STRING("sheet.stage-receiving", clone->stage);
+    TEST_ASSERT_EQUAL_UINT(62u, clone->percent);
+    (void)ends_stepped();
+    TEST_ASSERT_FALSE(cli_project_commands_clone_read()->out);
+    TEST_ASSERT_TRUE(cli_project_commands_clone_read()->cloned);
+    TEST_ASSERT_TRUE(holds(clone->target, "repo"));
+    // a percent past 100 is none
+    s_progress = "Resolving deltas: 900%";
+    (void)EMBED_CALL(cli_project_commands.clone, CliProjectCfg, .address = "https://host/repo.git", .folder = "/mine");
+    TEST_ASSERT_EQUAL_STRING("sheet.stage-resolving", cli_project_commands_clone_read()->stage);
+    TEST_ASSERT_EQUAL_UINT(0u, clone->percent);
+    s_progress = "Receiving objects:  62% (3/5)";
+    (void)ends_stepped();
+}
+
+void test_a_pick_of_a_part_of_the_window_gives_it_the_path_and_runs_no_command(void)
+{
+    s_picked = "/chosen";
+    TEST_ASSERT_EQUAL_INT(1, EMBED_CALL(cli_project_commands.pick, CliProjectCfg, .picked = path_taken));
+    TEST_ASSERT_TRUE(ends_stepped());
+    TEST_ASSERT_EQUAL_STRING("/chosen", s_taken_path);
+    TEST_ASSERT_EQUAL_STRING("", s_calls);
 }

@@ -21,11 +21,13 @@ typedef struct
     unsigned int capacity;
 } CliUserPlugins;
 
-// One key an extension, whole name or pattern of paths opens by, and the id of the language it opens as
+// One key an extension, whole name or pattern of paths opens by, and the id of the language it opens as. `user` is 1
+// where a plugin of the reader names the key
 typedef struct
 {
     char key[NAME_MAX_LEN];
     char id[NAME_MAX_LEN];
+    int user;
 } CliLanguagePair;
 // One language with a grammar, as the cell of the languages keeps it. The record holds its id, and the marks at the
 // start of a directive's line and of its next line. It holds whether the tokens name a declaration
@@ -54,6 +56,8 @@ typedef struct
 // The language that each extension, whole name and pattern of paths opens as, from the walk over the plugins. The
 // walk fills a cell of the temporary tier with `capacity` pairs, `count` of them in use. LANGUAGE_GRAMMARS grammars
 // follow, `grammars` of them in use. The build takes the cell and gives it back
+//
+// `user` is 1 while the walk is on a plugin of the reader
 typedef struct
 {
     CliLanguagePair *pair;
@@ -61,6 +65,7 @@ typedef struct
     unsigned int capacity;
     CliLanguageGrammarEntry *grammar;
     unsigned int grammars;
+    int user;
 } CliLanguagesBuilt;
 
 // The token of the languages' cell every thread reads, its head and then its pairs, sized to them. The plugins module
@@ -217,7 +222,8 @@ void plugins_files_each(const PluginsEachCfg *args)
     EMBED_CALL(cli_each_passed, PluginsCtx, .each = each, .context = context);
 }
 
-// `key` put as mapped to `id`, in place of the id it had
+// `key` put as mapped to `id`. Where two plugins name one key, the reader's comes first, and then the first by id. The
+// walk goes in that order of the ids, with the plugins of the reader last
 EMBED_INLINE void cli_map(const PluginsCtx *args)
 {
     char name_buf[NAME_MAX_LEN];
@@ -247,6 +253,11 @@ EMBED_INLINE void cli_map(const PluginsCtx *args)
         memor.cpy(&(MemoriaCfg){.dst = pair[at].key, .src = name_buf, .bytes = key_bytes});
         args->languages->count += 1u;
     }
+    else if (!args->languages->user || pair[at].user)
+    {
+        return;
+    }
+    pair[at].user = args->languages->user;
     memor.cpy(&(MemoriaCfg){.dst = pair[at].id, .src = args->id, .bytes = id_bytes});
 }
 
@@ -380,6 +391,7 @@ static void cli_language_each(const EachPluginCfg *args)
 {
     void *context = args->context;
     CliLanguagesBuilt *const languages = (CliLanguagesBuilt *)context;
+    languages->user = args->plugin->folder != EMBED_NULL;
     // the tree the plugins module keeps for the plugin. The record views the kept tree's cells, and this
     // reader gives none of them back
     const Json json = (args->plugin->json != EMBED_NULL) ? *args->plugin->json : (Json){0};
