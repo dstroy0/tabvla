@@ -83,13 +83,12 @@ SERVICES = {
     "cups": {"container": "orior-svc-cups", "image": "olbat/cupsd:latest", "port": 13631, "inner": 631},
 }
 
-# The CUPS service's printer: added and shared, then its cancel let go with no sign-in, and the scheduler told to
-# read its settings again
+# The CUPS service's printer: added and shared, then its cancel let go with no sign-in. The scheduler reads its settings
+# again after cupsctl, and it loses a signal that comes in that time. Thus the service starts again on the whole file
 CUPS_PRINTER = "orior"
 CUPS_SETUP = ("lpadmin -p " + CUPS_PRINTER + " -E -v socket://127.0.0.1:9 && lpadmin -p " + CUPS_PRINTER
               + " -o printer-is-shared=true && cupsctl --share-printers && sed -i "
-              + "'/<Limit Cancel-Job CUPS-Authenticate-Job>/,/<\\/Limit>/{/Require user/d}' /etc/cups/cupsd.conf"
-              + " && kill -HUP 1")
+              + "'/<Limit Cancel-Job CUPS-Authenticate-Job>/,/<\\/Limit>/{/Require user/d}' /etc/cups/cupsd.conf")
 
 PG_HBA = "local all all trust\nhost all orior_md5 all md5\nhost all orior_plain all password\nhost all all all scram-sha-256\n"
 
@@ -219,8 +218,8 @@ def answers(name, state):
 
 
 def cups_lists_printer():
-    """1 where the CUPS service, asked from this machine, lists its shared printer. That is after the scheduler read
-    its settings again."""
+    """1 where the CUPS service, asked from this machine, lists its shared printer. That is after it started on its
+    settings."""
     address = "http://127.0.0.1:%d/printers/%s" % (SERVICES["cups"]["port"], CUPS_PRINTER)
     try:
         with urllib.request.urlopen(address, timeout=5) as page:
@@ -243,6 +242,10 @@ def cups_configured():
         print("  cups: its printer was not added:")
         for line in made.stderr.strip().splitlines() or ["no reason given"]:
             print("    " + line)
+        return 0
+    again = docker(["restart", container], capture_output=True, text=True, errors="replace")
+    if again.returncode != 0:
+        print("  cups: it did not start again on its settings: %s" % again.stderr.strip())
         return 0
     return 1
 
