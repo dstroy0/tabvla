@@ -12,15 +12,38 @@ The IDE has two programs.
   window. It holds all commands, all state and all memory. It runs on Windows, macOS, Linux and other
   POSIX systems, on x86-64 and on AArch64.
 - **tabvla** ([`ui/gui/src/`](ui/gui/src)), the program `tab`, is the window. It is native C on each
-  system: Win32 on Windows, X11 on Linux and AppKit on macOS. Each of its menu items runs an impero
-  command.
+  system: Win32 on Windows, Wayland or X11 on Linux, and AppKit on macOS. Each of its menu items runs an
+  impero command.
 
 The editor parses a file once, and parses it again only after the file changes.
 
+## Long files
+
+A file has no limit on its size. impero opens a file past 1 MiB in pages, and never holds such a file whole. It
+reads the lines near the view from the disk. An index of the lines grows on a thread of its own, and the text is
+there before the index ends.
+
+- **The text is a list of pieces.** Each piece is a run of lines in the file, or a run of lines in the shadow. The
+  shadow is a file beside yours, with the name `.<file>.~`. An edit writes its lines there and changes the list.
+- **Your file changes only at a save.** A worker writes a new file from the pieces, and that file then takes the
+  place of yours. You can edit while the save runs.
+- **Undo reads the shadow.** A long text of an undo step stays in the shadow and takes no memory. The steps stay
+  through a save. The shadow goes when you close the file, and until then it only grows.
+- **A paste has no limit at one cursor.** The text comes from the clipboard a piece at a time. If the other program
+  stops before the end, no part of the text stays.
+
+A short file moves into pages when an edit takes it past 1 MiB. These limits remain:
+
+- One line takes 16 MiB at most.
+- A paste at more than one cursor takes 64 MiB at most.
+- One delete takes about 65 MiB at most.
+- The window does no other work during a long paste. A paste of 230 MB took 7 seconds on a Raspberry Pi 5.
+
 ## Build
 
-impero and tabvla need Clang, and `llvm-rc` on Windows. On Linux the window talks to the X server
-directly, with no X11 library. [The app page](ui/README.md#running-it) lists the parts of impero and
+impero and tabvla need Clang, and `llvm-rc` on Windows. On Linux the window talks to the Wayland
+compositor or the X server directly, with no library of either. It takes Wayland where a compositor
+answers, and else X11. [The app page](ui/README.md#running-it) lists the parts of impero and
 tabvla.
 
 ```sh

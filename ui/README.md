@@ -100,7 +100,7 @@ Clone with `--recurse-submodules`, because MMgr, base, window, arto and tessera 
 
 | system | the build needs |
 | --- | --- |
-| Linux | clang, CMake, Ninja and binutils. The window needs no X11 library: it speaks the X protocol itself. Install lld also: without lld, the link needs the LTO plugin of clang. |
+| Linux | clang, CMake, Ninja and binutils. The window needs no Wayland or X11 library: it speaks both protocols itself. Install lld also: without lld, the link needs the LTO plugin of clang. |
 | Windows | Git for Windows, LLVM, CMake and Ninja |
 | macOS | the Xcode command line tools, CMake and Ninja. The window reaches AppKit through the runtime of Objective-C, and needs no other library. |
 
