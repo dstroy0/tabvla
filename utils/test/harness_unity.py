@@ -54,15 +54,11 @@ COVERAGE = "-coverage"
 # The folder of the suites of the window's sources. Such a suite links the window's archive ahead of the library, as
 # `ui/cli/build.sh window-library` builds it
 WINDOW_SUITES = os.path.join(SUITES_FOUND, "ui", "gui")
-# The suites of r2d. As ui/r2d/build.sh does, each one compiles with the owners of r2d and with the pool of reddo, whose
-# owner table has a place for them. The two sources of the pool link ahead of the library (pool_words.sh)
-R2D_SUITES = os.path.join(SUITES_FOUND, "ui", "r2d")
-R2D_OWNERS = os.path.join("ui", "r2d", "r2d_owners.h")
-R2D_POOL_SOURCES = (os.path.join("includes", "platform", "platform_pool.c"), os.path.join("includes", "platform", "platform_carcer.c"))
-REDDO_LARGE_REGION_WORD = "-DMMGR_CARCER_LARGE_REGION_BYTES=536870912u"
+# the includes of orior and of each dep, from which an include names a header
+INCLUDES_TOPS = ("includes", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes")
 # The window block's parts of the program's own, as WINDOW_WORDS in ui/cli/build.sh gives them. Every suite takes them,
 # as the library does. Thus a suite sees the block that the library has
-WINDOW_WORDS = ["-DBLOCK_PARTS_OWN(part_)=part_(TAB_BEADS,2u)part_(THEME_IMAGE,1u)part_(PREFERENCES,1u)part_(PREFERENCES_GROUND,2u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)"]
+WINDOW_WORDS = ["-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)"]
 
 # The seconds that a suite runs at max before the harness stops it. A suite under a sanitizer gets four times as long.
 # The thread sanitizer runs code up to fifteen times slower, and the builds of the other suites share the processors
@@ -127,7 +123,7 @@ def host_target():
     """The clang target triple and the program suffix and libraries for this machine, matching what ui/cli/build.sh builds."""
     if sys.platform == "win32":
         # a suite embeds the manifest of long paths, as each program of ui/cli/build.sh does
-        manifest = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "src", "cu", "long_paths.manifest")
+        manifest = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "ui", "cli", "long_paths.manifest")
         return "x86_64-pc-windows-msvc", ".exe", ["-lws2_32", "-lsynchronization", "-lsecur32", "-lcrypt32", "-lshell32", "-ladvapi32", "-luser32", "-lole32", "-luuid",
                                                   "-Xlinker", "/MANIFEST:EMBED", "-Xlinker", "/MANIFESTINPUT:" + manifest.replace("\\", "/")]
     machine = os.uname().machine
@@ -168,20 +164,8 @@ def window_suite(root, suite_dir):
     return (relative == WINDOW_SUITES) or relative.startswith(WINDOW_SUITES + os.sep)
 
 
-def r2d_suite(root, suite_dir):
-    """Whether the suite in `suite_dir` tests a source of r2d."""
-    relative = os.path.relpath(suite_dir, root)
-    return (relative == R2D_SUITES) or relative.startswith(R2D_SUITES + os.sep)
-
-
-def r2d_words(root):
-    """The compile words and the sources that a suite of r2d adds to those of every suite."""
-    return ["-UMMGR_CARCER_LARGE_REGION_BYTES", REDDO_LARGE_REGION_WORD, "-include", os.path.join(root, R2D_OWNERS),
-            *(os.path.join(root, source) for source in R2D_POOL_SOURCES)]
-
-
 def link_words(root):
-    """The thin LTO link flags matching includes/program/build_parts/lto_words.sh. The library is bitcode, and a suite links it through lld."""
+    """The thin LTO link flags matching deps/export/includes/program/build_parts/lto_words.sh. The library is bitcode, and a suite links it through lld."""
     cache = os.path.join(root, "build", "lto_cache").replace("\\", "/")
     os.makedirs(cache, exist_ok=True)
     words = ["-flto=thin"]
@@ -200,7 +184,7 @@ def link_words(root):
 def compile_words(root):
     """The include roots and MMgr's configuration, matching what ui/cli/build.sh compiles the library with."""
     mmgr = os.path.join(root, "deps", "mmgr")
-    words = ["-I", root, "-I", os.path.join(mmgr, "include"), "-I", os.path.join(mmgr, "src"), "-I", os.path.join(root, "deps", "embedded_types", "include"),
+    words = ["-I", root, *(word for folder in INCLUDES_TOPS for word in ("-I", os.path.join(root, *folder.split("/")))), "-I", os.path.join(mmgr, "include"), "-I", os.path.join(mmgr, "src"), "-I", os.path.join(root, "deps", "embedded_types", "include"),
              "-DMMGR_ENABLE_DMA=0", "-DMMGR_ENABLE_EXTRAM=0", "-DMMGR_ALIGN_BYTES=32", "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", "-DMMGR_CARCER_OWNERS=1024u",
              "-DMMGR_CARCER_REGIONS=16u", "-DMMGR_CARCER_REGION_BYTES=4194304u", "-DMMGR_CARCER_LARGE_REGION_BYTES=68157440u",
              "-include", os.path.join(root, "ui", "cli", "src", "cli_owners.h"), *WINDOW_WORDS]
@@ -379,7 +363,7 @@ def suite_built(root, suite_dir, unity, library, target, suffix, libraries, run,
     linked = [library]
     if window_suite(root, suite_dir):
         linked = [window_archive(root, library), library, *window_libraries(target)]
-    command = [os.environ.get("CC", "clang"), "--target=" + target, "-std=c11", *flags, *compile_words(root), *(r2d_words(root) if r2d_suite(root, suite_dir) else ()),
+    command = [os.environ.get("CC", "clang"), "--target=" + target, "-std=c11", *flags, *compile_words(root),
                # Unity's default includes <stdnoreturn.h>, whose `noreturn` macro breaks `__declspec(noreturn)` in the MSVC headers
                "-I", os.path.join(unity, "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *unity_words, source, runner,
                os.path.join(unity, "src", "unity.c"), os.path.join(root, SUPPORT), *linked, *libraries]
@@ -609,7 +593,7 @@ def coverage_ran(root, names):
 
 
 # The folder of the streams of GCC's counters, under the top of the tree. Each program of a coverage run of the matrix
-# writes its stream there (includes/platform/posix/linux/linux_gcc_gcov.c)
+# writes its stream there (deps/base/includes/platform/posix/linux/linux_gcc_gcov.c)
 GCC_STREAMS = os.path.join("build", "coverage_streams")
 
 

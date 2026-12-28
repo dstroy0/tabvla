@@ -95,7 +95,7 @@ jobs:
         run: python utils/test/harness.py services up
 
       # The suites and the window's checks write the .gcda. A test that fails still lets the scan report, and fails this
-      # job at its last step. The window's checks run on a virtual display, as in ui.yml.
+      # job at its last step. The window's checks run on a virtual display, as in build.yml.
       - name: Test
         id: suites
         continue-on-error: true

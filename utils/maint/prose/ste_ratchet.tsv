@@ -2,7 +2,15 @@ CONTRIBUTING.md	0
 README.md	0
 SECURITY.md	0
 docs/condition_of_use.md	0
+docs/index.md	0
 docs/licensing.md	0
 theory/README.md	11
+ui/CHANGES.md	0
+ui/COMPLETED_ROADMAP.md	0
+ui/README.md	0
+ui/ROADMAP.md	4
+ui/audit_findings.md	0
+ui/release_notes.md	0
+ui/test/fixtures/tree/README.md	0
 utils/maint/README.md	0
 utils/maint/prose/fixtures/machine_reference.md	45

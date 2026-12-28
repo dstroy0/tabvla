@@ -26,10 +26,10 @@ tessera_run, which admits it on the device's daemon, and the daemon decides what
                                           build/tessera_host
                                           (harness_build.py).
 
-    `harness.py arith prove | match`      the Lean theory of includes/base/arith built, and its model compared with the C
+    `harness.py arith prove | match`      the Lean theory of deps/export/includes/base/arith built, and its model compared with the C
                                           bit for bit (harness_arith.py).
 
-    `harness.py exact_types prove`        the Lean theory of includes/base/exact_types built (harness_exact_types.py).
+    `harness.py exact_types prove`        the Lean theory of deps/export/includes/base/exact_types deps/base/includes/base/exact_types built (harness_exact_types.py).
 
     `harness.py cli build | test | coverage`  the CLI built, its Unity suites run, and their coverage merged (harness_cli.py).
     `harness.py cli run -- WORD...`       one command of the CLI as built (harness_cli.py).
@@ -49,8 +49,6 @@ tessera_run, which admits it on the device's daemon, and the daemon decides what
     `harness.py source ...`               the C sources read by the compiler and the linker's tools (harness_build.py).
     `harness.py package [--check]`        the install bundle: imp, tab and the license texts archived, installed and removed (harness_package.py).
     `harness.py push`                     main rebased onto origin/main, the source table joined, and pushed (harness_push.py).
-    `harness.py reddo2d check | r2d | demo | full`  the checks of the sprite engine and of r2d, its demo, and each
-                                          with the window's checks and builds (harness_reddo2d.py).
     `harness.py services up | status | down`  the servers that the CLI's suites sign in to, as containers of this
                                           machine's Docker: PostgreSQL, MySQL, MariaDB and an ssh hop (harness_services.py).
 
@@ -127,7 +125,6 @@ import harness_mirror  # noqa: E402
 import harness_wsl  # noqa: E402
 import harness_package  # noqa: E402
 import harness_push  # noqa: E402
-import harness_reddo2d  # noqa: E402
 import harness_seal  # noqa: E402
 import harness_services  # noqa: E402
 import harness_unity  # noqa: E402
@@ -800,7 +797,7 @@ def cmd_run(a):
     if a.build_only:
         os.environ["HARNESS_BUILD_ONLY"] = "1"
     os.makedirs(script_build, exist_ok=True)
-    # A coverage run builds each suite with gcov's counters (includes/platform/platform.sh). Each program writes a
+    # A coverage run builds each suite with gcov's counters (deps/export/includes/platform/platform.sh). Each program writes a
     # stream of its counts into the folder that ORIOR_GCOV_STREAMS names, and tessera_run gives each job this
     # environment. The counts of an earlier run go first, and the streams merge into the .gcda once every suite ends
     if a.coverage:
@@ -944,7 +941,7 @@ def build_parser():
     place.add_argument("--host", action="store_true", help="run each job on the host; a suite that measures the device is left out")
     place.add_argument("--device", action="store_true", help="run each job on the device, which the machine must have")
     p.set_defaults(fn=cmd_run)
-    for module in (harness_arith, harness_build, harness_cli, harness_container, harness_cu, harness_docs, harness_doctor, harness_evidence, harness_exact_types, harness_lng, harness_mirror, harness_package, harness_push, harness_reddo2d, harness_seal, harness_services, harness_sonarqube, harness_window, harness_wsl):
+    for module in (harness_arith, harness_build, harness_cli, harness_container, harness_cu, harness_docs, harness_doctor, harness_evidence, harness_exact_types, harness_lng, harness_mirror, harness_package, harness_push, harness_seal, harness_services, harness_sonarqube, harness_window, harness_wsl):
         module.register(sub)
     return ap
 
