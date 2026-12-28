@@ -4,8 +4,8 @@
 // Each function of the source gets a case that shows what it does. The source:
 // includes/develop/toolchains/toolchains_added.c
 //
-// The reader adds and removes toolchains and groups. The manifest reads, and each id is one tool. The program refuses to
-// remove a toolchain of its own
+// The reader adds and removes toolchains and groups. The manifest reads, and each id is one tool. The program refuses
+// to remove a toolchain of its own
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base.h"
 #include "includes/develop/toolchains/toolchains_internal.h"
