@@ -254,7 +254,7 @@ void test_a_png_goes_out_as_an_image_once_for_each_file(void)
 
 void test_a_jpeg_goes_out_as_the_bytes_of_its_file(void)
 {
-    static const char s_folder_of[] = "../../utils/test/fixtures/pictures";
+    static const char s_folder_of[] = "../../deps/export/utils/test/fixtures/pictures";
     static const char s_text[] = "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n"
                                  "\\includegraphics[width=200pt]{round-01}\n\\end{document}\n";
     char path[PATH_MAX_LEN];
@@ -271,7 +271,7 @@ void test_a_jpeg_goes_out_as_the_bytes_of_its_file(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, written, why);
     static char s_photograph[1u << 16u];
     unsigned long long bytes = 0ULL;
-    TEST_ASSERT_TRUE(platform_file_read("../../utils/test/fixtures/pictures/round-01.jpg", s_photograph,
+    TEST_ASSERT_TRUE(platform_file_read("../../deps/export/utils/test/fixtures/pictures/round-01.jpg", s_photograph,
                                         EMBED_SIZEOF(s_photograph), &bytes));
     s_pdf_bytes = 0ULL;
     TEST_ASSERT_TRUE(platform_file_read(path, s_pdf, EMBED_SIZEOF(s_pdf) - 1u, &s_pdf_bytes));

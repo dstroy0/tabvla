@@ -135,7 +135,6 @@ utils/test/src/ui/cli/bench/cli_bench_rules.c	5
 utils/test/src/ui/cli/cli_check.c	1
 utils/test/src/ui/cli/unit/support/cli_unity.h	1
 utils/test/src/ui/cli/unit/support/notebook_model_unity.h	1
-utils/test/src/ui/cli/unit/support/unity_runner.yml	1
 utils/test/src/ui/gui/docks_test.c	2
 utils/test/src/ui/gui/pointer_test.c	4
 utils/test/src/ui/gui/suggest_test.c	1

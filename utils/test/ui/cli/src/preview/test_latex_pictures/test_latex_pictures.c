@@ -38,7 +38,7 @@ void test_a_picture_reads_at_the_size_of_its_file_with_no_clear_pixel(void)
 
 void test_a_jpeg_reads_as_a_picture_and_fits_its_place(void)
 {
-    static const char s_photograph[] = "../../utils/test/fixtures/pictures/round-01.jpg";
+    static const char s_photograph[] = "../../deps/export/utils/test/fixtures/pictures/round-01.jpg";
     JpegHead head = {0};
     TEST_ASSERT_EQUAL_INT(1, latex_picture_jpeg(s_photograph, &head));
     TEST_ASSERT_EQUAL_INT(0, latex_picture_jpeg(PICTURE_PATH, &head));
