@@ -153,7 +153,6 @@ utils/test/ui/cli/src/command_line/test_catalog/test_catalog.c	2
 utils/test/ui/cli/src/command_line/test_catalog_jobs/test_catalog_jobs.c	2
 utils/test/ui/cli/src/command_line/test_catalog_scan/test_catalog_scan.c	2
 utils/test/ui/cli/src/command_line/test_command_line/test_command_line.c	4
-utils/test/ui/cli/src/command_line/test_command_line_help/test_command_line_help.c	4
 utils/test/ui/cli/src/command_line/test_completions/test_completions.c	4
 utils/test/ui/cli/src/command_line/test_file_writing/test_file_writing.c	3
 utils/test/ui/cli/src/command_line/test_prompt/test_prompt.c	4

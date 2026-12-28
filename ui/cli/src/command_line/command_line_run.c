@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // command_line_run.c: the words given on the command line, run. The call takes --root out of them first. Then come the
 // help, the completions, the words after a menu, the version, and the programs of their own. Then the commands that the
-// terminal runs here, and the menus. A command that acts in the window goes to a window open on the tree. Where no
-// window is open and the terminal can do it, it runs here, else the window opens to run it.
+// terminal runs here, and the menus.
+//
+// A command that acts in the window goes to a window open on the tree. Where no window is open and the terminal can do
+// the command, it runs here. Else the window opens to run it.
 //
 // A word that names a file of the tree opens in the window
 #include "at_terminal.h"
 #include "base/system_calls/command_line_base.h"
+#include "command_help.h"
 #include "program/command_line/command_line_internal.h"
 #include "program/command_line/commands.h"
 #include "program/machine/reach.h"
@@ -123,7 +126,8 @@ typedef struct
 
 // The command sent to a window open on the tree `found_text`, none where `found` is 0, and its answer written with its
 // exit. 1 where a window answered or the send failed, and 0 where no window is open there. `own` is 1 for a command of
-// the menus of this program. Then the answer is 0 too where each window there is of another program, as that of reddo
+// the menus of this program. For it, the answer is 0 too where each window there is of another program. The window of
+// reddo is one
 static int run_reached(const CommandLineRunCtx *args, CliRunWindowCell *cell, int found, const char *found_text,
                        int own)
 {
@@ -262,18 +266,101 @@ static int run_other_window(const CommandLineRunCtx *args)
     return reached;
 }
 
-// the help written to the output, its spaces at the end not
-static void run_help(void)
+// the help of `words`, `count` of them, written to the output, its spaces at the end not. The code to exit with: 0, or
+// WRONG where they name nothing, with why written. Words that name a job show it, and no job runs
+static int run_help(const CommandLineRunCtx *args)
 {
+    const char *const *words = args->words;
     PlatformText help;
     platform_text_begun(&help, CLI_RUN_HELP_CAPACITY, platform_place_g_command_line_owner, PLATFORM_TIER_TEMPORARY);
-    EMBED_CALL(command_line_out_err_msg_shell_internal.help, CommandLineOutErrMsgShellCtx, .out = &help.line);
+    VerbaLinea err_msg = {args->scratch->msg_buf, EMBED_SIZEOF(args->scratch->msg_buf), 0ULL};
+    const int answer = EMBED_CALL(command_help_table.write, CommandHelpCfg, .out = &help.line, .err_msg = &err_msg,
+                                  .words = words, .count = args->count);
+    if (answer != COMMAND_HELP_WRITTEN)
+    {
+        platform_text_ended(&help);
+        if (answer == COMMAND_HELP_REFUSED)
+        {
+            EMBED_CALL(command_line_text_size_internal.err_line, CommandLineTextSizeCtx, .text = args->scratch->msg_buf,
+                       .size = mmgr_line_ok(&err_msg) ? err_msg.at : 0ULL);
+            return WRONG;
+        }
+        unsigned int menu = 0u;
+        (void)EMBED_CALL(commands_word.menu_by_name, CommandsWordCfg, .word_text = words[0], .menu_pointer = &menu);
+        char word_text[LABEL_MAX_LEN];
+        EMBED_CALL(commands_menu_word.menu_word, CommandsMenuWordCfg, .menu = menu, .word_out = word_text);
+        return cellul.eq(&(CatenaFinitaCfg){.src = word_text, .other = "run", .cap = POOL_BYTES})
+                   ? EMBED_CALL(command_line_words_count_internal.console, CommandLineWordsCountCtx, .command = "show",
+                                .named = args->named, .words = words + 1, .count = args->count - 1u)
+                   : EMBED_CALL(command_line_words_count_menu_internal.menu_job, CommandLineWordsCountMenuCtx,
+                                .named = args->named, .menu = menu, .words = words + 1, .count = args->count - 1u);
+    }
     const unsigned long long size = mmgr_line_ok(&help.line) ? platform_text_size(&help) : 0ULL;
     EMBED_CALL(command_line_text_size_internal.out_line, CommandLineTextSizeCtx, .text = help.cell,
                .size = (help.cell != EMBED_NULL)
                            ? EMBED_CALL(text_size_byte.trimmed_end, TextSizeByteCfg, .text = help.cell, .size = size)
                            : 0ULL);
     platform_text_ended(&help);
+    return 0;
+}
+
+// 1 where the word asks for the help
+EMBED_INLINE int run_help_word(const char *word_text)
+{
+    return cellul.eq(&(CatenaFinitaCfg){.src = word_text, .other = "--help", .cap = POOL_BYTES}) ||
+           cellul.eq(&(CatenaFinitaCfg){.src = word_text, .other = "-h", .cap = POOL_BYTES});
+}
+
+// The words that ask for the help, run. `imp help` and `--help` first take the words after them, but for a command of
+// the menu of the help. A `--help` after a menu or a word of the command line takes the words before it, and none of
+// those runs. The words after `--` are the command's own. 1 with the outcome made, or 0 where none asks
+static int run_help_asked(const CommandLineRunCtx *args)
+{
+    const char *const *words = args->words;
+    const char *const first = words[0];
+    unsigned int asked = 0u;
+    while ((asked < args->count) && !run_help_word(words[asked]))
+    {
+        if (cellul.eq(&(CatenaFinitaCfg){.src = words[asked], .other = "--", .cap = POOL_BYTES}))
+        {
+            asked = args->count;
+            break;
+        }
+        asked += 1u;
+    }
+    const int help = cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "help", .cap = POOL_BYTES});
+    const int own = help && (args->count > 1u) && (asked != 1u) &&
+                    EMBED_CALL(command_help_table.own, CommandHelpCfg, .word = words[1]);
+    unsigned int from = 0u;
+    unsigned int to = asked;
+    if (asked == 0u)
+    {
+        from = 1u;
+        to = args->count;
+    }
+    else if (help && !own)
+    {
+        from = 1u;
+    }
+    else if (asked >= args->count)
+    {
+        return 0;
+    }
+    else
+    {
+        unsigned int menu = 0u;
+        CommandLineItem item;
+        if (!EMBED_CALL(commands_word.menu_by_name, CommandsWordCfg, .word_text = first, .menu_pointer = &menu) &&
+            !EMBED_CALL(commands_menu.item_command, CommandsMenuCfg, .list = line_list(), .word_text = first,
+                        .item = &item))
+        {
+            return 0;
+        }
+    }
+    const int code = EMBED_CALL(run_help, CommandLineRunCtx, .scratch = args->scratch, .named = args->named,
+                                .words = words + from, .count = to - from);
+    EMBED_CALL(run_exit, CommandLineRunCtx, .outcome = args->outcome, .code = code);
+    return 1;
 }
 
 // What one call of run_menus works in, a cell of the temporary tier that the call takes and gives back
@@ -484,8 +571,7 @@ EMBED_INLINE void run_menus_with(const CommandLineRunCtx *args, CliRunMenusCell 
     EMBED_CALL(run_exit, CommandLineRunCtx, .outcome = args->outcome, .code = WRONG);
 }
 
-// the words run as the menus run them; the words before the menus were the command line's, and each still names what it
-// named
+// The words, run as the menus run them. None of them is a word of the command line itself
 EMBED_INLINE void run_menus(const CommandLineRunCtx *args)
 {
     CliRunMenusCell *const cell = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(*cell), g_command_line_owner);
@@ -507,12 +593,8 @@ EMBED_INLINE int run_own(const CommandLineRunCtx *args)
     const char *const *words = args->words;
     unsigned int count = args->count;
     const char *const first = words[0];
-    if ((cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "-h", .cap = POOL_BYTES})) ||
-        (cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "--help", .cap = POOL_BYTES})) ||
-        ((cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "help", .cap = POOL_BYTES})) && (count == 1u)))
+    if (run_help_asked(args))
     {
-        run_help();
-        EMBED_CALL(run_exit, CommandLineRunCtx, .outcome = args->outcome, .code = 0);
         return 1;
     }
     if ((cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "--completions", .cap = POOL_BYTES})) ||
@@ -626,8 +708,9 @@ static void cli_command_line_run_with(const CommandLineInputCfg *args, CliRunScr
                        .menu = "", .command = "", .request = EMBED_NULL, .count = 0u);
             return;
         }
-        run_help();
-        EMBED_CALL(run_exit, CommandLineRunCtx, .outcome = args->outcome, .code = 0);
+        const int code =
+            EMBED_CALL(run_help, CommandLineRunCtx, .scratch = scratch, .words = scratch->words, .count = 0u);
+        EMBED_CALL(run_exit, CommandLineRunCtx, .outcome = args->outcome, .code = code);
         return;
     }
     if (EMBED_CALL(run_own, CommandLineRunCtx, .scratch = scratch, .outcome = args->outcome, .named = named,

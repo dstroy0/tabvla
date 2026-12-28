@@ -2,7 +2,7 @@
 # tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 #
-# The sweep runs every command and option of impero, as `imp help` lists them, on a window of its own (isolated.py).
+# The sweep runs every command and option of impero, as `imp help --all` lists them, on a window of its own (isolated.py).
 # That is the released window in C, on a tree and a home of the sweep's own. Thus a command that acts in the window acts
 # in that one, on the display that the caller gives the sweep. The display shows each command as it lands. The sweep
 # runs each command bare, with each of its words filled and each option given. It also runs it with each choice that its
@@ -69,7 +69,7 @@ FILLED = {
     "arch": "sm_86", "cu": "none.cu", "command": "save", "connection": "sweep", "message": "sweep", "condition": "True",
     "color": "#336699", "font": "monospace", "address": "0", "bytes": "16", "frame": "0", "host:port": "127.0.0.1:9",
     "megabytes": "1", "encoding": "utf-8", "other commit": "HEAD", "other": "HEAD", "mark": "S", "subject": "sweep",
-    "template": "sweep", "retained": "count", "hits": "1", "word": "sweep",
+    "menu": "file", "template": "sweep", "retained": "count", "hits": "1", "word": "sweep",
 }
 VALUE = "sweep"
 
@@ -108,7 +108,7 @@ BLOCKED = {
 
 def usages():
     """Each usage of the help: its words, the words that fill in after them, and whether it acts in the window."""
-    notified = subprocess.run([str(CLI), "help"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    notified = subprocess.run([str(CLI), "help", "--all"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     joined = []
     for line in notified.splitlines():
         if line.startswith("  imp ") or line.startswith("  orior "):
@@ -118,7 +118,8 @@ def usages():
     out = []
     for line in joined:
         spec = re.split(r"\s{2,}", line, maxsplit=1)[0]
-        window = "* " in line[len(spec) :][:60]
+        # a setting has no mark in the help, and its change shows in the window
+        window = "* " in line[len(spec) :][:60] or spec.startswith("imp preferences ")
         # a usage of alternatives each its own command, as `a | b <x>`, after the menu and the command where it names
         # them
         alternatives = split_top(" ".join(spec.split()[1:]), "|", spaced=True)
@@ -318,7 +319,7 @@ class CliSweeper:
         """Each chord that `imp help keys` lists pressed as the keyboard presses it, but those of a command that leaves
         the sweep's window. Escape closes what each left open."""
         # the labels of the commands that leave the sweep's window, as the help gives them after their usage
-        helped = subprocess.run([str(CLI), "help"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+        helped = subprocess.run([str(CLI), "help", "--all"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         blocked = set()
         for line in helped.splitlines():
             words = line.split()

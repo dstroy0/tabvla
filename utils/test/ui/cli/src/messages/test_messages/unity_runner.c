@@ -2,8 +2,8 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "program/command_line/command_line.h"
 #include "base/system_calls/command_line_base.h"
+#include "program/command_line/command_line.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 
@@ -112,15 +112,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/messages/test_messages/test_messages.c");
-  run_test(test_a_catalog_beside_the_program_adds_a_locale, "test_a_catalog_beside_the_program_adds_a_locale", 37);
-  run_test(test_an_id_gives_its_english_text, "test_an_id_gives_its_english_text", 69);
-  run_test(test_an_id_that_no_catalog_holds_gives_the_id, "test_an_id_that_no_catalog_holds_gives_the_id", 75);
-  run_test(test_each_name_in_braces_takes_its_value_in_the_order_of_the_text, "test_each_name_in_braces_takes_its_value_in_the_order_of_the_text", 80);
-  run_test(test_a_brace_that_names_nothing_stays_as_it_is, "test_a_brace_that_names_nothing_stays_as_it_is", 96);
-  run_test(test_a_name_with_no_text_value_takes_its_number, "test_a_name_with_no_text_value_takes_its_number", 110);
-  run_test(test_a_value_with_a_size_takes_that_many_bytes, "test_a_value_with_a_size_takes_that_many_bytes", 130);
-  run_test(test_a_locale_with_no_catalog_falls_back_to_its_language_then_to_english, "test_a_locale_with_no_catalog_falls_back_to_its_language_then_to_english", 143);
-  run_test(test_the_system_locale_reads_a_catalog, "test_the_system_locale_reads_a_catalog", 154);
+  run_test(test_a_catalog_beside_the_program_adds_a_locale, "test_a_catalog_beside_the_program_adds_a_locale", 36);
+  run_test(test_an_id_gives_its_english_text, "test_an_id_gives_its_english_text", 68);
+  run_test(test_an_id_that_no_catalog_holds_gives_the_id, "test_an_id_that_no_catalog_holds_gives_the_id", 74);
+  run_test(test_each_name_in_braces_takes_its_value_in_the_order_of_the_text, "test_each_name_in_braces_takes_its_value_in_the_order_of_the_text", 79);
+  run_test(test_a_brace_that_names_nothing_stays_as_it_is, "test_a_brace_that_names_nothing_stays_as_it_is", 95);
+  run_test(test_a_name_with_no_text_value_takes_its_number, "test_a_name_with_no_text_value_takes_its_number", 109);
+  run_test(test_a_value_with_a_size_takes_that_many_bytes, "test_a_value_with_a_size_takes_that_many_bytes", 129);
+  run_test(test_a_locale_with_no_catalog_falls_back_to_its_language_then_to_english, "test_a_locale_with_no_catalog_falls_back_to_its_language_then_to_english", 142);
+  run_test(test_the_system_locale_reads_a_catalog, "test_the_system_locale_reads_a_catalog", 153);
 
   return UNITY_END();
 }

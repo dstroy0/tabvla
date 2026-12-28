@@ -4,11 +4,9 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/command_line/command_line_help.c
 //
-// Its cases come from the first suite test_command_line.
-//
-// test_command_line.c: the help's lines wrapped preserving every word and the width, the help staying within its width
-// and naming every command, a run exiting as its program does, a job named by its id, the tail of its id or its title,
-// and the values a run's words set on a job
+// The lines of the help wrap with every word, and stay within the width. The whole help names every command. The help
+// with no words names every menu. The help of a menu names its commands, and the help of a command names that command.
+// A word that names nothing gets a refusal with why
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/runner/runner.h"
 #include "network/comms/comms.h"
@@ -183,9 +181,9 @@ void test_a_short_text_is_one_line(void)
     TEST_ASSERT_EQUAL_STRING("short", s_lines.line[0]);
 }
 
-void test_every_line_of_the_help_is_within_its_width(void)
+// each line of s_help is within the width of the help
+static void within_width(void)
 {
-    help_written();
     for (const char *line = s_help; *line != '\0';)
     {
         const char *const end = cellul.chr(&(CatenaFinitaCfg){.src = line, .cap = POOL_BYTES, .byte = '\n'});
@@ -195,6 +193,12 @@ void test_every_line_of_the_help_is_within_its_width(void)
             HELP_WIDTH, EMBED_CALL(text_size_byte.characters, TextSizeByteCfg, .text = line, .size = size));
         line += size + ((end != EMBED_NULL) ? 1u : 0u);
     }
+}
+
+void test_every_line_of_the_help_is_within_its_width(void)
+{
+    help_written();
+    within_width();
 }
 
 void test_the_help_names_every_command_of_every_menu(void)
@@ -241,7 +245,7 @@ void test_each_shell_gets_its_completion_script_and_another_says_so(void)
 {
     help_written();
     TEST_ASSERT_TRUE(completions_for("bash"));
-    CLI_TEST_ASSERT_CONTAINS("complete -o default -F _orior orior", s_help);
+    CLI_TEST_ASSERT_CONTAINS("complete -o default -F _imp imp", s_help);
     TEST_ASSERT_TRUE(completions_for("zsh"));
     CLI_TEST_ASSERT_CONTAINS("bashcompinit", s_help);
     TEST_ASSERT_TRUE(completions_for("fish"));
@@ -292,4 +296,148 @@ void test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows(void)
     VerbaLinea help = {s_help, EMBED_SIZEOF(s_help) - 1u, 0ULL};
     EMBED_CALL(command_line_out_err_msg_shell_internal.help, CommandLineOutErrMsgShellCtx, .out = &help);
     TEST_ASSERT_GREATER_THAN_UINT64(0ULL, help.at);
+}
+
+static char s_why[1024];
+
+// The help of the words, written into s_help. Why the help refuses them goes into s_why. Returns the call's answer
+static int help_of(const char *const *words, unsigned int count)
+{
+    char why[512];
+    VerbaLinea read_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    TEST_ASSERT_TRUE(EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &read_msg));
+    VerbaLinea help = {s_help, EMBED_SIZEOF(s_help) - 1u, 0ULL};
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why) - 1u, 0ULL};
+    const int answer = EMBED_CALL(command_help_table.write, CommandHelpCfg, .out = &help, .err_msg = &err_msg,
+                                  .words = words, .count = count);
+    s_help[help.at] = '\0';
+    s_why[err_msg.at] = '\0';
+    return answer;
+}
+
+void test_the_help_with_no_words_has_a_row_for_each_menu_and_no_command(void)
+{
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(EMBED_NULL, 0u));
+    for (unsigned int menu = 0u; menu < command_line_menus(); menu += 1u)
+    {
+        char word[LABEL_MAX_LEN];
+        EMBED_CALL(commands_menu_word.menu_word, CommandsMenuWordCfg, .menu = menu, .word_out = word);
+        char usage[LABEL_MAX_LEN + 16u];
+        VerbaLinea line = {usage, EMBED_SIZEOF(usage), 0ULL};
+        mmgr_line_put(&line, "imp help ");
+        mmgr_line_put(&line, word);
+        (void)mmgr_line_finish(&line);
+        CLI_TEST_ASSERT_CONTAINS(usage, s_help);
+    }
+    CLI_TEST_ASSERT_CONTAINS("--root <folder>", s_help);
+    CLI_TEST_ASSERT_NOT_CONTAINS("imp file clone", s_help);
+    within_width();
+}
+
+void test_the_help_of_a_menu_has_its_commands_and_no_other_menus(void)
+{
+    const char *const words[1] = {"file"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(words, 1u));
+    CLI_TEST_ASSERT_CONTAINS("imp file clone [url] [folder]", s_help);
+    CLI_TEST_ASSERT_NOT_CONTAINS("imp edit ", s_help);
+    // a menu of jobs has the row of its jobs
+    const char *const jobs[1] = {"sim"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(jobs, 1u));
+    CLI_TEST_ASSERT_CONTAINS("imp sim [job]", s_help);
+}
+
+void test_the_help_of_a_command_has_its_words_its_keys_and_what_it_does(void)
+{
+    const char *const clone[2] = {"file", "clone"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(clone, 2u));
+    CLI_TEST_ASSERT_CONTAINS("imp file clone [url] [folder]", s_help);
+    CLI_TEST_ASSERT_CONTAINS("working folder", s_help);
+    // it runs in the terminal, and so it has no mark
+    CLI_TEST_ASSERT_NOT_CONTAINS("* ", s_help);
+    const char *const create[2] = {"file", "create-file"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(create, 2u));
+    CLI_TEST_ASSERT_CONTAINS("Ctrl+N", s_help);
+    CLI_TEST_ASSERT_CONTAINS("src/main.c", s_help);
+    CLI_TEST_ASSERT_CONTAINS(command_line_message("command-line-help.marked"), s_help);
+    // the words after the command are its own, and change nothing
+    const char *const install[3] = {"file", "toolchains", "install"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(install, 3u));
+    CLI_TEST_ASSERT_CONTAINS("add-path <tool>", s_help);
+}
+
+void test_the_help_goes_down_a_chain_and_lists_what_is_under_it(void)
+{
+    const char *const patterns[2] = {"preferences", "patterns"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(patterns, 2u));
+    CLI_TEST_ASSERT_CONTAINS("imp preferences patterns watching [pattern]...", s_help);
+    // neither the group nor a setting under it has the mark
+    CLI_TEST_ASSERT_NOT_CONTAINS("* ", s_help);
+    const char *const watching[3] = {"preferences", "patterns", "watching"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(watching, 3u));
+    CLI_TEST_ASSERT_CONTAINS("imp preferences patterns watching [pattern]...", s_help);
+    CLI_TEST_ASSERT_NOT_CONTAINS("imp preferences patterns explorer", s_help);
+    const char *const wrong[3] = {"preferences", "patterns", "nosuch"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_REFUSED, help_of(wrong, 3u));
+    CLI_TEST_ASSERT_CONTAINS("nosuch", s_why);
+}
+
+void test_the_help_of_every_command_is_written_within_its_width(void)
+{
+    help_written();
+    const unsigned int menus = command_line_menus();
+    for (unsigned int menu = 0u; menu < menus; menu += 1u)
+    {
+        char word[LABEL_MAX_LEN];
+        EMBED_CALL(commands_menu_word.menu_word, CommandsMenuWordCfg, .menu = menu, .word_out = word);
+        const unsigned int items = EMBED_CALL(commands_menu_capacity.menu_items, CommandsMenuCapacityCfg, .menu = menu,
+                                              .items = s_items, .capacity = ITEMS_MAX);
+        const char *words[2] = {word, ""};
+        TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(words, 1u));
+        within_width();
+        for (unsigned int at = 0u; at < items; at += 1u)
+        {
+            words[1] = s_items[at].command;
+            TEST_ASSERT_EQUAL_INT_MESSAGE(COMMAND_HELP_WRITTEN, help_of(words, 2u), words[1]);
+            CLI_TEST_ASSERT_CONTAINS(words[1], s_help);
+            within_width();
+        }
+    }
+}
+
+void test_the_help_of_a_word_of_the_command_line_and_of_the_whole_list(void)
+{
+    const char *const deploy[1] = {"deploy"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(deploy, 1u));
+    CLI_TEST_ASSERT_CONTAINS("imp deploy <deployment>", s_help);
+    const char *const all[1] = {"--all"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_WRITTEN, help_of(all, 1u));
+    CLI_TEST_ASSERT_CONTAINS("imp file clone [url] [folder]", s_help);
+    CLI_TEST_ASSERT_CONTAINS("imp help pointer wheel", s_help);
+}
+
+void test_the_help_refuses_a_word_that_names_nothing_and_leaves_a_job_to_its_caller(void)
+{
+    const char *const none[1] = {"nosuch"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_REFUSED, help_of(none, 1u));
+    CLI_TEST_ASSERT_CONTAINS("nosuch", s_why);
+    const char *const command[2] = {"file", "nosuch"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_REFUSED, help_of(command, 2u));
+    CLI_TEST_ASSERT_CONTAINS("nosuch", s_why);
+    const char *const job[2] = {"run", "noise_floor"};
+    TEST_ASSERT_EQUAL_INT(COMMAND_HELP_JOB, help_of(job, 2u));
+}
+
+void test_the_menu_of_the_help_has_commands_of_its_own(void)
+{
+    help_written();
+    TEST_ASSERT_TRUE(EMBED_CALL(command_help_table.own, CommandHelpCfg, .word = "keys"));
+    TEST_ASSERT_FALSE(EMBED_CALL(command_help_table.own, CommandHelpCfg, .word = "file"));
+}
+
+void test_the_words_after_help_have_the_menus_too(void)
+{
+    help_written();
+    command_line_next_words(&(CommandLineNamedCtx){.named = EMBED_NULL, .menu_word = "help"});
+    CLI_TEST_ASSERT_CONTAINS("keys\n", s_written);
+    CLI_TEST_ASSERT_CONTAINS("file\n", s_written);
 }

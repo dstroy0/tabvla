@@ -262,7 +262,9 @@ Help, Keyboard Shortcuts lists every one, and `imp help keys` prints them.
 
 ## The command line
 
-Given no words, `imp` opens the window. Given words, it runs them in the terminal: a menu's title and one of its commands. `imp help` lists every one, and a command marked `*` there acts in the window, and opens the window if it is not open.
+Given no words, `imp` prints its help. Given words, it runs them in the terminal: a menu's title and one of its commands. A command marked `*` in the help acts in the window, and opens the window if it is not open.
+
+`imp help` lists the menus, `imp help file` the commands of one menu, and `imp help --all` every command of every menu. `imp help file clone` gives the words of one command and what it does. `imp file clone --help` gives the same, and runs nothing.
 
 ```
 imp run list [word]                     the jobs, or those whose id, title or about holds the word
@@ -276,7 +278,7 @@ imp edit format [--check] <file>...     format files in place; --check names tho
 imp go bridge [key]                     the keys of Lstar.klq, or one key's pairs, maps and rulesets
 imp view scheme dark                    any window command, here switching to the dark scheme
 imp file plugins                        every plugin, where it comes from and what it opens
-imp file new-plugin <name> --ext <e>    write a language plugin; imp help names its other words
+imp file new-plugin <name> --ext <e>    write a language plugin; its --help names its other words
 imp file user-css-export                the window colors written to user.css
 imp file user-css-import                a theme made from the window colors in user.css
 imp file clone [url] [folder]           clone a repository, orior's where none is named, into a folder

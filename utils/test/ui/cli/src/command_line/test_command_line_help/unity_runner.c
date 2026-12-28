@@ -25,6 +25,15 @@ extern void test_each_shell_gets_its_completion_script_and_another_says_so(void)
 extern void test_the_keys_of_each_menus_commands_are_written_under_its_title(void);
 extern void test_the_words_after_a_menu_are_its_commands_and_its_jobs(void);
 extern void test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows(void);
+extern void test_the_help_with_no_words_has_a_row_for_each_menu_and_no_command(void);
+extern void test_the_help_of_a_menu_has_its_commands_and_no_other_menus(void);
+extern void test_the_help_of_a_command_has_its_words_its_keys_and_what_it_does(void);
+extern void test_the_help_goes_down_a_chain_and_lists_what_is_under_it(void);
+extern void test_the_help_of_every_command_is_written_within_its_width(void);
+extern void test_the_help_of_a_word_of_the_command_line_and_of_the_whole_list(void);
+extern void test_the_help_refuses_a_word_that_names_nothing_and_leaves_a_job_to_its_caller(void);
+extern void test_the_menu_of_the_help_has_commands_of_its_own(void);
+extern void test_the_words_after_help_have_the_menus_too(void);
 
 
 /*=======Mock Management=====*/
@@ -116,23 +125,50 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_with_no_words_has_a_row_for_each_menu_and_no_command");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_of_a_menu_has_its_commands_and_no_other_menus");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_of_a_command_has_its_words_its_keys_and_what_it_does");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_goes_down_a_chain_and_lists_what_is_under_it");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_of_every_command_is_written_within_its_width");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_of_a_word_of_the_command_line_and_of_the_whole_list");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_refuses_a_word_that_names_nothing_and_leaves_a_job_to_its_caller");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_menu_of_the_help_has_commands_of_its_own");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_words_after_help_have_the_menus_too");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_command_line_help/test_command_line_help.c");
-  run_test(test_a_long_usage_wraps_onto_more_than_one_line, "test_a_long_usage_wraps_onto_more_than_one_line", 129);
-  run_test(test_every_wrapped_line_is_40_characters_at_max, "test_every_wrapped_line_is_40_characters_at_max", 136);
-  run_test(test_every_line_after_the_first_is_indented_two_spaces, "test_every_line_after_the_first_is_indented_two_spaces", 148);
-  run_test(test_the_lines_trimmed_and_joined_restore_the_text, "test_the_lines_trimmed_and_joined_restore_the_text", 160);
-  run_test(test_a_short_text_is_one_line, "test_a_short_text_is_one_line", 178);
-  run_test(test_every_line_of_the_help_is_within_its_width, "test_every_line_of_the_help_is_within_its_width", 186);
-  run_test(test_the_help_names_every_command_of_every_menu, "test_the_help_names_every_command_of_every_menu", 200);
-  run_test(test_each_shell_gets_its_completion_script_and_another_says_so, "test_each_shell_gets_its_completion_script_and_another_says_so", 240);
-  run_test(test_the_keys_of_each_menus_commands_are_written_under_its_title, "test_the_keys_of_each_menus_commands_are_written_under_its_title", 255);
-  run_test(test_the_words_after_a_menu_are_its_commands_and_its_jobs, "test_the_words_after_a_menu_are_its_commands_and_its_jobs", 263);
-  run_test(test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows, "test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows", 282);
+  run_test(test_a_long_usage_wraps_onto_more_than_one_line, "test_a_long_usage_wraps_onto_more_than_one_line", 127);
+  run_test(test_every_wrapped_line_is_40_characters_at_max, "test_every_wrapped_line_is_40_characters_at_max", 134);
+  run_test(test_every_line_after_the_first_is_indented_two_spaces, "test_every_line_after_the_first_is_indented_two_spaces", 146);
+  run_test(test_the_lines_trimmed_and_joined_restore_the_text, "test_the_lines_trimmed_and_joined_restore_the_text", 158);
+  run_test(test_a_short_text_is_one_line, "test_a_short_text_is_one_line", 176);
+  run_test(test_every_line_of_the_help_is_within_its_width, "test_every_line_of_the_help_is_within_its_width", 198);
+  run_test(test_the_help_names_every_command_of_every_menu, "test_the_help_names_every_command_of_every_menu", 204);
+  run_test(test_each_shell_gets_its_completion_script_and_another_says_so, "test_each_shell_gets_its_completion_script_and_another_says_so", 244);
+  run_test(test_the_keys_of_each_menus_commands_are_written_under_its_title, "test_the_keys_of_each_menus_commands_are_written_under_its_title", 259);
+  run_test(test_the_words_after_a_menu_are_its_commands_and_its_jobs, "test_the_words_after_a_menu_are_its_commands_and_its_jobs", 267);
+  run_test(test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows, "test_with_no_cell_the_help_and_the_words_write_nothing_of_their_rows", 286);
+  run_test(test_the_help_with_no_words_has_a_row_for_each_menu_and_no_command, "test_the_help_with_no_words_has_a_row_for_each_menu_and_no_command", 318);
+  run_test(test_the_help_of_a_menu_has_its_commands_and_no_other_menus, "test_the_help_of_a_menu_has_its_commands_and_no_other_menus", 337);
+  run_test(test_the_help_of_a_command_has_its_words_its_keys_and_what_it_does, "test_the_help_of_a_command_has_its_words_its_keys_and_what_it_does", 349);
+  run_test(test_the_help_goes_down_a_chain_and_lists_what_is_under_it, "test_the_help_goes_down_a_chain_and_lists_what_is_under_it", 368);
+  run_test(test_the_help_of_every_command_is_written_within_its_width, "test_the_help_of_every_command_is_written_within_its_width", 384);
+  run_test(test_the_help_of_a_word_of_the_command_line_and_of_the_whole_list, "test_the_help_of_a_word_of_the_command_line_and_of_the_whole_list", 407);
+  run_test(test_the_help_refuses_a_word_that_names_nothing_and_leaves_a_job_to_its_caller, "test_the_help_refuses_a_word_that_names_nothing_and_leaves_a_job_to_its_caller", 418);
+  run_test(test_the_menu_of_the_help_has_commands_of_its_own, "test_the_menu_of_the_help_has_commands_of_its_own", 430);
+  run_test(test_the_words_after_help_have_the_menus_too, "test_the_words_after_help_have_the_menus_too", 437);
 
   return UNITY_END();
 }

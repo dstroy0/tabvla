@@ -458,3 +458,53 @@ void test_a_chain_that_ends_on_rows_or_a_window_command_short_of_its_words_is_re
     TEST_ASSERT_GREATER_THAN_UINT(0u, nodes);
     TEST_ASSERT_GREATER_THAN_UINT(0u, short_of_words);
 }
+
+void test_the_help_of_a_command_is_written_and_the_command_does_not_run(void)
+{
+    static const char s_usage[] = "imp file clone [url] [folder]";
+    const char *const after[3] = {"file", "clone", "--help"};
+    TEST_ASSERT_EQUAL_INT(0, ran(after, 3u)->code);
+    CLI_TEST_ASSERT_CONTAINS(s_usage, s_written);
+    const char *const brief[3] = {"file", "clone", "-h"};
+    TEST_ASSERT_EQUAL_INT(0, ran(brief, 3u)->code);
+    CLI_TEST_ASSERT_CONTAINS(s_usage, s_written);
+    const char *const helped[3] = {"help", "file", "clone"};
+    TEST_ASSERT_EQUAL_INT(0, ran(helped, 3u)->code);
+    CLI_TEST_ASSERT_CONTAINS(s_usage, s_written);
+    const char *const before[3] = {"--help", "file", "clone"};
+    TEST_ASSERT_EQUAL_INT(0, ran(before, 3u)->code);
+    CLI_TEST_ASSERT_CONTAINS(s_usage, s_written);
+    // a command that acts in the window opens none
+    const char *const save[3] = {"file", "save", "--help"};
+    const Outcome *const outcome = ran(save, 3u);
+    TEST_ASSERT_EQUAL_INT(0, outcome->code);
+    TEST_ASSERT_EQUAL_INT(0, outcome->window);
+    CLI_TEST_ASSERT_CONTAINS("imp file save", s_written);
+}
+
+void test_the_help_menus_own_commands_run_and_have_help(void)
+{
+    const char *const keys[2] = {"help", "keys"};
+    TEST_ASSERT_EQUAL_INT(0, ran(keys, 2u)->code);
+    // the command writes the keys through its own source, and the help writes none of its rows
+    CLI_TEST_ASSERT_NOT_CONTAINS("imp help", s_written);
+    const char *const about_keys[3] = {"help", "keys", "--help"};
+    TEST_ASSERT_EQUAL_INT(0, ran(about_keys, 3u)->code);
+    CLI_TEST_ASSERT_CONTAINS("imp help keys", s_written);
+    const char *const twice[2] = {"help", "--help"};
+    TEST_ASSERT_EQUAL_INT(0, ran(twice, 2u)->code);
+    CLI_TEST_ASSERT_CONTAINS("imp help file", s_written);
+}
+
+void test_the_help_of_a_word_that_names_nothing_is_refused_with_why(void)
+{
+    const char *const menu[2] = {"help", "no-such-menu"};
+    TEST_ASSERT_EQUAL_INT(WRONG, ran(menu, 2u)->code);
+    CLI_TEST_ASSERT_CONTAINS("no-such-menu", s_errored);
+    const char *const command[3] = {"file", "no-such-command", "--help"};
+    TEST_ASSERT_EQUAL_INT(WRONG, ran(command, 3u)->code);
+    CLI_TEST_ASSERT_CONTAINS("no-such-command", s_errored);
+    // No tree has this job. The call looks for the job to show it, and starts nothing
+    const char *const job[3] = {"run", "no-such-job", "--help"};
+    TEST_ASSERT_NOT_EQUAL_INT(0, ran(job, 3u)->code);
+}

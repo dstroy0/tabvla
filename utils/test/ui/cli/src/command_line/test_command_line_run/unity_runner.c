@@ -28,6 +28,9 @@ extern void test_a_menu_alone_lists_its_commands_and_a_word_it_does_not_know_is_
 extern void test_a_file_of_the_tree_named_by_its_path_opens_in_the_window(void);
 extern void test_with_no_cell_the_run_ends_as_a_step_that_could_not_start(void);
 extern void test_a_chain_that_ends_on_rows_or_a_window_command_short_of_its_words_is_refused(void);
+extern void test_the_help_of_a_command_is_written_and_the_command_does_not_run(void);
+extern void test_the_help_menus_own_commands_run_and_have_help(void);
+extern void test_the_help_of_a_word_that_names_nothing_is_refused_with_why(void);
 
 
 /*=======Mock Management=====*/
@@ -117,6 +120,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_chain_that_ends_on_rows_or_a_window_command_short_of_its_words_is_refused");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_of_a_command_is_written_and_the_command_does_not_run");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_menus_own_commands_run_and_have_help");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_help_of_a_word_that_names_nothing_is_refused_with_why");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -133,6 +142,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_file_of_the_tree_named_by_its_path_opens_in_the_window, "test_a_file_of_the_tree_named_by_its_path_opens_in_the_window", 386);
   run_test(test_with_no_cell_the_run_ends_as_a_step_that_could_not_start, "test_with_no_cell_the_run_ends_as_a_step_that_could_not_start", 407);
   run_test(test_a_chain_that_ends_on_rows_or_a_window_command_short_of_its_words_is_refused, "test_a_chain_that_ends_on_rows_or_a_window_command_short_of_its_words_is_refused", 424);
+  run_test(test_the_help_of_a_command_is_written_and_the_command_does_not_run, "test_the_help_of_a_command_is_written_and_the_command_does_not_run", 462);
+  run_test(test_the_help_menus_own_commands_run_and_have_help, "test_the_help_menus_own_commands_run_and_have_help", 485);
+  run_test(test_the_help_of_a_word_that_names_nothing_is_refused_with_why, "test_the_help_of_a_word_that_names_nothing_is_refused_with_why", 499);
 
   return UNITY_END();
 }

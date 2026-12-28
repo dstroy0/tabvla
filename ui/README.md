@@ -274,6 +274,6 @@ A tree's builds sign the programs they make where `settings.json` names how:
 The programs are `imp`, the command line, and `tab`, the window, over the same jobs and the same
 door. A menu's title and one of its commands are the words for it, read from `cli/commands.json`,
 the file that the window also draws the menus from. [The app](../docs/app.md) is the guide to the window and the
-command line, and `imp help` lists every word.
+command line, and `imp help --all` lists every word.
 
 From inside the tree, `build/cli/<target>/imp run list` runs it without an install.
