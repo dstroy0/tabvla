@@ -3694,7 +3694,107 @@ static CliViewEdit *view_edit_cell(const ViewCtx *args)
     VerbaLinea consumed = {cell + append_capacity + 1ULL, consumed_capacity + 1ULL, 0ULL};
     EMBED_CALL(view_span_write, ViewCtx, .view = args->view, .from = args->from, .to = args->to, .out = &consumed);
     const unsigned long long consumed_length = mmgr_line_finish(&consumed);
-    *made = (CliViewEdit){args->from, args->to, args->from, cell, 0ULL, consumed.out, consumed_length};
+    *made = (CliViewEdit){.from = args->from,
+                          .to = args->to,
+                          .end = args->from,
+                          .put = cell,
+                          .consumed = consumed.out,
+                          .consumed_length = consumed_length};
+    return made;
+}
+
+// The bytes of a span that go to the shadow at a time
+#define VIEW_TAKEN_STAGE (1ULL << 20u)
+
+// A span of a paged text on its way to the shadow. It has the view, the stage and the bytes in it. Then come the place
+// of the span in the shadow, the bytes there, and whether a write failed
+typedef struct
+{
+    const CliView *view;
+    char *stage;
+    unsigned long long staged;
+    unsigned long long at;
+    unsigned long long written;
+    int failed;
+} ViewTaken;
+
+// the stage put into the shadow after the bytes of the span before it, and emptied
+static void view_taken_flush(ViewTaken *taken)
+{
+    unsigned long long at = 0ULL;
+    const int put = cli_pages_undo_put(&(CliPagesUndoCfg){
+        .key = taken->view->key, .text = taken->stage, .size = taken->staged, .at_out = &at});
+    taken->at = (taken->written == 0ULL) ? at : taken->at;
+    // the span is one run of the shadow, as a step has one place for it
+    taken->failed = taken->failed || !put || (at != (taken->at + taken->written));
+    taken->written += taken->staged;
+    taken->staged = 0ULL;
+}
+
+// `size` bytes put on the stage, which goes to the shadow each time that it is full
+static void view_taken_bytes(ViewTaken *taken, const char *text, unsigned long long size)
+{
+    for (unsigned long long from = 0ULL; !taken->failed && (from < size);)
+    {
+        const unsigned long long room = VIEW_TAKEN_STAGE - taken->staged;
+        const unsigned long long count = ((size - from) < room) ? (size - from) : room;
+        memor.cpy(&(MemoriaCfg){.dst = taken->stage + taken->staged, .src = text + from, .bytes = count});
+        taken->staged += count;
+        from += count;
+        if (taken->staged == VIEW_TAKEN_STAGE)
+        {
+            view_taken_flush(taken);
+        }
+    }
+}
+
+// a part of a span of a paged text, put on the stage with its line end
+static void view_taken_part(const ViewSpanPart *part)
+{
+    // Explicit cast reads the context as the span that view_edit_taken gave
+    ViewTaken *const taken = (ViewTaken *)part->context;
+    view_taken_bytes(taken, part->text, part->size);
+    view_taken_bytes(taken, "\n", part->ends ? 1ULL : 0ULL);
+}
+
+// The cell of an edit whose span is long, with the text of the span in the shadow. No cell takes that text, and thus an
+// edit takes out a span of any size. A span under VIEW_UNDO_KEPT bytes writes nothing, and `*shorter` is then 1. The
+// return is EMBED_NULL for that span too, and where a read or a write fails, with why given
+static CliViewEdit *view_edit_taken(const ViewCtx *args, int *shorter)
+{
+    ViewTaken taken = {.view = args->view,
+                       .stage = g_platform_guard->temporary_buf_alloc(VIEW_TAKEN_STAGE, g_views_owner)};
+    *shorter = 0;
+    int read = (taken.stage != EMBED_NULL) &&
+               view_span_paged(args->view, (const Position[2]){args->from, args->to}, view_taken_part, &taken);
+    if (read && (taken.written == 0ULL) && (taken.staged < VIEW_UNDO_KEPT))
+    {
+        *shorter = 1;
+    }
+    else if (read && !taken.failed && (taken.staged != 0ULL))
+    {
+        view_taken_flush(&taken);
+    }
+    read = read && !taken.failed;
+    g_platform_guard->buf_release(taken.stage, g_views_owner);
+    CliViewEdit *const made =
+        (read && !*shorter) ? g_platform_guard->temporary_buf_alloc(
+                                  EMBED_SIZEOF(CliViewEdit) + args->append_bytes + 1ULL, g_views_owner)
+                            : EMBED_NULL;
+    if (made != EMBED_NULL)
+    {
+        *made = (CliViewEdit){.from = args->from,
+                              .to = args->to,
+                              .end = args->from,
+                              .put = (char *)(made + 1),
+                              .consumed_length = taken.written,
+                              .consumed_kept = 1,
+                              .consumed_at = taken.at};
+    }
+    else if (!*shorter)
+    {
+        mmgr_line_put(args->err_msg, command_line_message("view-write.text-taken-unwritten"));
+    }
     return made;
 }
 
@@ -3732,13 +3832,14 @@ static int view_edit_cell_write(const ViewCtx *args)
     EMBED_CALL(view_cursors_carry, ViewCtx, .view = args->view, .made_read = args->made);
     // The shadow of a paged text has the text put in, and a long one stays there for the step. A long text taken out
     // goes there too. Where the shadow takes none, the step keeps the text itself
-    unsigned long long taken_at = 0ULL;
+    unsigned long long taken_at = args->made->consumed_at;
     const int put_kept = args->view->paged && (args->made->append_length >= VIEW_UNDO_KEPT);
-    const int taken_kept = args->view->paged && (args->made->consumed_length >= VIEW_UNDO_KEPT) &&
+    const int taken_kept = args->made->consumed_kept ||
+                           (args->view->paged && (args->made->consumed_length >= VIEW_UNDO_KEPT) &&
                            cli_pages_undo_put(&(CliPagesUndoCfg){.key = args->view->key,
                                                                  .text = args->made->consumed,
                                                                  .size = args->made->consumed_length,
-                                                                 .at_out = &taken_at});
+                                                                 .at_out = &taken_at}));
     // The step the edit joins or begins. An edit after the first of one input run at each cursor joins the step of that
     // input, whatever its type
     CliViewStep step;
@@ -3778,9 +3879,19 @@ static int view_edit_cell_write(const ViewCtx *args)
 // with why given
 static int view_edit(const ViewCtx *args)
 {
-    CliViewEdit *const made =
-        EMBED_CALL(view_edit_cell, ViewCtx, .view = args->view, .from = args->from, .to = args->to,
-                   .append_bytes = args->length, .append_spans = 0ULL, .err_msg = args->err_msg);
+    const ViewCtx call = {.view = args->view,
+                          .from = args->from,
+                          .to = args->to,
+                          .append_bytes = args->length,
+                          .append_spans = 0ULL,
+                          .err_msg = args->err_msg};
+    // A unit takes three bytes at most. A span inside one line with fewer units than that bound needs no look
+    const int can_be_long = args->view->paged && !args->view->sealed &&
+                            ((args->to.line != args->from.line) ||
+                             ((args->to.col - args->from.col) >= (VIEW_UNDO_KEPT / 3ULL)));
+    int shorter = 1;
+    CliViewEdit *made = can_be_long ? view_edit_taken(&call, &shorter) : EMBED_NULL;
+    made = shorter ? view_edit_cell(&call) : made;
     if (made == EMBED_NULL)
     {
         return 0;

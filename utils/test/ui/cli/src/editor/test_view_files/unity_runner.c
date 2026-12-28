@@ -23,6 +23,7 @@ extern void test_a_text_with_no_file_stays_whole(void);
 extern void test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save(void);
 extern void test_a_paste_whose_program_stops_leaves_no_part_of_it(void);
 extern void test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none(void);
+extern void test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back(void);
 
 
 /*=======Mock Management=====*/
@@ -110,6 +111,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -125,6 +128,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save, "test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save", 261);
   run_test(test_a_paste_whose_program_stops_leaves_no_part_of_it, "test_a_paste_whose_program_stops_leaves_no_part_of_it", 293);
   run_test(test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none, "test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none", 319);
+  run_test(test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back, "test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back", 365);
 
   return UNITY_END();
 }

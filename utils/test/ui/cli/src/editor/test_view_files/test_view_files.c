@@ -333,3 +333,60 @@ void test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one
     TEST_ASSERT_TRUE(typed(key, "x", 1ULL));
     saved_as(key, "cursors.txt", "xone\nxtwo\n", 10ULL);
 }
+
+// the file `name` has `copies` of the `size` bytes at s_pasted, one after the other
+static void file_has_copies(const char *name, unsigned long long size, unsigned int copies)
+{
+    char full[PATH_MAX_LEN];
+    unsigned long long whole = 0ULL;
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = name, .joined = full);
+    TEST_ASSERT_TRUE(platform_file_size(full, &whole));
+    TEST_ASSERT_EQUAL_UINT64(size * copies, whole);
+    for (unsigned int copy = 0u; copy < copies; copy += 1u)
+    {
+        unsigned long long read = 0ULL;
+        TEST_ASSERT_TRUE(platform_file_read_at(full, size * copy, s_saved, size, &read));
+        TEST_ASSERT_EQUAL_UINT64(size, read);
+        TEST_ASSERT_TRUE(memor.cmp(&(MemoriaCfg){.src = s_saved, .other = s_pasted, .bytes = size}) == 0);
+    }
+}
+
+// the view under `key` saved to its file `name`
+static void saved(const char *key, const char *name)
+{
+    char full[PATH_MAX_LEN];
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = name, .joined = full);
+    const int done = EMBED_CALL(view_save_table.save, ViewSaveCfg, .key = key, .full = full, .err_msg = &err_msg);
+    (void)mmgr_line_finish(&err_msg);
+    TEST_ASSERT_TRUE_MESSAGE(done, s_why);
+}
+
+void test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("taken.txt", "", key);
+    unsigned long long size = pasted_lines(800000u);
+    s_pasted[size] = '\n';
+    size += 1ULL;
+    clipboard_has(s_pasted, size, size);
+    const ViewInput paste = {.type = EDITOR_VIEW_KEY, .name = "paste"};
+    const ViewInput all = {.type = EDITOR_VIEW_KEY, .name = "select-all"};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    const ViewInput redo = {.type = EDITOR_VIEW_KEY, .name = "redo"};
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &paste), s_why);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &paste), s_why);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &paste), s_why);
+    // more than the temporary tier of the pool takes in one cell
+    TEST_ASSERT_TRUE((3ULL * size) > (80ULL << 20u));
+    saved(key, "taken.txt");
+    file_has_copies("taken.txt", size, 3u);
+    TEST_ASSERT_TRUE(took(key, &all));
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "z", 1ULL), s_why);
+    saved_as(key, "taken.txt", "z", 1ULL);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved(key, "taken.txt");
+    file_has_copies("taken.txt", size, 3u);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
+    saved_as(key, "taken.txt", "z", 1ULL);
+}

@@ -36,7 +36,6 @@ A short file moves into pages when an edit takes it past 1 MiB. These limits rem
 
 - One line takes 16 MiB at most.
 - A paste at more than one cursor takes 64 MiB at most.
-- One delete takes about 65 MiB at most.
 - The window does no other work during a long paste. A paste of 230 MB took 7 seconds on a Raspberry Pi 5.
 
 ## Build
