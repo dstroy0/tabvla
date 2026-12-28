@@ -455,13 +455,16 @@ int program_main(int word_count, char **words)
     if (!cli_view_place_saved(
             &(CliViewThreadCfg){.root = command_line_root(), .areas = areas, .count = count, .place = &place}))
     {
-        // the first size, in the middle of the main monitor where there is one
+        // The first size, in the middle of the main monitor where there is one, and cut to it. The view draws no frame
+        // larger than the desktop, and no window manager may be there to make the window smaller
         place = (WindowPosition){0, 0, GUI_FIRST_WIDTH, GUI_FIRST_HEIGHT, 0};
         if (count > 0u)
         {
-            // the window's size is far inside what an int represents
-            place.x = areas[0].x + (((int)areas[0].width - (int)GUI_FIRST_WIDTH) / 2);
-            place.y = areas[0].y + (((int)areas[0].height - (int)GUI_FIRST_HEIGHT) / 2);
+            place.width = (areas[0].width < GUI_FIRST_WIDTH) ? areas[0].width : GUI_FIRST_WIDTH;
+            place.height = (areas[0].height < GUI_FIRST_HEIGHT) ? areas[0].height : GUI_FIRST_HEIGHT;
+            // half a monitor less a size cut to it is far inside what an int represents
+            place.x = areas[0].x + (int)((areas[0].width - place.width) / 2u);
+            place.y = areas[0].y + (int)((areas[0].height - place.height) / 2u);
         }
     }
     static const SystemEvents s_events = {main_sized, main_input,     main_woken, main_closing,
