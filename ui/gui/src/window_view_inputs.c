@@ -9,7 +9,8 @@
 #include "window_steps.h"
 #include "window_view_frames.h"
 
-// `view_input` passed to the view displayed, its frame built anew; `edited` where it can edit the text
+// `view_input` passed to the view displayed, its frame built anew; `edited` where it can edit the text. A notice gives
+// the reason where the edit failed
 void window_view_input(const GuiWindowCtx *args)
 {
     const char *const key = gui_frames.displayed_key();
@@ -21,8 +22,13 @@ void window_view_input(const GuiWindowCtx *args)
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     if (!cli_column_input(key, args->view_input))
     {
-        (void)EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key, .input = args->view_input,
-                         .err_msg = &err_msg);
+        const int taken = EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key, .input = args->view_input,
+                                     .err_msg = &err_msg);
+        // the view gives no reason where it only has no use for the input
+        if (!taken && args->edited && (mmgr_line_finish(&err_msg) != 0ULL))
+        {
+            notice_post(&(NoticesCfg){.text = why, .failed = 1});
+        }
     }
     EMBED_CALL(window_view_take, GuiWindowCtx, .window_read = window_own_read(), .edited = args->edited);
     if (args->edited)

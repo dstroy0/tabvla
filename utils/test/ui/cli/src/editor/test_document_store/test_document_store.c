@@ -29,6 +29,9 @@
 
 #define DOCUMENT_TAKEN_MAX 64u
 
+// the most characters that the store keeps of one text, as CLI_DOC_UNITS of its source
+#define DOCUMENT_UNITS_MAX (1ULL << 22u)
+
 // the lines of the branch, a comment opened on the first and closed on the one before the last
 #define DOCUMENT_BRANCH_LINES 401u
 
@@ -225,6 +228,71 @@ void test_an_edit_end_the_text_is_refused_and_the_text_released(void)
     TEST_ASSERT_FALSE(EMBED_CALL(document_err_msg.edit, DocumentErrMsgCfg, .key = "edits", .changes = end, .edits = one,
                                  .count_u32 = 1u, .shape = &shape, .err_msg = &err_msg));
     TEST_ASSERT_FALSE(EMBED_CALL(document_text.shape, DocumentTextCfg, .key = "edits", .shape = &shape));
+}
+
+// `count` characters put into the text `kept`, which the store refuses. The text then stays as it was, and it
+// accepts the next edit
+static void assert_kept_after(unsigned long long count)
+{
+    char *const text = g_platform_guard->persistent_buf_alloc(count, g_checks_owner);
+    TEST_ASSERT_NOT_NULL(text);
+    memor.set(&(MemoriaCfg){.dst = text, .val = 'a', .bytes = count});
+    const Edit large[1] = {{{1u, 0u}, {1u, 3u}, text, count}};
+    static const Edit s_small[1] = {{{1u, 0u}, {1u, 3u}, "2nd", 3u}};
+    const Edit *const larges[1] = {large};
+    const Edit *const smalls[1] = {s_small};
+    const unsigned int one[1] = {1u};
+    static void *s_cells[4][DOCUMENT_TAKEN_MAX];
+    unsigned int taken[4] = {0u, 0u, 0u, 0u};
+    EditorShape shape;
+    VerbaLinea err_msg = {s_error, EMBED_SIZEOF(s_error), 0ULL};
+    const int stored = EMBED_CALL(document_text.store, DocumentTextCfg, .key = "kept", .text = "one line\ntwo lines",
+                                  .size = 18ULL, .shape = &shape);
+    // the store refuses a count below the max of a text only where the pool is full: cells of 8 MiB, 1 MiB, 128 KiB and 16 KiB
+    for (unsigned int step = 0u; (count < DOCUMENT_UNITS_MAX) && (step < 4u); step += 1u)
+    {
+        while (taken[step] < DOCUMENT_TAKEN_MAX)
+        {
+            void *const cell =
+                g_platform_guard->persistent_buf_alloc(DOCUMENT_TAKEN_CELL >> (3u * step), g_checks_owner);
+            if (cell == EMBED_NULL)
+            {
+                break;
+            }
+            s_cells[step][taken[step]] = cell;
+            taken[step] += 1u;
+        }
+    }
+    const int refused = !EMBED_CALL(document_err_msg.edit, DocumentErrMsgCfg, .key = "kept", .changes = larges,
+                                    .edits = one, .count_u32 = 1u, .shape = &shape, .err_msg = &err_msg);
+    for (unsigned int step = 0u; step < 4u; step += 1u)
+    {
+        for (unsigned int at = 0u; at < taken[step]; at += 1u)
+        {
+            g_platform_guard->buf_release(s_cells[step][at], g_checks_owner);
+        }
+    }
+    g_platform_guard->buf_release(text, g_checks_owner);
+    TEST_ASSERT_TRUE(stored);
+    TEST_ASSERT_TRUE(refused);
+    TEST_ASSERT_TRUE(err_msg.at != 0ULL);
+    TEST_ASSERT_TRUE(EMBED_CALL(document_text.shape, DocumentTextCfg, .key = "kept", .shape = &shape));
+    TEST_ASSERT_EQUAL_UINT64(2ULL, shape.lines);
+    assert_file_put("kept", "one line\ntwo lines");
+    TEST_ASSERT_TRUE(EMBED_CALL(document_err_msg.edit, DocumentErrMsgCfg, .key = "kept", .changes = smalls,
+                                .edits = one, .count_u32 = 1u, .shape = &shape, .err_msg = &err_msg));
+    assert_file_put("kept", "one line\n2nd lines");
+    EMBED_CALL(editor_document.release, DocumentCfg, .key = "kept");
+}
+
+void test_an_edit_past_the_most_characters_of_a_text_leaves_the_text_as_it_was(void)
+{
+    assert_kept_after(DOCUMENT_UNITS_MAX);
+}
+
+void test_an_edit_that_the_pool_has_no_cells_for_leaves_the_text_as_it_was(void)
+{
+    assert_kept_after(1ULL << 20u);
 }
 
 void test_a_key_past_the_room_of_a_name_is_kept_cut_in_it(void)

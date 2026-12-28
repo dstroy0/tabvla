@@ -145,50 +145,79 @@ EMBED_INLINE void stored_cells_release(const DocumentStoreCtx *args)
     memor.set(&(MemoriaCfg){.dst = stored, .val = 0, .bytes = EMBED_SIZEOF(*stored)});
 }
 
-// The units' cell of `stored` made ready for `units_max` units. The cell stays where it holds them. Else it goes back,
-// and a new cell takes its place with half the units again as room. No units give the cell back
-EMBED_INLINE void stored_units_room(const DocumentStoreCtx *args)
+// A new units' cell for `units_max` units into `stored`, with half the units again as room. Where the pool has no such
+// cell, one with no room past the units. 1, or 0 with no cell in `stored`
+EMBED_INLINE int stored_units_new(const DocumentStoreCtx *args)
+{
+    CliStoredLines *stored = args->stored;
+    unsigned long long room = args->units_max + (args->units_max / 2ULL);
+    stored->units = g_platform_guard->movable_buf_alloc(room * EMBED_SIZEOF(unsigned short), g_editor_owner);
+    if (stored->units == EMBED_NULL)
+    {
+        room = args->units_max;
+        stored->units = g_platform_guard->movable_buf_alloc(room * EMBED_SIZEOF(unsigned short), g_editor_owner);
+    }
+    stored->units_room = (stored->units != EMBED_NULL) ? room : 0ULL;
+    return stored->units != EMBED_NULL;
+}
+
+// The lines' three new cells for `count` lines into `stored`, with room for `lines_max` lines. 1, or 0 where the pool
+// does not have the three, and the caller gives back those that came
+EMBED_INLINE int stored_lines_new(const DocumentStoreCtx *args)
+{
+    CliStoredLines *stored = args->stored;
+    const unsigned long long place_bytes = args->lines_max * EMBED_SIZEOF(unsigned long long);
+    stored->starts = g_platform_guard->movable_buf_alloc(place_bytes, g_editor_owner);
+    stored->lengths = g_platform_guard->movable_buf_alloc(place_bytes, g_editor_owner);
+    stored->words = g_platform_guard->movable_buf_alloc(CLI_DOC_WORDS * args->lines_max * EMBED_SIZEOF(unsigned int),
+                                                        g_editor_owner);
+    stored->lines_room = args->lines_max;
+    return (stored->starts != EMBED_NULL) && (stored->lengths != EMBED_NULL) && (stored->words != EMBED_NULL);
+}
+
+// The cells of `stored` made ready for `units_max` units and `count` lines. A cell stays where it holds them. Else a
+// new one takes its place, and no units or no lines give theirs back. The new cells all come before an old one goes, as
+// the text in the old ones is the only copy. 1, or 0 with `stored` as it was
+EMBED_INLINE int stored_room(const DocumentStoreCtx *args)
 {
     CliStoredLines *stored = args->stored;
     const unsigned long long units = args->units_max;
-    if ((stored->units != EMBED_NULL) && (units != 0ULL) && (stored->units_room >= units))
-    {
-        return;
-    }
-    (void)g_platform_guard->movable_buf_release(stored->units, g_editor_owner);
-    const unsigned long long room = units + (units / 2ULL);
-    stored->units = (units != 0ULL)
-                        ? g_platform_guard->movable_buf_alloc(room * EMBED_SIZEOF(unsigned short), g_editor_owner)
-                        : EMBED_NULL;
-    stored->units_room = (stored->units != EMBED_NULL) ? room : 0ULL;
-}
-
-// The lines' three cells of `stored` made ready for `count` lines. The cells stay where they hold them. Else they go
-// back, and new cells take their place with half the lines again as room. No lines give the cells back
-EMBED_INLINE void stored_lines_room(const DocumentStoreCtx *args)
-{
-    CliStoredLines *stored = args->stored;
     const unsigned long long count = args->count;
-    if ((stored->starts != EMBED_NULL) && (count != 0ULL) && (stored->lines_room >= count))
+    const int units_stay = (stored->units != EMBED_NULL) && (units != 0ULL) && (stored->units_room >= units);
+    const int lines_stay = (stored->starts != EMBED_NULL) && (count != 0ULL) && (stored->lines_room >= count);
+    CliStoredLines fresh;
+    memor.set(&(MemoriaCfg){.dst = &fresh, .val = 0, .bytes = EMBED_SIZEOF(fresh)});
+    int met = units_stay || (units == 0ULL) ||
+              EMBED_CALL(stored_units_new, DocumentStoreCtx, .stored = &fresh, .units_max = units);
+    met =
+        met && (lines_stay || (count == 0ULL) ||
+                EMBED_CALL(stored_lines_new, DocumentStoreCtx, .stored = &fresh, .lines_max = count + (count / 2ULL)));
+    if (!met)
     {
-        return;
+        EMBED_CALL(stored_cells_release, DocumentStoreCtx, .stored = &fresh);
+        return 0;
     }
-    (void)g_platform_guard->movable_buf_release(stored->starts, g_editor_owner);
-    (void)g_platform_guard->movable_buf_release(stored->lengths, g_editor_owner);
-    (void)g_platform_guard->movable_buf_release(stored->words, g_editor_owner);
-    const unsigned long long room = count + (count / 2ULL);
-    const unsigned long long place_bytes = room * EMBED_SIZEOF(unsigned long long);
-    stored->starts = (count != 0ULL) ? g_platform_guard->movable_buf_alloc(place_bytes, g_editor_owner) : EMBED_NULL;
-    stored->lengths = (count != 0ULL) ? g_platform_guard->movable_buf_alloc(place_bytes, g_editor_owner) : EMBED_NULL;
-    stored->words =
-        (count != 0ULL)
-            ? g_platform_guard->movable_buf_alloc(CLI_DOC_WORDS * room * EMBED_SIZEOF(unsigned int), g_editor_owner)
-            : EMBED_NULL;
-    stored->lines_room = room;
+    if (!units_stay)
+    {
+        (void)g_platform_guard->movable_buf_release(stored->units, g_editor_owner);
+        stored->units = fresh.units;
+        stored->units_room = fresh.units_room;
+    }
+    if (!lines_stay)
+    {
+        (void)g_platform_guard->movable_buf_release(stored->starts, g_editor_owner);
+        (void)g_platform_guard->movable_buf_release(stored->lengths, g_editor_owner);
+        (void)g_platform_guard->movable_buf_release(stored->words, g_editor_owner);
+        stored->starts = fresh.starts;
+        stored->lengths = fresh.lengths;
+        stored->words = fresh.words;
+        stored->lines_room = fresh.lines_room;
+    }
+    return 1;
 }
 
 // `lines` stored in the movable cells of `stored` in place of their bytes before, its units left out where the work
-// has none. Returns 1, or 0 with `stored` empty where the cells cannot meet them. The four word arrays lie at the
+// has none. Returns 1, or 0 with `stored` as it was where the cells cannot meet them. The four word arrays lie at the
 // offsets the line count gives, and the room past them stays unread
 EMBED_INLINE int stored_cells_take(const DocumentStoreCtx *args)
 {
@@ -197,15 +226,9 @@ EMBED_INLINE int stored_cells_take(const DocumentStoreCtx *args)
     const unsigned long long count = lines->lines;
     const unsigned long long unit_bytes = lines->used * EMBED_SIZEOF(unsigned short);
     const unsigned long long place_bytes = count * EMBED_SIZEOF(unsigned long long);
-    EMBED_CALL(stored_units_room, DocumentStoreCtx, .stored = stored,
-               .units_max = (lines->unit != EMBED_NULL) ? lines->used : 0ULL);
-    EMBED_CALL(stored_lines_room, DocumentStoreCtx, .stored = stored, .count = count);
-    const int units_met = (stored->units != EMBED_NULL) || (lines->unit == EMBED_NULL) || (unit_bytes == 0ULL);
-    const int lines_met = (count == 0ULL) || ((stored->starts != EMBED_NULL) && (stored->lengths != EMBED_NULL) &&
-                                              (stored->words != EMBED_NULL));
-    if (!units_met || !lines_met)
+    if (!EMBED_CALL(stored_room, DocumentStoreCtx, .stored = stored,
+                    .units_max = (lines->unit != EMBED_NULL) ? lines->used : 0ULL, .count = count))
     {
-        stored_cells_release(args);
         return 0;
     }
     if (stored->units != EMBED_NULL)
@@ -1090,7 +1113,12 @@ static int edit_locked(const DocumentErrMsgCfg *args)
     }
     if (!taken)
     {
-        EMBED_CALL(cli_stored_let_go, DocumentStoreCtx, .one = one);
+        // An edit that does not fit goes against another text, and this one goes. Where the room ends, the text is
+        // the reader's only copy, and it stays as it was
+        if (!fits)
+        {
+            EMBED_CALL(cli_stored_let_go, DocumentStoreCtx, .one = one);
+        }
         command_line_message_put(
             &(MessageCfg){.id = fits ? "document-store.lines-edit-writes-could" : "document-store.edit-does-not-fit",
                           .out = args->err_msg,

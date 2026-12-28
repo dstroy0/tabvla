@@ -539,7 +539,7 @@
     "document-branch-reads.no-text-read-whole": "no text read whole is stored under {key}",
     "document-changes.not-enough-memory-revert": "not enough memory for the revert",
     "document-store.edit-does-not-fit": "an edit does not fit the text stored under {key}",
-    "document-store.lines-edit-writes-could": "the lines an edit writes could not be taken for {key}",
+    "document-store.lines-edit-writes-could": "the edit is too large, and the text stays as it was",
     "document-store.no-text-stored-under": "no text is stored under {key}",
     "editor.no-file": "No file is open in the editor.",
     "editor.no-results": "No results",
