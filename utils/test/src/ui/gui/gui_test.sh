@@ -22,7 +22,7 @@ CHECKS="$(cd "${ORIOR_CHECKS:-$HERE}" && pwd)" || exit 1
 CHECKS_RUN="${ORIOR_CHECKS_RUN:-gui_test}"
 CLI_CHECKS="$TOP/utils/test/src/ui/cli"
 WINDOW="$TOP/ui/gui/src"
-VIEW=("$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/text/utf8" "$TOP/includes/develop/coverage" "$TOP/deps/base/includes/graphics/font" "$TOP/deps/export/includes/graphics/raster" "$TOP/deps/window/includes/graphics/frame_buffer" "$TOP/deps/window/includes/graphics/glass" "$TOP/deps/window/includes/window" "$TOP/deps/window/includes/graphics/compositor" "$TOP/deps/window/includes/graphics/vector" "$TOP/includes/reddo/physics" "$TOP/includes/reddo/audio" "$TOP/includes/reddo/reddo2d")
+VIEW=("$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/text/utf8" "$TOP/includes/develop/coverage" "$TOP/deps/base/includes/graphics/font" "$TOP/deps/export/includes/graphics/raster" "$TOP/deps/window/includes/graphics/frame_buffer" "$TOP/deps/window/includes/graphics/glass" "$TOP/deps/window/includes/window" "$TOP/deps/window/includes/graphics/compositor" "$TOP/deps/window/includes/graphics/vector")
 CC="${CC:-clang}"
 
 # the system's body for this machine joins the modules, with the libraries it links. The checks test the body too

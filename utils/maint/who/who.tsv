@@ -2311,3 +2311,5 @@ number	source
 0x0906	deps/base/utils/test/src/cu/types/file_defs/who/who_check.c
 0x0907	deps/base/utils/bench/bench_exact.c
 0x0908	deps/base/utils/bench/bench_exact_arms.c
+0x0909	deps/export/includes/platform/posix/linux/linux_clipboard_window.c
+0x090a	deps/window/includes/platform/posix/linux/wayland_clipboard.c
