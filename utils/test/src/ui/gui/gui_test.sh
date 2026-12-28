@@ -240,11 +240,18 @@ if [ "$SHARED_FAILED" -ne 0 ]; then
     exit 1
 fi
 
-# The whole path of the source `name` that the check `test` includes, empty where it includes none of that name
+# The whole path of the source `name` that the check `test` includes, empty where it includes none of that name. An
+# include names it from the folder of the check, or from an include folder of the compile, in the order of the compiler
 included_path() {
-    local relative
+    local relative folder
     relative="$(sed -nE "s|^#include \"([^\"]*/${2//./\\.})\"\$|\1|p" "$1" | head -1)"
-    [ -z "$relative" ] || realpath -m "${1%/*}/$relative"
+    [ -n "$relative" ] || return 0
+    for folder in "${1%/*}" "$TOP/ui/cli/src" "$TOP/includes" "$TOP"/deps/*/includes; do
+        if [ -f "$folder/$relative" ]; then
+            realpath -m "$folder/$relative"
+            return 0
+        fi
+    done
 }
 
 # Each check linked from its object, the shared objects and those of its program, the links at once to $LINKS. A check
