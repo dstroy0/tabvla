@@ -617,6 +617,7 @@ static void window_flip_called(const GuiWindowCfg *args)
 {
     args->window->displayed = args->window->raster;
     args->window->raster = EMBED_CALL(framebuffer_rings.flip, FramebufferRingsCfg);
+    EMBED_CALL(wordmark_frame.displayed, WordmarkFrameCfg, .now_ms = clock_milliseconds());
 }
 
 void gui_window_flip(const GuiWindowCfg *args)
@@ -1189,7 +1190,8 @@ static void window_step_called(const GuiWindowCfg *args)
     EMBED_CALL(busy_running.work, BusyRunningCfg,
                .running =
                    servers_problems_checking() || cli_symbol_commands_waits() || cli_debug_commands_waits() ||
-                   cli_print_form_waits() || cli_sheet_waits() || EMBED_CALL(debug_pane_view.waits, DebugPaneViewCfg, .at = 0u) ||
+                   cli_print_form_waits() || cli_sheet_waits() ||
+                   EMBED_CALL(debug_pane_view.waits, DebugPaneViewCfg, .at = 0u) ||
                    EMBED_CALL(cli_review_opening.reading, CliReviewOpenCfg, .root = EMBED_NULL) ||
                    EMBED_CALL(cli_diff_view_source_err_msg.reading, CliDiffViewSourceErrMsgCfg, .root = EMBED_NULL) ||
                    EMBED_CALL(cli_merge.working, CliMergeCfg, .at = 0u) || cli_history_commands_waits() ||

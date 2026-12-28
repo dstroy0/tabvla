@@ -188,11 +188,14 @@ def core_limit_lifted():
     resource.setrlimit(resource.RLIMIT_CORE, (hard, hard))
 
 
-def window_started(stdout=None, stderr=None):
+def window_started(stdout=None, stderr=None, home=None):
     """The release window started alone, from the repository's top, its id retained. Its error stream, which carries
-    the cells' log, goes to build/harness/window_errors.txt where the caller names none."""
+    the cells' log, goes to build/harness/window_errors.txt where the caller names none. Its settings are in the
+    folder `home` where the caller names one."""
     windows_ended()
     env = dict(os.environ)
+    if home:
+        env["ORIOR_HOME"] = home
     errors = stderr or open(WINDOW_ERRORS, "wb")
     # on POSIX the window may write its core as it faults, up to the hard limit, for harness.py window dump
     lifted = None if os.name == "nt" else core_limit_lifted
@@ -349,6 +352,40 @@ def frames_lines_print(offset):
             int(field) for field in fields)
         print("%6d  %9d %6d  %8d %6d  %11d %6d  %11d  %6d  %5d" % (frames, draw, draw_max, shown, shown_max, events,
                                                                     events_max, gap, passes, paced))
+
+
+def cmd_wordmark(a):
+    """The window started alone and its frame times while the large name shows and flies to the bar. With --load, that
+    many programs each keep one core busy until the flight ends. The first frames are of the start. The name stays 6
+    seconds, and its flight and fade take 1.4 seconds after that. Then the frames' telemetry lines of the run. The name
+    shows on the first start of a logon alone, thus the window starts with an empty settings folder."""
+    import shutil
+
+    home = os.path.join(HARNESS_BUILD, "wordmark_home")
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    os.environ["ORIOR_HOME"] = home
+    process = window_started(home=home)
+    if not window_placed(process.pid, a.display):
+        return 1
+    telemetry_on()
+    busy = "import time\nend = time.monotonic() + %f\nwhile time.monotonic() < end: pass" % a.seconds
+    loads = [subprocess.Popen([sys.executable, "-c", busy], stdin=subprocess.DEVNULL) for _ in range(a.load)]
+    try:
+        time.sleep(a.seconds)
+        # a pass of the window writes the line of the frames before it, and a move of the pointer makes one
+        win = screen()
+        handle, _ = win.main_window(process.pid)
+        win.pointer_sent(handle, 600, 400, False, False, [(600, 400)])
+        time.sleep(0.5)
+    finally:
+        for load in loads:
+            load.kill()
+            load.wait()
+        windows_ended()
+    print("window %d, %d programs of load" % (process.pid, a.load))
+    frames_lines_print(0)
+    return 0
 
 
 def cmd_typing(a):
@@ -1827,6 +1864,11 @@ def register(sub):
     p.add_argument("--spacing", type=float, default=4.0, help="the milliseconds between moves or turns")
     p.add_argument("--id", type=int, default=0, help="the window's process, the started one where 0")
     p.set_defaults(fn=cmd_scroll)
+    p = window.add_parser("wordmark", help="the window started alone and its frame times while the large name flies to the bar")
+    p.add_argument("--display", default=None, help="the display it goes on")
+    p.add_argument("--load", type=int, default=0, help="the programs that each keep one core busy over the run")
+    p.add_argument("--seconds", type=float, default=10.0, help="the length of the run")
+    p.set_defaults(fn=cmd_wordmark)
     p = window.add_parser("typing", help="characters typed at a pace and the window's frame times over them")
     p.add_argument("--text", default="abc def ", help="the characters typed in turn")
     p.add_argument("--count", type=int, default=200, help="the characters typed")

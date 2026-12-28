@@ -10,11 +10,11 @@
 // opens the repository of tabvla (wordmark.c)
 #ifndef GUI_WORDMARK_H
 #define GUI_WORDMARK_H
+#include "embed_dispatch_layout.h"
 #include "window/frame.h"
 #include "window/glyphs.h"
 #include "window/icons.h"
 #include "window/palette.h"
-#include "embed_dispatch_layout.h"
 
 typedef struct WordmarkFrameCfg WordmarkFrameCfg;
 typedef struct WordmarkReadCfg WordmarkReadCfg;
@@ -57,6 +57,8 @@ typedef struct
 //   - whether the pane exists, with the view under it not drawn. When the pane showed, and whether TABVLA came whole
 //     on it.
 //   - whether the code read the tree.
+//   - whether the first frame of the name is on the screen. The clock of the name starts there.
+//   - the picture that the last tick owed a frame for: the stage of the flight, the way down of TABVLA and its opacity.
 //   - when the name went, 0 where it did not. Whether it still pours up the funnel, and the tip of the funnel on the
 //     foot of the bar.
 //   - where the icon was, the box of TABVLA, where its picture sits and how far it rises.
@@ -78,6 +80,10 @@ typedef struct
     int still;
     int home;
     int exists;
+    int displayed;
+    unsigned int owed_stage;
+    int owed_down;
+    unsigned int owed_opacity;
     unsigned long long visible_start_ms;
     int fade_in_finished;
     int tree_read;
@@ -124,16 +130,24 @@ void wordmark_still(const WordmarkStillCfg *args);
 // the pane displayed, with the name on it from `now`. The icon goes home at once, at each start after the first. Then
 // the tree read: the pane leaves once its least time is past
 void wordmark_are(const WordmarkFrameCfg *args);
+// A frame of the window is on the screen at `now`. The first one with the name on it starts the clock of the name. A
+// busy system can take seconds for that frame, and the name does not fade in or leave before it
+void wordmark_displayed(const WordmarkFrameCfg *args);
 void wordmark_land(const WordmarkStillCfg *args);
 void wordmark_tree_read(const WordmarkStillCfg *args);
 // the name's place in `frame`, on the frame's inside, as style.css sets it
 void wordmark_position(const WordmarkGlyphsCfg *args);
 // the way down of TABVLA from its box, in pixels, and its opacity, 0 to 255, as its transition and its animation run.
-// Then whether the window owes a frame for what moved by `now`. The pane leaves and the funnel ends as the clock passes
-// them. The tip of the funnel comes from that frame. Then the next deadline of the wordmark, 0 for none
+// Then whether the window owes a frame for what moved by `now`. A picture that the last tick owed a frame for owes no
+// second one. The pane leaves and the funnel ends as the clock passes them. The tip of the funnel comes from that
+// frame.
+//
+// Then the next deadline of the wordmark, 0 for none. Then whether the name moves at `now`. While it moves, the thread
+// of the view waits for each refresh of the display, and not for the deadline
 void wordmark_under_at(const WordmarkReadCfg *args);
 int wordmark_tick(const WordmarkFrameCfg *args);
 unsigned long long wordmark_next_deadline_ms(const WordmarkReadCfg *args);
+int wordmark_moving(const WordmarkReadCfg *args);
 // the large name, drawn as it is or as it goes: the icon on the pane or up the funnel, and TABVLA. Then the square of
 // the icon in the bar, its size from the numbers of the claim, empty where it shrank out. Then the icon, drawn on it
 // once it is home
@@ -195,15 +209,17 @@ EMBED_TABLE_STORAGE WordmarkStillNs wordmark_still_table EMBED_UNUSED = {
 typedef struct
 {
     void (*are)(const WordmarkFrameCfg *args);
+    void (*displayed)(const WordmarkFrameCfg *args);
     int (*tick)(const WordmarkFrameCfg *args);
     void (*draw)(const WordmarkFrameCfg *args);
     Rect (*logo_square)(const WordmarkFrameCfg *args);
     void (*logo_draw)(const WordmarkFrameCfg *args);
     int (*holds)(const WordmarkFrameCfg *args);
 } WordmarkFrameNs;
-EMBED_TABLE_LAYOUT(WordmarkFrameNs, are, tick, draw, logo_square, logo_draw, holds);
+EMBED_TABLE_LAYOUT(WordmarkFrameNs, are, displayed, tick, draw, logo_square, logo_draw, holds);
 EMBED_TABLE_STORAGE WordmarkFrameNs wordmark_frame EMBED_UNUSED = {
     .are = wordmark_are,
+    .displayed = wordmark_displayed,
     .tick = wordmark_tick,
     .draw = wordmark_draw,
     .logo_square = wordmark_logo_square,
@@ -224,11 +240,13 @@ typedef struct
 {
     void (*under_at)(const WordmarkReadCfg *args);
     unsigned long long (*next_deadline_ms)(const WordmarkReadCfg *args);
+    int (*moving)(const WordmarkReadCfg *args);
 } WordmarkReadNs;
-EMBED_TABLE_LAYOUT(WordmarkReadNs, under_at, next_deadline_ms);
+EMBED_TABLE_LAYOUT(WordmarkReadNs, under_at, next_deadline_ms, moving);
 EMBED_TABLE_STORAGE WordmarkReadNs wordmark_reads EMBED_UNUSED = {
     .under_at = wordmark_under_at,
     .next_deadline_ms = wordmark_next_deadline_ms,
+    .moving = wordmark_moving,
 };
 
 #endif

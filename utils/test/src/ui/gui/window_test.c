@@ -5790,6 +5790,9 @@ int program_main(int word_count, char **words)
                       .bytes = cellul.len(&(CatenaFinitaCfg){.src = command_line_root(), .cap = PATH_MAX_LEN}) + 1u});
     // Leave the name's pane, which takes every key and all text while it is, after the tree's read. Then let the
     // flight of the name to the bar and its fade end, so that no check starts while the name still owes frames.
+    //
+    // The clock of the name starts as its first frame is on the screen. The check has no screen, and starts it here.
+    EMBED_CALL(wordmark_frame.displayed, WordmarkFrameCfg, .now_ms = clock_milliseconds());
     Wake pause = WAKE_INIT;
     const unsigned long long last_ms = clock_milliseconds() + 10000ULL;
     while ((EMBED_CALL(wordmark_still_table.state, WordmarkStillCfg)->exists ||

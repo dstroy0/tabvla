@@ -438,6 +438,8 @@ int program_main(int word_count, char **words)
                                                .count = 1u});
         EMBED_CALL(main_err, MainCtx, .err_msg = &home_why);
     }
+    // this thread puts each frame on the screen and takes the input, thus it runs above the work of a busy system
+    EMBED_CALL(words_err_msg_internal.priority_own, WordsErrMsgCtx, .priority = PLATFORM_PRIORITY_RUN);
     VerbaLinea why = {error_text, EMBED_SIZEOF(error_text), 0ULL};
     unsigned int display_width = 0u;
     unsigned int display_height = 0u;

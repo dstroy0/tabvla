@@ -11,6 +11,7 @@
 #include "wordmark.h"
 
 #include "base/arith/arith.h"
+#include "base/system_calls/system_calls.h"
 #include "memoria_operor/memoria_operor.h"
 #include "program_icon.h"
 #include "window/bar_mark.h"
@@ -253,8 +254,18 @@ void wordmark_are(const WordmarkFrameCfg *args)
 {
     const unsigned long long now_ms = args->now_ms;
     s_wordmark.exists = 1;
+    s_wordmark.displayed = 0;
     s_wordmark.visible_start_ms = now_ms;
     s_wordmark.fade_in_finished = s_wordmark.still;
+}
+
+void wordmark_displayed(const WordmarkFrameCfg *args)
+{
+    if (s_wordmark.exists && !s_wordmark.displayed)
+    {
+        s_wordmark.displayed = 1;
+        s_wordmark.visible_start_ms = args->now_ms;
+    }
 }
 
 void wordmark_land(const WordmarkStillCfg *args)
@@ -718,11 +729,41 @@ EMBED_INLINE int wordmark_bar_logo_side(const WordmarkCtx *args)
 // length
 EMBED_INLINE int wordmark_flight_init(const WordmarkCtx *args);
 
+// the stage of the flight located `through` milliseconds on
+EMBED_INLINE unsigned int wordmark_stage_at(const WordmarkCtx *args)
+{
+    const unsigned long long reached = args->through / WORDMARK_FRAME_MS;
+    // the stage is one of the stages, far fewer than an int counts
+    return (reached >= WORDMARK_FLIGHT_STAGES) ? WORDMARK_FLIGHT_STAGES - 1u : (unsigned int)reached;
+}
+
+// Whether the name at `now` is another picture than the last tick owed a frame for. The call then keeps this picture.
+// While the icon does not pour, its stage is WORDMARK_FLIGHT_STAGES
+EMBED_INLINE int wordmark_picture_changed(const WordmarkFrameCfg *args)
+{
+    int down = 0;
+    unsigned int opacity = 0u;
+    EMBED_CALL(wordmark_reads.under_at, WordmarkReadCfg, .now_ms = args->now_ms, .down = &down, .opacity = &opacity);
+    const unsigned int stage = s_wordmark.pours ? EMBED_CALL(wordmark_stage_at, WordmarkCtx,
+                                                             .through = args->now_ms - s_wordmark.exit_start_ms)
+                                                : WORDMARK_FLIGHT_STAGES;
+    const int changed =
+        (stage != s_wordmark.owed_stage) || (down != s_wordmark.owed_down) || (opacity != s_wordmark.owed_opacity);
+    s_wordmark.owed_stage = stage;
+    s_wordmark.owed_down = down;
+    s_wordmark.owed_opacity = opacity;
+    return changed;
+}
+
 int wordmark_tick(const WordmarkFrameCfg *args)
 {
     const unsigned long long now_ms = args->now_ms;
     if (s_wordmark.exists)
     {
+        if (!s_wordmark.displayed)
+        {
+            return 0;
+        }
         const unsigned long long through = now_ms - s_wordmark.visible_start_ms;
         if (s_wordmark.tree_read && (through >= WORDMARK_MIN_VISIBLE_MS))
         {
@@ -745,7 +786,7 @@ int wordmark_tick(const WordmarkFrameCfg *args)
                 return 1;
             }
             const Rect logo = wordmark_frame.logo_square(args);
-            s_wordmark.exit_start_ms = now_ms;
+            const unsigned long long made_from_ms = clock_milliseconds();
             s_wordmark.tip_y = args->frame->top_menu.y + args->frame->top_menu.height;
             s_wordmark.tip_left = logo.x;
             s_wordmark.tip_right = logo.x + EMBED_CALL(wordmark_bar_logo_side, WordmarkCtx, .frame = args->frame);
@@ -767,11 +808,14 @@ int wordmark_tick(const WordmarkFrameCfg *args)
                 s_wordmark.row = EMBED_NULL;
                 s_wordmark.name.pixels = EMBED_NULL;
             }
+            // The clock of the flight starts after the call made its stages. The large name rests on the screen until
+            // then, and the flight loses no stage to that work
+            s_wordmark.exit_start_ms = now_ms + (clock_milliseconds() - made_from_ms);
             return 1;
         }
-        const int pending = !s_wordmark.fade_in_finished;
-        s_wordmark.fade_in_finished = through >= WORDMARK_FADE_IN_DELAY_MS + WORDMARK_FADE_IN_MS;
-        return pending;
+        s_wordmark.fade_in_finished =
+            s_wordmark.fade_in_finished || (through >= WORDMARK_FADE_IN_DELAY_MS + WORDMARK_FADE_IN_MS);
+        return wordmark_picture_changed(args);
     }
     if (s_wordmark.exit_start_ms == 0ULL)
     {
@@ -798,18 +842,43 @@ int wordmark_tick(const WordmarkFrameCfg *args)
         s_wordmark.under.height = 0u;
         s_wordmark.created_em = 0u;
         s_wordmark.positioned_width = 0u;
+        return 1;
     }
-    return 1;
+    return wordmark_picture_changed(args);
+}
+
+int wordmark_moving(const WordmarkReadCfg *args)
+{
+    if (s_wordmark.exists)
+    {
+        return s_wordmark.displayed && !s_wordmark.fade_in_finished &&
+               (args->now_ms - s_wordmark.visible_start_ms >= WORDMARK_FADE_IN_DELAY_MS);
+    }
+    if (s_wordmark.exit_start_ms == 0ULL)
+    {
+        return 0;
+    }
+    const unsigned long long through = args->now_ms - s_wordmark.exit_start_ms;
+    return s_wordmark.pours || (through < WORDMARK_SLIDE_MS) ||
+           (through >= WORDMARK_SLIDE_MS + WORDMARK_FADE_OUT_DELAY_MS);
 }
 
 unsigned long long wordmark_next_deadline_ms(const WordmarkReadCfg *args)
 {
     const unsigned long long now_ms = args->now_ms;
+    if (wordmark_moving(args))
+    {
+        return now_ms + WORDMARK_FRAME_MS;
+    }
     if (s_wordmark.exists)
     {
+        if (!s_wordmark.displayed)
+        {
+            return 0ULL;
+        }
         if (!s_wordmark.fade_in_finished)
         {
-            return now_ms + WORDMARK_FRAME_MS;
+            return s_wordmark.visible_start_ms + WORDMARK_FADE_IN_DELAY_MS;
         }
         if (!s_wordmark.tree_read)
         {
@@ -817,7 +886,10 @@ unsigned long long wordmark_next_deadline_ms(const WordmarkReadCfg *args)
         }
         return s_wordmark.visible_start_ms + WORDMARK_MIN_VISIBLE_MS;
     }
-    return (s_wordmark.exit_start_ms != 0ULL) ? now_ms + WORDMARK_FRAME_MS : 0ULL;
+    // with the icon home, TABVLA rests until its fade out starts
+    return (s_wordmark.exit_start_ms != 0ULL)
+               ? s_wordmark.exit_start_ms + WORDMARK_SLIDE_MS + WORDMARK_FADE_OUT_DELAY_MS
+               : 0ULL;
 }
 
 // the extent of the icon across its rows from `from_row` to before `to_row`, widened into `from_pointer` and
@@ -1091,10 +1163,7 @@ EMBED_INLINE int wordmark_flight_init(const WordmarkCtx *args)
 // the stage of the flight located `through` milliseconds on, blitted
 EMBED_INLINE void wordmark_stage_layout(const WordmarkCtx *args)
 {
-    const unsigned long long reached = args->through / WORDMARK_FRAME_MS;
-    // the stage is one of the stages, far fewer than an int counts
-    const unsigned int stage =
-        (reached >= WORDMARK_FLIGHT_STAGES) ? WORDMARK_FLIGHT_STAGES - 1u : (unsigned int)reached;
+    const unsigned int stage = wordmark_stage_at(args);
     for (unsigned int at = s_wordmark.flight_first[stage]; at < s_wordmark.flight_first[stage + 1u]; at += 1u)
     {
         const WordmarkSpan *const span = &s_wordmark.flight_span[at];

@@ -3,13 +3,13 @@
 // wordmark_test.c: the wordmark's check. The wordmark starts with no icon home, and the icon then lands home. The
 // wordmark tells that it read the tree. The icon's square in the bar has a size once the icon is home, and the icon
 // draws on it. TABVLA's way down and its opacity stay in their ranges
+#include "../../../../../ui/gui/src/gui_icons.h"
+#include "../../../../../ui/gui/src/wordmark.h"
+#include "../cli/cli_check.h"
 #include "window/block.h"
 #include "window/frame.h"
 #include "window/icons.h"
 #include "window/palette.h"
-#include "../../../../../ui/gui/src/gui_icons.h"
-#include "../../../../../ui/gui/src/wordmark.h"
-#include "../cli/cli_check.h"
 
 int program_main(int word_count, char **words)
 {
@@ -50,7 +50,8 @@ int program_main(int word_count, char **words)
 
     const Rect square = EMBED_CALL(wordmark_frame.logo_square, WordmarkFrameCfg, .now_ms = 1000ULL, .frame = &frame,
                                    .palette = palette, .raster = &raster);
-    cli_check((square.width > 0) && (square.height > 0), "the icon's square in the bar has a size once the icon is home");
+    cli_check((square.width > 0) && (square.height > 0),
+              "the icon's square in the bar has a size once the icon is home");
     EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = &raster, .rect = (Rect){0, 0, 1440, 920},
                .color = 0u);
     EMBED_CALL(wordmark_frame.logo_draw, WordmarkFrameCfg, .now_ms = 1000ULL, .frame = &frame, .palette = palette,
@@ -65,6 +66,70 @@ int program_main(int word_count, char **words)
         }
     }
     cli_check(drawn, "the icon is drawn on its square");
+
+    // the clock of the name starts as its first frame is on the screen, and not before
+    EMBED_CALL(wordmark_still_table.init, WordmarkStillCfg, .still = 0);
+    EMBED_CALL(wordmark_frame.are, WordmarkFrameCfg, .now_ms = 1000ULL);
+    EMBED_CALL(wordmark_still_table.tree_read, WordmarkStillCfg, .still = 0);
+    cli_check(
+        !EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = 20000ULL, .frame = &frame, .palette = palette) &&
+            wordmark->exists,
+        "a name with no frame on the screen owes none and does not leave");
+    cli_check(EMBED_CALL(wordmark_reads.next_deadline_ms, WordmarkReadCfg, .now_ms = 20000ULL) == 0ULL,
+              "a name with no frame on the screen sets no deadline");
+    EMBED_CALL(wordmark_frame.displayed, WordmarkFrameCfg, .now_ms = 20000ULL);
+    EMBED_CALL(wordmark_frame.displayed, WordmarkFrameCfg, .now_ms = 20100ULL);
+    cli_check(wordmark->visible_start_ms == 20000ULL, "the first frame on the screen alone starts the clock");
+    cli_check(!EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = 20100ULL) &&
+                  (EMBED_CALL(wordmark_reads.next_deadline_ms, WordmarkReadCfg, .now_ms = 20100ULL) ==
+                   20000ULL + WORDMARK_FADE_IN_DELAY_MS),
+              "nothing moves in the delay, and the deadline is its end");
+
+    // the fade in: a frame for each new picture, and none for the same picture again
+    const unsigned long long fades_ms = 20000ULL + WORDMARK_FADE_IN_DELAY_MS + 100ULL;
+    cli_check(EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = fades_ms), "the fade in moves");
+    cli_check(
+        EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = fades_ms, .frame = &frame, .palette = palette),
+        "a new picture of the fade owes a frame");
+    cli_check(
+        !EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = fades_ms, .frame = &frame, .palette = palette),
+        "the same picture owes no frame");
+    const unsigned long long whole_ms = 20000ULL + WORDMARK_FADE_IN_DELAY_MS + WORDMARK_FADE_IN_MS;
+    cli_check(
+        EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = whole_ms, .frame = &frame, .palette = palette) &&
+            !EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = whole_ms),
+        "the end of the fade owes its last frame, and then nothing moves");
+
+    // the flight: it moves until the icon is home, rests while TABVLA waits, and moves again as TABVLA fades out
+    const unsigned long long leaves_ms = 20000ULL + WORDMARK_MIN_VISIBLE_MS;
+    cli_check(
+        EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = leaves_ms, .frame = &frame, .palette = palette) &&
+            !wordmark->exists && wordmark->pours,
+        "the name leaves after its least time");
+    const unsigned long long exit_ms = wordmark->exit_start_ms;
+    cli_check(exit_ms >= leaves_ms, "the clock of the flight starts after its stages are made");
+    cli_check(EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = exit_ms + 100ULL), "the flight moves");
+    cli_check(EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = exit_ms + WORDMARK_FRAME_MS, .frame = &frame,
+                         .palette = palette) &&
+                  !EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = exit_ms + WORDMARK_FRAME_MS + 1ULL,
+                              .frame = &frame, .palette = palette),
+              "a stage of the flight owes one frame");
+    const unsigned long long rests_ms = exit_ms + WORDMARK_FLIGHT_MS;
+    cli_check(
+        EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = rests_ms, .frame = &frame, .palette = palette) &&
+            wordmark->home,
+        "the icon is home at the end of the flight");
+    const unsigned long long out_ms = exit_ms + WORDMARK_SLIDE_MS + WORDMARK_FADE_OUT_DELAY_MS;
+    cli_check(!EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = rests_ms) &&
+                  (EMBED_CALL(wordmark_reads.next_deadline_ms, WordmarkReadCfg, .now_ms = rests_ms) == out_ms),
+              "TABVLA rests until its fade out, and the deadline is the start of that fade");
+    cli_check(EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = out_ms), "the fade out moves");
+    cli_check(EMBED_CALL(wordmark_frame.tick, WordmarkFrameCfg, .now_ms = out_ms + WORDMARK_FADE_OUT_MS,
+                         .frame = &frame, .palette = palette) &&
+                  (wordmark->exit_start_ms == 0ULL) &&
+                  (EMBED_CALL(wordmark_reads.next_deadline_ms, WordmarkReadCfg,
+                              .now_ms = out_ms + WORDMARK_FADE_OUT_MS) == 0ULL),
+              "the name owes its last frame, and sets no deadline after it");
 
     EMBED_CALL(wordmark_still_table.init, WordmarkStillCfg, .still = 0);
     EMBED_CALL(window_glyphs.free, GlyphsCfg);

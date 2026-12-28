@@ -13,15 +13,16 @@
 #include "gui_chrome.h"
 #include "gui_preferences.h"
 
+#include "../../cli/src/command_line/door_commands.h"
 #include "base/job_ring/job_ring.h"
 #include "base/rings/rings.h"
 #include "base/system_calls/command_line_base.h"
 #include "program/command_line/command_line.h"
 #include "text/messages/messages.h"
-#include "window/system.h"
-#include "../../cli/src/command_line/door_commands.h"
 #include "window.h"
+#include "window/system.h"
 #include "window_floated.h"
+#include "wordmark.h"
 
 EMBED_STATIC_ASSERT(EMBED_SIZEOF(CliViewEvent) <= VIEW_EVENT_SEGMENT,
                     "a CliViewEvent fits one segment of the event ring");
@@ -469,10 +470,10 @@ static void view_icons_order(void)
         return;
     }
     s_view.icons_ordered = 1;
-    if (EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .icon = &s_view.icon_small,
-                   .size = THREAD_ICON_SMALL, .segment = 0u) &&
-        EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .icon = &s_view.icon_large,
-                   .size = ICON_LARGE, .segment = 1u))
+    if (EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .icon = &s_view.icon_small, .size = THREAD_ICON_SMALL,
+                   .segment = 0u) &&
+        EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .icon = &s_view.icon_large, .size = ICON_LARGE,
+                   .segment = 1u))
     {
         const CliViewOrder order = {
             .type = CLI_VIEW_ORDER_ICON, .raster = s_view.icon_small, .raster_large = s_view.icon_large};
@@ -1301,13 +1302,14 @@ static void view_run(void *context)
             EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_view.wake, .seen = seen);
             continue;
         }
-        // While a part of the window moves, or the editor's scroll moves, each pass waits for the last frame on the
-        // screen. Then the pass waits for the display's next refresh, and the next pass draws the next frame. A present
-        // can return at once. The refresh paces the frames, and the present does not. A system with no refresh to
-        // wait for sleeps one refresh. Windows waits on the refresh, because a timed wait there sleeps to the step of
-        // the system timer
+        // While a part of the window, the editor's scroll or the large name moves, each pass waits for the last frame
+        // on the screen. Then the pass waits for the display's next refresh, and the next pass draws the next frame. A
+        // present can return at once. The refresh paces the frames, and the present does not. A system with no refresh
+        // to wait for sleeps one refresh. Windows waits on the refresh, because a timed wait there sleeps to the step
+        // of the system timer
         if (gui_chrome_record.state()->autohide_moving || gui_scroll.state()->moving ||
-            gui_chrome_record.state()->buttons_moving)
+            gui_chrome_record.state()->buttons_moving ||
+            EMBED_CALL(wordmark_reads.moving, WordmarkReadCfg, .now_ms = clock_milliseconds()))
         {
             s_view.tick_at_ms = clock_milliseconds();
             s_frame_telemetry.moving_passes += 1ULL;
@@ -1428,7 +1430,8 @@ int cli_view_begin(const CliViewBeginCfg *args)
     *args->decorated_out = s_view.title_ordered;
     s_view.thread.run = view_run;
     s_view.thread.context = EMBED_NULL;
-    s_view.thread.priority = PLATFORM_PRIORITY_WORK;
+    // the reader waits on each frame of this thread, thus it runs above the work of a busy system
+    s_view.thread.priority = PLATFORM_PRIORITY_RUN;
     (void)EMBED_ATOMIC_ADD_32(&s_view.running, 1u);
     if (!EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &s_view.thread))
     {
