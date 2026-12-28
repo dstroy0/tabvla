@@ -191,6 +191,58 @@ unsigned long long view_units_get(const ViewCtx *args)
     return count;
 }
 
+// the byte of the `size` bytes of `text` that its unit `col` starts at, or `size` past its last unit
+EMBED_INLINE unsigned long long view_unit_byte(const char *text, unsigned long long size, unsigned long long col)
+{
+    unsigned long long at = 0ULL;
+    for (unsigned long long units = 0ULL; (units < col) && (at < size);)
+    {
+        unsigned long long consumed = 0ULL;
+        const unsigned int character = EMBED_CALL(platform_text_at.character, TextAtCfg, .text = text, .size = size,
+                                                  .at = at, .length = &consumed);
+        at += (consumed != 0ULL) ? consumed : 1ULL;
+        units += (character >= 0x10000u) ? 2ULL : 1ULL;
+    }
+    return (at < size) ? at : size;
+}
+
+// the lines that a span of a paged text reads at a time at first. A block that the pages refuse goes to half as many
+#define VIEW_SPAN_BLOCK 4096ULL
+
+int view_span_paged(const CliView *view, const Position span[2], void (*each)(const ViewSpanPart *part), void *context)
+{
+    const char **const lines =
+        g_platform_guard->temporary_buf_alloc(VIEW_SPAN_BLOCK * EMBED_SIZEOF(*lines), g_views_owner);
+    unsigned long long block = VIEW_SPAN_BLOCK;
+    unsigned long long line = span[0].line;
+    int read = lines != EMBED_NULL;
+    while (read && (line <= span[1].line))
+    {
+        const unsigned long long left = (span[1].line - line) + 1ULL;
+        unsigned long long count = 0ULL;
+        char *const cell = EMBED_CALL(cli_pages_from.lines_alloc, CliPagesFromCfg, .key = view->key, .from = line,
+                                      .to = line + ((left < block) ? left : block), .line = lines, .count = &count,
+                                      .owner = g_views_owner);
+        for (unsigned long long at = 0ULL; (cell != EMBED_NULL) && (at < count); at += 1ULL)
+        {
+            const int last = (line + at) == span[1].line;
+            const unsigned long long size = cellul.len(&(CatenaFinitaCfg){.src = lines[at], .cap = POOL_BYTES});
+            const unsigned long long end = last ? view_unit_byte(lines[at], size, span[1].col) : size;
+            const unsigned long long start =
+                ((line + at) == span[0].line) ? view_unit_byte(lines[at], size, span[0].col) : 0ULL;
+            const ViewSpanPart part = {lines[at] + start, (end > start) ? (end - start) : 0ULL, !last, context};
+            each(&part);
+        }
+        g_platform_guard->buf_release(cell, g_views_owner);
+        line += count;
+        // a block of no lines goes to half as many, and a line alone that does not read ends the span
+        read = (count != 0ULL) || (block > 1ULL);
+        block = (count != 0ULL) ? block : (block / 2ULL);
+    }
+    g_platform_guard->buf_release((void *)lines, g_views_owner);
+    return read;
+}
+
 // whether a unit is a character of a word
 int view_word_unit(const ViewCtx *args)
 {

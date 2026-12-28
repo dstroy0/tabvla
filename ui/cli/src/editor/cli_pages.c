@@ -1043,6 +1043,11 @@ typedef struct
     const FilePageLines *lines;
     unsigned char *storage;
     VerbaLinea *err_msg;
+    unsigned long long from;
+    unsigned long long to_value;
+    unsigned long long head;
+    const char *tail;
+    unsigned long long tail_length;
 } PagesEditCtx;
 
 // the byte a col counted in UTF-16 units falls at in `length` bytes of `line`, past its end for a col past it
@@ -1065,17 +1070,105 @@ EMBED_INLINE unsigned long long cli_byte_at(const PagesEditCtx *args)
     return length;
 }
 
-// one edit written over the text: 1, or 0 with why given. The code reads the lines that it reaches into `lines`. It
-// keeps the head of the first and the tail of the last about its text, in a cell of their size. Then it puts those
-// lines in their place (file_paging_put)
+// Where one edit of a put ends that takes the lines at `line` from its byte `col` on. It is `length`, or past the last
+// line end within the bound of an edit. It is `col` where a line passes that bound
+EMBED_INLINE unsigned long long cli_put_end(const PagesEditCtx *args)
+{
+    unsigned long long end = args->length;
+    if ((end - args->col) > FILE_PAGE_PUT)
+    {
+        end = args->col + FILE_PAGE_PUT;
+        while ((end > args->col) && (args->line[end - 1ULL] != '\n'))
+        {
+            end -= 1ULL;
+        }
+    }
+    return end;
+}
+
+// The text of `edit`, between `head` bytes of the line at `line` and the rest of the line at `last`, put over the lines
+// from `from` to before `to_value`. A cell takes the first line and the last line that this makes. The lines between
+// them go from the text of the edit. A second copy of a long text can pass the room of the temporary tier. The put takes
+// them as edits that follow one another. It goes in whole or not at all
+EMBED_INLINE FilePageAnswer cli_lines_put(const PagesEditCtx *args)
+{
+    const char *const text = args->edit->text;
+    const unsigned long long length = args->edit->length;
+    const char *const newline = memor.chr(&(MemoriaCfg){.src = text, .val = '\n', .bytes = length});
+    // the first line of the text with its line end, and where its last line starts. A text of one line is all head
+    const unsigned long long opening = (newline != EMBED_NULL) ? ((unsigned long long)(newline - text) + 1ULL) : length;
+    unsigned long long closing = length;
+    while ((newline != EMBED_NULL) && (text[closing - 1ULL] != '\n'))
+    {
+        closing -= 1ULL;
+    }
+    // the two lines, the newline that ends the last one, and the byte a line reserves back for its terminator
+    const unsigned long long size = args->head + opening + (length - closing) + args->tail_length + 2ULL;
+    // two edits that follow one another have more bytes than the bound, and the first line and the last have one each
+    const unsigned long long max = (2ULL * (length / FILE_PAGE_PUT)) + 4ULL;
+    char *const cell = g_platform_guard->temporary_buf_alloc(size, g_editor_owner);
+    FilePageEdit *const edit = g_platform_guard->temporary_buf_alloc(max * EMBED_SIZEOF(*edit), g_editor_owner);
+    FilePageAnswer answer = ((cell != EMBED_NULL) && (edit != EMBED_NULL)) ? FILE_PAGE_DONE : FILE_PAGE_NO_ROOM;
+    if (answer == FILE_PAGE_DONE)
+    {
+        VerbaLinea written = {cell, size, 0ULL};
+        mmgr_line_put_n(&written, args->line, args->head);
+        mmgr_line_put_n(&written, text, opening);
+        const unsigned long long first = (newline != EMBED_NULL) ? written.at : 0ULL;
+        mmgr_line_put_n(&written, text + closing, length - closing);
+        mmgr_line_put_n(&written, args->tail, args->tail_length);
+        mmgr_line_ch(&written, '\n');
+        answer = mmgr_line_ok(&written) ? FILE_PAGE_DONE : FILE_PAGE_NO_ROOM;
+        unsigned long long count = 0ULL;
+        if (first != 0ULL)
+        {
+            edit[count] = (FilePageEdit){args->from, args->to_value, cell, first};
+            count += 1ULL;
+        }
+        for (unsigned long long at = opening; (answer == FILE_PAGE_DONE) && (at < closing);)
+        {
+            const unsigned long long end =
+                EMBED_CALL(cli_put_end, PagesEditCtx, .line = text, .length = closing, .col = at);
+            answer = (end == at) ? FILE_PAGE_PUT_LARGER : FILE_PAGE_DONE;
+            edit[count] = (FilePageEdit){args->to_value, args->to_value, text + at, end - at};
+            count += 1ULL;
+            at = end;
+        }
+        edit[count] = (FilePageEdit){(count == 0ULL) ? args->from : args->to_value, args->to_value, cell + first,
+                                     written.at - first};
+        count += 1ULL;
+        if (answer == FILE_PAGE_DONE)
+        {
+            answer = EMBED_CALL(file_paging_put_each, FilePagingPutEachCfg, .paged = &args->one->paged, .edit = edit,
+                                .count = count);
+        }
+    }
+    g_platform_guard->buf_release(edit, g_editor_owner);
+    g_platform_guard->buf_release(cell, g_editor_owner);
+    return answer;
+}
+
+// one edit written over the text: 1, or 0 with why given. The code reads the first line and the last line that it
+// reaches into `lines`, and not those between them. It keeps the head of the first and the tail of the last about its
+// text, and puts those lines in their place (cli_lines_put)
 EMBED_INLINE int cli_edit_write(const PagesEditCtx *args)
 {
     CliPaged *one = args->one;
     FilePageLines *lines = args->lines_out;
     VerbaLinea *err_msg = args->err_msg;
+    const unsigned long long from = args->edit->from.line;
     const unsigned long long reach = args->edit->to.line + 1ULL;
-    if (!EMBED_CALL(cli_pages_lines_err_msg_internal.page_lines_get, CliPagesLinesErrMsgCtx, .one = one,
-                    .from = args->edit->from.line, .to_value = reach, .lines = lines, .err_msg = err_msg))
+    if (reach <= from)
+    {
+        return EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = FILE_PAGE_PAST_TEXT,
+                          .one = one, .line = args->edit->to.line, .err_msg = err_msg);
+    }
+    const unsigned long long ends = ((reach - from) > 1ULL) ? 2ULL : 1ULL;
+    const FilePageRange range[2] = {{from, from + 1ULL}, {reach - 1ULL, reach}};
+    const FilePageAnswer read = EMBED_CALL(file_paging_ranges_get, FilePagingRangesCfg, .paged = &one->paged,
+                                           .range = range, .count = ends, .lines = lines);
+    if (!EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = read, .one = one,
+                    .line = from, .err_msg = err_msg))
     {
         return 0;
     }
@@ -1084,7 +1177,7 @@ EMBED_INLINE int cli_edit_write(const PagesEditCtx *args)
         mmgr_line_put(err_msg, command_line_message("pages-edit.lines-edit-reaches-more"));
         return 0;
     }
-    if ((lines->count == 0ULL) || (lines->count != (reach - args->edit->from.line)))
+    if (lines->count != ends)
     {
         return EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = FILE_PAGE_PAST_TEXT,
                           .one = one, .line = args->edit->to.line, .err_msg = err_msg);
@@ -1097,34 +1190,9 @@ EMBED_INLINE int cli_edit_write(const PagesEditCtx *args)
         EMBED_CALL(cli_byte_at, PagesEditCtx, .line = first, .length = first_length, .col = args->edit->from.col);
     const unsigned long long tail =
         EMBED_CALL(cli_byte_at, PagesEditCtx, .line = last, .length = last_length, .col = args->edit->to.col);
-    // the head, the edit's text, the tail, the newline that ends the last line, and the byte a line reserves back for
-    // its terminator
-    const unsigned long long size = head + args->edit->length + (last_length - tail) + 2ULL;
-    if (size > FILE_PAGE_PUT)
-    {
-        return EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = FILE_PAGE_PUT_LARGER,
-                          .one = one, .err_msg = err_msg);
-    }
-    char *const text = g_platform_guard->temporary_buf_alloc(size, g_editor_owner);
-    if (text == EMBED_NULL)
-    {
-        mmgr_line_put(err_msg, command_line_message("pages-edit.not-enough-memory-edit"));
-        return 0;
-    }
-    VerbaLinea written = {text, size, 0ULL};
-    mmgr_line_put_n(&written, first, head);
-    mmgr_line_put_n(&written, args->edit->text, args->edit->length);
-    mmgr_line_put_n(&written, last + tail, last_length - tail);
-    mmgr_line_ch(&written, '\n');
-    if (!mmgr_line_ok(&written))
-    {
-        g_platform_guard->buf_release(text, g_editor_owner);
-        mmgr_line_put(err_msg, command_line_message("pages-edit.not-enough-memory-edit"));
-        return 0;
-    }
-    const FilePageAnswer put = EMBED_CALL(file_paging_put, FilePagingPutCfg, .paged = &one->paged,
-                                          .from = args->edit->from.line, .to = reach, .text = text, .size = written.at);
-    g_platform_guard->buf_release(text, g_editor_owner);
+    const FilePageAnswer put =
+        EMBED_CALL(cli_lines_put, PagesEditCtx, .one = one, .edit = args->edit, .line = first, .head = head,
+                   .tail = last + tail, .tail_length = last_length - tail, .from = from, .to_value = reach);
     return EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = put, .one = one,
                       .err_msg = err_msg);
 }

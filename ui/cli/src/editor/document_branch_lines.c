@@ -245,9 +245,10 @@ int document_branch_runs_capacity(const DocumentBranchCtx *args)
             saved += CLI_DOC_RECORD_HEAD + (2ULL * line_runs);
         }
     }
-    // the cell holds the runs and the words added twice over. Thus the next saves fill the room before the call
-    // gathers the runs again
-    const unsigned long long capacity = 2ULL * (saved + args->more);
+    // The cell holds the runs and the words added twice over, and a word for each line. Thus the next saves fill the
+    // room before the call gathers the runs again. The walk above takes every line of the text. A paged text saves the
+    // runs of few lines, and without the words of its lines each few saves walked them all
+    const unsigned long long capacity = (2ULL * (saved + args->more)) + lines->lines;
     if (capacity > 0xffffffffULL)
     {
         return 0;

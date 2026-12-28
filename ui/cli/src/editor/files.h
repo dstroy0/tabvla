@@ -260,6 +260,9 @@ typedef struct
 // out the files the explorer's patterns hide, and goes out as a JSON array of paths (files_search.c, files_find.c)
 int cli_files_search(const FilesRootOutErrMsgCfg *args);
 
+// the most bytes of a text that the store holds whole. A longer one is in the pages, which have no such bound
+#define CLI_WINDOW_FROM (1024ULL * 1024ULL)
+
 // What opening a file left: nothing, with why given; its text stored whole; its text paged; or a file that is not text,
 // nothing stored. Then nothing yet: in the remote mode the far imp sends the text, and an open again after it comes
 // stores it. Last, a PDF file, which shows its pages, with a text of no bytes stored

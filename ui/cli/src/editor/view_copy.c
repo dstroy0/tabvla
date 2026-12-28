@@ -37,16 +37,17 @@
 #include "view_units.h"
 #include "vim.h"
 
-EMBED_INLINE void view_copied_span(const CliStoredText *one, const CliViewCursor *cursor, int lines, Position *from,
-                                   Position *to);
-EMBED_INLINE unsigned long long view_copied_units(const CliStoredText *one, Position from, Position to, int put);
+EMBED_INLINE void view_copied_span(const CliView *view, const CliStoredText *one, const CliViewCursor *cursor,
+                                   int lines, Position *from, Position *to);
+EMBED_INLINE unsigned long long view_copied_units(const CliView *view, const CliStoredText *one, Position from,
+                                                  Position to, int put);
 EMBED_INLINE int view_copied_read(const ViewCtx *args);
 static void view_copied_job(void *context);
 
 // The span that the cursor `one` copies: its selection, or where `lines` its whole line and its line end. The text's
 // last line has no line end
-EMBED_INLINE void view_copied_span(const CliStoredText *one, const CliViewCursor *cursor, int lines, Position *from,
-                                   Position *to)
+EMBED_INLINE void view_copied_span(const CliView *view, const CliStoredText *one, const CliViewCursor *cursor,
+                                   int lines, Position *from, Position *to)
 {
     const int anchored = EMBED_CALL(view_before, ViewCtx, .one = cursor->anchor, .other = cursor->cursor);
     *from = anchored ? cursor->anchor : cursor->cursor;
@@ -55,10 +56,21 @@ EMBED_INLINE void view_copied_span(const CliStoredText *one, const CliViewCursor
     {
         unsigned long long start = 0ULL;
         unsigned long long length = 0ULL;
-        view_line_place(one, cursor->cursor.line, &start, &length);
+        const unsigned long long count = view->paged ? view_lines(&(ViewCtx){.view_read = view}) : one->lines.lines;
+        if (view->paged)
+        {
+            // the count of the units alone is of use, and their cell goes back
+            unsigned short *const units = view_units_alloc(
+                &(ViewCtx){.view_read = view, .line = cursor->cursor.line, .capacity_pointer = &length});
+            g_platform_guard->buf_release(units, g_views_owner);
+        }
+        else
+        {
+            view_line_place(one, cursor->cursor.line, &start, &length);
+        }
         *from = (Position){cursor->cursor.line, 0ULL};
-        *to = ((cursor->cursor.line + 1ULL) < one->lines.lines) ? (Position){cursor->cursor.line + 1ULL, 0ULL}
-                                                                : (Position){cursor->cursor.line, length};
+        *to = ((cursor->cursor.line + 1ULL) < count) ? (Position){cursor->cursor.line + 1ULL, 0ULL}
+                                                     : (Position){cursor->cursor.line, length};
     }
 }
 
@@ -73,11 +85,41 @@ int view_copied_takes(const CliViewCursor *cursors, unsigned int at, int lines)
     return (cursors[at].cursor.line != cursors[at].anchor.line) || (cursors[at].cursor.col != cursors[at].anchor.col);
 }
 
-// The units of the span from `from` to `to` of the stored text `one`: put on the clipboard where `put`, with a line
-// end between its lines. Returns how many units it holds
-EMBED_INLINE unsigned long long view_copied_units(const CliStoredText *one, Position from, Position to, int put)
+// a part of a span of a paged text, its units added to the count in `context`. A character takes a unit for its first
+// byte, and one more where it is past the basic plane, which four bytes tell
+static void view_copied_counted(const ViewSpanPart *part)
+{
+    // Explicit cast reads the context as the count that view_copied_units gave
+    unsigned long long *const count = (unsigned long long *)part->context;
+    for (unsigned long long at = 0ULL; at < part->size; at += 1ULL)
+    {
+        // Explicit cast reads the char as its byte
+        const unsigned int byte = (unsigned char)part->text[at];
+        *count += (((byte & 0xc0u) != 0x80u) ? 1ULL : 0ULL) + ((byte >= 0xf0u) ? 1ULL : 0ULL);
+    }
+}
+
+// a part of a span of a paged text put on the clipboard, with its line end
+static void view_copied_put(const ViewSpanPart *part)
+{
+    (void)clipboard_units_append_text(&(SizeTextCtx){.text = part->text, .size = part->size});
+    if (part->ends)
+    {
+        (void)clipboard_units_break(&(ClipboardUnitsCtx){.count = 0ULL});
+    }
+}
+
+// The units of the span from `from` to `to` of the text of `view`. `one` is that text where the store has it whole. The
+// units go on the clipboard where `put`, with a line end between the lines. Returns how many units the span has
+EMBED_INLINE unsigned long long view_copied_units(const CliView *view, const CliStoredText *one, Position from,
+                                                  Position to, int put)
 {
     unsigned long long count = 0ULL;
+    if (view->paged)
+    {
+        (void)view_span_paged(view, (const Position[2]){from, to}, put ? view_copied_put : view_copied_counted, &count);
+        return count;
+    }
     for (unsigned long long line = from.line; line <= to.line; line += 1ULL)
     {
         unsigned long long start = 0ULL;
@@ -104,8 +146,10 @@ EMBED_INLINE unsigned long long view_copied_units(const CliStoredText *one, Posi
 EMBED_INLINE int view_copied_read(const ViewCtx *args)
 {
     const CliView *const view = args->view;
-    const CliStoredText *const one = EMBED_CALL(cli_document_key_internal.store, CliDocumentKeyCtx, .key = view->key);
-    if ((one == EMBED_NULL) || view->paged || (one->lines.lines == 0u))
+    // the pages have the lines of a paged text, and its record in the store has none of them
+    const CliStoredText *const one =
+        view->paged ? EMBED_NULL : EMBED_CALL(cli_document_key_internal.store, CliDocumentKeyCtx, .key = view->key);
+    if (!view->paged && ((one == EMBED_NULL) || (one->lines.lines == 0u)))
     {
         return 0;
     }
@@ -130,8 +174,8 @@ EMBED_INLINE int view_copied_read(const ViewCtx *args)
         Position to;
         if (view_copied_takes(cursors, at, lines))
         {
-            view_copied_span(one, &cursors[at], lines, &from, &to);
-            units += view_copied_units(one, from, to, 0);
+            view_copied_span(args->view, one, &cursors[at], lines, &from, &to);
+            units += view_copied_units(view, one, from, to, 0);
             breaks += (to.line - from.line) + (((spans != 0u) && !lines) ? 1ULL : 0ULL);
             spans += 1u;
         }
@@ -148,12 +192,12 @@ EMBED_INLINE int view_copied_read(const ViewCtx *args)
             {
                 (void)clipboard_units_break(&(ClipboardUnitsCtx){.count = 0ULL});
             }
-            view_copied_span(one, &cursors[at], lines, &from, &to);
-            (void)view_copied_units(one, from, to, 1);
+            view_copied_span(args->view, one, &cursors[at], lines, &from, &to);
+            (void)view_copied_units(view, one, from, to, 1);
             spans += 1u;
         }
     }
-    view_copied_span(one, &own, lines, args->from_pointer, args->to_pointer);
+    view_copied_span(args->view, one, &own, lines, args->from_pointer, args->to_pointer);
     g_platform_guard->buf_release(ordered, g_views_owner);
     taken = taken && clipboard_units_put(&(ClipboardUnitsCtx){.count = 0ULL});
     return taken;
@@ -170,9 +214,14 @@ static void view_copied_job(void *context)
 // This function puts the selection on the system's clipboard. Where no selection is, it puts the cursor's line and
 // its line end. The clipboard reads each line's span from the text's cell, and puts its own line end between lines. It
 // writes the span it put into `from_pointer` and `to_pointer`. It gives 1, or 0 where the clipboard took nothing.
-// The read runs as a job of the store
+//
+// The read runs as a job of the store. The read of a paged text takes its lines from the pages, and stays out of it
 int view_copied(const ViewCtx *args)
 {
+    if (args->view->paged)
+    {
+        return view_copied_read(args);
+    }
     ViewStoreCall call = {args, 0};
     cli_document_run(view_copied_job, &call);
     return call.answer;

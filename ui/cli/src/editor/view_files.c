@@ -9,11 +9,15 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "../../../../includes/develop/editor/view.h"
 
+#include "archive.h"
 #include "base/pool/pool.h"
+#include "files.h"
+#include "pages.h"
+#include "program/command_line/command_line.h"
 #include "program/plugins/plugins.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "files.h"
+#include "view_tidy.h"
 
 // the key in tabvla's folder that holds the session, with the tree's folder after it
 #define CLI_VIEW_SESSION_KEY "window.session."
@@ -171,6 +175,121 @@ int view_file_reread(const ViewAtCfg *args)
     EMBED_CALL(view_files_colored, ViewFilesCtx, .key = key, .path = relative);
     view_files_marked(args->root, relative, key);
     return 1;
+}
+
+// The lines of a whole text that its file does not have, on their way into the pages of that file. `difference` is the
+// edit that makes the text the file, and `written` is 1 once the pages have the lines
+typedef struct
+{
+    const char *key;
+    const Edit *difference;
+    int written;
+} ViewFilesPaged;
+
+// the text of the store, `length` bytes, read for the lines of the difference, which go into the pages in place of
+// those of the file
+static void view_files_lines_paged(const EachTextLengthCfg *args)
+{
+    ViewFilesPaged *const paged = args->context;
+    const Edit *const difference = paged->difference;
+    // where the difference starts and ends in the text. An end inside a line is the end of the text
+    unsigned long long start = 0ULL;
+    unsigned long long end = (difference->to.col != 0ULL) ? args->length : 0ULL;
+    unsigned long long at = 0ULL;
+    for (unsigned long long line = 0ULL; line <= difference->to.line; line += 1ULL)
+    {
+        start = (line == difference->from.line) ? at : start;
+        end = ((line == difference->to.line) && (difference->to.col == 0ULL)) ? at : end;
+        const char *const newline =
+            memor.chr(&(MemoriaCfg){.src = args->text + at, .val = '\n', .bytes = args->length - at});
+        if (newline == EMBED_NULL)
+        {
+            break;
+        }
+        // the newline is in the text, at or past `at`
+        at = (unsigned long long)(newline - args->text) + 1ULL;
+    }
+    // The lines of the file from the same start. They are as many as the difference has newlines, and the rest of the
+    // line after them. That rest is empty where whole lines follow
+    Position to = difference->from;
+    unsigned long long read = 0ULL;
+    while (read < difference->length)
+    {
+        const char *const newline =
+            memor.chr(&(MemoriaCfg){.src = difference->text + read, .val = '\n', .bytes = difference->length - read});
+        if (newline == EMBED_NULL)
+        {
+            // a column past the end of a line is its end
+            to.col = difference->length;
+            break;
+        }
+        to.line += 1ULL;
+        read = (unsigned long long)(newline - difference->text) + 1ULL;
+    }
+    const Edit put = {difference->from, to, args->text + start, end - start};
+    const Edit *const change = &put;
+    const unsigned int edits = 1u;
+    char shape_text[128];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea shape = {shape_text, EMBED_SIZEOF(shape_text), 0ULL};
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    paged->written = EMBED_CALL(cli_pages_out_err_msg.edit, CliPagesOutErrMsgCfg, .key = paged->key, .changes = &change,
+                                .edits = &edits, .count_u32 = 1u, .out = &shape, .err_msg = &err_msg);
+}
+
+int view_file_paged(const ViewFilePagedCfg *args)
+{
+    char full[PATH_MAX_LEN];
+    char inner[PATH_MAX_LEN];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    // the pages read a file of this machine, and a file inside an archive is none
+    if ((args->root == EMBED_NULL) || command_line_remote() ||
+        (EMBED_CALL(cli_archive_root.split, CliArchiveRootCfg, .root = args->root, .path = args->path, .file = full,
+                    .inner = inner) &&
+         (inner[0] != '\0')) ||
+        !EMBED_CALL(root_internal.inside, JupyterRootCtx, .root = args->root, .relative = args->path, .joined = full,
+                    .err_msg = &err_msg))
+    {
+        return 0;
+    }
+    unsigned long long size = 0ULL;
+    // Explicit cast reads the bytes as the characters of a text
+    char *const file = (char *)EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full,
+                                          .size_pointer = &size, .owner = g_views_owner);
+    Edit difference;
+    int same = 0;
+    unsigned long long lines = 0ULL;
+    int whole = 0;
+    int paged = (file != EMBED_NULL) &&
+                cli_view_difference(&(CliViewDifferenceCfg){
+                    .key = args->key, .file = file, .length = size, .edit = &difference, .same = &same}) &&
+                EMBED_CALL(cli_pages_path.open, CliPagesPathCfg, .key = args->key, .path = full, .shared = 1,
+                           .out = EMBED_NULL, .err_msg = &err_msg);
+    if (paged)
+    {
+        ViewFilesPaged lines_paged = {args->key, &difference, same};
+        paged = EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = args->key, .lines = &lines, .whole = &whole);
+        if (paged && !same)
+        {
+            (void)EMBED_CALL(document_key.text_each, DocumentKeyCfg, .key = args->key, .each = view_files_lines_paged,
+                             .context = &lines_paged);
+        }
+        paged = paged && lines_paged.written;
+        if (!paged)
+        {
+            EMBED_CALL(cli_pages.release, CliPagesCfg, .key = args->key);
+        }
+    }
+    g_platform_guard->buf_release(file, g_views_owner);
+    if (paged)
+    {
+        // the pages have the whole text now, and the store lets go of its units
+        (void)EMBED_CALL(document_key_from.page, DocumentKeyFromCfg, .key = args->key, .from = args->from,
+                         .to = args->to);
+        EMBED_CALL(view_files_colored, ViewFilesCtx, .key = args->key, .path = args->path);
+    }
+    return paged;
 }
 
 int view_file_open(const char *root, const char *path, unsigned int rows, unsigned int columns, const Position *place,

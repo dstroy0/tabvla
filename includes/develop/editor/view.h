@@ -453,6 +453,18 @@ void view_file_close(const ViewAtCfg *args);
 // The document of the view at `at` opened again from its file under `root`, with the cursor and the place of the
 // view as they are. 1, or 0 where the file no longer pages. The caller then closes the view and opens the file
 int view_file_reread(const ViewAtCfg *args);
+// The text that the store holds whole under `key` put into the pages, with the edits that its file does not have. The
+// file is at `path` under `root`, and the store then has the lines from `from` to before `to` in sight. 1, or 0
+// with the text whole as it was, where the text has no file on this machine or the pages refuse it
+typedef struct
+{
+    const char *root;
+    const char *path;
+    const char *key;
+    unsigned long long from;
+    unsigned long long to;
+} ViewFilePagedCfg;
+int view_file_paged(const ViewFilePagedCfg *args);
 void view_session_save(const ViewAtCfg *args);
 void view_session_restore(const char *root, const StateEntries *entries, unsigned int rows, unsigned int columns);
 // `input` taken by the view under `key`: 1, or 0 with why given where no view is open under the key or an edit fails

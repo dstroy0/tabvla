@@ -27,6 +27,7 @@
 #include "../remote/remote_views.h"
 #include "document_internal.h"
 #include "editorconfig.h"
+#include "files.h"
 #include "pages.h"
 #include "view_edits.h"
 #include "vim.h"
@@ -3556,6 +3557,41 @@ static int view_matches_replace(const ViewCtx *args)
 // The edits that the view writes into its text, and their steps, which undo and redo go back
 // and forth through. Also the edits of whole lines: join, fill, move, copy, delete, indent and comment.
 
+static unsigned long long view_span_bytes(const ViewCtx *args);
+
+// The whole text of the view put into the pages where the edits make it longer than the store holds whole. A file of
+// that size opens in the pages too. A text with no file that the pages can read stays whole
+EMBED_INLINE void view_paged_where_long(const ViewCtx *args)
+{
+    CliView *const view = args->view;
+    EditorShape shape;
+    if (view->paged || !EMBED_CALL(document_text.shape, DocumentTextCfg, .key = view->key, .shape = &shape))
+    {
+        return;
+    }
+    // a unit takes a byte at the least, and each line but the last has one for its break
+    unsigned long long bytes = shape.units + shape.lines;
+    for (unsigned int at = 0u; at < args->counts[0]; at += 1u)
+    {
+        bytes += args->edits[0][at].length;
+    }
+    for (unsigned int at = 0u; (bytes > CLI_WINDOW_FROM) && (at < args->counts[0]); at += 1u)
+    {
+        const unsigned long long taken = EMBED_CALL(view_span_bytes, ViewCtx, .view = view,
+                                                    .from = args->edits[0][at].from, .to = args->edits[0][at].to);
+        bytes -= (taken < bytes) ? taken : bytes;
+    }
+    if (bytes > CLI_WINDOW_FROM)
+    {
+        view->paged = view_file_paged(&(ViewFilePagedCfg){.root = command_line_root(),
+                                                          .path = view->path,
+                                                          .key = view->key,
+                                                          .from = view->top,
+                                                          .to = view->top + view->rows + 1ULL});
+    }
+    view->line_known = 0;
+}
+
 // one change of one edit written to the text, a paged text's through the pages, the closed folds moved with it: 1, or
 // 0 with why given
 EMBED_INLINE int view_write(const ViewCtx *args)
@@ -3563,6 +3599,7 @@ EMBED_INLINE int view_write(const ViewCtx *args)
     const Edit *const *edits = args->edits;
     VerbaLinea *err_msg = args->err_msg;
     args->view->line_known = 0;
+    view_paged_where_long(args);
     int written = 0;
     if (args->view->paged)
     {
@@ -3586,10 +3623,23 @@ EMBED_INLINE int view_write(const ViewCtx *args)
     return written;
 }
 
+// a part of a span of a paged text, its bytes and its line end added to the count in `context`
+static void view_span_counted(const ViewSpanPart *part)
+{
+    // Explicit cast reads the context as the count that view_span_bytes gave
+    unsigned long long *const bytes = (unsigned long long *)part->context;
+    *bytes += part->size + (part->ends ? 1ULL : 0ULL);
+}
+
 // the bytes of UTF-8 the span from `from` to `to` of the text takes, each line but the last with a byte for its break
 static unsigned long long view_span_bytes(const ViewCtx *args)
 {
     unsigned long long bytes = 0ULL;
+    if (args->view->paged)
+    {
+        (void)view_span_paged(args->view, (const Position[2]){args->from, args->to}, view_span_counted, &bytes);
+        return bytes;
+    }
     for (unsigned long long line = args->from.line; line <= args->to.line; line += 1ULL)
     {
         const unsigned long long length = EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = line);
@@ -4072,10 +4122,27 @@ static int view_on_tab(const ViewCtx *args)
                       .type = CLI_VIEW_TYPE_SPACE, .err_msg = args->err_msg);
 }
 
+// a part of a span of a paged text, put after the line in `context` with its line end
+static void view_span_put(const ViewSpanPart *part)
+{
+    // Explicit cast reads the context as the line that view_span_write gave
+    VerbaLinea *const out = (VerbaLinea *)part->context;
+    mmgr_line_put_n(out, part->text, part->size);
+    if (part->ends)
+    {
+        mmgr_line_ch(out, '\n');
+    }
+}
+
 // the span from `from` to `to` of the text written into `out` as UTF-8, each line but the last followed by "\n"
 static void view_span_write(const ViewCtx *args)
 {
     VerbaLinea *out = args->out;
+    if (args->view->paged)
+    {
+        (void)view_span_paged(args->view, (const Position[2]){args->from, args->to}, view_span_put, out);
+        return;
+    }
     for (unsigned long long line = args->from.line; line <= args->to.line; line += 1ULL)
     {
         const unsigned long long line_length = EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = line);
@@ -5484,6 +5551,22 @@ EMBED_INLINE int view_move_key(const ViewCtx *args)
     return 1;
 }
 
+// The bytes of UTF-8 that `count` units make at max: 2 for each unit of a pair, and else as many as its character
+// takes. A cell of 3 bytes for each unit of a long text can pass the room of the temporary tier
+EMBED_INLINE unsigned long long view_units_bytes(const unsigned short *units, unsigned long long count)
+{
+    unsigned long long bytes = 0ULL;
+    for (unsigned long long at = 0ULL; at < count; at += 1ULL)
+    {
+        const unsigned int unit = units[at];
+        const int opens =
+            ((unit & 0xfc00u) == 0xd800u) && ((at + 1ULL) < count) && ((units[at + 1ULL] & 0xfc00u) == 0xdc00u);
+        bytes += opens ? 4ULL : ((unit < 0x80u) ? 1ULL : ((unit < 0x800u) ? 2ULL : 3ULL));
+        at += opens ? 1ULL : 0ULL;
+    }
+    return bytes;
+}
+
 // This function puts the clipboard's text in place of the selection, or at the cursor where no selection is. The
 // edit's cell takes the text as UTF-8 straight from the clipboard's own memory. It gives 1, or 0 with why given where
 // the edit fails.
@@ -5500,8 +5583,7 @@ EMBED_INLINE int view_pasted(const ViewCtx *args)
     Position from;
     Position to;
     EMBED_CALL(view_selection, ViewCtx, .view_read = view, .from_pointer = &from, .to_pointer = &to);
-    // a UTF-16 unit makes at most 3 bytes of UTF-8, and a pair of them at most 4
-    const unsigned long long bytes = 3ULL * count;
+    const unsigned long long bytes = view_units_bytes(units, count);
     CliViewEdit *const made = EMBED_CALL(view_edit_cell, ViewCtx, .view = view, .from = from, .to = to,
                                          .append_bytes = bytes, .append_spans = 0ULL, .err_msg = args->err_msg);
     if (made == EMBED_NULL)
@@ -5624,8 +5706,7 @@ EMBED_INLINE int view_pasted_each(const ViewCtx *args)
         clipboard_units_close(&(ClipboardUnitsCtx){.count = 0ULL});
         return 1;
     }
-    // a UTF-16 unit makes at most 3 bytes of UTF-8, and a pair of them at most 4
-    const unsigned long long bytes = 3ULL * count;
+    const unsigned long long bytes = view_units_bytes(units, count);
     char *const text = g_platform_guard->temporary_buf_alloc(bytes + 1ULL, g_views_owner);
     if (text == EMBED_NULL)
     {
@@ -6797,13 +6878,13 @@ EMBED_INLINE unsigned long long view_frame_made(const ViewCtx *args)
     }
     // The lines from the top to the last row's are the lines the walk passes runs on for. The rows' runs read a run of
     // rows at a time
-    if (view->paged)
+    const int cached =
+        EMBED_CALL(document_key_from.cache, DocumentKeyFromCfg, .key = view->key, .from = from, .to = to);
+    if (view->paged && !cached)
     {
+        // The store has no record of the paged text yet. A record made again at each frame loses its colors, and the
+        // walk that colors them again asks for the next frame, with no end
         (void)EMBED_CALL(document_key_from.page, DocumentKeyFromCfg, .key = view->key, .from = from, .to = to);
-    }
-    else
-    {
-        (void)EMBED_CALL(document_key_from.cache, DocumentKeyFromCfg, .key = view->key, .from = from, .to = to);
     }
     // the rows' lines walked where they save no runs yet; the window reads each row's runs from the document by its
     // line

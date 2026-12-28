@@ -47,6 +47,20 @@ unsigned short *view_units_alloc(const ViewCtx *args);
 
 unsigned long long view_units_get(const ViewCtx *args);
 
+// a part of a span of a paged text, as UTF-8: a whole line, or the piece of one at an end of the span. `ends` is 1
+// where a line end follows it in the span
+typedef struct
+{
+    const char *text;
+    unsigned long long size;
+    int ends;
+    void *context;
+} ViewSpanPart;
+
+// The span from `from` to `to` of the paged text of `view`, a line at a time to `each` with `context`. The pages read
+// it a block of lines at a time. 1, or 0 where the pages do not give a line of it
+int view_span_paged(const CliView *view, const Position span[2], void (*each)(const ViewSpanPart *part), void *context);
+
 int view_word_unit(const ViewCtx *args);
 
 int view_blank_unit(const ViewCtx *args);

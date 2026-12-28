@@ -17,7 +17,6 @@
 
 // the size past which a text file opens as a window, and the max bytes of a shown file that is not text. Also the bytes
 // that the call looks through for a 0 that marks a file as no text
-#define CLI_WINDOW_FROM (1024ULL * 1024ULL)
 #define CLI_DISPLAYED_BYTES (64ULL * 1024ULL)
 #define CLI_SLICE_SLACK (1ULL << 20u)
 #define CLI_PROBE_BYTES 8192ULL
