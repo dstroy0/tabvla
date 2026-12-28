@@ -2315,3 +2315,6 @@ number	source
 0x090a	deps/window/includes/platform/posix/linux/wayland_clipboard.c
 0x090b	utils/test/ui/cli/src/machine/test_settings_home/test_settings_home.c
 0x090c	utils/test/ui/cli/src/machine/test_settings_home/unity_runner.c
+0x090d	utils/test/src/ui/gui/program_icon_test.c
+0x090e	utils/test/ui/cli/src/editor/test_view_files/test_view_files.c
+0x090f	utils/test/ui/cli/src/editor/test_view_files/unity_runner.c

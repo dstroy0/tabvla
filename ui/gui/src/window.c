@@ -20,6 +20,7 @@
 #include "gui_tab_beads.h"
 #include "gui_work.h"
 #include "page_faces.h"
+#include "program_icon.h"
 #include "theme_image.h"
 #include "window_commands.h"
 #include "window_draw.h"
@@ -504,20 +505,9 @@ int gui_window_resize(const GuiWindowWidthCfg *args)
 
 int gui_window_icon(const GuiWindowIconCfg *args)
 {
-    unsigned int size = args->size;
-    // the eye's line at the size, no thinner than a pixel
-    const float stroke = LOGO_STROKE * (float)size / LOGO_SIDE;
-    const RasterMask *const logo =
-        EMBED_CALL(window_icons.icon, IconsCfg, .name = "eye", .size = size, .stroke = (stroke < 1.0f) ? 1.0f : stroke);
-    if ((logo == EMBED_NULL) || (logo->cover == EMBED_NULL) ||
-        !EMBED_CALL(block_raster.init, BlockRasterCfg, .raster = args->icon, .width = size, .height = size,
-                    .part = BLOCK_ICONS, .segment = args->segment))
-    {
-        return 0;
-    }
-    EMBED_CALL(raster_xy_color.stencil, RasterXYColorCfg, .raster = args->icon, .mask_bits = logo,
-               .color = args->window->palette->text);
-    return 1;
+    return EMBED_CALL(block_raster.init, BlockRasterCfg, .raster = args->icon, .width = args->size,
+                      .height = args->size, .part = BLOCK_ICONS, .segment = args->segment) &&
+           EMBED_CALL(gui_program_icon.draw, ProgramIconCfg, .pixels = args->icon->pixels, .size = args->size);
 }
 
 // Less motion as the system's wish and the saved setting now ask. The claim's slides go to where they end, and the

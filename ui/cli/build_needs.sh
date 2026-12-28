@@ -47,10 +47,10 @@ needs_submodules_met() {
     return 1
 }
 
-# The check. "$1" is 1 for a build of the window, and "$2" is the target. A non-zero exit tells that the machine does
+# The check. "$1" is 1 for a build that links a program, and "$2" is the target. A non-zero exit tells that the machine does
 # not have a part.
 build_needs_met() {
-    local window="$1" target="$2"
+    local linked="$1" target="$2"
     local names=() reasons=()
     if ! needs_found "$CC"; then
         names+=("$(basename "$CC")"); reasons+=("the compiler of each source")
@@ -76,8 +76,8 @@ build_needs_met() {
             if ! needs_found lld-link; then
                 names+=(lld-link); reasons+=("the linker of a Windows target")
             fi
-            if [[ "$window" = 1 ]] && ! needs_found llvm-rc; then
-                names+=(llvm-rc); reasons+=("the compiler of the icon of the window")
+            if [[ "$linked" = 1 ]] && ! needs_found llvm-rc; then
+                names+=(llvm-rc); reasons+=("the compiler of the icon of the program")
             fi ;;
         *) ;;
     esac

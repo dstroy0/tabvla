@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// lights_test.c: the window's lights' check. The key light hangs over the wordmark's eye at the top menu's head, above
+// lights_test.c: the window's lights' check. The key light hangs over the wordmark's icon at the top menu's head, above
 // the glass at full strength. The fill light is beyond the largest monitor's bottom right corner, and weaker. A window
 // of another size has the same lights
 #include "window/lights.h"
@@ -27,7 +27,7 @@ int program_main(int word_count, char **words)
     cli_check(light_count == 2u, "the window has a key light and a fill light");
     cli_check((lights[0].x > 0.0) && (lights[0].x < (double)frame.side_menu.width) && (lights[0].y > 0.0) &&
                   (lights[0].y < (double)frame.top_menu.height),
-              "the key light hangs over the wordmark's eye at the top menu's head");
+              "the key light hangs over the wordmark's icon at the top menu's head");
     cli_check((lights[0].z > 0.0) && (lights[0].strength == 1.0), "above the glass at full strength");
     cli_check((lights[1].x > (double)CLI_CHECK_MONITOR_WIDTH) && (lights[1].y > (double)CLI_CHECK_MONITOR_HEIGHT),
               "the fill light is beyond the largest monitor's bottom right");

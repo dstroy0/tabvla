@@ -1,0 +1,5 @@
+// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+// tabvla.rc: the resources of the window program on Windows: its icon, as the shell and the task manager show the
+// program. `harness.py window icon` writes tabvla.ico
+1 ICON "tabvla.ico"

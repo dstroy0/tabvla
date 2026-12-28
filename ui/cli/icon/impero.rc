@@ -1,0 +1,5 @@
+// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+// impero.rc: the resources of impero on Windows: its icon, as the shell and the task manager show the program.
+// `harness.py window icon` writes impero.ico from impero.png, the picture of impero.svg
+1 ICON "impero.ico"

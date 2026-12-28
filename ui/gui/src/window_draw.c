@@ -297,7 +297,7 @@ int window_parts_draw(const GuiWindowCtx *args)
                .pointed = args->window_read->reader_bar_pointed);
     EMBED_CALL(gui_chrome_menubar.titles_draw, WindowMenubarGlyphsFrameCfg, .raster = raster, .palette = palette,
                .frame = frame);
-    // the large name as it is or goes, the funnel over the whole window, and the eye over the bar and the side_menu
+    // the large name as it is or goes, the funnel over the whole window, and the icon over the bar and the side_menu
     EMBED_CALL(wordmark_frame.draw, WordmarkFrameCfg, .raster = raster, .palette = palette, .frame = frame,
                .now_ms = now_ms);
     EMBED_CALL(wordmark_frame.logo_draw, WordmarkFrameCfg, .raster = raster, .palette = palette, .frame = frame,

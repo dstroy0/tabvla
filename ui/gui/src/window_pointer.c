@@ -236,7 +236,7 @@ void window_hits_called(const GuiWindowHitsCfg *args)
         clients += 1u;
     }
     hits->clients = clients;
-    // the window's sizes, the controls, the eye, the bar's tools and the caption
+    // the window's sizes, the controls, the icon, the bar's tools and the caption
     const unsigned long long now_ms = clock_milliseconds();
     const Rect mark = EMBED_CALL(wordmark_still_table.state, WordmarkStillCfg)->home
                           ? EMBED_CALL(wordmark_frame.logo_square, WordmarkFrameCfg, .frame = frame, .now_ms = now_ms)

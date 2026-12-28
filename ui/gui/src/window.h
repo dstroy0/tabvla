@@ -196,9 +196,8 @@ void gui_window_motion_wish(const GuiWindowReducedCfg *args);
 void gui_window_scheme_wish(const GuiWindowReducedCfg *args);
 // the window gone off the screen, `displayed` 0, its ground's clock stationary, or back on it, 1, a frame owed
 void gui_window_show(const GuiWindowDisplayedCfg *args);
-// The window's icon, the wordmark's eye in the text's color, made into `icon` at `size` pixels a side with its own
-// alpha, for the system to take. Returns 1, or 0 where the draw of the eye or the raster fails. It goes back as a
-// raster
+// The window's icon, the icon of tabvla, made into `icon` at `size` pixels a side with its own alpha, for the system to
+// take. Returns 1, or 0 where the draw of the icon or the raster fails. It goes back as a raster
 int gui_window_icon(const GuiWindowIconCfg *args);
 struct GuiWindowWokenCfg
 {
@@ -224,7 +223,6 @@ struct GuiWindowWidthCfg
 
 struct GuiWindowIconCfg
 {
-    WindowWindow *window;
     Raster *icon;
     unsigned int size;
     unsigned int segment;

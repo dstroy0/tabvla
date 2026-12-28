@@ -1,8 +1,8 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// wordmark_test.c: the wordmark's check. The wordmark starts with no eye home, and the eye then lands home. The
-// wordmark tells that it read the tree. The eye's square in the bar has a size once the eye is home, and the eye draws
-// on it. TABVLA's way down and its opacity stay in their ranges
+// wordmark_test.c: the wordmark's check. The wordmark starts with no icon home, and the icon then lands home. The
+// wordmark tells that it read the tree. The icon's square in the bar has a size once the icon is home, and the icon
+// draws on it. TABVLA's way down and its opacity stay in their ranges
 #include "window/block.h"
 #include "window/frame.h"
 #include "window/icons.h"
@@ -38,7 +38,7 @@ int program_main(int word_count, char **words)
 
     const Wordmark *const wordmark = EMBED_CALL(wordmark_still_table.state, WordmarkStillCfg);
     EMBED_CALL(wordmark_still_table.init, WordmarkStillCfg, .still = 0);
-    cli_check(!wordmark->home && !wordmark->tree_read, "a wordmark made has no eye home and no tree read");
+    cli_check(!wordmark->home && !wordmark->tree_read, "a wordmark made has no icon home and no tree read");
     int down = -1;
     unsigned int opacity = 999u;
     EMBED_CALL(wordmark_reads.under_at, WordmarkReadCfg, .now_ms = 1000ULL, .down = &down, .opacity = &opacity);
@@ -46,11 +46,11 @@ int program_main(int word_count, char **words)
     EMBED_CALL(wordmark_still_table.tree_read, WordmarkStillCfg, .still = 0);
     cli_check(wordmark->tree_read, "the tree read is told to the wordmark");
     EMBED_CALL(wordmark_still_table.land, WordmarkStillCfg, .still = 0);
-    cli_check(wordmark->home, "the eye lands home");
+    cli_check(wordmark->home, "the icon lands home");
 
     const Rect square = EMBED_CALL(wordmark_frame.logo_square, WordmarkFrameCfg, .now_ms = 1000ULL, .frame = &frame,
                                    .palette = palette, .raster = &raster);
-    cli_check((square.width > 0) && (square.height > 0), "the eye's square in the bar has a size once the eye is home");
+    cli_check((square.width > 0) && (square.height > 0), "the icon's square in the bar has a size once the icon is home");
     EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = &raster, .rect = (Rect){0, 0, 1440, 920},
                .color = 0u);
     EMBED_CALL(wordmark_frame.logo_draw, WordmarkFrameCfg, .now_ms = 1000ULL, .frame = &frame, .palette = palette,
@@ -64,7 +64,7 @@ int program_main(int word_count, char **words)
             drawn |= raster.pixels[((unsigned int)y * raster.width) + (unsigned int)x] != 0u;
         }
     }
-    cli_check(drawn, "the eye is drawn on its square");
+    cli_check(drawn, "the icon is drawn on its square");
 
     EMBED_CALL(wordmark_still_table.init, WordmarkStillCfg, .still = 0);
     EMBED_CALL(window_glyphs.free, GlyphsCfg);

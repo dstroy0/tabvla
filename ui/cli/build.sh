@@ -106,7 +106,7 @@ MMGR_REGION_WORDS=(-DMMGR_CARCER_REGIONS=16u -DMMGR_CARCER_REGION_BYTES=4194304u
 MMGR_WORDS=("${MMGR_LIBRARY_WORDS[@]}" "${MMGR_REGION_WORDS[@]}" -include "$TOP/ui/cli/src/cli_owners.h")
 # the window block's parts of the program's own, after the toolkit's: the tab beads, Preferences' tabs' and the
 # editor's tabs', a segment each. Then the chosen theme's image behind the editor, one segment
-WINDOW_WORDS=('-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)')
+WINDOW_WORDS=('-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,2u)part_(WORDMARK_FLIGHT,2u)part_(WORDMARK_WORK,1u)')
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) HOST="x86_64-pc-windows-msvc" ;;
@@ -131,8 +131,8 @@ TARGET="${1:-$HOST}"
 GUI_NAME="$(bin_named gui)"
 
 # The check stops the build before the first compile when the machine does not have a program or a header. It tells the
-# developer what to install. The window's archive links no icon, and so it needs no more than the library
-build_needs_met "$((WINDOW && !WINDOW_LIBRARY))" "$TARGET" || exit 1
+# developer what to install. An archive links no icon, and so it needs less than a program
+build_needs_met "$((!LIBRARY && !WINDOW_LIBRARY))" "$TARGET" || exit 1
 
 # the sources of includes, then those of impero and of its queries
 library_sources_found
@@ -258,6 +258,20 @@ library_bundled "$LIBRARY_BUNDLER" "$OUT/library_bundled.c" "$COMMANDS" "$TOP/ui
 bundled_into "$BUNDLER" "$OUT/plugins_bundled.c" "$TOP/ui/plugins" "$HERE/src/scripts/host.js" ||
     { echo "  build failed: the bundler did not write plugins_bundled.c"; exit 1; }
 
+# The resources of a program on Windows, which hold its icon, compiled from the .rc file "$1" into
+# <out>/<program>.res for the program "$2". RESOURCES holds that file for the link, and nothing for another target
+resources_built() {
+    local source="$1" program="$2"
+    RESOURCES=()
+    case "$TARGET" in
+        *windows*)
+            ( cd "${source%/*}" && llvm-rc -no-preprocess -fo "$OUT/$program.res" "${source##*/}" ) \
+                || { echo "  build failed: the resources of $program did not compile"; exit 1; }
+            RESOURCES=("$OUT/$program.res") ;;
+        *) ;;
+    esac
+}
+
 # the program, for the target
 if [[ "$TARGET" = "$HOST" ]]; then
     TARGET_OBJECTS=("${HOST_OBJECTS[@]}")
@@ -309,15 +323,7 @@ if [[ "$WINDOW" = 1 ]]; then
         echo "  built ${OUT#"$TOP/"}/lib$GUI_NAME.a"
         exit 0
     fi
-    # on Windows the program's resources, its icon, compiled from ui/gui/src/orior.rc and linked with the objects
-    RESOURCES=()
-    case "$TARGET" in
-        *windows*)
-            ( cd "$TOP/ui/gui/src" && llvm-rc -no-preprocess -fo "$OUT/$GUI_NAME.res" orior.rc ) \
-                || { echo "  build failed: the window's resources did not compile"; exit 1; }
-            RESOURCES=("$OUT/$GUI_NAME.res") ;;
-        *) ;;
-    esac
+    resources_built "$TOP/ui/gui/src/tabvla.rc" "$GUI_NAME"
     listed_into "$OUT/$GUI_NAME.objects" "${OBJECTS[@]}" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" ${RESOURCES[@]+"${RESOURCES[@]}"}
     ( cd "$TOP" && "$CC" "--target=$TARGET" -g "${LINK_WORDS[@]}" ${ENTRY_WORDS[@]+"${ENTRY_WORDS[@]}"} \
         -o "${OUT#"$TOP/"}/$GUI_NAME$SUFFIX" \
@@ -327,7 +333,8 @@ if [[ "$WINDOW" = 1 ]]; then
     echo "  built ${OUT#"$TOP/"}/$GUI_NAME$SUFFIX"
     exit 0
 fi
-listed_into "$OUT/$CLI_NAME.objects" "$ENTRY_OBJECT" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}"
+resources_built "$HERE/icon/impero.rc" "$CLI_NAME"
+listed_into "$OUT/$CLI_NAME.objects" "$ENTRY_OBJECT" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" ${RESOURCES[@]+"${RESOURCES[@]}"}
 ( cd "$TOP" && "$CC" "--target=$TARGET" -g "${LINK_WORDS[@]}" ${ENTRY_WORDS[@]+"${ENTRY_WORDS[@]}"} \
     -o "${OUT#"$TOP/"}/$CLI_NAME$SUFFIX" "@${OUT#"$TOP/"}/$CLI_NAME.objects" \
     "${LIBRARIES[@]}" ) || { echo "  build failed: $CLI_NAME did not link"; exit 1; }

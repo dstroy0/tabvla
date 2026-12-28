@@ -816,24 +816,28 @@ def cmd_check(a):
 
 
 def cmd_icon(a):
-    """The icon file of tab. The run builds the program that writes it, as it builds a check, and runs it. The file goes
-    beside the .rc that names it. A build on Windows compiles that .rc into its program."""
+    """The icon files of tab and of imp. The run builds the program that writes them, as it builds a check, and runs it.
+    Each file goes beside the .rc that names it. A build on Windows compiles that .rc into its program."""
     import harness_cli
     import shutil
 
-    written = os.path.join(ROOT, "build", "gui_test", "orior.ico")
-    if os.path.exists(written):
-        os.remove(written)
+    icons = (("tabvla.ico", ("ui", "gui", "src")), ("impero.ico", ("ui", "cli", "icon")))
+    folder = os.path.join(ROOT, "build", "gui_test")
+    for name, _ in icons:
+        if os.path.exists(os.path.join(folder, name)):
+            os.remove(os.path.join(folder, name))
     code = harness_cli.streamed([harness_cli.bash(), GUI_CHECKS, "icon_file"])
     if code:
         return code
     # The script prints the exit of the program and does not return it. An absent file is thus the failure
-    if not os.path.exists(written):
-        print("icon: not written: orior.ico", flush=True)
-        return 1
-    retained = os.path.join(ROOT, "ui", "gui", "src", "orior.ico")
-    shutil.copyfile(written, retained)
-    print("icon: %s, %d bytes" % (os.path.relpath(retained, ROOT), os.path.getsize(retained)), flush=True)
+    for name, place in icons:
+        written = os.path.join(folder, name)
+        if not os.path.exists(written):
+            print("icon: not written: %s" % name, flush=True)
+            return 1
+        retained = os.path.join(ROOT, *place, name)
+        shutil.copyfile(written, retained)
+        print("icon: %s, %d bytes" % (os.path.relpath(retained, ROOT), os.path.getsize(retained)), flush=True)
     return 0
 
 
@@ -1883,7 +1887,7 @@ def register(sub):
     p.add_argument("--on", nargs="?", const="", default=None, metavar="HOST", help="the checks run on this Linux host over ssh, as user@host; alone, on the host the preference checks.host names (harness_window_host.py)")
     p.add_argument("--docker", action="store_true", help="the checks run in the harness's Linux image, the container orior-ui-linux (harness_window_host.py)")
     p.set_defaults(fn=cmd_check)
-    p = window.add_parser("icon", help="the icon file of tab on Windows, orior.ico")
+    p = window.add_parser("icon", help="the icon files on Windows, tabvla.ico for tab and impero.ico for imp")
     p.set_defaults(fn=cmd_icon)
     p = window.add_parser("session", help="the tree's retained session in orior's state: written from the tabs given, or printed")
     p.add_argument("tabs", nargs="*", help="the tabs' paths from the tree's top, in order")

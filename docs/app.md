@@ -189,7 +189,7 @@ TODO, in the … menu of the Explorer, lists each TODO, FIXME, XXX and HACK in t
 
 File, Preferences (Ctrl+,) holds the zoom and each setting that the menus turn on and off. It also holds Trim Trailing Whitespace and Insert Final Newline on save, the fonts and the colors. Ctrl+=, Ctrl+- and Ctrl+0 zoom in, out and back. View switches between light and dark. View, Auto Detect Color Scheme takes the scheme from the system, and changes when the system does.
 
-To make a theme of your own, choose Light or Dark under Color Theme and press New. You can then change each color of the palette, from the editor and the menu bar to the eye, the fuse and the lattice. Search narrows the list, and ↺ puts one color back. Export copies the theme to the clipboard, and Import reads one from it. The app keeps themes between runs, and the chosen one shows from the first frame.
+To make a theme of your own, choose Light or Dark under Color Theme and press New. You can then change each color of the palette, from the editor and the menu bar to the fuse and the lattice. Search narrows the list, and ↺ puts one color back. Export copies the theme to the clipboard, and Import reads one from it. The app keeps themes between runs, and the chosen one shows from the first frame.
 
 ![Preferences: the settings, the color theme and its palette](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/preferences.png)
 

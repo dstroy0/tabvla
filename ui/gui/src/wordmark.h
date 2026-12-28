@@ -1,13 +1,13 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// wordmark.h: the name, as wordmark.js, incised.js, loading.js and session.js draw and move it. The word orior sits
-// over the eye with TABVLA cut under it. It lies large over the lattice on the pane of the first start in a session of
-// the system. That pane shows while the read of the tree goes on, and nothing draws the view under it.
+// wordmark.h: the name, as wordmark.js, incised.js, loading.js and session.js draw and move it. The icon of tabvla has
+// TABVLA cut under it. It lies large over the lattice on the pane of the first start in a session of the system. That
+// pane shows while the read of the tree goes on, and nothing draws the view under it.
 //
-// As the pane leaves, orior and the eye pour up a funnel to the head of the bar. TABVLA slides up to the middle of the
-// name, stays whole and fades. From then on the eye is alone in the bar. It sits free at the top left of the window
-// while the claim holds. With the bar and the side_menu both away, it shrinks out toward its own top left. A press on
-// either opens the repository of orior (wordmark.c)
+// As the pane leaves, the icon pours up a funnel to the head of the bar. TABVLA slides up to the middle of the icon,
+// stays whole and fades. From then on the icon is alone in the bar. It sits free at the top left of the window while
+// the claim holds. With the bar and the side_menu both away, it shrinks out toward its own top left. A press on either
+// opens the repository of tabvla (wordmark.c)
 #ifndef GUI_WORDMARK_H
 #define GUI_WORDMARK_H
 #include "window/frame.h"
@@ -32,10 +32,9 @@ typedef struct WordmarkStillCfg WordmarkStillCfg;
 #define WORDMARK_FADE_IN_DELAY_MS 300ULL
 #define WORDMARK_FADE_IN_MS 500ULL
 #define WORDMARK_FRAME_MS 16ULL
-// the repository a press on the name opens, and the entry orior's folder saves the session last started in under
 
-// Where the large name is in a frame: the pixels of its em; the box round orior and the eye; TABVLA's box. And how
-// far TABVLA rises, in pixels, to be at the eye's middle, negative for up
+// Where the large name is in a frame: the pixels of its em; the box of the icon; TABVLA's box. And how far TABVLA
+// rises, in pixels, to be at the middle of the icon, negative for up
 typedef struct
 {
     unsigned int em;
@@ -44,29 +43,32 @@ typedef struct
     int rise;
 } WordmarkPosition;
 
-// A span of a stage of the flight: the row and the column it starts at, its pixels, and where its coverage starts
+// A span of a stage of the flight: the row and the column it starts at, its pixels, and where its colors start
 typedef struct
 {
     int y;
     int x;
     unsigned int count;
-    unsigned int cover;
+    unsigned int color;
 } WordmarkSpan;
 
 // The wordmark:
-//   - whether the eye is in the bar.
+//   - whether the icon is in the bar.
 //   - whether the pane exists, with the view under it not drawn. When the pane showed, and whether TABVLA came whole
 //     on it.
 //   - whether the code read the tree.
 //   - when the name went, 0 where it did not. Whether it still pours up the funnel, and the tip of the funnel on the
 //     foot of the bar.
-//   - where orior and the eye were, the box of TABVLA, where its picture sits and how far it rises.
-//   - the em that the code made the pictures at, and the width of the word at it.
+//   - where the icon was, the box of TABVLA, where its picture sits and how far it rises.
+//   - the em that the code made the pictures at.
 //   - the width of the window and the inside that the code took the places for.
-//   - orior and the eye as one mask. Its one cell holds the row that the funnel positions and the sums of that row. It
-//     also holds the ink of each mask row, its first column and the column past its last.
+//   - the picture of the icon, straight with its own alpha. Its one cell also holds its four planes, one byte a pixel:
+//     its blue, green and red by its alpha, then its alpha. The cell holds the row that the funnel positions, a plane
+//     after the other, and the sums of that row. It also holds the first column of each row that is not clear, and the
+//     column past its last.
 //   - the stages of the funnel in a cell of their own while it pours: the first span of each stage, the spans and their
-//     coverage.
+//     colors.
+//   - the icon as the bar shows it, drawn again where its side changes.
 //   - the way up of TABVLA at each stage of its slide.
 //   - the picture of TABVLA, its cuts with their shade and their lip, with its own alpha.
 //   - the session last started in, as the folder of orior saves it.
@@ -90,36 +92,36 @@ typedef struct
     int under_y;
     int rise;
     unsigned int created_em;
-    float word_width;
     unsigned int positioned_width;
     Rect positioned_inside;
-    RasterMask name;
+    Raster name;
+    unsigned char *plane;
     unsigned char *row;
     unsigned int *row_sum;
     unsigned short (*text_color)[2];
     unsigned int *flight_first;
     WordmarkSpan *flight_span;
-    unsigned char *flight_cover;
+    Color *flight_color;
+    Raster bar;
     short under_down[WORDMARK_SLIDE_MS / WORDMARK_FRAME_MS + 1ULL];
     Raster under;
 } Wordmark;
 
 // the places of the colors of the wordmark among those that the program adds to the palette
 #define WORDMARK_COLOR_NAME 0u
-#define WORDMARK_COLOR_EYE 1u
-#define WORDMARK_COLOR_CUT 2u
-#define WORDMARK_COLORS 3u
+#define WORDMARK_COLOR_CUT 1u
+#define WORDMARK_COLORS 2u
 // those colors added to the palette, before the program makes its first palette
 void wordmark_colors(const WordmarkStillCfg *args);
-// The wordmark made with no eye in the bar and nothing located. Then its pictures let go. Then its state, to read. A
+// The wordmark made with no icon in the bar and nothing located. Then its pictures let go. Then its state, to read. A
 // program has one wordmark, and wordmark.c keeps it
 void wordmark_init(const WordmarkStillCfg *args);
 void wordmark_end(const WordmarkStillCfg *args);
 const Wordmark *wordmark_state(const WordmarkStillCfg *args);
 // a request for less motion, or its end. With the request, TABVLA is whole with the name, and the pane leaves with no
-// flight. A flight under way then ends with the eye home, and the code keeps nothing of the name
+// flight. A flight under way then ends with the icon home, and the code keeps nothing of the name
 void wordmark_still(const WordmarkStillCfg *args);
-// the pane displayed, with the name on it from `now`. The eye goes home at once, at each start after the first. Then
+// the pane displayed, with the name on it from `now`. The icon goes home at once, at each start after the first. Then
 // the tree read: the pane leaves once its least time is past
 void wordmark_are(const WordmarkFrameCfg *args);
 void wordmark_land(const WordmarkStillCfg *args);
@@ -132,13 +134,13 @@ void wordmark_position(const WordmarkGlyphsCfg *args);
 void wordmark_under_at(const WordmarkReadCfg *args);
 int wordmark_tick(const WordmarkFrameCfg *args);
 unsigned long long wordmark_next_deadline_ms(const WordmarkReadCfg *args);
-// the large name, drawn as it is or as it goes: orior and the eye on the pane or up the funnel, and TABVLA. Then the
-// square of the eye in the bar, its size from the numbers of the claim, empty where it shrank out. Then the eye, drawn
-// on it once it is home
+// the large name, drawn as it is or as it goes: the icon on the pane or up the funnel, and TABVLA. Then the square of
+// the icon in the bar, its size from the numbers of the claim, empty where it shrank out. Then the icon, drawn on it
+// once it is home
 void wordmark_draw(const WordmarkFrameCfg *args);
 Rect wordmark_logo_square(const WordmarkFrameCfg *args);
 void wordmark_logo_draw(const WordmarkFrameCfg *args);
-// whether a press at x, y lands on the name. That is the eye once it is home. While the large name shows, it is the
+// whether a press at x, y lands on the name. That is the icon once it is home. While the large name shows, it is the
 // large name where the code last drew it
 int wordmark_holds(const WordmarkFrameCfg *args);
 struct WordmarkFrameCfg

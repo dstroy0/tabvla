@@ -457,7 +457,7 @@ static int view_order_write(const ViewThreadCtx *args)
     return 1;
 }
 
-// the eye made at the two sizes and given to the system, the rasters located until the view ends
+// the icon made at the two sizes and given to the system, the rasters located until the view ends
 static void view_icons_order(void)
 {
     if (s_view.icons_ordered)
@@ -465,9 +465,9 @@ static void view_icons_order(void)
         return;
     }
     s_view.icons_ordered = 1;
-    if (EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .window = &s_view.window, .icon = &s_view.icon_small,
+    if (EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .icon = &s_view.icon_small,
                    .size = THREAD_ICON_SMALL, .segment = 0u) &&
-        EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .window = &s_view.window, .icon = &s_view.icon_large,
+        EMBED_CALL(cli_window_icon.icon, GuiWindowIconCfg, .icon = &s_view.icon_large,
                    .size = ICON_LARGE, .segment = 1u))
     {
         const CliViewOrder order = {

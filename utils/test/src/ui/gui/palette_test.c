@@ -448,8 +448,8 @@ int program_main(int word_count, char **words)
                   named_is(dark, "statusBar.foreground", dark->status_text),
               "the status bar's text and the marks between its crumbs");
     cli_check(named_is(dark, "wordmark.foreground", dark->program[WORDMARK_COLOR_NAME]) &&
-                  named_is(dark, "wordmark.eye", dark->program[WORDMARK_COLOR_EYE]),
-              "the large name and the eye");
+                  named_is(dark, "wordmark.incised", dark->program[WORDMARK_COLOR_CUT]),
+              "the large name and its cuts");
     cli_check(named_is(dark, "editor.background", dark->editor_background) &&
                   named_is(dark, "editor.foreground", dark->editor_text),
               "the editor's ground and text");
@@ -673,8 +673,6 @@ int program_main(int word_count, char **words)
               "the bar's resting text is on the rung of 86, under the text's 89");
     cli_check(dark->top_menu_bright == FORMATS_RGB(0xe0u, 0xdfu, 0xe8u),
               "what the pointer lights is on the rung of 89, under the operators' 90");
-    cli_check(dark->program[WORDMARK_COLOR_EYE] == FORMATS_RGB(0xdcu, 0xddu, 0xecu),
-              "the eye in the bar is --bar-mark on the rung of 88");
     cli_check(dark->lifted == RGBA(0x08u, 0x06u, 0x1eu, 0x73u), "the shade is the stylesheet's --lifted");
     cli_check(dark->program[WORDMARK_COLOR_CUT] == FORMATS_RGB(0x11u, 0x10u, 0x2bu),
               "the cuts are --deep at 80% with black, its lightness by 1.15");
