@@ -2309,3 +2309,5 @@ number	source
 0x0904	deps/base/utils/test/src/cu/types/file_defs/qry/qry_rows_check.c
 0x0905	deps/base/utils/test/src/cu/types/file_defs/qry/qry_settled_check.c
 0x0906	deps/base/utils/test/src/cu/types/file_defs/who/who_check.c
+0x0907	deps/base/utils/bench/bench_exact.c
+0x0908	deps/base/utils/bench/bench_exact_arms.c

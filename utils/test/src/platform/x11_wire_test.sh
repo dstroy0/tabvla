@@ -23,14 +23,14 @@ if [ "$(uname -s)" != "Linux" ]; then
     exit 1
 fi
 mkdir -p "$OUT"
-python3 -I "$TOP/utils/maint/engine/ucs_case_tables.py" --out "$OUT/x11_case_tables.h" || exit 1
+python3 -I "$TOP/deps/window/utils/maint/engine/ucs_case_tables.py" --out "$OUT/x11_case_tables.h" || exit 1
 # clang-format lays the tree's copy out again, and so the two compare with no space, tab or line end
 if ! cmp -s <(tr -d ' \t\n' < "$OUT/x11_case_tables.h") <(tr -d ' \t\n' < "$LINUX/x11_case_tables.h"); then
     echo "x11_wire_test: the case tables written from their sources differ from $LINUX/x11_case_tables.h"
     exit 1
 fi
-COMMIT="$(sed -n 's/^KEYSYMS_COMMIT = "\([0-9a-f]*\)"$/\1/p' "$TOP/utils/maint/engine/ucs_case_tables.py")"
-KEYSYMS="$TOP/build/xorgproto/$COMMIT/keysymdef.h"
+COMMIT="$(sed -n 's/^KEYSYMS_COMMIT = "\([0-9a-f]*\)"$/\1/p' "$TOP/deps/window/utils/maint/engine/ucs_case_tables.py")"
+KEYSYMS="$TOP/deps/window/build/xorgproto/$COMMIT/keysymdef.h"
 
 source "$TOP/ui/cli/toolchain_where.sh"
 source "$TOP/deps/base/includes/base/exact_types/exact_types.sh"

@@ -4,7 +4,7 @@
 
     python3 -I utils/test/src/platform/x11_wire_test.py <x11_wire_test> <x11_xlib_keys> <x11_xlib_case> <keysymdef.h>
 
-The last argument is keysymdef.h of the commit of xorgproto that utils/maint/engine/ucs_case_tables.py names. That
+The last argument is keysymdef.h of the commit of xorgproto that ucs_case_tables.py of window names. That
 script fetches it into build/xorgproto. The script x11_wire_test.sh builds the three programs, fetches the file and
 runs this script. The env x11_wire of test_matrix.json runs x11_wire_test.sh.
 
