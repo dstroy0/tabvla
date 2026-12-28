@@ -215,7 +215,7 @@ A plugin whose `type` is `tool` adds a check to languages it names, in place of 
 
 tabvla installs no compiler or language of its own. File, Toolchains lists each one that the tree and the app use, with its purpose, where tabvla found it, and its version. The list runs from Git, Bash and Python through CUDA, MSVC, GCC, LLVM, Rust, Node.js, Ruby and R. It goes on through MATLAB, Octave, Lean, TeX, ngspice, LTspice, GHDL and CrossCore Embedded Studio, to the formatters Black, clang-format and Prettier.
 
-![File, Toolchains: Git, Bash, Python, PowerShell, the GitHub CLI and OpenSSH, then the C, C++ and CUDA compilers. Each one found has its version and its folder.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/toolchains.png)
+![File, Toolchains: OpenSSH, then the C, C++ and CUDA compilers. Each one found has its version and its folder.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/toolchains.png)
 
 | displayed | means | what you can do |
 | --- | --- | --- |
