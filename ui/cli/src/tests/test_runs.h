@@ -6,9 +6,9 @@
 // share. The files of the most tests go first, each to the share that has the fewest so far. Each test's result passes
 // on as its process prints it, and each failure's message and line as its process ends, from pytest's report.
 //
-// A run that records its coverage runs pytest under orior's own shim. The shim marks each line of the tree's files that
-// runs, by `sys.monitoring` where Python has it and `sys.settrace` where it does not. It writes them with the lines
-// that each file could run, for the run to put together (test_runs.c)
+// A run that records its coverage runs pytest under tabvla's own shim. The shim marks each line of the tree's files
+// that runs, by `sys.monitoring` where Python has it and `sys.settrace` where it does not. It writes them with the
+// lines that each file could run, for the run to put together (test_runs.c)
 #ifndef TEST_RUNS_H
 #define TEST_RUNS_H
 #include "base/callback_cfg/callback_cfg.h"

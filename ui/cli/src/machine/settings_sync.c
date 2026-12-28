@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// settings_sync.c: the files of orior's own folder that travel, packed and sent to a file or a folder, and read back
+// settings_sync.c: the files of tabvla's own folder that travel, packed and sent to a file or a folder, and read back
 // from one
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
@@ -15,7 +15,7 @@
 // the max a file of the reader's that travels syncs
 #define CLI_SETTINGS_SYNC_LARGEST (16ULL << 20u)
 
-// the files that travel, each a file or a folder of orior's own folder, by its place there. The settings that stay on
+// the files that travel, each a file or a folder of tabvla's own folder, by its place there. The settings that stay on
 // this machine are those whose node in commands.json carries the mark `machine`
 static const char *const s_transferred[7] = {"settings.json", "menus.json",       "user.css",  "themes/",
                                              "plugins/",      "plugin_settings/", "languages/"};

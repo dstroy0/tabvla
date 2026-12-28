@@ -212,7 +212,7 @@ static unsigned int latex_rows_read(const LatexRowsCfg *args);
 // the text of a member read: 1, or 0 where the section has no such text
 static int latex_lines_read(const LatexLinesCfg *args);
 // the folder of the plugin of the text into `folder_out` of PATH_MAX_LEN: 1, or 0 and empty where the plugin comes
-// with orior
+// with tabvla
 static int latex_plugin_folder(char *folder_out);
 
 // The places where TeX hyphenates a word (preview_latex.c). A word holds LATEX_HYPHEN_LETTERS letters at most, as TeX

@@ -23,7 +23,7 @@ typedef struct
 } ShellsCtx;
 
 // What the reader's shell starts with, on the owner's thread alone: its words, the program first, and the program. Also
-// the PATH that a run takes with orior's folder after it, orior's own path, and the settings of its environment
+// the PATH that a run takes with tabvla's folder after it, tabvla's own path, and the settings of its environment
 typedef struct
 {
     const char *words[4];

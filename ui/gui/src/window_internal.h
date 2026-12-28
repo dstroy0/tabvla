@@ -114,7 +114,7 @@
 #include "structure.h"
 #include "window.h"
 
-// orior's repository, which a press on the name opens. Then the keys in orior's folder for the settings, the
+// tabvla's repository, which a press on the name opens. Then the keys in tabvla's folder for the settings, the
 // session's wordmark and the side_menu's group. Then the seconds two starts of one session's boot times can read
 // apart. Last, the max bytes of a log in
 #define GUI_WINDOW_REPOSITORY "https://github.com/dstroy0/tabvla"

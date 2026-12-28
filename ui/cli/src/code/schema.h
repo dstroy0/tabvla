@@ -3,10 +3,10 @@
 // schema.h: JSON by its schema. The code reads a JSON file with the place of each of its values. It checks it against
 // the schema that its `$schema` names, or the one that its file name maps to, and completes it from that schema. That
 // gives each key that the schema gives an object, and each value that it allows. The code checks a schema against its
-// own schema in turn: the meta-schemas of drafts 4, 6 and 7, 2019-09 and 2020-12 come with orior.
+// own schema in turn: the meta-schemas of drafts 4, 6 and 7, 2019-09 and 2020-12 come with tabvla.
 //
 // The code finds a schema by its path beside the file, or by its URL among those that impero bundles. Else it looks in
-// `schemas/` of orior's own folder, which stores a fetched schema. The code notes one that a URL names and that is in
+// `schemas/` of tabvla's own folder, which stores a fetched schema. The code notes one that a URL names and that is in
 // none of these. Its note offers the line that fetches it with curl, run in the terminal. Nothing fetches it without
 // that press.
 //

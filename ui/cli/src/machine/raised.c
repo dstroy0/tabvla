@@ -1,10 +1,10 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // raised.c: a write of a file that the system refuses to write for the reader. It comes after the system prompts the
-// reader for the rights that the write needs. The call puts the text in a file of orior's own first, and copies it over
-// the file with the rights:
+// reader for the rights that the write needs. The call puts the text in a file of tabvla's own first, and copies it
+// over the file with the rights:
 //
-// - on Windows, by orior's own program run again as `imp write-raised`, raised by the system's prompt. It writes that
+// - on Windows, by tabvla's own program run again as `imp write-raised`, raised by the system's prompt. It writes that
 //   one file and ends.
 // - on Linux, by cp run through pkexec.
 // - on macOS, by cp run with the system's authorization.

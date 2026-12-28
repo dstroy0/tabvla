@@ -4,7 +4,7 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/servers/servers_request.c
 //
-// The server of the file, its answer, the editor's text and the tree are stand-ins. So are orior's completers of a
+// The server of the file, its answer, the editor's text and the tree are stand-ins. So are tabvla's completers of a
 // build file and of JSON, and the tree's names. The answers are texts of the case, read as a real request reads them.
 // The pool's temporary cells are a stand-in that refuses the one that a case names
 #include "base/callback_cfg/callback_cfg.h"
@@ -101,7 +101,7 @@ static char *text_alloc_given(const ServersPathSizeTypeCtx *args)
     return text;
 }
 
-// whether orior reads the file itself, and whether it is a build file
+// whether tabvla reads the file itself, and whether it is a build file
 static int s_own_reads;
 static unsigned int s_build_type;
 

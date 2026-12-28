@@ -8,7 +8,7 @@
 // text, it sits at its number, and it shows as gone from its line. The reader writes a comment in a draft at the end of
 // its text, and keeps it or drops it.
 //
-// The table is the process's own, at fixed bounds. Each change goes into orior's folder under the tree's key as a JSON
+// The table is the process's own, at fixed bounds. Each change goes into tabvla's folder under the tree's key as a JSON
 // array, and the next start reads it back. The window's thread alone calls these (review_comments.c)
 #ifndef CLI_REVIEW_COMMENTS_H
 #define CLI_REVIEW_COMMENTS_H

@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // scripts.c: the hosts of the script plugins (scripts.h). A host is a language server to the LSP client. Its process is
-// Node, with the program host.js, written into orior's own folder and read from there. Node starts with its permission
+// Node, with the program host.js, written into tabvla's own folder and read from there. Node starts with its permission
 // model, and host.js is the only file that it reads. The plugin's code, its id and the state that it keeps go to the
 // host in `initialize`.
 //
@@ -369,7 +369,7 @@ static void hosts_freed(unsigned int at)
     EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_hosts_wake);
 }
 
-// the path of a file in a folder of orior's own folder (scripts_internal.h)
+// the path of a file in a folder of tabvla's own folder (scripts_internal.h)
 int cli_scripts_path(const CliScriptsPathCtx *args)
 {
     char home[PATH_MAX_LEN];

@@ -80,7 +80,7 @@ void test_a_font_that_declares_reads_alone_reads_as_a_kept_program(void)
     EMBED_CALL(font_program.release, FontProgramCfg, .program = &program);
 }
 
-// The font `id` that comes with orior, read whole into `program`. The read must pass. The call counts the code, takes
+// The font `id` that comes with tabvla, read whole into `program`. The read must pass. The call counts the code, takes
 // one cell at that count, and gives the cell back once the program reads
 static void builtin_read(const char *id, FontProgram *program)
 {

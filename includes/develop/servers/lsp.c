@@ -160,7 +160,7 @@ static void lsp_stopping_set_job(void *context)
     look->lsp->stopping = 1;
 }
 
-// a message of the server's that orior drops, logged under the server's name for the overseer with `line` as its
+// a message of the server's that tabvla drops, logged under the server's name for the overseer with `line` as its
 // detail
 EMBED_INLINE void lsp_dropped(const LspCtx *args)
 {
@@ -276,7 +276,7 @@ EMBED_INLINE void lsp_server_message(const LspCtx *args)
 
 // A message the server sent, `size` bytes of `body`, ended by a 0: what it sends unprompted received, an answer passed
 // to its request. 1 where `body` went with the answer, or where the call released it. The reader drops and logs a
-// message with no method and no id of orior's. It also drops and logs an answer that no request waits on
+// message with no method and no id of tabvla's. It also drops and logs an answer that no request waits on
 EMBED_INLINE int lsp_message(const LspCtx *args)
 {
     int waited = 0;

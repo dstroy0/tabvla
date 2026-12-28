@@ -4,9 +4,9 @@
 // machine alone and the settings that name this machine's own. Also the themes, the reader's plugins and each plugin's
 // own settings, and the menus and toolbar, menus.json. Last, the stylesheet, user.css, and the reader's language files.
 //
-// They go as one file: a JSON object of each file's text by its place in orior's own folder. Or they go into a folder
-// of the reader's, set out as orior's own folder sets them out. Where that folder is a repository, the call commits and
-// pushes it, and pulls it before the read.
+// They go as one file: a JSON object of each file's text by its place in tabvla's own folder. Or they go into a folder
+// of the reader's, set out as tabvla's own folder sets them out. Where that folder is a repository, the call commits
+// and pushes it, and pulls it before the read.
 //
 // An import writes nothing until the reader saw the differences and chose what to take. The reader chooses each file,
 // and in settings.json each setting, and the settings of this machine alone stay as they are. The call saves each file
@@ -24,7 +24,7 @@ typedef struct CliSettingsSyncHomeOutCfg CliSettingsSyncHomeOutCfg;
 typedef struct CliSettingsSyncCfg CliSettingsSyncCfg;
 typedef struct CliSettingsSyncFromCfg CliSettingsSyncFromCfg;
 
-// the key in orior's own folder of this machine's place for the sync, a file or a folder. An export or an import with
+// the key in tabvla's own folder of this machine's place for the sync, a file or a folder. An export or an import with
 // no file or folder takes it
 #define CLI_SYNC_PLACE_KEY "sync.place"
 
@@ -42,7 +42,7 @@ typedef struct
     unsigned int count;
 } CliTransferred;
 
-// what travels from orior's own folder `home` into `packed`: each file's text by its place, with settings.json without
+// what travels from tabvla's own folder `home` into `packed`: each file's text by its place, with settings.json without
 // the settings of this machine alone. 1, or 0 with why
 int cli_settings_sync_pack(const CliSettingsSyncCfg *args);
 // what travels from `home`, written to `to`: as one file where `to` is not a folder, or set out in the folder `to`. The
@@ -54,7 +54,7 @@ int cli_settings_sync_send(const CliSettingsSyncHomeToCfg *args);
 // with why given (settings_sync.c)
 int cli_settings_sync_read(const CliSettingsSyncFromCfg *args);
 
-// how what `there` syncs differs from orior's own folder `home`, with the files alike left out. The call writes it as
+// how what `there` syncs differs from tabvla's own folder `home`, with the files alike left out. The call writes it as
 // `[{"place", "how", "settings": [{"key", "here", "there"}]}]`
 void cli_settings_sync_differences(const CliSettingsSyncHomeCfg *args);
 // what `there`, read from `from`, syncs, taken in: each of `positions`, `count` of them, and of settings.json only the

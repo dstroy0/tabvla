@@ -307,7 +307,7 @@ static int stepped(int *done)
     return 0;
 }
 
-// Impero as ORIOR_IMP names it. The test ignores itself where ORIOR_IMP names none. Orior's home is a folder of this
+// Impero as ORIOR_IMP names it. The test ignores itself where ORIOR_IMP names none. Tabvla's home is a folder of this
 // test's own, where the far end finds no window
 static void imp_needed(void)
 {
@@ -349,7 +349,7 @@ static void listed(void)
     (void)mmgr_line_finish(&out);
 }
 
-// orior's home a folder of this test's own, where the command finds no window
+// tabvla's home a folder of this test's own, where the command finds no window
 static void home_own(void)
 {
     cli_unity_folder("sessions_home", s_home);

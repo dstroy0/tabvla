@@ -4,12 +4,9 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/databases/mysql.c
 //
-// Its cases come from the first suite test_mysql.
-//
-// test_mysql.c: a power is computed by its modulus, OAEP unmasks to its message, the scrambles are the ones MySQL
-// computes, each sign-in works and a query's rows come a page at a time, and MariaDB signs in, reads rows and stops a
-// query. The live cases run on the server orior's tests sign in to: MySQL, or MariaDB, at ORIOR_<name>_ADDRESS, else on
-// 127.0.0.1:3306, with the password ORIOR_<name>_PASSWORD names for root, and are ignored otherwise
+// The live cases run on the server that tabvla's tests sign in to, MySQL or MariaDB. ORIOR_<name>_ADDRESS gives its
+// address, else it is 127.0.0.1:3306. ORIOR_<name>_PASSWORD gives the password of root. With no such server, the
+// suite ignores these cases
 #include "text/digest.h"
 #include "ui/cli/src/databases/mysql.h"
 #include "ui/cli/src/databases/mysql_internal.h"

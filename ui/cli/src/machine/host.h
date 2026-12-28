@@ -17,8 +17,8 @@ void cli_are_in(const CliHostCfg *args);
 // a stand-in written in `into` for each program of `names`, one a line, but those that stay running inside: how many,
 // or -1 with why given
 long long cli_are_ins_write(const CliHostIntoCfg *args);
-// inside a sandbox, a stand-in made for each program on the machine's PATH, with their folder put first on orior's own
-// PATH. All that orior starts take that PATH. The call returns how many it made, -1 with why, or -2 outside a sandbox.
+// inside a sandbox, a stand-in made for each program on the machine's PATH, with their folder put first on tabvla's own
+// PATH. All that tabvla starts take that PATH. The call returns how many it made, -1 with why, or -2 outside a sandbox.
 // Run it as impero starts, before it starts anything else
 long long cli_host_prepare(const CliHostIntoCfg *args);
 

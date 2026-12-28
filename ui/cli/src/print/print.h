@@ -1,8 +1,8 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// print.h: how orior prints by itself, with no dialog of the system's. The code arranges a listing in pages (page.c)
+// print.h: how tabvla prints by itself, with no dialog of the system's. The code arranges a listing in pages (page.c)
 // and writes it as a PDF (pdf.c). Or impero draws it as pixels itself (font.c, font_outline.c, cli_raster.c,
-// raster_write.c). It goes from orior's own queue to a printer on the network by IPP (ipp.c, ipp_jobs.c) or its raw
+// raster_write.c). It goes from tabvla's own queue to a printer on the network by IPP (ipp.c, ipp_jobs.c) or its raw
 // port. Or it goes to a printer of the system's through its driver or CUPS, or to a PDF file.
 //
 // A listing prints as its lines, each a run of colored text, laid out on pages of a paper size, upright or on its side.

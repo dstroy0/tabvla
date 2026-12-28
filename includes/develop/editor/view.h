@@ -444,7 +444,7 @@ void view_fill_set(const ViewAtCfg *args);
 // after the text came opens the view.
 //
 // Then the view at `at` closed and its text let go. Last, the session: the views' paths in order, a line each, the
-// one on display first. It goes into orior's folder under a key of the tree `root`'s own. The views it names open
+// one on display first. It goes into tabvla's folder under a key of the tree `root`'s own. The views it names open
 // again from `entries`
 #define VIEW_FILE_WAITS (-2)
 int view_file_open(const char *root, const char *path, unsigned int rows, unsigned int columns, const Position *place,

@@ -20,7 +20,7 @@
 // A printed tab starts no shell. It prints what a command of the window's menus writes, and then the command's end. The
 // text comes on a ring from the command's thread, and each step prints what waits.
 //
-// The terminal stores its place as a value of orior's folder TERMINAL_PLACE_REST_MS after the last change, and as the
+// The terminal stores its place as a value of tabvla's folder TERMINAL_PLACE_REST_MS after the last change, and as the
 // window ends. The place is whether the panel is open, the tab displayed and the one beside it, the height, and each
 // tab's number and folder. The terminal reads it back as the window starts.
 #include "../../../../includes/develop/terminal/terminal_tabs.h"
@@ -43,7 +43,7 @@
 // shells to end. How long the window's end waits for every shell, the max bytes that a paste sends, and the max bytes
 // that a key sends. The head of a tab's key, and the ending of a tab's file.
 //
-// The settings' keys of the folder that holds the files and of the lines that each keeps. With them go orior's folder
+// The settings' keys of the folder that holds the files and of the lines that each keeps. With them go tabvla's folder
 // and the lines that apply where the settings name none. How long after the output rests, and after how many edits, the
 // lines written over a file go through to it. The bytes of a file's tail read for its empty lines. Last, the key of the
 // stored place, and how long after the last change the place goes into the store
@@ -282,9 +282,9 @@ EMBED_INLINE int terminal_follows(const TerminalCtx *args)
 }
 
 // the folder of the tabs' files, into `folder_out`, and the lines that each keeps, into `retain_out`, as the reader's
-// settings name them. Where they name none, they are orior's own folder's TERMINAL_FOLDER and TERMINAL_LINES_DEFAULT.
+// settings name them. Where they name none, they are tabvla's own folder's TERMINAL_FOLDER and TERMINAL_LINES_DEFAULT.
 // The call writes each into the settings. Thus its line is among the preferences. 1, or 0 where the call does not know
-// orior's folder
+// tabvla's folder
 EMBED_INLINE int terminal_settings(const TerminalCtx *args)
 {
     char home[PATH_MAX_LEN];
@@ -1510,7 +1510,7 @@ void terminal_tabs_height(const TerminalTabsCfg *args)
     terminal_dirty();
 }
 
-// the place stored as a value of orior's folder. The first line holds whether the panel is open, the tab displayed and
+// the place stored as a value of tabvla's folder. The first line holds whether the panel is open, the tab displayed and
 // the one beside it, and the height. The two tabs are each one past their place, 0 for none. Then each tab's number and
 // folder follow, a line each. The call stores nothing before it read the place back, since the store would write over
 // it

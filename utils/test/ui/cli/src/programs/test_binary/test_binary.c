@@ -174,7 +174,7 @@ static void pe_written(const char *folder, const char *name, const PeShape *shap
                                 .bytes = bytes, .size = size));
 }
 
-// the folders of the case: the program's, Windows', the system's PATH, and orior's PATH
+// the folders of the case: the program's, Windows', the system's PATH, and tabvla's PATH
 static char s_program[PATH_MAX_LEN];
 static char s_win[PATH_MAX_LEN];
 static char s_path_folder[PATH_MAX_LEN];
@@ -316,7 +316,7 @@ static void assert_found(const char *name, unsigned int found, const char *by)
     }
 }
 
-// a program that imports a library in the folders of orior, which imports a library that is not there, read into
+// a program that imports a library in the folders of tabvla, which imports a library that is not there, read into
 // s_report
 static void program_read(void)
 {
@@ -341,7 +341,7 @@ static void program_read(void)
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_app, .relative = "main.exe", .joined = s_main_program);
     TEST_ASSERT_TRUE(EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx,
                                 .path = s_main_program, .bytes = s_bytes, .size = EMBED_SIZEOF(s_bytes)));
-    // the tools folder handed as orior's PATH in a movable cell, as the process hands its folders
+    // the tools folder handed as tabvla's PATH in a movable cell, as the process hands its folders
     const CarcerMovableEntry *const folders = g_platform_guard->movable_buf_alloc(PATH_MAX_LEN, g_text_owner);
     TEST_ASSERT_NOT_NULL(folders);
     (void)g_platform_guard->movable_buf_write(

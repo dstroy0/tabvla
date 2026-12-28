@@ -8,7 +8,7 @@
 // rows are in the order of their lines. Thus a binary search finds the declaration that a line is in.
 //
 // Beside a crumb are the menus' own rows: a folder's entries, or the declarations at a declaration's depth under the
-// one it is in. The setting is on until the reader sets it off, and orior's folder keeps it under CLI_CRUMBS_KEY
+// one it is in. The setting is on until the reader sets it off, and tabvla's folder keeps it under CLI_CRUMBS_KEY
 // (cli_crumbs.c).
 #ifndef CRUMBS_H
 #define CRUMBS_H
@@ -53,7 +53,7 @@ int cli_crumbs_row(const CliCrumbsCfg *args);
 int cli_crumbs_menu(const CliCrumbsCfg *args);
 // the place symbol-go's word `text` reads as, a line, into `place_out`: 1, or 0 where the word is no line
 int cli_crumbs_go(const CliCrumbsCfg *args);
-// whether the crumbs show; and the setting put `on` and saved in orior's folder, the crumbs read again as it turns on
+// whether the crumbs show; and the setting put `on` and saved in tabvla's folder, the crumbs read again as it turns on
 int cli_crumbs_displayed(const CliCrumbsCfg *args);
 void cli_crumbs_displayed_set(const CliCrumbsCfg *args);
 struct CliCrumbsCfg

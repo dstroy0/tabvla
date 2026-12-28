@@ -22,15 +22,15 @@
 
 // ---- stand-ins ----
 //
-// Where s_stand is 1, stand-ins take orior's own program and its full path, the reader's HOME and the writes of the
+// Where s_stand is 1, stand-ins take tabvla's own program and its full path, the reader's HOME and the writes of the
 // profiles. They also take the registry's Path, the manifest, the search of a tool and the notice of a change. The
 // system's facts are the test's copy, and the pool refuses a temporary cell where the case asks. Where s_stand is 0,
 // each calls the tree's own
 
 // whether the stand-ins answer
 static int s_stand;
-// orior's own program as the case gives it, EMBED_NULL where the search finds none, and whether the call finds its full
-// path
+// tabvla's own program as the case gives it, EMBED_NULL where the search finds none, and whether the call finds its
+// full path
 static const char *s_program;
 static int s_full_found;
 // whether the reader has no HOME, and whether a write of a file fails
@@ -346,7 +346,7 @@ void test_posix_a_folder_put_on_the_readers_path_is_in_the_profile_and_taken_off
 #endif
 }
 
-// ---- orior's own folder, the registry's Path, the profiles' edges and a toolchain put on the PATH ----
+// ---- tabvla's own folder, the registry's Path, the profiles' edges and a toolchain put on the PATH ----
 
 static char s_own_why[1024];
 
@@ -372,7 +372,7 @@ void test_orior_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_nam
     char folder[PATH_MAX_LEN];
     int on_path = 0;
     VerbaLinea why = own_why();
-    // with no program of its own found, or a program with no folder, orior has no folder
+    // with no program of its own found, or a program with no folder, tabvla has no folder
     TEST_ASSERT_FALSE(
         toolchains_own(&(ToolchainsErrMsgFolderOnPathCfg){.folder = folder, .on_path = &on_path, .err_msg = &why}));
     TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, why.at);
@@ -561,11 +561,11 @@ void test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void)
     s_stand = 1;
     s_test_facts.path_in_profiles = 0;
     char folder[PATH_MAX_LEN];
-    // the call puts neither orior with no folder of its own, nor a toolchain that the manifest does not name, on it
+    // the call puts neither tabvla with no folder of its own, nor a toolchain that the manifest does not name, on it
     TEST_ASSERT_FALSE(put_on_path("imp", folder));
     TEST_ASSERT_FALSE(put_on_path("no-such-toolchain", folder));
     TEST_ASSERT_NOT_EQUAL_UINT8('\0', s_own_why[0]);
-    // orior's own folder goes on it
+    // tabvla's own folder goes on it
     s_program = "/o/bin/orior";
     s_full_found = 1;
     TEST_ASSERT_TRUE(put_on_path("imp", folder));

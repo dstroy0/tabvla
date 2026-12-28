@@ -4,14 +4,9 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/toolchains/format.c
 //
-// Its cases come from the first suite test_format.
-//
-// test_format.c: formatting: each formatter names a language, a width is read from each formatter's own settings, and a
-// file's language is the window's. A formatter whose program passes the room of a name formats nothing
-//
 // The source compiles here too, under stand-ins. A case gives its own plugins and its own manifest, and names the
-// folder where the search finds a tool. Its formatters are shell scripts that run within its own patience. The
-// pool's guard refuses the temporary cell that a case names, and a run's result can get no cell of the pool
+// folder where the search finds a tool. Its formatters are shell scripts that run within its own patience. The pool's
+// guard refuses the temporary cell that a case names, and a run's result can get no cell of the pool
 #include "base/pool/pool.h"
 #include "includes/develop/toolchains/toolchains.h"
 #include "program/plugins/plugins.h"
@@ -20,7 +15,7 @@
 #include "ui/cli/src/toolchains/format_internal.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
-// the manifest that the call reads, as JSON. EMBED_NULL reads orior's own
+// the manifest that the call reads, as JSON. EMBED_NULL reads tabvla's own
 static const char *s_manifest;
 
 static unsigned int manifest_given(const ToolchainsJsonNodesMoreCfg *args)
@@ -51,7 +46,7 @@ static void *temporary_given(embed_word size, const CellOwner *owner)
     return (s_taken == s_refused) ? EMBED_NULL : g_platform_guard->temporary_buf_alloc(size, owner);
 }
 
-// the case's own plugins, where it gives them, in place of orior's
+// the case's own plugins, where it gives them, in place of tabvla's
 static const Plugin *s_plugins;
 static unsigned int s_plugin_count;
 

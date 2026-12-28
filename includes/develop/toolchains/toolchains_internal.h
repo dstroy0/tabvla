@@ -1,7 +1,8 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// toolchains_internal.h: what toolchains_added.c and toolchains_chosen.c share. That is the files of orior's own folder
-// that they cache, read and write. Also what the toolchains' check reaches inside toolchains.c and toolchains_path.c
+// toolchains_internal.h: what toolchains_added.c and toolchains_chosen.c share. That is the files of tabvla's own
+// folder that they cache, read and write. Also what the toolchains' check reaches inside toolchains.c and
+// toolchains_path.c
 #ifndef TOOLCHAINS_INTERNAL_H
 #define TOOLCHAINS_INTERNAL_H
 #include "base/pool/pool.h"
@@ -42,7 +43,7 @@ void toolchains_found_ref(void);
 // the end of such a check. The code writes the cache once, as the last check ends (toolchains_chosen.c)
 void toolchains_found_let(void);
 
-// the file `name` in orior's own folder, into `path`: 1, or 0 with `path` empty where the program has no folder of its
+// the file `name` in tabvla's own folder, into `path`: 1, or 0 with `path` empty where the program has no folder of its
 // own
 int toolchains_file(const ToolchainsToolchainsCtx *args);
 // the file at `path`, read into the tree in a cell sized to it: its node. The cell has `nodes_more` nodes and

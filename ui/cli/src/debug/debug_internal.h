@@ -94,7 +94,7 @@ typedef struct
 // Also how many use it, with the session's own use one of them, and what it is. Also its adapter and the adapter's
 // program, and its data breakpoints, which the code sets again whole with each one added. Also the breakpoints that the
 // reader placed, and whether a data breakpoint goes through lldb's watchpoints, whose stops come at breakpoints of no
-// such number. Also whether the code loaded orior's script into lldb, and the native session whose breakpoints of a
+// such number. Also whether the code loaded tabvla's script into lldb, and the native session whose breakpoints of a
 // step across go at the next stop. Also the process that the adapter reports it debugs, and whether the adapter
 // reported its initialization
 //

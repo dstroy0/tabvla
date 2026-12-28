@@ -3,12 +3,6 @@
 // test_recent.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/machine/recent.c
-//
-// Its cases come from the first suite test_recent.
-//
-// test_recent.c: the files opened last and the commands run last: a push puts the newest first, a repeat moves to the
-// front, the list stops at CLI_RECENT_MAX, the two lists are apart, an empty entry or one with a line end changes
-// nothing, a list asked for fewer answers its newest, and each list is in orior's folder a line an entry
 #include "program/machine/state.h"
 #include "ui/cli/src/machine/recent.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

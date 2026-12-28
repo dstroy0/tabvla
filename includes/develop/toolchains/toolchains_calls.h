@@ -56,7 +56,7 @@ typedef struct
 
 // "windows", "macos" or "linux": the key toolchains.json gives each system's pages and folders under
 const char *toolchains_system(void);
-// orior's own toolchains, then the reader's, without those for another system. The code reads them into `json` in a
+// tabvla's own toolchains, then the reader's, without those for another system. The code reads them into `json` in a
 // cell of its own, sized to both texts. That cell has `nodes_more` nodes and `text_more` bytes over for what the caller
 // makes after, and buf_release releases it. Returns the array of them, or JSON_NONE where the tree is
 // full (toolchains.c)
@@ -122,7 +122,7 @@ char (*toolchains_path_allocated(unsigned int *count, const CellOwner *owner))[P
 // the first of `count` program `names` found in the PATH's folders, in their order, into `program`, sized for
 // PATH_MAX_LEN: 1, or 0 where none contains one
 int toolchains_on_path(const ToolchainsNamesCfg *args);
-// the PATH that a program gets when the reader opens it on its own and not from orior, as its folders. On Windows that
+// the PATH that a program gets when the reader opens it on its own and not from tabvla, as its folders. On Windows that
 // is the system's and the reader's as the registry stores them. Elsewhere it is the PATH that the program started with,
 // without the folders that the program puts ahead of it for its jobs (toolchains_path.c)
 unsigned int toolchains_system_path(const ToolchainsCountCfg *args);
@@ -149,11 +149,11 @@ ToolchainsFolders toolchains_system_folders(void);
 unsigned int toolchains_folders_for(const ToolchainsJsonCountCfg *args);
 // `path` with `folder` added at its end into `out`, sized for `size`: 1, or 0 where it is there already
 int toolchains_join(const ToolchainsFolderCfg *args);
-// orior's own folder into `folder`, sized for PATH_MAX_LEN, and whether it is on the PATH. 1, or 0 with why given
+// tabvla's own folder into `folder`, sized for PATH_MAX_LEN, and whether it is on the PATH. 1, or 0 with why given
 // (toolchains_own.c)
 int toolchains_own(const ToolchainsErrMsgFolderOnPathCfg *args);
 // a folder added to the reader's own PATH, for every terminal and program that starts after. The word `orior` adds
-// orior's own folder, and a tool's id adds the folder that the code found its program in. The folder goes into
+// tabvla's own folder, and a tool's id adds the folder that the code found its program in. The folder goes into
 // `folder`. 1, or 0 with why given (toolchains_own.c)
 int toolchains_add_to_path(const ToolchainsErrMsgFolderCfg *args);
 // the folder `folder` put on the reader's own PATH, as add_to_path puts a tool's folder on. 1, or 0 with why given

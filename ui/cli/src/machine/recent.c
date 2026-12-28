@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // recent.c: the files opened last and the commands run last. A list is one cell of its entries, each ended by a 0, with
-// the offset that each starts at beside it. The call reads it from the entry that orior's folder stores it under, the
+// the offset that each starts at beside it. The call reads it from the entry that tabvla's folder stores it under, the
 // first time a caller asks. It writes it back there as a push changes it, a line an entry
 #include "recent.h"
 
@@ -10,11 +10,11 @@
 #include "program/machine/state.h"
 #include "text/text.h"
 
-// the key each list has in orior's folder
+// the key each list has in tabvla's folder
 static const char *const s_recent_keys[CLI_RECENT_LISTS] = {"recent.files", "recent.commands"};
 
 // A list. It holds its entries in one movable cell, a 0 after each, EMBED_NULL where it has none, and the cell's bytes.
-// It also holds the offset where each entry starts, how many, and whether the read from orior's folder ran
+// It also holds the offset where each entry starts, how many, and whether the read from tabvla's folder ran
 typedef struct
 {
     const CarcerMovableEntry *text;
@@ -105,7 +105,7 @@ EMBED_INLINE void recent_positioned(const RecentCtx *args)
     list->count = positioned;
 }
 
-// the list `list` read from orior's folder the first time a caller asks for it
+// the list `list` read from tabvla's folder the first time a caller asks for it
 EMBED_INLINE void recent_read(const RecentCtx *args)
 {
     RecentList *const list = &s_recent[args->list];

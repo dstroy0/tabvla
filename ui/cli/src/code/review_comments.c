@@ -8,7 +8,7 @@
 #include "text/messages/messages.h"
 #include "text/text.h"
 
-// the key of the tree's comments in orior's folder, the tree's folder after it
+// the key of the tree's comments in tabvla's folder, the tree's folder after it
 #define COMMENTS_KEY "review:"
 // the bytes of the largest text of a comment: its path, its line's text or its body, each with its end
 #define COMMENTS_LARGER(one, other) (((one) > (other)) ? (one) : (other))
@@ -85,7 +85,7 @@ EMBED_INLINE int comments_key(const CommentsCtx *args)
     return (s_comments.root[0] != '\0') && (mmgr_line_finish(&keyed) != 0ULL);
 }
 
-// The comments saved in orior's folder as a JSON array, each an object of its id, path, line, text, body and done. A
+// The comments saved in tabvla's folder as a JSON array, each an object of its id, path, line, text, body and done. A
 // save that the folder refuses leaves the comments as they are, for the next change to save
 static void comments_saved(void)
 {

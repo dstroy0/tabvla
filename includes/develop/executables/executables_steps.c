@@ -368,7 +368,7 @@ EMBED_INLINE void dotnet_steps(const ExecutablesStepsCtx *args)
 }
 
 // the steps of a Node bin's build, by the one that the job's `with` names. That is Node's own single executable, run as
-// orior's own `sea`, or bun build --compile, or deno compile
+// tabvla's own `sea`, or bun build --compile, or deno compile
 EMBED_INLINE void npm_steps(const ExecutablesStepsCtx *args)
 {
     Catalog *catalog = args->catalog;

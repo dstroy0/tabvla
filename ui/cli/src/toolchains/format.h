@@ -5,7 +5,7 @@
 // YAML.
 //
 // The call finds the formatter as File, Toolchains finds it. The formatter runs in the file's folder with the PATH that
-// orior's runs get. It reads the text on its input and gets the file's path. Thus it follows the project's own
+// tabvla's runs get. It reads the text on its input and gets the file's path. Thus it follows the project's own
 // settings: a pyproject.toml, a .clang-format, a rustfmt.toml or a .prettierrc. What it writes back is the formatted
 // text. A formatter that fails gives what it printed (format.c, format_width.c).
 #ifndef FORMAT_H
@@ -22,7 +22,7 @@ typedef struct CliFormatLanguageCfg CliFormatLanguageCfg;
 #define CLI_FORMAT_PATIENCE 30000ULL
 
 // the language that a file opens in, by its extension, as the window chooses it, into `id`, sized for NAME_MAX_LEN.
-// One of the reader's plugins goes ahead of one that comes with orior. Of two that come with orior, the first by id
+// One of the reader's plugins goes ahead of one that comes with tabvla. Of two that come with tabvla, the first by id
 // wins. 1, or 0 where none takes it
 int cli_format_language_get(const CliFormatCfg *args);
 // the program that formats `language`, into `program`, sized for NAME_MAX_LEN. 1, or 0 where impero has no

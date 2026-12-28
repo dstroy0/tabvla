@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// cores.c: the cores reserved for the reader, as given or as the reader's settings set them, and those orior's work may
-// take
+// cores.c: the cores reserved for the reader, as given or as the reader's settings set them, and those tabvla's work
+// may take
 #include "cores.h"
 #include "program/machine/settings.h"
 #include "program/machine/state.h"

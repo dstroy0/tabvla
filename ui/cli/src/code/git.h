@@ -858,7 +858,7 @@ int cli_git_line_history(const CliGitLengthCfg *args);
 // the folder that a clone goes in where the reader names none: the home of the reader. It goes into `folder`, sized for
 // PATH_MAX_LEN. The return is 1, or 0 where there is none (git_clone.c)
 int cli_git_clone_parent(const CliGitErrMsgFolderCfg *args);
-// the folder that File, Open, Repository clones into: an own folder of orior, apart from that of the reader. It goes
+// the folder that File, Open, Repository clones into: an own folder of tabvla, apart from that of the reader. It goes
 // into `folder` in the same way, with the same return
 int cli_git_opened_parent(const CliGitErrMsgFolderCfg *args);
 // `folder` made a repository, as git init does. The call leaves a folder that is a repository already as it is. This

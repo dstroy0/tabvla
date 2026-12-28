@@ -58,7 +58,7 @@ static int macro_setting(const char *prefix, const char *name, char key[NAME_MAX
     return mmgr_line_finish(&line) != 0ULL;
 }
 
-// the settings in orior's folder, for this call alone. The caller releases them
+// the settings in tabvla's folder, for this call alone. The caller releases them
 static StateEntries macro_entries(void)
 {
     StateEntries entries = {EMBED_NULL, g_view_owner, 0u};

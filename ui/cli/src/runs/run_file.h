@@ -6,7 +6,7 @@
 // toolchain's `runs` in toolchains.json gives the line, by language, or by language and extension as c.cu is. Of the
 // toolchains whose `runs` name it, the first found runs it.
 //
-// The line is for a POSIX shell, the one that orior's terminal runs, and runs at the tree's top folder. In it, {file}
+// The line is for a POSIX shell, the one that tabvla's terminal runs, and runs at the tree's top folder. In it, {file}
 // is the file's path quoted, {path} the same unquoted, and {dir} its folder quoted. Also {stem} is its name without its
 // extension, and {out} is build/run/<stem> quoted. Last, {program} is the toolchain's program found, and any other
 // {name} is the program of that name in the same folder (run_file.c)

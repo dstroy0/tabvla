@@ -2,9 +2,9 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "text/digest.h"
 #include "ui/cli/src/databases/mysql.h"
 #include "ui/cli/src/databases/mysql_internal.h"
-#include "text/digest.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -93,9 +93,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/databases/test_mysql/test_mysql.c");
-  run_test(test_mysql_native_passwords_answer_is_mysqls, "test_mysql_native_passwords_answer_is_mysqls", 27);
-  run_test(test_an_empty_password_answers_nothing, "test_an_empty_password_answers_nothing", 51);
-  run_test(test_caching_sha2_passwords_answer_is_32_bytes, "test_caching_sha2_passwords_answer_is_32_bytes", 60);
+  run_test(test_mysql_native_passwords_answer_is_mysqls, "test_mysql_native_passwords_answer_is_mysqls", 24);
+  run_test(test_an_empty_password_answers_nothing, "test_an_empty_password_answers_nothing", 46);
+  run_test(test_caching_sha2_passwords_answer_is_32_bytes, "test_caching_sha2_passwords_answer_is_32_bytes", 55);
 
   return UNITY_END();
 }

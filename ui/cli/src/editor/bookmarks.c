@@ -1,13 +1,13 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // bookmarks.c: the tree's bookmarked lines in a list at a fixed bound, each put in and let go by its file and line.
-// The list saves them as a JSON array of "path:line" texts in orior's folder, and reads them back at the start
+// The list saves them as a JSON array of "path:line" texts in tabvla's folder, and reads them back at the start
 #include "bookmarks.h"
 
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 
-// the key of the tree's bookmarks in orior's folder, the tree's path after it
+// the key of the tree's bookmarks in tabvla's folder, the tree's path after it
 #define BOOKMARKS_KEY "bookmarks:"
 
 // The list: the bookmarks in order, how many there are, and the tree they are for. The process owns it
@@ -38,7 +38,7 @@ EMBED_INLINE unsigned int bookmarks_place(const BookmarksCtx *args)
     return s_count;
 }
 
-// The list saved in orior's folder under the tree's key. The JSON is in a cell of the temporary tier for this call
+// The list saved in tabvla's folder under the tree's key. The JSON is in a cell of the temporary tier for this call
 // alone. A quote can double a path, and each bookmark has its line's 10 digits at most and its own marks
 EMBED_INLINE void bookmarks_saved(const BookmarksCtx *args)
 {

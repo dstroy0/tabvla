@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // marks.h: the tree's marked files, a list in order, each a file's path under the tree. The keys Ctrl+1 to Ctrl+9 open
 // the first nine. The table is the process's own, at a fixed bound, and it holds the marks of one tree. Each change
-// goes into orior's folder under the tree's key as a JSON array of the paths, and the next start reads them back
+// goes into tabvla's folder under the tree's key as a JSON array of the paths, and the next start reads them back
 // (marks.c)
 #ifndef CLI_MARKS_H
 #define CLI_MARKS_H
@@ -23,7 +23,7 @@ typedef struct CliMarksCfg CliMarksCfg;
 //
 // Then the place of `path`'s mark, CLI_MARKS_MAX where it has none. Then the path at the place `at` into `path_out`,
 // sized for PATH_MAX_LEN: 1, or 0 past the last. Last, how many marks there are. The list saves each change in
-// orior's folder
+// tabvla's folder
 void cli_marks_begin(const CliMarksCfg *args);
 int cli_marks_toggle(const CliMarksCfg *args);
 int cli_marks_let_go(const CliMarksCfg *args);

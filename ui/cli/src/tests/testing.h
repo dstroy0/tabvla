@@ -310,7 +310,7 @@ int cli_tests_pane_said(const CliTestsPaneCfg *args);
 // finished tests. After one, it is its counts and seconds, or why no test ran. The call returns the written bytes, 0
 // where no run went. It sets `failed_out` where the run's end counted a failure
 unsigned long long cli_tests_pane_summary(const CliTestsPaneCfg *args);
-// whether a run spreads its files over the cores, and the choice set `on` or off and saved in orior's folder
+// whether a run spreads its files over the cores, and the choice set `on` or off and saved in tabvla's folder
 int cli_tests_pane_parallel(const CliTestsPaneCfg *args);
 void cli_tests_pane_parallel_set(const CliTestsPaneCfg *args);
 struct CliTestsPaneCfg

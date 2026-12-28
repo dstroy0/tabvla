@@ -241,7 +241,7 @@ static int clipboard_read_given(const Ctx *args)
     return 1;
 }
 
-// The parts that a case refuses. They are orior's folder, the open and the save of a text's pages, and a text's
+// The parts that a case refuses. They are tabvla's folder, the open and the save of a text's pages, and a text's
 // first page. Then a view's open, the grammar's store, the read of a file's tail and a document's lines. Each other
 // call reaches the tree's own part
 static int s_home_refused;
@@ -426,7 +426,7 @@ static void ring_room_made(void)
 
 // ---- the fixture ----
 
-// orior's folder of the case, and the tree's top folder that a shell with no folder of its own starts in
+// tabvla's folder of the case, and the tree's top folder that a shell with no folder of its own starts in
 static char s_home[PATH_MAX_LEN];
 static const char s_root[] = "/tree/top";
 
@@ -645,13 +645,13 @@ static int pane_holds(unsigned int view, const char *text)
     return 0;
 }
 
-// the path of the file `name` in orior's folder of the case into `path`
+// the path of the file `name` in tabvla's folder of the case into `path`
 static void home_path(const char *name, char *path)
 {
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_home, .relative = name, .joined = path);
 }
 
-// the value `value` stored under `key` in orior's folder of the case
+// the value `value` stored under `key` in tabvla's folder of the case
 static void setting_saved(const char *key_text, const char *value)
 {
     char why[ERR_MSG_MAX_LEN];
@@ -1604,7 +1604,7 @@ void test_the_place_goes_into_the_store_once_it_rests_and_not_before_the_termina
         state_entry_value(&(StateEntryCfg){
             .entries = &entries, .key = "terminal.place", .out = place, .capacity = EMBED_SIZEOF(place)}));
     state_entries_release(&(StateEntriesCfg){.entries = &entries});
-    // the place with no cell, or no orior's folder, stays out of the store until the end stores it
+    // the place with no cell, or no tabvla's folder, stays out of the store until the end stores it
     terminal_tabs_height(&(TerminalTabsCfg){.height = 310u});
     s_refused_size = 64u + PATH_MAX_LEN + 16u;
     s_now += TERMINAL_PLACE_REST_MS;
@@ -1750,8 +1750,8 @@ static void terminal_ended(void)
     terminal_tabs_end();
 }
 
-// the values stored in orior's folder, read as the window reads them as it starts: their cell EMBED_NULL where the read
-// finds none
+// the values stored in tabvla's folder, read as the window reads them as it starts: their cell EMBED_NULL where the
+// read finds none
 static StateEntries entries_read(void)
 {
     char folder[PATH_MAX_LEN];
@@ -1761,7 +1761,7 @@ static StateEntries entries_read(void)
                : none;
 }
 
-// the tabs' place read back from what orior's folder stores, as the window reads it as it starts
+// the tabs' place read back from what tabvla's folder stores, as the window reads it as it starts
 static void place_restored(void)
 {
     StateEntries entries = entries_read();

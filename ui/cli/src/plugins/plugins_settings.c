@@ -12,7 +12,7 @@
 #include "embed_types.h"
 
 // One plugin as the table keeps it. The record holds the plugin's id, whether it is the reader's, and its folder. It
-// holds the place of its text among the plugins that come with orior, or the cell of the reader's text. It also holds
+// holds the place of its text among the plugins that come with tabvla, or the cell of the reader's text. It also holds
 // the size of the text, the tree and the root of the tree. The tree's cell is EMBED_NULL where the text is no JSON
 typedef struct
 {
@@ -68,7 +68,7 @@ static void plugins_count(const EachPluginCfg *args)
     built->capacity += 1u;
 }
 
-// the place among the plugins that come with orior of the one whose text is `text`, or the count of them where none is
+// the place among the plugins that come with tabvla of the one whose text is `text`, or the count of them where none is
 EMBED_INLINE unsigned int plugins_bundled_place(const char *text)
 {
     unsigned int at = 0u;

@@ -51,7 +51,7 @@ typedef struct
     VerbaLinea *found;
 } ServersOwnCtx;
 
-// the diagnostics orior's own reading of the file at `path` finds, written as an array
+// the diagnostics tabvla's own reading of the file at `path` finds, written as an array
 void servers_own_check(const ServersOwnCtx *args);
 
 // a name a build tool gives a file put on its own line

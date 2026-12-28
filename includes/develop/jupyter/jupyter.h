@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // jupyter.h: Jupyter's kernels, in each language that the machine has one for. The file finds them where Jupyter
-// keeps their specs, and in the Pythons that the program finds. It starts each with a connection file of orior's. It
+// keeps their specs, and in the Pythons that the program finds. It starts each with a connection file of tabvla's. It
 // speaks with each through Jupyter's message protocol over ZMTP, and the key of the kernel signs each message.
 //
 // The file reads the specs of kernels in Jupyter's order, and the first of a name wins. The order is the folders that

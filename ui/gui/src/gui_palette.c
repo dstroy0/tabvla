@@ -84,7 +84,7 @@ void gui_palette_rebuild(const GuiPaletteCfg *args)
     EMBED_CALL(palette_scheme.own_init, PaletteCfg, .own = &s_palette.own, .scheme = cli_theme_commands_scheme());
     s_palette.tokens_key[0] = '\0';
     EMBED_CALL(gui_palette_tokens_load, GuiPaletteCfg, .key = tokens_key);
-    // the color settings read out of orior's folder for this call, and given back before it returns
+    // the color settings read out of tabvla's folder for this call, and given back before it returns
     StateEntries entries = {EMBED_NULL, g_view_owner, 0u};
     char folder[PATH_MAX_LEN];
     if (EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = folder))

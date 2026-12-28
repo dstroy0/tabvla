@@ -1,11 +1,11 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// history.h: Local History (history.c): each file of a tree as it was at each save, stored in orior's own folder apart
+// history.h: Local History (history.c): each file of a tree as it was at each save, stored in tabvla's own folder apart
 // from git. The reader can see and take back a version that git never saw. The call stores a snapshot each time the
 // editor writes a file. That includes the text as it was before the first one among them, and no snapshot the same as
 // the one before it. Each file keeps its newest 100.
 //
-// The snapshots of a file are in history/<tree>/<file>/<milliseconds>.txt under orior's folder. A hash of its path
+// The snapshots of a file are in history/<tree>/<file>/<milliseconds>.txt under tabvla's folder. A hash of its path
 // names the tree and the file, and the file's name goes after the hash too
 #ifndef HISTORY_H
 #define HISTORY_H

@@ -76,7 +76,7 @@ int servers_own_reads(const ServersPathSizeRootSinkCtx *args)
            EMBED_CALL(cli_schema.reads, CliSchemaCfg, .path = path);
 }
 
-// the diagnostics orior's own reading of the file at `path` finds, written as an array
+// the diagnostics tabvla's own reading of the file at `path` finds, written as an array
 void servers_own_check(const ServersOwnCtx *args)
 {
     const char *root = args->root;

@@ -3,11 +3,6 @@
 // test_home.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // deps/export/includes/program/machine/home.c
-//
-// Its cases come from the first suite test_home.
-//
-// test_home.c: orior's home folder: the generated menus file is JSON with empty lists, and state writes merge into what
-// is saved
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 static char s_error[1024];

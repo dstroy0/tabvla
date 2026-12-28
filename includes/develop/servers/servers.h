@@ -6,7 +6,7 @@
 // editor does not try again a server that it cannot find or that does not start, until the tree changes. The file opens
 // without it.
 //
-// What the servers return comes back as orior's own shapes. A hover comes back as Markdown, and a definition as a path
+// What the servers return comes back as tabvla's own shapes. A hover comes back as Markdown, and a definition as a path
 // and a place. A usage comes back as a span with its line's text, and a completion as the editor's items. A file's
 // diagnostics come back as spans with a severity: 1 an error, 2 a warning, 3 a note and 4 a hint.
 //
@@ -427,7 +427,7 @@ int servers_text_get(const ServersPathOutErrMsgFromToCfg *args);
 int servers_text_measure(const ServersPathSizeTypeCfg *args);
 
 // what the server of `path` answers at `line`, `col`. A hover as Markdown, `null` for none. The definitions, each
-// `{"path", "line", "col"}`. The completions, each an item, with orior's own read of a build file or JSON first.
+// `{"path", "line", "col"}`. The completions, each an item, with tabvla's own read of a build file or JSON first.
 //
 // Every usage, each `{"path", "from", "to", "text"}`, the declaration among them. Whether a rename of the symbol can
 // go, `{"from", "to", "name"}` or `null`. The edits that rename it to `name`, each file's `{"path", "edits"}`. Last,
@@ -466,7 +466,7 @@ typedef struct
 ServerItems *servers_items_alloc(const ServersAskCfg *args);
 int servers_signature_read(const ServersAskCfg *args);
 
-// the lines `from` to `to` of the parse of `path`, from orior's own read or its server's semantic tokens. Then its
+// the lines `from` to `to` of the parse of `path`, from tabvla's own read or its server's semantic tokens. Then its
 // folds, `{"whole", "from", "lines", "folds"}` or `null`. Then the spans that contain `from` to `to` and are more than
 // it, the least first.
 //

@@ -5,7 +5,7 @@
 // includes/develop/install/install.c
 //
 // The install copies, records and removes in folders of the case. Stand-ins take the part of each system, the PATH
-// and the reader's profile. They also take the program's own folder and the reader's orior folder. None of them may
+// and the reader's profile. They also take the program's own folder and the reader's tabvla folder. None of them may
 // touch this machine
 #include "includes/develop/install/install_internal.h"
 #include "includes/develop/toolchains/toolchains.h"
@@ -45,14 +45,14 @@ static int asked(void *context, const char *question)
     return s_answer;
 }
 
-// The folders of the case: the program's own, the install's, its default and the reader's orior folder. Then the
+// The folders of the case: the program's own, the install's, its default and the reader's tabvla folder. Then the
 // link folder under the reader's home, "" for none
 static char s_own[PATH_MAX_LEN];
 static char s_into[PATH_MAX_LEN];
 static char s_default[PATH_MAX_LEN];
 static char s_home[PATH_MAX_LEN];
 static char s_links[PATH_MAX_LEN];
-// Whether the system finds the program's own folder, a default folder and the reader's orior folder
+// Whether the system finds the program's own folder, a default folder and the reader's tabvla folder
 static int s_own_found;
 static int s_default_found;
 static int s_home_named;

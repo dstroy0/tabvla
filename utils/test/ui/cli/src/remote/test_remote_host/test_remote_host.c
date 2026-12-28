@@ -40,7 +40,7 @@
 // ---- stand-ins ----
 //
 // Where s_stand is 1, stand-ins take the streams, the listener, the joins and the workers. They also take the clock,
-// the pause, orior's folder and own program, the link's calls and the host's own step. Last, they take the calls that
+// the pause, tabvla's folder and own program, the link's calls and the host's own step. Last, they take the calls that
 // a session's bodies go to, and the pool's next temporary cell. Where s_stand is 0, each calls the tree's own, and the
 // first suite's cases run as they did
 
@@ -82,7 +82,7 @@ static int s_worker_refused;
 // the clock, and how far it moves at each read
 static unsigned long long s_now;
 static unsigned long long s_tick;
-// orior's folder, EMBED_NULL where it has none, a folder of the run as it, and whether it finds its own program
+// tabvla's folder, EMBED_NULL where it has none, a folder of the run as it, and whether it finds its own program
 static const char *s_home;
 static char s_run_home[PATH_MAX_LEN];
 static int s_programless;
@@ -573,7 +573,7 @@ void test_each_tree_has_a_host_of_its_own_at_a_socket_that_the_blake3_of_its_pat
     TEST_ASSERT_EQUAL_STRING(one, again);
     TEST_ASSERT_FALSE(cellul.eq(&(CatenaFinitaCfg){.src = one, .other = other, .cap = PATH_MAX_LEN}));
     TEST_ASSERT_FALSE(cellul.eq(&(CatenaFinitaCfg){.src = one, .other = none, .cap = PATH_MAX_LEN}));
-    // Each name of a socket is 32 hex digits and ".sock", in the folder "remote" of orior's own folder
+    // Each name of a socket is 32 hex digits and ".sock", in the folder "remote" of tabvla's own folder
     const char *const named = cellul.chr_last(&(CatenaFinitaCfg){.src = one, .cap = PATH_MAX_LEN, .byte = '/'});
     TEST_ASSERT_NOT_NULL(named);
     // the last '/' lies inside the path
@@ -656,7 +656,7 @@ void test_a_hosts_path_needs_oriors_folder_a_path_that_fits_and_a_folder_it_can_
 {
     s_stand = 1;
     char path[PATH_MAX_LEN];
-    // with no folder of orior's, no path
+    // with no folder of tabvla's, no path
     s_home = EMBED_NULL;
     TEST_ASSERT_FALSE(host_pathed(path));
     TEST_ASSERT_EQUAL_STRING(command_line_message("remote-host.cannot-find-orior-folder"), s_host_why);

@@ -116,7 +116,7 @@
 // the most bytes of the palette's colors as a plugin reads them, with the end
 #define GUI_WINDOW_COLORS_TEXT (1ULL << 16u)
 
-// the setting `key` saved as `value` in orior's folder, or taken out where `value` is EMBED_NULL
+// the setting `key` saved as `value` in tabvla's folder, or taken out where `value` is EMBED_NULL
 void window_setting_save(const GuiWindowCtx *args)
 {
     EMBED_CALL(saved_setting.save, SavedSettingCfg, .key = args->key, .value = args->value);
@@ -140,7 +140,7 @@ void window_hints_want(const GuiWindowCtx *args)
                                                            (switches->parameter_hints ? HINTS_PARAMETERS : 0u)});
 }
 
-// the session of the views saved in orior's folder, and the side_menu's group where the tool displayed has the side
+// the session of the views saved in tabvla's folder, and the side_menu's group where the tool displayed has the side
 void window_session_save(const GuiWindowCtx *args)
 {
     view_session_save(&(ViewAtCfg){.root = command_line_root()});

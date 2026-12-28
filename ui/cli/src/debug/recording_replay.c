@@ -1915,7 +1915,7 @@ int cli_recording_serve(const DapServeCfg *args)
 }
 
 // What the replay answers. That is the threads, the stack, a frame's names and their values, a name
-// looked up, and the exception raised at a step. Also a move and the stop it ends at. Last, orior's own two: a name's
+// looked up, and the exception raised at a step. Also a move and the stop it ends at. Last, tabvla's own two: a name's
 // history through the run, and a step gone to
 
 // the max values of a frame's names reported at once

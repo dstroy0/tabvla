@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // db_results.c: the rows of the last statement run that gave rows, buffered as the call reads them. Each is a JSON
-// array on a line of a file of the connection's own in orior's temporary folder. The call marks the place of every
+// array on a line of a file of the connection's own in tabvla's temporary folder. The call marks the place of every
 // 64th. Also a page of them written back out, read on from the run where the buffer does not hold them yet
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // breakpoints.h: the breakpoints of the tree, each a file's line from 0 with a condition, a hit count and a message,
 // each empty for none. The table is the process's own, at a fixed bound, and it holds the breakpoints of one tree. Each
-// change goes into orior's folder under the tree's key, and the next start reads them back.
+// change goes into tabvla's folder under the tree's key, and the next start reads them back.
 //
 // A debug session takes the breakpoints' JSON as its "breakpoints". That is an object with a member for each file's
 // path. Under each path go the file's breakpoints in a JSON array, each {"line", "condition", "hits", "log"}
@@ -38,7 +38,7 @@ typedef struct
 // put in where none is there: 1, or 0 with why. Then the breakpoint there taken out: 1, or 0 where none is there.
 // Last, whether one is there.
 //
-// The table saves each change in orior's folder. A save that fails gives why into `err_msg`, and the change stays
+// The table saves each change in tabvla's folder. A save that fails gives why into `err_msg`, and the change stays
 void cli_breakpoints_begin(const CliBreakpointsCfg *args);
 int cli_breakpoints_toggle(const CliBreakpointsCfg *args);
 int cli_breakpoints_set(const CliBreakpointsCfg *args);

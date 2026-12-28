@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// requests_history.c: each request's last answers, stored in orior's own folder under requests/. The SHA-256 of the
+// requests_history.c: each request's last answers, stored in tabvla's own folder under requests/. The SHA-256 of the
 // file's path names a folder for the file, and the SHA-256 of its key names a file for the request. The last answer
 // goes first, ten of them, each body cut to 1 MiB. Also the stored answers, read back
 #include "base/pool/pool.h"
@@ -67,8 +67,8 @@ EMBED_INLINE void history_by_name(const RequestsHistoryCtx *args)
     mmgr_line_put_n(args->out, digest, 16u);
 }
 
-// the folder in orior's own folder that stores the answers of the requests of the file at `path`, into `folder`. It has
-// room for PATH_MAX_LEN. 1, or 0 with why given. The code names the path with the system's own separator, as Rust's
+// the folder in tabvla's own folder that stores the answers of the requests of the file at `path`, into `folder`. It
+// has room for PATH_MAX_LEN. 1, or 0 with why given. The code names the path with the system's own separator, as Rust's
 // PathBuf writes it
 EMBED_INLINE int history_folder(const RequestsHistoryCtx *args)
 {

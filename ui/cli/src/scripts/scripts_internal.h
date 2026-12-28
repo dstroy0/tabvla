@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// scripts_internal.h: what the scripts sources share. A file of the scripts module goes in a folder of orior's own
+// scripts_internal.h: what the scripts sources share. A file of the scripts module goes in a folder of tabvla's own
 // folder. The host goes in plugin_host, and the state and the answers of each plugin in plugin_state (scripts.c)
 #ifndef SCRIPTS_INTERNAL_H
 #define SCRIPTS_INTERNAL_H
@@ -26,7 +26,7 @@ typedef struct
     VerbaLinea *answer;
 } CliScriptsCallCtx;
 
-// the path of `name` in the folder `leaf` of orior's own folder into `path_out`, sized for PATH_MAX_LEN. The call
+// the path of `name` in the folder `leaf` of tabvla's own folder into `path_out`, sized for PATH_MAX_LEN. The call
 // makes the folder where it is not there: 1, or 0 with why given
 int cli_scripts_path(const CliScriptsPathCtx *args);
 // the call `orior/call` of the host of the plugin `id`, `size` bytes of JSON `params` {name, args}, on the reading

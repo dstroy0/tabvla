@@ -2,9 +2,9 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "text/digest.h"
 #include "ui/cli/src/databases/mysql.h"
 #include "ui/cli/src/databases/mysql_internal.h"
-#include "text/digest.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -159,31 +159,31 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/databases/test_mysql_rsa/test_mysql_rsa.c");
-  run_test(test_a_power_is_computed_by_its_modulus, "test_a_power_is_computed_by_its_modulus", 478);
-  run_test(test_a_products_remainder_is_the_remainders_products, "test_a_products_remainder_is_the_remainders_products", 496);
-  run_test(test_a_number_writes_back_padded_to_its_length, "test_a_number_writes_back_padded_to_its_length", 519);
-  run_test(test_a_padded_message_starts_with_a_zero, "test_a_padded_message_starts_with_a_zero", 529);
-  run_test(test_an_oaep_seed_unmasks, "test_an_oaep_seed_unmasks", 539);
-  run_test(test_an_oaep_block_is_the_empty_labels_hash_then_a_one_and_the_message, "test_an_oaep_block_is_the_empty_labels_hash_then_a_one_and_the_message", 555);
-  run_test(test_mysql_caching_sha2_signs_in_sealed_then_from_the_servers_cache, "test_mysql_caching_sha2_signs_in_sealed_then_from_the_servers_cache", 577);
-  run_test(test_mysql_native_password_signs_in, "test_mysql_native_password_signs_in", 586);
-  run_test(test_mysql_a_wrong_password_is_refused, "test_mysql_a_wrong_password_is_refused", 592);
-  run_test(test_mysql_an_insert_reports_the_rows_it_affected, "test_mysql_an_insert_reports_the_rows_it_affected", 599);
-  run_test(test_mysql_a_query_lists_its_columns_each_of_its_type, "test_mysql_a_query_lists_its_columns_each_of_its_type", 608);
-  run_test(test_mysql_a_page_of_rows_comes, "test_mysql_a_page_of_rows_comes", 616);
-  run_test(test_mysql_bytes_read_as_hex_and_a_null_as_none, "test_mysql_bytes_read_as_hex_and_a_null_as_none", 624);
-  run_test(test_mysql_the_remainder_of_the_rows_come, "test_mysql_the_remainder_of_the_rows_come", 631);
-  run_test(test_mysql_a_transaction_is_open_until_rolled_back, "test_mysql_a_transaction_is_open_until_rolled_back", 638);
-  run_test(test_mysql_a_failure_has_the_servers_code, "test_mysql_a_failure_has_the_servers_code", 647);
-  run_test(test_mysql_a_sleep_stopped_returns_1_at_once, "test_mysql_a_sleep_stopped_returns_1_at_once", 654);
-  run_test(test_mysql_a_literal_reads_back_as_itself, "test_mysql_a_literal_reads_back_as_itself", 663);
-  run_test(test_mariadb_an_account_signs_in, "test_mariadb_an_account_signs_in", 671);
-  run_test(test_mariadb_a_wrong_password_is_refused, "test_mariadb_a_wrong_password_is_refused", 677);
-  run_test(test_mariadb_a_query_lists_its_columns, "test_mariadb_a_query_lists_its_columns", 685);
-  run_test(test_mariadb_a_page_of_rows_comes, "test_mariadb_a_page_of_rows_comes", 693);
-  run_test(test_mariadb_the_remainder_of_the_rows_come, "test_mariadb_the_remainder_of_the_rows_come", 701);
-  run_test(test_mariadb_a_sleep_stopped_fails_at_once, "test_mariadb_a_sleep_stopped_fails_at_once", 708);
-  run_test(test_mariadb_the_connection_answers_after_a_stopped_sleep, "test_mariadb_the_connection_answers_after_a_stopped_sleep", 717);
+  run_test(test_a_power_is_computed_by_its_modulus, "test_a_power_is_computed_by_its_modulus", 475);
+  run_test(test_a_products_remainder_is_the_remainders_products, "test_a_products_remainder_is_the_remainders_products", 493);
+  run_test(test_a_number_writes_back_padded_to_its_length, "test_a_number_writes_back_padded_to_its_length", 516);
+  run_test(test_a_padded_message_starts_with_a_zero, "test_a_padded_message_starts_with_a_zero", 526);
+  run_test(test_an_oaep_seed_unmasks, "test_an_oaep_seed_unmasks", 536);
+  run_test(test_an_oaep_block_is_the_empty_labels_hash_then_a_one_and_the_message, "test_an_oaep_block_is_the_empty_labels_hash_then_a_one_and_the_message", 552);
+  run_test(test_mysql_caching_sha2_signs_in_sealed_then_from_the_servers_cache, "test_mysql_caching_sha2_signs_in_sealed_then_from_the_servers_cache", 574);
+  run_test(test_mysql_native_password_signs_in, "test_mysql_native_password_signs_in", 583);
+  run_test(test_mysql_a_wrong_password_is_refused, "test_mysql_a_wrong_password_is_refused", 589);
+  run_test(test_mysql_an_insert_reports_the_rows_it_affected, "test_mysql_an_insert_reports_the_rows_it_affected", 596);
+  run_test(test_mysql_a_query_lists_its_columns_each_of_its_type, "test_mysql_a_query_lists_its_columns_each_of_its_type", 605);
+  run_test(test_mysql_a_page_of_rows_comes, "test_mysql_a_page_of_rows_comes", 613);
+  run_test(test_mysql_bytes_read_as_hex_and_a_null_as_none, "test_mysql_bytes_read_as_hex_and_a_null_as_none", 621);
+  run_test(test_mysql_the_remainder_of_the_rows_come, "test_mysql_the_remainder_of_the_rows_come", 628);
+  run_test(test_mysql_a_transaction_is_open_until_rolled_back, "test_mysql_a_transaction_is_open_until_rolled_back", 635);
+  run_test(test_mysql_a_failure_has_the_servers_code, "test_mysql_a_failure_has_the_servers_code", 644);
+  run_test(test_mysql_a_sleep_stopped_returns_1_at_once, "test_mysql_a_sleep_stopped_returns_1_at_once", 651);
+  run_test(test_mysql_a_literal_reads_back_as_itself, "test_mysql_a_literal_reads_back_as_itself", 660);
+  run_test(test_mariadb_an_account_signs_in, "test_mariadb_an_account_signs_in", 668);
+  run_test(test_mariadb_a_wrong_password_is_refused, "test_mariadb_a_wrong_password_is_refused", 674);
+  run_test(test_mariadb_a_query_lists_its_columns, "test_mariadb_a_query_lists_its_columns", 681);
+  run_test(test_mariadb_a_page_of_rows_comes, "test_mariadb_a_page_of_rows_comes", 689);
+  run_test(test_mariadb_the_remainder_of_the_rows_come, "test_mariadb_the_remainder_of_the_rows_come", 697);
+  run_test(test_mariadb_a_sleep_stopped_fails_at_once, "test_mariadb_a_sleep_stopped_fails_at_once", 704);
+  run_test(test_mariadb_the_connection_answers_after_a_stopped_sleep, "test_mariadb_the_connection_answers_after_a_stopped_sleep", 712);
 
   return UNITY_END();
 }

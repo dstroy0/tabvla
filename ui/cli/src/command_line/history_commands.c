@@ -29,7 +29,7 @@
 
 static unsigned int s_wish;
 
-// A file of a commit that a command asks for: the tree, the file and the commit. The file in orior's folder at `path`
+// A file of a commit that a command asks for: the tree, the file and the commit. The file in tabvla's folder at `path`
 // takes the text
 typedef struct
 {
@@ -209,7 +209,7 @@ int cli_history_commands_step(void)
     return 1;
 }
 
-// The file of the first word as the commit of the second left it, in a file of its own in orior's folder. The editor
+// The file of the first word as the commit of the second left it, in a file of its own in tabvla's folder. The editor
 // opens that file, and an edit of it changes no commit. The name of the file has the commit, then the path. A worker
 // reads the commit, and cli_history_commands_step opens the file
 static int history_commit_file(const CliViewCommandsCfg *args)

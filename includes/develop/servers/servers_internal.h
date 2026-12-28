@@ -455,7 +455,7 @@ void servers_item_get(const ServersJsonOneCtx *args);
 int servers_signature_get(const ServersJsonOutHelpCtx *args);
 // whether the span `from`, `to` shares a place with `range`. A span with no width that touches the other counts
 int servers_overlaps(const ServersJsonFromCtx *args);
-// a diagnostic of the server, written as one of orior: `{"from", "to", "severity", "message", "markdown", "source",
+// a diagnostic of the server, written as one of tabvla: `{"from", "to", "severity", "message", "markdown", "source",
 // "code", "href"}`
 void servers_diagnostic_get(const ServersJsonCtx *args);
 

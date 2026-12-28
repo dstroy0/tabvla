@@ -170,32 +170,32 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/plugins/test_plugins/test_plugins.c");
-  run_test(test_a_new_pool_has_reached_nothing, "test_a_new_pool_has_reached_nothing", 74);
-  run_test(test_a_walks_paths_stay_out_of_the_persistent_tier, "test_a_walks_paths_stay_out_of_the_persistent_tier", 82);
-  run_test(test_a_walks_paths_are_in_the_temporary_tier, "test_a_walks_paths_are_in_the_temporary_tier", 92);
-  run_test(test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them, "test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them", 102);
-  run_test(test_a_grammar_a_call_reads_takes_no_persistent_cell, "test_a_grammar_a_call_reads_takes_no_persistent_cell", 113);
-  run_test(test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code, "test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code", 303);
-  run_test(test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers, "test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers", 365);
-  run_test(test_a_plugins_code_is_each_file_its_main_names_in_order, "test_a_plugins_code_is_each_file_its_main_names_in_order", 373);
-  run_test(test_a_file_main_names_outside_its_folder_is_refused, "test_a_file_main_names_outside_its_folder_is_refused", 385);
-  run_test(test_a_file_opens_by_its_complete_name, "test_a_file_opens_by_its_complete_name", 395);
-  run_test(test_a_file_opens_by_its_path, "test_a_file_opens_by_its_path", 401);
-  run_test(test_a_path_opens_whichever_way_its_slashes_lean, "test_a_path_opens_whichever_way_its_slashes_lean", 406);
-  run_test(test_a_file_opens_by_its_extension, "test_a_file_opens_by_its_extension", 411);
-  run_test(test_the_languages_are_one_cell_sized_to_their_keys, "test_the_languages_are_one_cell_sized_to_their_keys", 420);
-  run_test(test_each_call_reads_the_one_cell_and_takes_none, "test_each_call_reads_the_one_cell_and_takes_none", 428);
-  run_test(test_a_name_becomes_an_id, "test_a_name_becomes_an_id", 437);
-  run_test(test_each_run_of_other_characters_is_one_dash, "test_each_run_of_other_characters_is_one_dash", 442);
-  run_test(test_a_name_of_no_characters_has_no_id, "test_a_name_of_no_characters_has_no_id", 447);
-  run_test(test_a_plugin_serves_a_folder_containing_its_table_named_by_the_folder, "test_a_plugin_serves_a_folder_containing_its_table_named_by_the_folder", 452);
-  run_test(test_a_plugin_serves_no_folder_unless_matches_except_names_or_with_no_table, "test_a_plugin_serves_no_folder_unless_matches_except_names_or_with_no_table", 458);
-  run_test(test_a_folders_grammar_is_stored_under_the_plugin_and_folder, "test_a_folders_grammar_is_stored_under_the_plugin_and_folder", 466);
-  run_test(test_a_word_of_the_folders_table_is_colored_as_a_keyword, "test_a_word_of_the_folders_table_is_colored_as_a_keyword", 476);
-  run_test(test_a_k_file_opens_as_the_k_file_language_of_its_folder, "test_a_k_file_opens_as_the_k_file_language_of_its_folder", 491);
-  run_test(test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword, "test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword", 497);
-  run_test(test_a_word_of_a_k_files_table_is_colored_as_a_keyword, "test_a_word_of_a_k_files_table_is_colored_as_a_keyword", 512);
-  run_test(test_a_k_files_palette_is_the_palette_of_its_plugin, "test_a_k_files_palette_is_the_palette_of_its_plugin", 536);
+  run_test(test_a_new_pool_has_reached_nothing, "test_a_new_pool_has_reached_nothing", 67);
+  run_test(test_a_walks_paths_stay_out_of_the_persistent_tier, "test_a_walks_paths_stay_out_of_the_persistent_tier", 75);
+  run_test(test_a_walks_paths_are_in_the_temporary_tier, "test_a_walks_paths_are_in_the_temporary_tier", 85);
+  run_test(test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them, "test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them", 95);
+  run_test(test_a_grammar_a_call_reads_takes_no_persistent_cell, "test_a_grammar_a_call_reads_takes_no_persistent_cell", 106);
+  run_test(test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code, "test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code", 296);
+  run_test(test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers, "test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers", 358);
+  run_test(test_a_plugins_code_is_each_file_its_main_names_in_order, "test_a_plugins_code_is_each_file_its_main_names_in_order", 366);
+  run_test(test_a_file_main_names_outside_its_folder_is_refused, "test_a_file_main_names_outside_its_folder_is_refused", 378);
+  run_test(test_a_file_opens_by_its_complete_name, "test_a_file_opens_by_its_complete_name", 388);
+  run_test(test_a_file_opens_by_its_path, "test_a_file_opens_by_its_path", 394);
+  run_test(test_a_path_opens_whichever_way_its_slashes_lean, "test_a_path_opens_whichever_way_its_slashes_lean", 399);
+  run_test(test_a_file_opens_by_its_extension, "test_a_file_opens_by_its_extension", 404);
+  run_test(test_the_languages_are_one_cell_sized_to_their_keys, "test_the_languages_are_one_cell_sized_to_their_keys", 413);
+  run_test(test_each_call_reads_the_one_cell_and_takes_none, "test_each_call_reads_the_one_cell_and_takes_none", 421);
+  run_test(test_a_name_becomes_an_id, "test_a_name_becomes_an_id", 430);
+  run_test(test_each_run_of_other_characters_is_one_dash, "test_each_run_of_other_characters_is_one_dash", 435);
+  run_test(test_a_name_of_no_characters_has_no_id, "test_a_name_of_no_characters_has_no_id", 440);
+  run_test(test_a_plugin_serves_a_folder_containing_its_table_named_by_the_folder, "test_a_plugin_serves_a_folder_containing_its_table_named_by_the_folder", 445);
+  run_test(test_a_plugin_serves_no_folder_unless_matches_except_names_or_with_no_table, "test_a_plugin_serves_no_folder_unless_matches_except_names_or_with_no_table", 451);
+  run_test(test_a_folders_grammar_is_stored_under_the_plugin_and_folder, "test_a_folders_grammar_is_stored_under_the_plugin_and_folder", 459);
+  run_test(test_a_word_of_the_folders_table_is_colored_as_a_keyword, "test_a_word_of_the_folders_table_is_colored_as_a_keyword", 469);
+  run_test(test_a_k_file_opens_as_the_k_file_language_of_its_folder, "test_a_k_file_opens_as_the_k_file_language_of_its_folder", 484);
+  run_test(test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword, "test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword", 490);
+  run_test(test_a_word_of_a_k_files_table_is_colored_as_a_keyword, "test_a_word_of_a_k_files_table_is_colored_as_a_keyword", 505);
+  run_test(test_a_k_files_palette_is_the_palette_of_its_plugin, "test_a_k_files_palette_is_the_palette_of_its_plugin", 529);
 
   return UNITY_END();
 }

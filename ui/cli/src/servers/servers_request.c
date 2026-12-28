@@ -1,9 +1,9 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // servers_request.c: what the server of a file answers about a place in it. It answers a hover, the definitions, and
-// the completions, with orior's own reading of a build file or JSON first. It answers every usage of a symbol, with its
-// line's text read from its file once. It also answers whether the symbol takes a rename, the edits that rename it, and
-// the signature of the call that the cursor is in.
+// the completions, with tabvla's own reading of a build file or JSON first. It answers every usage of a symbol, with
+// its line's text read from its file once. It also answers whether the symbol takes a rename, the edits that rename it,
+// and the signature of the call that the cursor is in.
 //
 // An answer asked for while no server has the file open is none. A usage, a rename and what it would change differ:
 // they report that there is no server to query.

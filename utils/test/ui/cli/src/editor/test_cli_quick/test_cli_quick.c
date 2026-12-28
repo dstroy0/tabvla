@@ -3,17 +3,6 @@
 // test_cli_quick.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/editor/cli_quick.c
-//
-// Its cases come from the first suite test_quick.
-//
-// test_quick.c: the quick open: a leading > lists the commands, the ones run last first with nothing after it and the
-// best match first with a query, at max CLI_QUICK_MAX; a leading : answers the line sentence clamped to the displayed
-// view's lines, and a sentence with no view; @ lists the displayed view's declarations with type and line, and # the
-// tree's with path and line; Quick Open answers at max CLI_QUICK_EACH of each type under headings, a type with
-// no rows located with no heading; a step passes over a heading; the keys edit the typed text and move its caret;
-// `path:line:column` opens the path at the place counted from 0; the keys of a command open the box as the command
-// does; the double Shift opens Quick Open; and the rows asked again while the tree is read retain the chosen row
-// chosen where it is stationary
 #include "includes/develop/code/symbols.h"
 #include "includes/develop/editor/view.h"
 #include "program/command_line/commands.h"
@@ -21,7 +10,7 @@
 #include "ui/cli/src/machine/recent.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
-// the suite's own folder for orior's state, its tree, the displayed view's key and the text it shows
+// the suite's own folder for tabvla's state, its tree, the displayed view's key and the text it shows
 static char s_home[PATH_MAX_LEN];
 
 static char s_tree[PATH_MAX_LEN];

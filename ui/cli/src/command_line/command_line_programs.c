@@ -17,7 +17,7 @@
 #include "../programs/binary.h"
 
 // What the call reads a program's libraries with, a cell taken as it reads them. That is the report of what it loads,
-// and the PATH of orior's jobs, whose folders the call looks in
+// and the PATH of tabvla's jobs, whose folders the call looks in
 typedef struct
 {
     CliBinaryReport report;

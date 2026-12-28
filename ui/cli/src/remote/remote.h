@@ -158,8 +158,8 @@ unsigned long long cli_remote_room(const CliRemoteCfg *args);
 void cli_remote_ended(const CliRemoteCfg *args);
 
 // The far end of the remote mode. One host runs for each reader, tree and build of imp on the far machine. It keeps the
-// sessions, CLI_REMOTE_SESSIONS at most, each by its token, and it listens on a local socket in orior's own folder. The
-// hello of each connection names its session, and a token of no session begins a new one. A connection that ends
+// sessions, CLI_REMOTE_SESSIONS at most, each by its token, and it listens on a local socket in tabvla's own folder.
+// The hello of each connection names its session, and a token of no session begins a new one. A connection that ends
 // leaves its session whole for the next one.
 //
 // The serve is what the near end's ssh runs. It joins the host. Where none listens, the serve is the host, on a thread
@@ -192,13 +192,13 @@ int cli_remote_host_step(const CliRemoteCfg *args);
 unsigned int cli_remote_host_sessions(void);
 // the host ended: each connection closed, each session ended
 void cli_remote_host_ended(void);
-// The host of `tree`, or of no tree where it is EMBED_NULL, run on its socket in orior's own folder. It runs until it
+// The host of `tree`, or of no tree where it is EMBED_NULL, run on its socket in tabvla's own folder. It runs until it
 // holds no session for CLI_REMOTE_HOST_IDLE_MS. 1, or 0 with why given
 int cli_remote_host(const CliRemoteCfg *args);
 // The serve of `tree` run. It joins the host, or this process is the host where none listens. It then passes the
 // standard streams through to the host until either end ends. 1, or 0 with why given
 int cli_remote_serve(const CliRemoteCfg *args);
-// The path of the socket of the host of `tree` in orior's own folder into `path`, sized for PATH_MAX_LEN, its
+// The path of the socket of the host of `tree` in tabvla's own folder into `path`, sized for PATH_MAX_LEN, its
 // folder made. 1, or 0 with why given
 int cli_remote_host_path(const CliRemoteCfg *args);
 // the tree that the host keeps open, or EMBED_NULL where it keeps none

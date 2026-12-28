@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// deploy_there.c: the hashes of the files a place has, and of those last sent there as the record stored in orior's
+// deploy_there.c: the hashes of the files a place has, and of those last sent there as the record stored in tabvla's
 // own folder has them
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
@@ -127,7 +127,7 @@ const char *cli_deploy_ours(const CliDeployCountCtx *args)
 }
 
 // the file of the record of the hashes that the run's deployment last sent to the place at `index`, into `path`. It has
-// room for PATH_MAX_LEN. 1, or 0 where the call does not know orior's own folder
+// room for PATH_MAX_LEN. 1, or 0 where the call does not know tabvla's own folder
 int cli_deploy_record_path(const CliDeployIndexPathCtx *args)
 {
     const CliDeployRun *const run = args->run;

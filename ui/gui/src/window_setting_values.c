@@ -164,7 +164,7 @@ void window_setting_apply(const GuiWindowCtx *args)
     }
 }
 
-// the settings orior's folder saved, the CLI's `entries`, taken over the window's defaults one at a time
+// the settings tabvla's folder saved, the CLI's `entries`, taken over the window's defaults one at a time
 void window_settings_read(const GuiWindowCtx *args)
 {
     const WindowWindow *const window = args->window_read;

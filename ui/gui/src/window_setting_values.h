@@ -15,7 +15,7 @@ void window_preferences_toggle(const GuiWindowCtx *args);
 // `keys.`. The key of any other setting is the CLI's alone and changes nothing here
 void window_setting_apply(const GuiWindowCtx *args);
 
-// the settings orior's folder saved, the CLI's `entries`, taken over the window's defaults one at a time
+// the settings tabvla's folder saved, the CLI's `entries`, taken over the window's defaults one at a time
 void window_settings_read(const GuiWindowCtx *args);
 
 // the row of Preferences for `key` given `value`

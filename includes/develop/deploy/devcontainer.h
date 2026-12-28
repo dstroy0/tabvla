@@ -9,7 +9,7 @@
 // `.devcontainer/<name>/devcontainer.json`. It reads it as JSON with comments, and with a comma after the last item.
 // Its image is `image`, or the one that `build.dockerfile` builds from `build.context` with `build.args` and
 // `build.target`. The tree mounts at `workspaceFolder`, or at `/workspaces/<the tree's folder>` where it names none.
-// The container runs with `containerEnv`, `mounts`, `runArgs` and `containerUser`. A command of orior's keeps it
+// The container runs with `containerEnv`, `mounts`, `runArgs` and `containerUser`. A command of tabvla's keeps it
 // running, in place of the image's own.
 //
 // A description with `dockerComposeFile` brings up its `service` with docker compose, which mounts the tree as its

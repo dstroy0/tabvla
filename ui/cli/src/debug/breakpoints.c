@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // breakpoints.c: the tree's breakpoints in a table at a fixed bound, each put in, set and taken out by its file and
-// line. The table writes their JSON for a debug session, and reads it back from orior's folder at the start
+// line. The table writes their JSON for a debug session, and reads it back from tabvla's folder at the start
 #include "breakpoints.h"
 
 #include "base/pool/pool.h"
@@ -9,7 +9,7 @@
 #include "text/messages/messages.h"
 #include "debug_internal.h"
 
-// the key of the tree's breakpoints in orior's folder, the tree's path after it
+// the key of the tree's breakpoints in tabvla's folder, the tree's path after it
 #define BREAKPOINTS_KEY "breakpoints:"
 
 // The table: the tree's breakpoints, how many it holds, and the tree they are for. The process owns it, and a take out
@@ -130,7 +130,7 @@ EMBED_INLINE unsigned long long breakpoints_bytes(const BreakpointsCtx *args)
     return ((unsigned long long)s_count * one) + 16ULL;
 }
 
-// The table saved in orior's folder under the tree's key. A save that fails gives why into `err_msg`. The JSON is in a
+// The table saved in tabvla's folder under the tree's key. A save that fails gives why into `err_msg`. The JSON is in a
 // cell of the temporary tier for this call alone
 EMBED_INLINE void breakpoints_saved(const BreakpointsCtx *args)
 {

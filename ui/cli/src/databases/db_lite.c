@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// db_lite.c: a SQLite database open in a process of the tree's Python. The shim is in a file of orior's own temporary
+// db_lite.c: a SQLite database open in a process of the tree's Python. The shim is in a file of tabvla's own temporary
 // folder, and runs from it. Also a request written a line at a time, and its answer read back a line. The call reads
 // its rows a few lines at a time, and sends an interrupt from another thread. Each process's place is a cell taken as
 // it opens and given back as it closes. Its place here is empty while none is open in it
@@ -279,7 +279,7 @@ static void lite_shim_job(void *context)
     call->result = lite_shim_run(call->args);
 }
 
-// the shim written to orior's temporary folder, once, its path into `path`: 1, or 0 where it could not be
+// the shim written to tabvla's temporary folder, once, its path into `path`: 1, or 0 where it could not be
 EMBED_INLINE int lite_shim(const DbLiteCtx *args)
 {
     CliShimJobLiteShim call = {args, 0};

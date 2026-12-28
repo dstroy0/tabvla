@@ -34,7 +34,7 @@ typedef struct CliValidateCfg CliValidateCfg;
 #define CLI_VALIDATE_CHECKS 16u
 
 // the id of the tool plugin that checks files of `language`, into `id`, sized for NAME_MAX_LEN: 1, or 0 where none
-// does. That is the first by id of those that come with orior and the reader's (validate_tool.c)
+// does. That is the first by id of those that come with tabvla and the reader's (validate_tool.c)
 int cli_validate_tool_for(const CliValidateCfg *args);
 
 // the file at `path` validated with the tool plugin `id`: 1, or 0 with why given (validate.c). The code checks it and

@@ -16,7 +16,7 @@
 // history lacks, and tells why.
 //
 // With white space set aside, lines that differ only in white space stay level. Its box goes off while structure is
-// on, and orior's folder keeps the setting. Texts that differ too much give their sentence
+// on, and tabvla's folder keeps the setting. Texts that differ too much give their sentence
 #include "ui/cli/src/code/diff_view.h"
 #include "ui/cli/src/code/git.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

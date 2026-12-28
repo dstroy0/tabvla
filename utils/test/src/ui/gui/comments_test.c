@@ -4,7 +4,7 @@
 // each with a new id. One resolves, and the pane orders each file's open comments before its resolved ones. A comment
 // sits at the nearest line with its text, as a list of lines has it and as the file on disk has it.
 //
-// The table saves into orior's folder, and a begin reads it back. A delete keeps the other comments whole, and an id
+// The table saves into tabvla's folder, and a begin reads it back. A delete keeps the other comments whole, and an id
 // is never used twice. The draft takes typed text, Enter and Backspace, which takes a whole UTF-8 character. A line's
 // text keeps its whole length up to the bound, and the table refuses a comment past its room.
 //
@@ -55,7 +55,7 @@ static int comment_of(const char *id, CliComment *comment)
     return (at != CLI_COMMENTS_NONE) && EMBED_CALL(cli_comments.at, CliCommentsCfg, .at = at, .comment_out = comment);
 }
 
-// the table begun again from what orior's folder saved
+// the table begun again from what tabvla's folder saved
 static void begun_from_saved(void)
 {
     char folder[PATH_MAX_LEN];

@@ -3,11 +3,6 @@
 // test_history.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/editor/history.c
-//
-// Its cases come from the first suite test_history.
-//
-// test_history.c: Local History stores a snapshot each time a file is written, the text before it ahead of the first,
-// none the same as the one before it, lists their stamps oldest first and reads one back
 #include "base/callback_cfg/callback_cfg.h"
 #include "ui/cli/src/editor/history.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
@@ -23,7 +18,8 @@ static char s_error[256];
 void setUp(void)
 {
     cli_unity_begun();
-    // orior's home a folder of this test's own, made empty once for the process: no snapshot of an earlier run is read
+    // tabvla's home a folder of this test's own, made empty once for the process. It holds no snapshot of an earlier
+    // run
     if (s_home[0] == '\0')
     {
         cli_unity_folder("history_home", s_home);
@@ -68,7 +64,7 @@ void test_a_files_snapshots_are_stored_with_the_text_before_the_first_and_read_b
     TEST_ASSERT_TRUE(stamps[0] <= stamps[1]);
     TEST_ASSERT_EQUAL_STRING("one\n", snapshot_read(stamps[0]));
     TEST_ASSERT_EQUAL_STRING("two\n", snapshot_read(stamps[1]));
-    // a text the same as the newest is not stored again; a changed one is, after the clock moves
+    // The history stores no second copy of its newest text. It stores a changed one, after the clock moves
     TEST_ASSERT_TRUE(snapshot_saved(EMBED_NULL, "two\n"));
     TEST_ASSERT_EQUAL_UINT(2u, EMBED_CALL(cli_history_stamps_table.stamps, CliHistoryStampsCfg, .root = s_root,
                                           .path = "a.txt", .stamps_out = stamps, .capacity = 8u));

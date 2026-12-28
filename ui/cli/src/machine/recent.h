@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // recent.h: the files opened last and the commands run last, newest first, CLI_RECENT_MAX of each, which the quick open
 // ranks first. Each list is in one cell with the size of its entries, and its rows are offsets into it. The call reads
-// it from orior's folder the first time a caller asks for either entry. It stores it there under `recent.files` and
+// it from tabvla's folder the first time a caller asks for either entry. It stores it there under `recent.files` and
 // `recent.commands`, a line an entry, as each push changes it (recent.c)
 #ifndef RECENT_H
 #define RECENT_H
@@ -18,7 +18,7 @@ typedef struct CliRecentCfg CliRecentCfg;
 #define CLI_RECENT_MAX 20u
 
 // `entry` put first in the list `list`, and taken out of its old place where the list holds it already. The oldest
-// past CLI_RECENT_MAX goes, and the list goes into orior's folder. An empty entry, or one with a line end, changes
+// past CLI_RECENT_MAX goes, and the list goes into tabvla's folder. An empty entry, or one with a line end, changes
 // nothing.
 //
 // The list's entries are in a movable cell of the recent module. A caller reads them into a buffer of its own call.

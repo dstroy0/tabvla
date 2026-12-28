@@ -150,7 +150,7 @@ int cli_view_order(const CliViewThreadCfg *args);
 // where a pixel of `surface` is, as the view last set it out, from the system's thread alone. It is one of the places
 // above
 unsigned int cli_view_hit(const CliViewThreadCfg *args);
-// the window's place for each tree. The window saves it in the file `places` in orior's home as it closes, one record
+// the window's place for each tree. The window saves it in the file `places` in tabvla's home as it closes, one record
 // for each tree (place.c).
 //
 // the place saved for the tree `root`, fitted to the monitors `areas`, `count` of them, with the system's main one

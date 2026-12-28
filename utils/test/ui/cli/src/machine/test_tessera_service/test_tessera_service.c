@@ -4,7 +4,7 @@
 // Each function of the source gets a case that shows what it does. The source:
 // deps/tessera/includes/compute/tessera_service/tessera_service.c
 //
-// The programs that a job runs, the search for bash, orior's own program and the rights of the system are stand-ins.
+// The programs that a job runs, the search for bash, tabvla's own program and the rights of the system are stand-ins.
 // The job that holds the rights is a stand-in too. The tree, the temp folder and the account's file are folders and
 // files of the case
 #include "base/callback_cfg/callback_cfg.h"
@@ -77,7 +77,7 @@ static int bash_given(char *path, VerbaLinea *err_msg)
     return 1;
 }
 
-// the temp folder, and whether the search finds orior's own program
+// the temp folder, and whether the search finds tabvla's own program
 static char s_temporary[PATH_MAX_LEN];
 static int s_own_found;
 
@@ -515,7 +515,7 @@ void test_an_account_with_no_file_or_no_line_end_says_nothing_more(void)
 
 void test_an_account_whose_file_cannot_be_made_runs_nothing(void)
 {
-    // the search does not find orior's own program
+    // the search does not find tabvla's own program
     s_own_found = 0;
     TEST_ASSERT_FALSE(asked("start"));
     TEST_ASSERT_EQUAL_STRING(command_line_message("tessera-service.file-raised-job-s"), s_why_buf);

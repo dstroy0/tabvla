@@ -144,7 +144,7 @@ typedef struct
     VerbaLinea *out;
 } LspStartCtx;
 // the params of `initialize` written into `out`: this process, and the tree by its URI and its folder's name. Also what
-// orior can do, the server's own options, and orior's name
+// tabvla can do, the server's own options, and tabvla's name
 EMBED_INLINE void lsp_initialize_params(const LspStartCtx *args)
 {
     unsigned long long length = args->length;
@@ -329,7 +329,7 @@ Lsp *lsp_start(const LspErrMsgCfg *args)
     EMBED_CALL(lsp_internal.overseen, LspInternalCtx, .lsp = lsp, .event = OVERSEER_SPAWNED);
     EMBED_CALL(lsp_internal.readers_start, LspInternalCtx, .lsp = lsp);
     // the params in a cell of the max that they hold: the tree's URI twice, and its folder's name escaped. Also what
-    // orior can do, the server's options, and the members around them
+    // tabvla can do, the server's options, and the members around them
     const unsigned long long params_capacity =
         (PATH_MAX_LEN * 12ULL) + EMBED_SIZEOF(s_capabilities) + args->length + 256ULL;
     char *const params_text = g_platform_guard->temporary_buf_alloc(params_capacity, g_servers_owner);

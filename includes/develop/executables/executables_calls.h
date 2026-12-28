@@ -210,7 +210,7 @@ unsigned int executables_type_get(const ExecutablesNameOutFolderCtx *args);
 // a name put after the names, with its second text, where the names contain it not already
 void executables_names_append(const ExecutablesNameNamesCtx *args);
 
-// The setting `signing.<key>` in settings.json in orior's own folder, trimmed, into `out`, sized for PATH_MAX_LEN.
+// The setting `signing.<key>` in settings.json in tabvla's own folder, trimmed, into `out`, sized for PATH_MAX_LEN.
 // The settings say how the platform files sign the programs that a build makes. The result is 1, or 0 where the file
 // has no value for the key, or an empty one. Then the line `text` printed through `sink` (executables_sign.c).
 //

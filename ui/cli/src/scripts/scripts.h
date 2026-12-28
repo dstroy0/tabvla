@@ -47,7 +47,7 @@ extern "C"
 #define CLI_SCRIPTS_SERVER 2u
 
 // The rights of a plugin.json, in the order of the store. The plugin reads the tree's files, writes them, reaches
-// hosts on the network, and keeps secrets in the system's keychain. It also asks orior to start programs. Then the
+// hosts on the network, and keeps secrets in the system's keychain. It also asks tabvla to start programs. Then the
 // reader's answer for one right. The window did not ask yet, the reader refused the right, or the reader allowed it
 #define CLI_SCRIPTS_READS 0u
 #define CLI_SCRIPTS_WRITES 1u
@@ -76,7 +76,7 @@ extern "C"
     unsigned int cli_scripts_rights_declared(const CliScriptsRightsCfg *args);
     const char *cli_scripts_rights_right_name(const CliScriptsRightsCfg *args);
     // the id of each plugin whose plugin.json declares a right, passed to `each` with `context`, in the order of the
-    // plugins. A reader's plugin that takes the place of one that comes with orior comes after it
+    // plugins. A reader's plugin that takes the place of one that comes with tabvla comes after it
     void cli_scripts_rights_plugins_each(const PluginsEachIdCfg *args);
 
     struct CliScriptsRightsCfg

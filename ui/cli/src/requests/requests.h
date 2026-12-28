@@ -21,7 +21,7 @@
 //
 // A request goes out over HTTP/1.1 from this process, through the system's TLS for https (tls.h). The code reads its
 // answer whole: it undoes chunked, gzip and deflate, and follows a redirect up to ten times. It stores each request's
-// last answers in orior's own folder, the last first, each with what the code sent, for the reader to compare. A curl
+// last answers in tabvla's own folder, the last first, each with what the code sent, for the reader to compare. A curl
 // line becomes a request, and a request a curl line. The code writes what a call gives as JSON, as the window reads it.
 // The sources are these (requests_parse.c, requests_white.c, requests_written.c, requests_values.c, requests_fill.c,
 // requests_ready.c, requests_url.c, requests_head.c, requests_http.c, requests_send.c, requests_answer.c,

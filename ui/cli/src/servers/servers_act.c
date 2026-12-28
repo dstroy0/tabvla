@@ -1,10 +1,10 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// servers_act.c: a quick fix or a refactor carried out. The edits of orior's own go back to the caller for a write. For
-// a server's action, the server first fills in its edits where it left them out, and they go back for a write. Then its
-// command runs, and the server asks for that command's edits on its own. A plugin server carries out its own action,
-// and passes to its plugin a command that it does not run itself. This file does not run a fix that runs a line in the
-// terminal.
+// servers_act.c: a quick fix or a refactor carried out. The edits of tabvla's own go back to the caller for a write.
+// For a server's action, the server first fills in its edits where it left them out, and they go back for a write. Then
+// its command runs, and the server asks for that command's edits on its own. A plugin server carries out its own
+// action, and passes to its plugin a command that it does not run itself. This file does not run a fix that runs a line
+// in the terminal.
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "../../../../includes/develop/servers/servers_internal.h"

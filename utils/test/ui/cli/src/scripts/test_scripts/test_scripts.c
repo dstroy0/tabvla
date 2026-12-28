@@ -17,7 +17,7 @@
 //
 // A secret that the plugin keeps reads back, a secret that it forgets reads null, and a key that secrets does not list
 // fails. The settings that the plugin writes read back, and a plugin that wrote none reads null. A program that starts
-// lists runs, and its input and output pass through orior. A child of such a program runs in the program's box. The
+// lists runs, and its input and output pass through tabvla. A child of such a program runs in the program's box. The
 // host refuses a program that starts does not list.
 //
 // A host past its memory ends, and the next ask starts it again. An ask past its seconds ends the host, and the next

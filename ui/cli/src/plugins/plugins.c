@@ -1,8 +1,8 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// plugins.c: the plugins found, those that come with orior and the reader's. Also the language that each file opens as.
-// Then a script plugin's code, read from its folder for the reader's plugin, and built into the program for one that
-// comes with orior. Last, a name as an id
+// plugins.c: the plugins found, those that come with tabvla and the reader's. Also the language that each file opens
+// as. Then a script plugin's code, read from its folder for the reader's plugin, and built into the program for one
+// that comes with tabvla. Last, a name as an id
 #include "program/plugins/plugins.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/callback_cfg/callback_cfg.h"
@@ -827,7 +827,7 @@ static void plugins_code_each(const EachPluginCfg *args)
     }
 }
 
-// the code built into the program of the plugin `id` that comes with orior, or EMBED_NULL where it runs none
+// the code built into the program of the plugin `id` that comes with tabvla, or EMBED_NULL where it runs none
 EMBED_INLINE const Bundled *plugins_code_bundle(const PluginsCtx *args)
 {
     for (unsigned int at = 0u; at < bundled_plugins_count(); at += 1u)

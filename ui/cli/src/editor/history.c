@@ -118,7 +118,7 @@ EMBED_INLINE void cli_hash_append(const HistoryCtx *args)
     mmgr_line_hex(args->line, value, 16u);
 }
 
-// the folder of a file's snapshots under orior's folder `home` into `folder`, sized for PATH_MAX_LEN: 1, or 0
+// the folder of a file's snapshots under tabvla's folder `home` into `folder`, sized for PATH_MAX_LEN: 1, or 0
 // where it does not fit
 EMBED_INLINE int executables_folder_get(const HistoryCtx *args)
 {

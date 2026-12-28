@@ -23,7 +23,7 @@
 #include "files_search_hits.h"
 
 // The max characters a found line's text decodes to for a regular expression's match. Then the keys of the set chosen
-// and of the sets in orior's folder. Last, the set's name where the search covers the whole tree
+// and of the sets in tabvla's folder. Last, the set's name where the search covers the whole tree
 #define SEARCH_CHARACTERS (CLI_HIT_TEXT + 1u)
 #define SEARCH_SET_KEY "search.set"
 #define SEARCH_SETS_KEY "search.sets"

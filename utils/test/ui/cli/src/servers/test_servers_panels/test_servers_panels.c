@@ -286,7 +286,7 @@ static int declarations_given(const SymbolsQueryMaxCfg *args)
 
 static const SymbolsQueryMaxNs s_test_declarations = {.tree_declarations_each = declarations_given};
 
-// whether orior runs in the remote mode, where the far imp gives the declarations, and how many it asked for
+// whether tabvla runs in the remote mode, where the far imp gives the declarations, and how many it asked for
 static int s_remote;
 static unsigned int s_remote_asks;
 

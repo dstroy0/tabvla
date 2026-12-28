@@ -43,7 +43,7 @@ typedef struct CliPreviewMarkCfg CliPreviewMarkCfg;
 #define CLI_PREVIEW_PDF 8u
 
 // The modes: no preview, the preview beside the text, and the preview alone over the editor's rectangle. Also the
-// setting in orior's folder that holds the mode, and the setting that holds the preview's share of the editor's width
+// setting in tabvla's folder that holds the mode, and the setting that holds the preview's share of the editor's width
 // beside the text. Last, how often the call looks at the text for a change while the preview shows, in milliseconds
 #define CLI_PREVIEW_OFF 0u
 #define CLI_PREVIEW_BESIDE 1u

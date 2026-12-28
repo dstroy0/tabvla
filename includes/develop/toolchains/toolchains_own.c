@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// toolchains_own.c: orior's own folder, and whether it is on the PATH. Also a folder added to the reader's own PATH and
-// taken off it again. Last, a line of the reader's shell profiles, put in and taken out
+// toolchains_own.c: tabvla's own folder, and whether it is on the PATH. Also a folder added to the reader's own PATH
+// and taken off it again. Last, a line of the reader's shell profiles, put in and taken out
 #include "base/system_calls/command_line_base_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
@@ -242,7 +242,7 @@ EMBED_INLINE int registry_path_folder_cut_with(const ToolchainsOwnCtx *args, Reg
                                                     .text = cell->now, .at = from, .size = size, .set = parting);
         char entry[PATH_MAX_LEN];
         const unsigned long long length = place - from;
-        // An entry past a path's room is no folder that orior puts on the Path, whose folders fit one. It stays as it
+        // An entry past a path's room is no folder that tabvla puts on the Path, whose folders fit one. It stays as it
         // is, since Windows takes a longer folder there
         int same = 0;
         if ((length > 0ULL) && (length < EMBED_SIZEOF(entry)))

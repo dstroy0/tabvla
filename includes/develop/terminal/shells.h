@@ -64,7 +64,7 @@ typedef struct
 // it runs SHELL as a login shell, and bash where SHELL names none.
 //
 // Its environment is this process's, with TERM xterm-256color and COLORTERM truecolor. Also the PATH that a run takes,
-// with orior's folder after it, and PROMPT_COMMAND, which reports bash's folder. 1, or 0 with why put after `err_msg`
+// with tabvla's folder after it, and PROMPT_COMMAND, which reports bash's folder. 1, or 0 with why put after `err_msg`
 // and the shell as it was
 int terminal_shell_start(const TerminalShellCfg *args);
 // `size` bytes of `bytes` typed into the shell. They wait while it starts

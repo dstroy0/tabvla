@@ -322,8 +322,8 @@ static void project_pick_run(void *context)
     project_end_pushed(pick);
 }
 
-// The repository at the address `url` cloned into its own folder under the repositories' folder of orior. Then it opens
-// in a window of its own. A clone made before opens as it is. The clone runs on a thread of its own, and
+// The repository at the address `url` cloned into its own folder under the repositories' folder of tabvla. Then it
+// opens in a window of its own. A clone made before opens as it is. The clone runs on a thread of its own, and
 // cli_project_commands_step opens it. 1, or 0 with a notice
 static int project_clone_open(const char *url)
 {

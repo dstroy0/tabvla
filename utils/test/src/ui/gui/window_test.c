@@ -3116,7 +3116,7 @@ static unsigned int bar_title_at(const char *title)
     return titles;
 }
 
-// orior's menus.json written to read `text`, or taken away where `text` is EMBED_NULL, and read again by the window
+// tabvla's menus.json written to read `text`, or taken away where `text` is EMBED_NULL, and read again by the window
 static void reader_menus_written(const char *text)
 {
     char path[PATH_MAX_LEN];
@@ -3137,12 +3137,12 @@ static void reader_menus_written(const char *text)
     stepped();
 }
 
-// The reader's menus.json. A menu with the title of one of orior's takes its place, and `hide` takes Run away. The
+// The reader's menus.json. A menu with the title of one of tabvla's takes its place, and `hide` takes Run away. The
 // reader's other menu goes before Help. Its rows are a command under its own label, a line, a command under the
 // reader's label, and a list. In the list, a command that the catalog has not says so, and the reader cannot choose
 // it. The toolbar holds its item with its icon.
 //
-// A file that is no JSON says why, and orior's menus stay. With no file, orior's menus are back. File, Menus and
+// A file that is no JSON says why, and tabvla's menus stay. With no file, tabvla's menus are back. File, Menus and
 // Toolbar makes the file with its note and opens it in a tab
 static void reader_menus_checked(void)
 {
@@ -4010,7 +4010,7 @@ static void tests_menu_checked(void)
               "and with no build its notice tells why");
 }
 
-// The sync's place saved for this machine in orior's own folder, the place an export or an import with none takes
+// The sync's place saved for this machine in tabvla's own folder, the place an export or an import with none takes
 static void sync_place_checked(void)
 {
     cli_check(asked("sync.place", "sync_place_checked"), "sync.place runs with its file or folder");
@@ -5084,7 +5084,7 @@ static void tool_dock_checked(void)
 }
 
 // The view thread's map of a surface: a pixel on a border, a corner, a control, a client rectangle, the caption or
-// none of them. The window stores its place for a tree in orior's home and reads it back fitted to a monitor. Orior's
+// none of them. The window stores its place for a tree in tabvla's home and reads it back fitted to a monitor. Tabvla's
 // home is a folder of the run while the check stores the place, and as it was after.
 static void view_thread_checked(void)
 {

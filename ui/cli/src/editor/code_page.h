@@ -3,7 +3,7 @@
 // code_page.h: the names in a zip read in a code page that the reader chooses. The page comes from the system's own
 // files, as the faces do. Windows keeps each page as C_<number>.NLS in System32, and the C library keeps a charmap in
 // /usr/share/i18n/charmaps. ORIOR_CODE_PAGES names a folder that the call looks in first, for either kind of file.
-// The code only decodes. Orior writes UTF-8 alone, and a zip written anew keeps each name's own bytes
+// The code only decodes. Tabvla writes UTF-8 alone, and a zip written anew keeps each name's own bytes
 // (code_page.c, archive_names.c)
 #ifndef CODE_PAGE_H
 #define CODE_PAGE_H
@@ -50,7 +50,7 @@ void cli_code_page_decode(const CliCodePageTextCfg *args);
 
 // The page of a zip's names. `file` is the archive's file. The setting goes on `path` of the tree `root`, in the page
 // that `word` names. An empty `word` gives the zip its own reading back, UTF-8 where its flag says so and else DOS
-// 437. The setting is in orior's state, under CLI_ARCHIVE_NAMES_KEY and the archive's file
+// 437. The setting is in tabvla's state, under CLI_ARCHIVE_NAMES_KEY and the archive's file
 struct CliArchiveNamesCfg
 {
     const char *root;

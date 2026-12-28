@@ -4,12 +4,9 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/databases/mysql_rsa.c
 //
-// Its cases come from the first suite test_mysql.
-//
-// test_mysql.c: a power is computed by its modulus, OAEP unmasks to its message, the scrambles are the ones MySQL
-// computes, each sign-in works and a query's rows come a page at a time, and MariaDB signs in, reads rows and stops a
-// query. The live cases run on the server orior's tests sign in to: MySQL, or MariaDB, at ORIOR_<name>_ADDRESS, else on
-// 127.0.0.1:3306, with the password ORIOR_<name>_PASSWORD names for root, and are ignored otherwise
+// The live cases run on the server that tabvla's tests sign in to, MySQL or MariaDB. ORIOR_<name>_ADDRESS gives its
+// address, else it is 127.0.0.1:3306. ORIOR_<name>_PASSWORD gives the password of root. With no such server, the
+// suite ignores these cases
 #include "text/digest.h"
 #include "ui/cli/src/databases/mysql.h"
 #include "ui/cli/src/databases/mysql_internal.h"
@@ -206,7 +203,7 @@ static int column_is(const CliDbHead *head, unsigned int at, const char *name, c
            (head->columns[at].numeric == numeric);
 }
 
-// the server `name` names connected to as `user`, EMBED_NULL where none answers or none is named
+// a connection as `user` to the server that `name` names, EMBED_NULL where it names none or none answers
 static CliMysql *server_connected(const char *name, const char *user, const char *password)
 {
     char host[NAME_MAX_LEN];
@@ -216,7 +213,7 @@ static CliMysql *server_connected(const char *name, const char *user, const char
                       .password = password, .database = "", .wait = 5000ULL, .failure = &s_failure);
 }
 
-// the password ORIOR_<name>_PASSWORD names into `password`, which is sized for 256: 1, or 0 where it names none
+// the password ORIOR_<name>_PASSWORD names into `password`, sized for 256: 1, or 0 where it names none
 static int password_read(const char *name, char *password)
 {
     char variable[64];
@@ -243,8 +240,7 @@ static unsigned long long sleep_stopped(CliMysql *my, int *returned)
     return clock_milliseconds() - started;
 }
 
-// the INSERT of a thousand rows numbered from 1, each with `x`, two bytes and no time, into `out`, which is sized for
-// 2048
+// the INSERT of a thousand rows numbered from 1, each with `x`, two bytes and no time, into `out`, sized for 2048
 static void thousand_written(char *out)
 {
     static const char *const s_names[3] = {"a", "b", "c"};
@@ -308,8 +304,8 @@ static void mysql_run_result(void)
         return;
     }
     statements_run(my, s_users, 4u);
-    // the first sign-in after the cache is cleared sends the password whole, sealed by the server's key; the second is
-    // answered from the server's cache
+    // The first sign-in after the server clears its cache sends the password whole, sealed by the server's key. The
+    // server answers the second from its cache
     for (unsigned int attempt = 0u; attempt < 2u; attempt += 1u)
     {
         CliMysql *const signed_in = server_connected("MYSQL", "orior_sha2", "sha2 secret");
@@ -381,7 +377,7 @@ static void mysql_run_result(void)
     EMBED_CALL(cli_mysql_failure_sql.close, CliMysqlFailureSqlCfg, .mysql_out = my);
 }
 
-// the MySQL sequence run, the case ignored with no server named or answering
+// the MySQL sequence run. Where no variable names a server, or none answers, the suite ignores the case
 static void mysql_ready(void)
 {
     mysql_run_result();
@@ -457,7 +453,7 @@ static void mariadb_run_result(void)
     EMBED_CALL(cli_mysql_failure_sql.close, CliMysqlFailureSqlCfg, .mysql_out = my);
 }
 
-// the MariaDB sequence run, the case ignored with no server named or answering
+// the MariaDB sequence run. Where no variable names a server, or none answers, the suite ignores the case
 static void mariadb_ready(void)
 {
     mariadb_run_result();

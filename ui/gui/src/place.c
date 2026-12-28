@@ -1,9 +1,9 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // place.c: the window's place for each tree: where it was, how large it was, and whether it filled its monitor. The
-// call saves it in the file `places` in orior's home as the window closes, one record for each tree. It puts it back as
-// the tree opens, fitted to the monitors there are now. A place on no monitor that is there goes onto the first, in its
-// middle. The call cuts a place larger than its monitor to it
+// call saves it in the file `places` in tabvla's home as the window closes, one record for each tree. It puts it back
+// as the tree opens, fitted to the monitors there are now. A place on no monitor that is there goes onto the first, in
+// its middle. The call cuts a place larger than its monitor to it
 #include "thread.h"
 
 #include "base/pool/pool.h"
@@ -117,7 +117,7 @@ EMBED_INLINE int place_fit(const CliPlaceCtx *args)
 }
 
 // the tree `root`, its folder as written with every `\` a `/`, into `key`, with its bytes in `length`. Also the file in
-// orior's home into `path`, each sized for PATH_MAX_LEN. 1, or 0 where no tree is open or orior has no home
+// tabvla's home into `path`, each sized for PATH_MAX_LEN. 1, or 0 where no tree is open or tabvla has no home
 EMBED_INLINE int place_paths(const CliPlaceCtx *args)
 {
     char home[PATH_MAX_LEN];

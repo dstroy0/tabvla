@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// cli_check.h: the checks of orior's C side. Each check prints `ok` or `FAIL` and what it checks. The count and the
+// cli_check.h: the checks of tabvla's C side. Each check prints `ok` or `FAIL` and what it checks. The count and the
 // failures come last, as the harness reads them, `N checks, M failed` (cli_check.c)
 #ifndef CLI_CHECK_H
 #define CLI_CHECK_H
@@ -12,8 +12,8 @@
 #include "window/glyphs.h"
 #include "../../../../../ui/cli/src/builds/builds.h"
 
-// The system's pages the window's block lays out in, the CLI's (deps/window/includes/window/window_pages.c). Then the faces the
-// window's glyphs read, this system's (ui/gui/src/faces.c)
+// The system's pages the window's block lays out in, the CLI's (deps/window/includes/window/window_pages.c). Then the
+// faces the window's glyphs read, this system's (ui/gui/src/faces.c)
 const BlockPages *window_block_pages(void);
 const GlyphsFaces *window_glyph_faces(void);
 

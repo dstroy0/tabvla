@@ -3,13 +3,6 @@
 // test_plugins.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/plugins/plugins.c
-//
-// Its cases come from the first suites test_pool and test_plugins.
-//
-// test_pool.c: the memory pool: a pool emptied for a request is idle, a cell is counted to the owner named and
-// listed in the audit, a take past the pool is refused, the owner table holds the owners declared, a file of whole
-// pages in a cell is measured and searched past its end, and a movable cell moves at a quiet time with its bytes. The
-// cases run in source order: the mover's is last, the pool not being made anew once the option is assigned
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "embed_types.h"
@@ -272,7 +265,7 @@ static void folders_read(void)
     file_written(tree, "defs/alpha/alpha.table.tsv", "where\tform\nline 1\tgo <x>\n");
     file_written(tree, "defs/beta/beta.table.tsv", "where\tform\nhead 0\tmagic\n");
     file_written(tree, "defs/gamma/gamma.table.tsv", "where\tform\nline 1\tgo <x>\n");
-    // the k-file plugin that comes with orior serves the folders of includes/file_defs, as in orior's own tree
+    // the k-file plugin that comes with tabvla serves the folders of includes/file_defs, as in tabvla's own tree
     file_written(tree, "deps/base/includes/file_defs/klm/klm.oracle.tsv",
                  "where\twho\ttype\tform\tgloss\nline 1\torior_klq_write\tklm\tklm <language>\tthe language\nbody\t"
                  "orior_klq_write\tkey\tkey <name> <form>\ta name the language gives\n");
@@ -348,14 +341,14 @@ void test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its
         }
         else if (cellul.eq(&(CatenaFinitaCfg){.src = type, .other = "font", .cap = POOL_BYTES}))
         {
-            // a font plugin that comes with orior has its program in the font format built into the program
+            // a font plugin that comes with tabvla has its program in the font format built into the program
             TEST_ASSERT_NOT_NULL_MESSAGE(bundled_plugins()[at].code, id);
             TEST_ASSERT_GREATER_THAN_UINT64(0ULL, bundled_plugins()[at].code_size);
         }
         else
         {
             TEST_ASSERT_EQUAL_STRING_MESSAGE("script", type, id);
-            // a script plugin that comes with orior runs the code built into the program beside its plugin.json
+            // a script plugin that comes with tabvla runs the code built into the program beside its plugin.json
             TEST_ASSERT_NOT_NULL_MESSAGE(bundled_plugins()[at].code, id);
             TEST_ASSERT_GREATER_THAN_UINT64(0ULL, bundled_plugins()[at].code_size);
         }

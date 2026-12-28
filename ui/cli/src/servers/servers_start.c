@@ -1354,7 +1354,7 @@ static void servers_recv(const LspRecvCfg *args)
 
 // The files that the editor has open. As a file opens, the code passes it to its language's server
 // and to the plugins' servers of its language. It passes its text to the checkers, then each new text. As the editor
-// closes the file, the code lets it go, and orior's own read reads it again as the disk stores it. Where the tree's
+// closes the file, the code lets it go, and tabvla's own read reads it again as the disk stores it. Where the tree's
 // check is on, the code checks a closed file as the disk stores it before its server lets it go.
 //
 // A file that the check has open is the editor's once it opens. A file that its server has open already gets the
@@ -1761,13 +1761,13 @@ int servers_text_measure(const ServersPathSizeTypeCfg *args)
 
 // The parse of a file that the editor has open. It is its server's semantic tokens and folding ranges,
 // where its server gives them. It is none where no server reads the file, or where its server gets the file as a slice.
-// Then orior's highlighter colors it, and the call does not ask its server.
+// Then tabvla's highlighter colors it, and the call does not ask its server.
 //
 // The store keeps a parse by the file's key with its text's hash, until the file's text changes. The call reads one
 // parse at a time. Thus a request for the same parse in the meantime waits for it, and the answer comes from the store.
 // The call writes the answer into the storage that its answers fill.
 
-// The head of a parse cached: its text's hash, whether it is orior's own, and its lines', runs', folds' and spans'
+// The head of a parse cached: its text's hash, whether it is tabvla's own, and its lines', runs', folds' and spans'
 // counts
 typedef struct
 {
@@ -2726,7 +2726,7 @@ EMBED_INLINE int emit_input_names(const ServersEmitCtx *args)
     return call.result;
 }
 
-// each report of an array written as orior's diagnostic, after those written, those the filter refuses left out where
+// each report of an array written as tabvla's diagnostic, after those written, those the filter refuses left out where
 // `filtered`
 EMBED_INLINE void emit_items_position_run(const ServersEmitCtx *args)
 {
@@ -3408,7 +3408,7 @@ void servers_check_own(const ServersPathSizeRootSinkCtx *args)
     g_platform_guard->buf_release(job, g_servers_owner);
 }
 
-// whether the file of `key` had findings of orior's own before
+// whether the file of `key` had findings of tabvla's own before
 EMBED_INLINE int own_had_run(const ServersOwnCtx *args)
 {
     const char *key = args->key;
@@ -4729,7 +4729,7 @@ void servers_check_one(const ServersPathSinkCtx *args)
 // The language servers that script plugins bring. A plugin's `server` in its plugin.json names its
 // `program`, found by the toolchain that `toolchain` names. It also names the `args` that it starts with. `{folder}` in
 // one, and in the options, stands for the folder where the toolchain found the program. Then come the `languages` it
-// serves, `*` every one. Last, in `ids`, the protocol's name of a language where it is not orior's.
+// serves, `*` every one. Last, in `ids`, the protocol's name of a language where it is not tabvla's.
 //
 // The window starts one as it starts its plugin, at the tree's top, with the options that the plugin gives. It stops it
 // as it stops the plugin. As it starts, the server gets every file of its languages that the editor has open. After

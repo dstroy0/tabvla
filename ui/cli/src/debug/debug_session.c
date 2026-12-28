@@ -87,7 +87,7 @@ static void cli_debug_event(void *context, const char *event, const char *body, 
 // the `text` run as a command of lldb's own in the session taken, with what it prints into `out`. 1, or 0 with why
 // given, and the answer's text reports a command that failed (debug_session.c)
 static int cli_debug_lldb_command(const CliDebugSessionErrMsgCtx *args);
-// orior's script loaded into lldb in the session taken, once (debug_session.c)
+// tabvla's script loaded into lldb in the session taken, once (debug_session.c)
 static int cli_debug_lldb_script(const CliDebugSessionErrMsgCtx *args);
 
 typedef struct
@@ -221,7 +221,7 @@ EMBED_TABLE_STORAGE CliDebugErrMsgLanguageNs cli_debug_err_msg_language_internal
 
 static CliDebugWorkState s_cli_debug = {.wake = WAKE_INIT};
 
-// orior's script in lldb (debug_session.c)
+// tabvla's script in lldb (debug_session.c)
 static const char s_cli_debug_lldb_script[] =
     "\n"
     "import os\n"
@@ -1540,7 +1540,7 @@ int cli_debug_plan(const CliDebugStartCfg *args)
 }
 
 // A session started as its plan specifies. The call starts the adapter, connects to it, or runs it in
-// orior, and tells it who requests. It launches the program or attaches to it. Once the adapter reports that it is
+// tabvla, and tells it who requests. It launches the program or attaches to it. Once the adapter reports that it is
 // ready, the call sets the breakpoints and the exceptions to stop on. Last, it lists the session
 
 // the max words that an adapter starts with
@@ -3416,7 +3416,7 @@ static int cli_debug_build(const CliDebugErrMsgLanguageCtx *args)
     return done;
 }
 
-// Orior's script in lldb. A watchpoint of orior's can see its bytes change. Then the program carries on,
+// Tabvla's script in lldb. A watchpoint of tabvla's can see its bytes change. Then the program carries on,
 // with a breakpoint of one stop at each place that its instruction can go next. The first one reached stops it and
 // takes the others away.
 //
@@ -3471,7 +3471,7 @@ void debug_processes(const DebugOutErrMsgIdStepCfg *args)
 }
 
 // A session's steps, and the step from the tree's Python into its own C and back out. Also lldb's own
-// commands and orior's script in lldb, and a stop where the bytes of a name change
+// commands and tabvla's script in lldb, and a stop where the bytes of a name change
 
 static int cli_debug_lldb_command(const CliDebugSessionErrMsgCtx *args)
 {
@@ -3814,7 +3814,7 @@ int debug_step_across(const DebugRootOutErrMsgCfg *args)
 // again whole with each one added. Where lldb-dap ends at the report of the stop of one, as on Windows, it goes through
 // lldb's own watchpoints
 
-// the bytes that lldb names as "address/size", watched by a watchpoint of lldb's own. Then orior's script turns its
+// the bytes that lldb names as "address/size", watched by a watchpoint of lldb's own. Then tabvla's script turns its
 // stop into a stop at the next instruction that the program runs. 1, or 0 with why
 EMBED_INLINE int watch_by_lldb(const DebugWatchCtx *args)
 {

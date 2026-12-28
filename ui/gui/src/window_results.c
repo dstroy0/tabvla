@@ -29,7 +29,7 @@ static void window_question_shown(void)
     }
 }
 
-// Preferences opened, or closed where it is open. As it opens, its rows take the settings as orior's folder has them
+// Preferences opened, or closed where it is open. As it opens, its rows take the settings as tabvla's folder has them
 static void window_preferences_turned(const GuiWindowCtx *args)
 {
     EMBED_CALL(window_preferences_toggle, GuiWindowCtx, .window_read = window_own_read());

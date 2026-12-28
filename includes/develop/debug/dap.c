@@ -977,7 +977,7 @@ typedef struct
     embed_atomic_u32 closed;
 } DapQueue;
 
-// The adapter in orior, one at a time: the adapter, the requests it gets, and the messages it sends the client, woken
+// The adapter in tabvla, one at a time: the adapter, the requests it gets, and the messages it sends the client, woken
 // by their wake.
 //
 // Then what the client wrote that lacks its whole frame yet: the head as it comes, and the request that its length goes
@@ -1223,7 +1223,7 @@ static int within_request_complete(void)
     return EMBED_CALL(within_queue, DapWithinCtx, .queue = &s_incoming, .message = request);
 }
 
-// bytes that the client writes to its adapter in orior. The call reads the head of each message to the empty line that
+// bytes that the client writes to its adapter in tabvla. The call reads the head of each message to the empty line that
 // ends it. It takes the request's cell for the length that the head gives, and writes the bytes as they come. It passes
 // the request to the adapter whole
 static int within_frame(const SinkBytesSizeCfg *args)
@@ -1285,7 +1285,7 @@ static int within_frame(const SinkBytesSizeCfg *args)
     return 1;
 }
 
-// what the client reads of its adapter in orior. Each message that the adapter sends gets the frame of one from a
+// what the client reads of its adapter in tabvla. Each message that the adapter sends gets the frame of one from a
 // program, with the head before its bytes. The call reads the bytes out of the message's cell where they lie
 static unsigned long long within_unframed(const SourcePieceCapacityCfg *args)
 {

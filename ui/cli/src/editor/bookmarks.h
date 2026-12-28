@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // bookmarks.h: the tree's bookmarked lines, a list in order, each a file's path under the tree and its line from 0.
 // Ctrl+F11 turns the bookmark of the cursor's line, and Ctrl+Shift+F11 lists them. The table is the process's own, at
-// a fixed bound, and it holds the bookmarks of one tree. Each change goes into orior's folder under the tree's key as a
-// JSON array of "path:line" texts, each line from 1. The next start reads them back (bookmarks.c)
+// a fixed bound, and it holds the bookmarks of one tree. Each change goes into tabvla's folder under the tree's key as
+// a JSON array of "path:line" texts, each line from 1. The next start reads them back (bookmarks.c)
 #ifndef CLI_BOOKMARKS_H
 #define CLI_BOOKMARKS_H
 #include "base/system_calls/command_line_base.h"
@@ -29,7 +29,7 @@ typedef struct
 // order. Then whether one is there.
 //
 // Then the bookmark at the place `at` into `path_out`, sized for PATH_MAX_LEN, and `line_out`: 1, or 0 past the
-// last. Last, how many bookmarks there are. The list saves each change in orior's folder
+// last. Last, how many bookmarks there are. The list saves each change in tabvla's folder
 void cli_bookmarks_begin(const CliBookmarksCfg *args);
 int cli_bookmarks_toggle(const CliBookmarksCfg *args);
 int cli_bookmarks_has(const CliBookmarksCfg *args);

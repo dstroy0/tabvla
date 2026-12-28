@@ -1,14 +1,14 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// toolchains_added.c: the toolchains and groups that the reader added, stored in user_toolchains.json in orior's own
-// folder. Also the reads and writes of the files of orior's own folder that hold them
+// toolchains_added.c: the toolchains and groups that the reader added, stored in user_toolchains.json in tabvla's own
+// folder. Also the reads and writes of the files of tabvla's own folder that hold them
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "toolchains_internal.h"
 
-// The reader's file read with orior's own tools beside it: 1, or 0 with why given where the program has no folder of
+// The reader's file read with tabvla's own tools beside it: 1, or 0 with why given where the program has no folder of
 // its own
 typedef struct
 {
@@ -21,7 +21,7 @@ typedef struct
     unsigned int added_tools;
 } Added;
 
-// the file `name` in orior's own folder into `path`: 1, or 0 where the program has no folder of its own
+// the file `name` in tabvla's own folder into `path`: 1, or 0 where the program has no folder of its own
 int toolchains_file(const ToolchainsToolchainsCtx *args)
 {
     if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = args->path))
@@ -167,7 +167,7 @@ EMBED_INLINE int list_contains(const ToolchainsAddedCtx *args)
     return 0;
 }
 
-// orior's own tools, read whole into a tree sized to them, which buf_release releases: the array of them
+// tabvla's own tools, read whole into a tree sized to them, which buf_release releases: the array of them
 EMBED_INLINE unsigned int on_bundle(const ToolchainsAddedCtx *args)
 {
     Json *json = args->json;
@@ -182,7 +182,7 @@ EMBED_INLINE unsigned int on_bundle(const ToolchainsAddedCtx *args)
                       .name = "tools");
 }
 
-// each group passed on once, in order: those of orior's tools, of the reader's tools, then the reader's own
+// each group passed on once, in order: those of tabvla's tools, of the reader's tools, then the reader's own
 EMBED_INLINE void groups_get(const ToolchainsAddedCtx *args)
 {
     const Json *json = args->json_read;

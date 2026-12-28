@@ -25,7 +25,7 @@
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_atomic.h"
 
-// the key in orior's folder that holds the authors setting, and the branch row's text where the repository is on no
+// the key in tabvla's folder that holds the authors setting, and the branch row's text where the repository is on no
 // branch. Also the notice under a commit that changed no file under the tree
 #define GIT_LOG_AUTHORS_KEY "git.authors"
 #define GIT_LOG_NO_BRANCH command_line_message("git-log.no-branch")

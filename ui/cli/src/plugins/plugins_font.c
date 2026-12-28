@@ -184,7 +184,8 @@ EMBED_INLINE int font_west_given(const PluginsFontCtx *args)
 }
 
 // The ids of the font plugins in the order of the plugins, the first PLUGINS_FONTS of them. An id comes once: the
-// reader's plugin of an id takes the place of the one that comes with orior. Then the count of the fonts past the bound
+// reader's plugin of an id takes the place of the one that comes with tabvla. Then the count of the fonts past the
+// bound
 typedef struct
 {
     char id[PLUGINS_FONTS][NAME_MAX_LEN];

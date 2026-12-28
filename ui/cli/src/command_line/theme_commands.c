@@ -27,7 +27,7 @@
 // the start of the setting of one color, and the bytes of the name of a color and of its value
 #define THEME_COLOR_KEY "color."
 #define THEME_WORD 64u
-// the file of the window colors in the own folder of orior, and the ending of the file that a write makes beside it
+// the file of the window colors in the own folder of tabvla, and the ending of the file that a write makes beside it
 #define THEME_CSS_FILE "/user.css"
 #define THEME_CSS_SAVING ".saving"
 
@@ -523,7 +523,7 @@ static int theme_css_export(const CliViewCommandsCfg *args)
     {
         return theme_refused_name("deploy-tar.cannot-write", "path", path);
     }
-    // the watch does not see the own folder of orior, and an open view of the file reads it again by this
+    // the watch does not see the own folder of tabvla, and an open view of the file reads it again by this
     cli_save_commands_disk_changed();
     return cli_view_opens_own(path);
 }

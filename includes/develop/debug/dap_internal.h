@@ -17,14 +17,14 @@ typedef struct DebugDapCtx DebugDapCtx;
 // the max bytes of what an adapter writes to its errors that the code keeps
 #define DAP_COMPLAINT 4096u
 
-// the adapter in orior's two queues, the places of each one's ring as a two's power, and the max messages in flight.
+// the adapter in tabvla's two queues, the places of each one's ring as a two's power, and the max messages in flight.
 // Also the bytes that the places take, the adapter's part of the rings block
 #define DAP_QUEUES 2u
 #define DAP_RING_SHIFT 8u
 #define DAP_RING_SLOTS (1u << DAP_RING_SHIFT)
 #define DAP_RING_BYTES ((unsigned long long)DAP_QUEUES * DAP_RING_SLOTS * EMBED_SIZEOF(EmbedTicketRingSlot))
 
-// what an adapter is: a program started for the session, one that listens at an address, or one in orior
+// what an adapter is: a program started for the session, one that listens at an address, or one in tabvla
 #define DAP_PROGRAM 0u
 #define DAP_SOCKET 1u
 #define DAP_WITHIN 2u

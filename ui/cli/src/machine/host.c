@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // host.c: impero in a Flatpak's sandbox runs the machine's own programs on the machine. Inside the sandbox, none of the
 // machine's compilers, SDKs and tools are there. Each program on the machine's PATH gets a stand-in of the same name in
-// a folder of orior's own. That folder goes first on the PATH of impero and of all that it starts. The stand-in is a
+// a folder of tabvla's own. That folder goes first on the PATH of impero and of all that it starts. The stand-in is a
 // script that runs the program on the machine through `flatpak-spawn --host`, in the folder that it started in. It
 // passes the terminal's type, the language, and each variable that ORIOR_HOST_ENV names.
 //
@@ -12,7 +12,7 @@
 #include "text/messages/messages.h"
 #include "text/text.h"
 
-// the programs that stay running inside the sandbox: the one that reaches the machine, and orior
+// the programs that stay running inside the sandbox: the one that reaches the machine, and tabvla
 static const char *const s_inside[3] = {"flatpak-spawn", "orior", "imp"};
 
 // the variables that every stand-in passes to the machine's program, where the environment sets them
@@ -212,7 +212,7 @@ static long long cli_host_prepare_with(const CliHostIntoCfg *args, CliHostPrepar
     return made;
 }
 
-// Inside a sandbox, a stand-in made for each program on the machine's PATH. Their folder goes first on orior's own
+// Inside a sandbox, a stand-in made for each program on the machine's PATH. Their folder goes first on tabvla's own
 // PATH, which all that it starts take. How many it made, -1 with why given, or -2 outside a sandbox. It runs as impero
 // starts, before it starts anything else
 long long cli_host_prepare(const CliHostIntoCfg *args)

@@ -937,7 +937,7 @@ int gui_window_pointer_surface(const GuiWindowPointerCfg *args)
 
 // Preferences and the settings of the window. The source preferences_view.c holds Preferences.
 // This file
-// gives it the calls of the window. It applies each setting as it changes, and reads the settings that orior's folder
+// gives it the calls of the window. It applies each setting as it changes, and reads the settings that tabvla's folder
 // saved.
 
 // The docks of the tools and the icons of the strip taken from the CLI. Where `on`, the view runs. Then the pane of a
@@ -1032,7 +1032,7 @@ static void window_start_called(const GuiWindowCfg *args)
     EMBED_CALL(cli_notebook_cells_step.begin, CliNotebookCellsStepCfg, .woken = args->woken);
     servers_panels_begin(&(ServersPanelsCfg){.root = root});
     char folder[PATH_MAX_LEN];
-    // The entries of orior's folder, read for this call. The modules restore from them, and each copies what it keeps.
+    // The entries of tabvla's folder, read for this call. The modules restore from them, and each copies what it keeps.
     // The entries go back before the call returns
     StateEntries entries_read = {EMBED_NULL, g_view_owner, 0u};
     if (EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = folder))
@@ -1449,7 +1449,8 @@ static void window_tool_toggle(const GuiWindowCtx *args)
 }
 
 // The reader's menus.json read again, as the window starts and as it comes back to the front. Where the reader's menus
-// changed, the bar sets its titles out again. A file that is no JSON says why on the status bar, and orior's menus stay
+// changed, the bar sets its titles out again. A file that is no JSON says why on the status bar, and tabvla's menus
+// stay
 static void window_reader_menus_read(const GuiWindowCtx *args)
 {
     WindowWindow *const window = args->window;

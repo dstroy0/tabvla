@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// cli_check.c: the checks of orior's C side, each printed on the output as it is made, and their count last
+// cli_check.c: the checks of tabvla's C side, each printed on the output as it ends, and their count last
 #include "cli_check.h"
 #include "base/pool/pool.h"
 #include "embed_types.h"

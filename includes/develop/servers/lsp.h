@@ -37,15 +37,15 @@ typedef struct LspCapacityPathCfg LspCapacityPathCfg;
 typedef struct LspCfg LspCfg;
 typedef struct LspSizeTypeCfg LspSizeTypeCfg;
 
-// the max requests that wait on answers at once, and the max bytes of what the server writes to its errors that orior
+// the max requests that wait on answers at once, and the max bytes of what the server writes to its errors that tabvla
 // keeps
 #define LSP_WAITERS 64u
 #define LSP_COMPLAINT 4096u
 
-// the max bytes of orior's answer to a request of the server's
+// the max bytes of tabvla's answer to a request of the server's
 #define LSP_ANSWERED (1ULL << 20u)
 
-// The max methods that orior takes from one server. Then the max bytes of one method's name with its terminator. The
+// The max methods that tabvla takes from one server. Then the max bytes of one method's name with its terminator. The
 // reader drops and logs a message of the server's with a method outside its table. A request for that method gets the
 // error Method not found
 #define LSP_METHODS 64u

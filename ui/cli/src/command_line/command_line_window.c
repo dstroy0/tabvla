@@ -68,7 +68,7 @@ EMBED_INLINE void window_err(const CliCommandLineWindowCtx *args)
 
 int command_line_window(const CommandLineWindowCfg *args)
 {
-    // the args->window runs no main of orior's and enters here first: the pool every later call takes from starts here
+    // the args->window runs no main of tabvla's and enters here first: the pool every later call takes from starts here
     (void)pool_made(POOL_BYTES);
     command_line_catalog_alloc();
     static const char *s_words[LAUNCH_ARGS];

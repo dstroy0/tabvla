@@ -439,7 +439,7 @@ EMBED_INLINE int install_placed(InstallCtx *args)
     return whole;
 }
 
-// the reader's orior folder made, where the settings, themes and terminal logs go. Also the Linux host that the
+// the reader's tabvla folder made, where the settings, themes and terminal logs go. Also the Linux host that the
 // window's checks run on, saved as the setting checks.host where the install named one
 EMBED_INLINE int install_defaults(const InstallCtx *args)
 {

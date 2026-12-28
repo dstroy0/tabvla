@@ -41,7 +41,7 @@ typedef struct
     unsigned long long size;
 } DapServeCfg;
 
-// an adapter that runs in orior. Given `size` bytes of a request, it sends the client a message with dap_send. It
+// an adapter that runs in tabvla. Given `size` bytes of a request, it sends the client a message with dap_send. It
 // passes itself a message of its own with dap_itself. It reports whether it goes on
 typedef int (*DapServe)(const DapServeCfg *args);
 

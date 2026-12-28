@@ -49,7 +49,7 @@ EMBED_INLINE const char *at_terminal_by_name(const AtTerminalCtx *args)
     return args->request[0];
 }
 
-// orior's own folder into `home`, which sized for PATH_MAX_LEN: 1, or 0 with why given
+// tabvla's own folder into `home`, which sized for PATH_MAX_LEN: 1, or 0 with why given
 EMBED_INLINE int at_terminal_home(const AtTerminalCtx *args)
 {
     if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = args->home))
@@ -60,7 +60,7 @@ EMBED_INLINE int at_terminal_home(const AtTerminalCtx *args)
     return 1;
 }
 
-// the place for the settings' sync that this machine keeps, `sync.place` in orior's own folder, into `home`, sized for
+// the place for the settings' sync that this machine keeps, `sync.place` in tabvla's own folder, into `home`, sized for
 // PATH_MAX_LEN: `home`, or EMBED_NULL where it keeps none
 EMBED_INLINE const char *at_terminal_sync_place(const AtTerminalCtx *args)
 {
@@ -235,7 +235,7 @@ EMBED_INLINE int at_terminal_snapshots(const AtTerminalCtx *args)
 }
 
 // The commands of the terminal that act in the tree: its git, its snapshots and its tests. The settings' sync acts in
-// orior's own folder
+// tabvla's own folder
 #define AT_TERMINAL_OF_TREE 16u
 static const char *const s_at_terminal_of_tree[AT_TERMINAL_OF_TREE] = {
     "branches", "new-branch", "branch-checkout", "branch-merge", "branch-rebase", "branch-rename", "branch-delete",

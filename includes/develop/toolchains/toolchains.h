@@ -17,12 +17,12 @@
 // such as `*.lean`, or a file's name, such as `CMakeLists.txt`, that the tree's view saw in its read. The window
 // requests the versions of only those
 //
-// The code stores the folders that the reader gave in toolchains.json in orior's own folder, by tool. Every job and
+// The code stores the folders that the reader gave in toolchains.json in tabvla's own folder, by tool. Every job and
 // terminal that the program starts has them at the front of its PATH
 //
-// The reader adds toolchains and groups of their own. The code stores them in user_toolchains.json in orior's own
+// The reader adds toolchains and groups of their own. The code stores them in user_toolchains.json in tabvla's own
 // folder as { "groups": [...], "tools": [...] }, each tool written as toolchains.json writes one. They come after
-// orior's own in every list, each group after the groups that orior's tools are in. A group may be empty until the
+// tabvla's own in every list, each group after the groups that tabvla's tools are in. A group may be empty until the
 // reader adds a tool to it. The reader can take out only what they added
 //
 // The code reads the manifest into a JSON tree that its caller passes, each tool an object of toolchains.json's own
@@ -54,7 +54,7 @@ typedef struct
 } Found;
 
 // every group, passed to `each`, in the order that the sheet and the command line list them. First come those of
-// orior's tools as they first come, then those that the reader added (toolchains_added.c)
+// tabvla's tools as they first come, then those that the reader added (toolchains_added.c)
 void toolchains_groups(const ToolchainsEachCfg *args);
 // the reader's toolchain made of the JSON object at `tool`, added, with its id made from its name where it has none.
 // Its group comes with it where the group is new, and its id goes into `id`, sized for NAME_MAX_LEN. 1, or 0 with

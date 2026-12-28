@@ -1,7 +1,7 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // servers_jobs.c: the servers' work done off the thread that requests it. That is a server stopped, a file checked by a
-// checker or by orior's own reading, the tree checked whole, and the tree read.
+// checker or by tabvla's own reading, the tree checked whole, and the tree read.
 //
 // The jobs wait on the ring of the workers of includes/base/job_ring. A dispatcher writes the bytes of the job into a
 // movable cell of their size, and pushes the token of the cell. A worker reads the job into a cell of its own call.

@@ -5,7 +5,7 @@
 // ui/cli/src/deploy/deploy_there.c
 //
 // A place here is a folder of the case, hashed as it is. A place on another machine is a stand-in. It answers its
-// command with a listing of the case. The name of a place is a stand-in too. orior's own folder is a folder of the
+// command with a listing of the case. The name of a place is a stand-in too. tabvla's own folder is a folder of the
 // case, which ORIOR_HOME names in this process
 #if !defined(_WIN32)
 #include "platform/posix/posix_kernel.h"

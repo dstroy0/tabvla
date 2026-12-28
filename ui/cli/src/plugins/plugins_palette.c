@@ -57,7 +57,7 @@ static void cli_palette_each(const EachPluginCfg *args)
 
 int plugins_palette_each(const PluginsIdEachCfg *args)
 {
-    // the reader's copy of the plugin, where one exists, takes the place of the one that comes with orior
+    // the reader's copy of the plugin, where one exists, takes the place of the one that comes with tabvla
     PaletteNeedle needle = {args->each, args->context, 0};
     (void)EMBED_CALL(plugins_settings_of_table.of, PluginsSettingsOfCfg, .id = args->id, .each = cli_palette_each,
                      .context = &needle);

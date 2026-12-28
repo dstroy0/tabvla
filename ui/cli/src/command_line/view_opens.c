@@ -229,7 +229,7 @@ static int opens_maven(const CliViewCommandsCfg *args)
     return cli_view_opens_own(path);
 }
 
-// the notes of this release, which the program holds, written to orior's folder
+// the notes of this release, which the program holds, written to tabvla's folder
 static int opens_notes(const CliViewCommandsCfg *args)
 {
     (void)args;

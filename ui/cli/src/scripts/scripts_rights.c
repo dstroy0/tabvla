@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // scripts_rights.c: the rights of a script plugin (scripts.h). The plugin's plugin.json lists the patterns of the
 // tree's files that it reads and writes, and the hosts that it reaches. It also lists the keys of the secrets that it
-// keeps, and the programs that it asks orior to start.
+// keeps, and the programs that it asks tabvla to start.
 //
 // A pattern reads as a line of a `.gitignore` reads (text/patterns.h). A host that starts with `*.` names each host
 // under it, and a key `*` names every key. A program name is whole, with no pattern. The reader answers once for each

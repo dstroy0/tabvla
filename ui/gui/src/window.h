@@ -69,7 +69,7 @@ typedef struct GuiWindowDisplayedCfg GuiWindowDisplayedCfg;
 // own, which Preferences changes. Then the scale the system gave, and the zoom lays the frame out at a share of it.
 //
 // Then the tabs' beads. Then the tree's name, the last part of its folder. Then whether the editor takes the keys, and
-// whether the window must close. Then what orior takes in RAM, and the time of its next
+// whether the window must close. Then what tabvla takes in RAM, and the time of its next
 // read.
 //
 // Then what the pointer last moved onto, and whether the pointer drags the terminal's top edge or drags in the editor.
@@ -125,7 +125,7 @@ unsigned int gui_window_preferences_hit(const GuiWindowInputCfg *args);
 int gui_window_pointer_surface(const GuiWindowPointerCfg *args);
 void gui_window_preferences_draw(const GuiWindowCfg *args);
 // The window started on the tree the command line found, and `woken` wakes the view's thread from any thread. The
-// settings in orior's folder come in, and the modules begin. The session, the notices put away and the terminal come
+// settings in tabvla's folder come in, and the modules begin. The session, the notices put away and the terminal come
 // back. The command the window started with runs, and the window owes the first frame. Then Preferences' window, which
 // the system asks to close
 void gui_window_start(const GuiWindowCfg *args);
@@ -155,8 +155,8 @@ unsigned int gui_window_hit(const GuiWindowInputCfg *args);
 void gui_window_input(const GuiWindowInputTypeCfg *args);
 // On the window's thread, the modules stepped. The commands that came through the interface run, and the servers'
 // reports and the panels' timers come in. The terminal's shells drain, and the notices' and the menus' timers come in.
-// Lines the walk colored go into the frame, and the window reads what orior takes in RAM when its time comes. Each that
-// changed owes a frame
+// Lines the walk colored go into the frame, and the window reads what tabvla takes in RAM when its time comes. Each
+// that changed owes a frame
 void gui_window_step(const GuiWindowCfg *args);
 // The tick the window asked for comes. The claim's timers run, and its parts go where its slides are. The ground draws
 // again where its loop shows a change. Then when the window next wants a tick, in milliseconds, 0 for never
@@ -189,7 +189,7 @@ unsigned int gui_window_timeout_source(void);
 // The frame laid out for the claim's movement at `time_ms`. While a slide runs, it takes the stage of that moment, and
 // the stages come anew where a slide started since they came. At rest it is the frame the slides rest at
 void gui_window_autohide_layout(const GuiWindowAutohideCfg *args);
-// The system's wish for less motion set, 1 where it asks for less. That wish, or View's Reduce Motion saved in orior's
+// The system's wish for less motion set, 1 where it asks for less. That wish, or View's Reduce Motion saved in tabvla's
 // folder, stills the lattice, the claim's slides, the name's flight and the caret's blink
 void gui_window_motion_wish(const GuiWindowReducedCfg *args);
 // The system's scheme set, `light` 1 where it is light. A window that follows the system's scheme shows it at once

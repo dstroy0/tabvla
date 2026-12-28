@@ -4,7 +4,7 @@
 // its text whole or paged under a key of its path's own, and applies its grammar. Then it opens the file's view on the
 // text at the editor's size.
 //
-// The session is the views' paths in order, a line each, with the displayed one's first. The call saves it in orior's
+// The session is the views' paths in order, a line each, with the displayed one's first. The call saves it in tabvla's
 // folder under a key of the tree's own.
 #include "base/system_calls/command_line_base_calls.h"
 #include "../../../../includes/develop/editor/view.h"
@@ -15,7 +15,7 @@
 #include "text/text.h"
 #include "files.h"
 
-// the key in orior's folder that holds the session, with the tree's folder after it
+// the key in tabvla's folder that holds the session, with the tree's folder after it
 #define CLI_VIEW_SESSION_KEY "window.session."
 
 typedef struct

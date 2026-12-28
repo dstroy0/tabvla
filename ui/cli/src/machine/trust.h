@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// trust.h: whether a tree's own code runs as orior's tools read the tree (trust.c). A tree contains code of its own
+// trust.h: whether a tree's own code runs as tabvla's tools read the tree (trust.c). A tree contains code of its own
 // where a tool runs one of its files as it reads it:
 //
 // - `build.rs` beside a Cargo.toml, and a crate whose Cargo.toml makes it a procedural macro, which rust-analyzer
@@ -9,7 +9,7 @@
 //   file;
 // - a hook git runs as it reads the tree's state, `core.fsmonitor` naming a program in the tree's `.git/config`.
 //
-// trust.json in orior's home keeps the user's answer by folder, and each tree takes the answer of the nearest folder
+// trust.json in tabvla's home keeps the user's answer by folder, and each tree takes the answer of the nearest folder
 // over it. A tree with code of its own and no trust runs none of that code. The tool
 // rust-analyzer starts with its build scripts, its procedural macros and its checks off. The checkers that the user
 // names do not run. Prettier does not format where the configuration of the tree is JavaScript, and git runs no

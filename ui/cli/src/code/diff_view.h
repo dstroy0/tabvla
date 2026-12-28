@@ -149,8 +149,8 @@ void cli_diff_view_option_begin(const CliDiffViewOptionOnCfg *args);
 // whether `option` is on, into `on_out`, and whether its box takes a press, into `enabled_out`. White space's box takes
 // a press while structure is off. Structure's never does in this view
 void cli_diff_view_option_get(const CliDiffViewOptionOnCfg *args);
-// `option` turned, where its box takes a press. The call saves its setting in orior's folder, and compares the lines of
-// the open view again. It returns the row that is where the row `at` was
+// `option` turned, where its box takes a press. The call saves its setting in tabvla's folder, and compares the lines
+// of the open view again. It returns the row that is where the row `at` was
 unsigned int cli_diff_view_option_toggle(const CliDiffViewOptionOnCfg *args);
 struct CliDiffViewOptionOnCfg
 {

@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// trust.c: the reader's answers stored by folder, in trust.json in orior's home
+// trust.c: the reader's answers stored by folder, in trust.json in tabvla's home
 #include "base/job_ring/job_ring.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"

@@ -285,7 +285,7 @@ static int commanded(const char *text)
     return done;
 }
 
-// orior's script loaded in lldb: what the call answers
+// tabvla's script loaded in lldb: what the call answers
 static int scripted(void)
 {
     const int done =

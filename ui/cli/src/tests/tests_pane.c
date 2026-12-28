@@ -232,7 +232,7 @@ static void tests_found(const CliTestEachCfg *args)
         .cell = s_tests.cell, .offset = TESTS_FILE_AT(s_tests.files - 1u), .src = &last, .bytes = EMBED_SIZEOF(last)});
 }
 
-// the key in orior's folder that holds the Parallel choice
+// the key in tabvla's folder that holds the Parallel choice
 #define TESTS_PARALLEL_KEY "tests.parallel"
 
 void cli_tests_pane_begin(const CliTestsPaneCfg *args)

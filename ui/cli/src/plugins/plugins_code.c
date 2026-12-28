@@ -3,7 +3,7 @@
 // plugins_code.c: the code of a script plugin or a font plugin. That is the file that its plugin.json names as `main`,
 // or each of the files that it names there in order, joined by a line's end. Where it names none, plugin.js for a
 // script and font.pen for a font. Every one is in the plugin's own folder. The build reads the code of a plugin that
-// comes with orior the same way, and builds it into the program.
+// comes with tabvla the same way, and builds it into the program.
 //
 // A call with no `out` writes nothing, and puts the bytes that the code takes into `bytes_out`. A caller counts the
 // code first, takes one cell at that count, then reads the code into it

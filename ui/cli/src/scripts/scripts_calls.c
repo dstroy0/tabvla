@@ -702,7 +702,7 @@ static char *calls_json_alloc(const ScriptsCallsCtx *args, unsigned long long *s
 }
 
 // the path of the plugin's own settings into `path_out`, sized for PATH_MAX_LEN: plugin_settings/<id>.json in
-// orior's own folder, which the sync of the settings carries. 1, or 0 with why in `answer` as a refusal
+// tabvla's own folder, which the sync of the settings carries. 1, or 0 with why in `answer` as a refusal
 EMBED_INLINE int calls_settings_path(const ScriptsCallsCtx *args)
 {
     char name[NAME_MAX_LEN + 8u];
