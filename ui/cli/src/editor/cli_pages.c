@@ -1123,7 +1123,7 @@ EMBED_INLINE FilePageAnswer cli_lines_put(const PagesEditCtx *args)
         unsigned long long count = 0ULL;
         if (first != 0ULL)
         {
-            edit[count] = (FilePageEdit){args->from, args->to_value, cell, first};
+            edit[count] = (FilePageEdit){.from = args->from, .to = args->to_value, .text = cell, .size = first};
             count += 1ULL;
         }
         for (unsigned long long at = opening; (answer == FILE_PAGE_DONE) && (at < closing);)
@@ -1131,12 +1131,15 @@ EMBED_INLINE FilePageAnswer cli_lines_put(const PagesEditCtx *args)
             const unsigned long long end =
                 EMBED_CALL(cli_put_end, PagesEditCtx, .line = text, .length = closing, .col = at);
             answer = (end == at) ? FILE_PAGE_PUT_LARGER : FILE_PAGE_DONE;
-            edit[count] = (FilePageEdit){args->to_value, args->to_value, text + at, end - at};
+            edit[count] =
+                (FilePageEdit){.from = args->to_value, .to = args->to_value, .text = text + at, .size = end - at};
             count += 1ULL;
             at = end;
         }
-        edit[count] = (FilePageEdit){(count == 0ULL) ? args->from : args->to_value, args->to_value, cell + first,
-                                     written.at - first};
+        edit[count] = (FilePageEdit){.from = (count == 0ULL) ? args->from : args->to_value,
+                                     .to = args->to_value,
+                                     .text = cell + first,
+                                     .size = written.at - first};
         count += 1ULL;
         if (answer == FILE_PAGE_DONE)
         {
@@ -1146,6 +1149,60 @@ EMBED_INLINE FilePageAnswer cli_lines_put(const PagesEditCtx *args)
     }
     g_platform_guard->buf_release(edit, g_editor_owner);
     g_platform_guard->buf_release(cell, g_editor_owner);
+    return answer;
+}
+
+// The text of `edit` that the shadow has already, put as cli_lines_put puts one. The code reads its first line and its
+// last line, and writes them with the lines about them. The lines between go in as the pieces that they are
+EMBED_INLINE FilePageAnswer cli_kept_put(const PagesEditCtx *args)
+{
+    FilePaged *const paged = &args->one->paged;
+    const unsigned long long length = args->edit->length;
+    const unsigned long long at = args->edit->kept->at;
+    unsigned long long runs = 0ULL;
+    unsigned long long opening = 0ULL;
+    unsigned long long closing = 0ULL;
+    FilePagePiece *const run =
+        g_platform_guard->temporary_buf_alloc(((length / FILE_PAGE_SPAN) + 1ULL) * EMBED_SIZEOF(*run), g_editor_owner);
+    FilePageAnswer answer = (run != EMBED_NULL) ? file_paging_shadow_runs(&(FilePagingShadowCfg){.paged = paged,
+                                                                                                 .at = at,
+                                                                                                 .size = length,
+                                                                                                 .run = run,
+                                                                                                 .runs = &runs,
+                                                                                                 .opening = &opening,
+                                                                                                 .closing = &closing})
+                                                : FILE_PAGE_NO_ROOM;
+    // the first line and the last line, as cli_lines_put has them
+    const unsigned long long last = length - closing;
+    const unsigned long long size = args->head + opening + last + args->tail_length + 1ULL;
+    char *const cell =
+        (answer == FILE_PAGE_DONE) ? g_platform_guard->temporary_buf_alloc(size, g_editor_owner) : EMBED_NULL;
+    answer = ((answer == FILE_PAGE_DONE) && (cell == EMBED_NULL)) ? FILE_PAGE_NO_ROOM : answer;
+    if (answer == FILE_PAGE_DONE)
+    {
+        const unsigned long long first = args->head + opening;
+        memor.cpy(&(MemoriaCfg){.dst = cell, .src = args->line, .bytes = args->head});
+        memor.cpy(&(MemoriaCfg){.dst = cell + first + last, .src = args->tail, .bytes = args->tail_length});
+        cell[size - 1ULL] = '\n';
+        answer = file_paging_shadow_read(
+            &(FilePagingShadowCfg){.paged = paged, .at = at, .bytes = cell + args->head, .size = opening});
+        answer = (answer == FILE_PAGE_DONE)
+                     ? file_paging_shadow_read(&(FilePagingShadowCfg){
+                           .paged = paged, .at = at + closing, .bytes = cell + first, .size = last})
+                     : answer;
+        // a text of one line is all head, with the tail after it on the same line
+        const int lines = (opening != 0ULL) && (cell[first - 1ULL] == '\n');
+        const unsigned long long ends = lines ? first : size;
+        const FilePageEdit edit[3] = {
+            {.from = args->from, .to = args->to_value, .text = cell, .size = ends},
+            {.from = args->to_value, .to = args->to_value, .run = run, .runs = runs},
+            {.from = args->to_value, .to = args->to_value, .text = cell + ends, .size = size - ends}};
+        answer = (answer == FILE_PAGE_DONE) ? EMBED_CALL(file_paging_put_each, FilePagingPutEachCfg, .paged = paged,
+                                                         .edit = edit, .count = lines ? 3ULL : 1ULL)
+                                            : answer;
+    }
+    g_platform_guard->buf_release(cell, g_editor_owner);
+    g_platform_guard->buf_release(run, g_editor_owner);
     return answer;
 }
 
@@ -1193,9 +1250,15 @@ EMBED_INLINE int cli_edit_write(const PagesEditCtx *args)
         EMBED_CALL(cli_byte_at, PagesEditCtx, .line = last, .length = last_length, .col = args->edit->to.col);
     // the put goes after the bytes of the shadow, and the text of the edit is there in one run after the head
     const unsigned long long put_at = one->paged.shadow_used + head;
-    const FilePageAnswer put =
-        EMBED_CALL(cli_lines_put, PagesEditCtx, .one = one, .edit = args->edit, .line = first, .head = head,
-                   .tail = last + tail, .tail_length = last_length - tail, .from = from, .to_value = reach);
+    const PagesEditCtx lines_put = {.one = one,
+                                    .edit = args->edit,
+                                    .line = first,
+                                    .head = head,
+                                    .tail = last + tail,
+                                    .tail_length = last_length - tail,
+                                    .from = from,
+                                    .to_value = reach};
+    const FilePageAnswer put = (args->edit->kept != EMBED_NULL) ? cli_kept_put(&lines_put) : cli_lines_put(&lines_put);
     if ((put == FILE_PAGE_DONE) && (args->put_at != EMBED_NULL))
     {
         *args->put_at = put_at;
@@ -1261,14 +1324,14 @@ int cli_pages_edit(const CliPagesOutErrMsgCfg *args)
     return call.result;
 }
 
-// one call of cli_pages_undo_put or of cli_pages_undo_read as a job of the pages, with its result as the job ends
+// one call of cli_pages_undo_put as a job of the pages, with its result as the job ends
 typedef struct
 {
     const CliPagesUndoCfg *args;
     int result;
 } CliPagesJobPagesUndo;
 
-// the jobs of the two calls, run by the thread that holds the claim of the pages
+// the job of cli_pages_undo_put, run by the thread that holds the claim of the pages
 static void cli_pages_undo_put_job(void *context)
 {
     // Explicit cast reads the context as the call that the job runs
@@ -1284,21 +1347,6 @@ static void cli_pages_undo_put_job(void *context)
          FILE_PAGE_DONE);
 }
 
-static void cli_pages_undo_read_job(void *context)
-{
-    // Explicit cast reads the context as the call that the job runs
-    CliPagesJobPagesUndo *const call = (CliPagesJobPagesUndo *)context;
-    char why[ERR_MSG_MAX_LEN];
-    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    CliPaged *const one = EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = call->args->key,
-                                     .err_msg = &err_msg);
-    call->result =
-        (one != EMBED_NULL) &&
-        (file_paging_shadow_read(&(FilePagingShadowCfg){
-             .paged = &one->paged, .bytes = call->args->bytes, .size = call->args->size, .at = call->args->at}) ==
-         FILE_PAGE_DONE);
-}
-
 int cli_pages_undo_put(const CliPagesUndoCfg *args)
 {
     CliPagesJobPagesUndo call = {args, 0};
@@ -1306,11 +1354,11 @@ int cli_pages_undo_put(const CliPagesUndoCfg *args)
     return call.result;
 }
 
-int cli_pages_undo_read(const CliPagesUndoCfg *args)
+unsigned long long cli_pages_edit_lines(const Edit *edit)
 {
-    CliPagesJobPagesUndo call = {args, 0};
-    cli_pages_run(cli_pages_undo_read_job, &call);
-    return call.result;
+    return (edit->kept != EMBED_NULL) ? edit->kept->lines
+                                      : EMBED_CALL(text_size_byte.count, TextSizeByteCfg, .text = edit->text,
+                                                   .size = edit->length, .byte = '\n');
 }
 
 static int cli_pages_change_run(const CliPagesPathCfg *args)

@@ -122,9 +122,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_span_of_a_paged_text_reads_as_its_lines, "test_a_span_of_a_paged_text_reads_as_its_lines", 188);
   run_test(test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors, "test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors", 207);
   run_test(test_a_text_with_no_file_stays_whole, "test_a_text_with_no_file_stays_whole", 222);
-  run_test(test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save, "test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save", 245);
-  run_test(test_a_paste_whose_program_stops_leaves_no_part_of_it, "test_a_paste_whose_program_stops_leaves_no_part_of_it", 270);
-  run_test(test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none, "test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none", 296);
+  run_test(test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save, "test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save", 261);
+  run_test(test_a_paste_whose_program_stops_leaves_no_part_of_it, "test_a_paste_whose_program_stops_leaves_no_part_of_it", 293);
+  run_test(test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none, "test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none", 319);
 
   return UNITY_END();
 }

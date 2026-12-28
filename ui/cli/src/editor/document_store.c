@@ -574,15 +574,7 @@ int document_page(const DocumentKeyFromCfg *args)
 EMBED_INLINE int stored_states_edit(const DocumentStoreCtx *args)
 {
     Lines *lines = args->lines;
-    unsigned long long written = 1ULL;
-    for (const char *at = memor.chr(&(MemoriaCfg){.src = args->edit->text, .val = '\n', .bytes = args->edit->length});
-         at != EMBED_NULL;
-         at = memor.chr(&(MemoriaCfg){.src = at + 1,
-                                      .val = '\n',
-                                      .bytes = args->edit->length - (unsigned long long)(at + 1 - args->edit->text)}))
-    {
-        written += 1ULL;
-    }
+    const unsigned long long written = 1ULL + cli_pages_edit_lines(args->edit);
     const unsigned long long first = args->edit->from.line;
     const unsigned long long after = args->edit->to.line + 1ULL;
     if ((first > args->edit->to.line) || (after > lines->lines))
@@ -638,8 +630,8 @@ EMBED_INLINE unsigned long long stored_edits_lines(const DocumentStoreCtx *args)
     {
         for (unsigned int at = 0u; at < args->edits[change]; at += 1u)
         {
-            more += EMBED_CALL(stored_lines_in, DocumentStoreCtx, .text = args->changes[change][at].text,
-                               .size = args->changes[change][at].length);
+            // a text of no line end is a line too, as the last line of each text is
+            more += 1ULL + cli_pages_edit_lines(&args->changes[change][at]);
         }
     }
     return more;

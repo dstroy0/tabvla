@@ -110,10 +110,11 @@ char *cli_pages_lines_alloc(const CliPagesFromCfg *args);
 // written (cli_pages.c)
 int cli_pages_edit(const CliPagesOutErrMsgCfg *args);
 // A long text of an undo step is in the shadow of the paged text, and takes no room of the pool. The put writes `size`
-// bytes of `text` there and gives their place into `at_out`. The read gives `size` bytes from the place `at` into
-// `bytes`. Each gives 1, or 0 where the key holds no text or the shadow fails (cli_pages.c)
+// bytes of `text` there and gives their place into `at_out`. An edit then has that place (EditKept). 1, or 0 where the
+// key holds no text or the shadow fails (cli_pages.c)
 int cli_pages_undo_put(const CliPagesUndoCfg *args);
-int cli_pages_undo_read(const CliPagesUndoCfg *args);
+// the line ends in the text of `edit`. The caller of an edit whose text is in the shadow counted them (cli_pages.c)
+unsigned long long cli_pages_edit_lines(const Edit *edit);
 // the lines written since the read of the file, each run written as `[from, to]`. 1, or 0 with the reason written
 // (cli_pages.c)
 int cli_pages_change(const CliPagesPathCfg *args);
@@ -181,9 +182,7 @@ struct CliPagesUndoCfg
 {
     const char *key;
     const char *text;
-    char *bytes;
     unsigned long long size;
-    unsigned long long at;
     unsigned long long *at_out;
 };
 

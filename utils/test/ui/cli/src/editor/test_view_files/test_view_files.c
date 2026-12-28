@@ -242,6 +242,22 @@ static void clipboard_has(const char *text, unsigned long long size, unsigned lo
     s_clipboard_stop = stop;
 }
 
+// the bytes of the shadow of the file `name`
+static unsigned long long shadow_bytes(const char *name)
+{
+    char beside[NAME_MAX_LEN];
+    char full[PATH_MAX_LEN];
+    unsigned long long size = 0ULL;
+    VerbaLinea line = {beside, EMBED_SIZEOF(beside), 0ULL};
+    mmgr_line_ch(&line, '.');
+    mmgr_line_put(&line, name);
+    mmgr_line_put(&line, ".~");
+    TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&line));
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = beside, .joined = full);
+    TEST_ASSERT_TRUE(platform_file_size(full, &size));
+    return size;
+}
+
 void test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save(void)
 {
     char key[NAME_MAX_LEN];
@@ -261,10 +277,17 @@ void test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save(voi
     mmgr_line_put_n(&wanted, s_pasted, size);
     const unsigned long long whole = mmgr_line_finish(&wanted);
     saved_as(key, "pasted.txt", s_wanted, whole);
-    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
-    saved_as(key, "pasted.txt", "one\ntwo ", 8ULL);
-    TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
-    saved_as(key, "pasted.txt", s_wanted, whole);
+    const unsigned long long shadow = shadow_bytes("pasted.txt");
+    TEST_ASSERT_TRUE(shadow >= size);
+    // the shadow has the text already, and each redo adds the first line and the last line of each edit alone
+    for (unsigned int turn = 0u; turn < 3u; turn += 1u)
+    {
+        TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+        saved_as(key, "pasted.txt", "one\ntwo ", 8ULL);
+        TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
+        saved_as(key, "pasted.txt", s_wanted, whole);
+    }
+    TEST_ASSERT_TRUE(shadow_bytes("pasted.txt") < (shadow + 4096ULL));
 }
 
 void test_a_paste_whose_program_stops_leaves_no_part_of_it(void)

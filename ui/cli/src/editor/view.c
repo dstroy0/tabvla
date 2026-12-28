@@ -1650,8 +1650,7 @@ EMBED_INLINE int view_fold_append(const ViewCtx *args)
 // takes out. One it touches opens: its first line with lines added or taken, or the lines it hides
 static void view_folds_edit(const ViewCtx *args)
 {
-    const unsigned long long added = EMBED_CALL(text_size_byte.count, TextSizeByteCfg, .text = args->edit->text,
-                                                .size = args->edit->length, .byte = '\n');
+    const unsigned long long added = cli_pages_edit_lines(args->edit);
     const unsigned long long removed = args->edit->to.line - args->edit->from.line;
     unsigned int saved = 0u;
     for (unsigned int at = 0u; at < args->view->folds; at += 1u)
@@ -3797,19 +3796,17 @@ static int view_edit(const ViewCtx *args)
 static int view_undo_write(const UndoWriteCfg *write)
 {
     const ViewCtx *const args = write->context;
-    const Edit edit = {write->from, write->to, write->text, write->length};
+    // a long text is in the shadow of the paged text, and it goes in from there
+    const EditKept kept = {write->at, write->end.line - write->from.line};
+    const Edit edit = {.from = write->from,
+                       .to = write->to,
+                       .text = write->text,
+                       .length = write->length,
+                       .kept = write->kept ? &kept : EMBED_NULL};
     const Edit *const edits[1] = {&edit};
     const unsigned int counts[1] = {1u};
     return EMBED_CALL(view_write, ViewCtx, .view = args->view, .edits = edits, .counts = counts,
                       .err_msg = args->err_msg);
-}
-
-// a long text of a step read back from the shadow of the paged text of the view, whose call is the context
-static int view_undo_read(const UndoReadCfg *read)
-{
-    const ViewCtx *const args = read->context;
-    return cli_pages_undo_read(
-        &(CliPagesUndoCfg){.key = args->view->key, .bytes = read->bytes, .size = read->length, .at = read->at});
 }
 
 // The cursors put as the step `step` has them, those after it where `after` is 1. `answer` tells how the step went. 1,
@@ -3842,7 +3839,7 @@ static int view_undone(const ViewCtx *args)
     ViewCtx call = *args;
     CliViewStep step;
     const unsigned int answer = EMBED_CALL(undo_steps.undone, UndoStepsCfg, .steps = &args->view->undo, .record = &step,
-                                           .write = view_undo_write, .read = view_undo_read, .context = &call);
+                                           .write = view_undo_write, .context = &call);
     return view_step_settled(args, &step, answer, 0);
 }
 
@@ -3851,7 +3848,7 @@ static int view_redone(const ViewCtx *args)
     ViewCtx call = *args;
     CliViewStep step;
     const unsigned int answer = EMBED_CALL(undo_steps.redone, UndoStepsCfg, .steps = &args->view->undo, .record = &step,
-                                           .write = view_undo_write, .read = view_undo_read, .context = &call);
+                                           .write = view_undo_write, .context = &call);
     return view_step_settled(args, &step, answer, 1);
 }
 
@@ -8094,8 +8091,7 @@ static ViewDisk cli_view_disk_take_run(const ViewDiskCfg *args)
     // the text as the file had it is the text at the save point, and the edits not saved are the steps after it
     ViewCtx call = {.view = view, .err_msg = args->err_msg};
     CliViewStep step;
-    const UndoStepsCfg walk = {
-        .steps = &view->undo, .record = &step, .write = view_undo_write, .read = view_undo_read, .context = &call};
+    const UndoStepsCfg walk = {.steps = &view->undo, .record = &step, .write = view_undo_write, .context = &call};
     unsigned int back = 0u;
     while (!view->undo.save_point_lost && (undo_steps_point(&view->undo) != view->undo.save_point) &&
            (undo_step_undone(&walk) == UNDO_DONE))
