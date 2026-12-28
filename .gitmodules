@@ -22,3 +22,8 @@
 	path = deps/tessera
 	url = https://github.com/dstroy0/tessera.git
 	branch = main
+[submodule "deps/LStar"]
+	path = deps/LStar
+	url = https://github.com/dstroy0/LStar.git
+	branch = main
+	update = none

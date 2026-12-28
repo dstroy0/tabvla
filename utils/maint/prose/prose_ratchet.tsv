@@ -127,15 +127,7 @@ utils/test/harness_window_test.py	5
 utils/test/harness_wsl.py	4
 utils/test/includes/develop/coverage/test_coverage/test_coverage.c	1
 utils/test/includes/develop/jupyter/test_jupyter_wire/test_jupyter_wire.c	4
-utils/test/includes/file_defs/ksg/test_ksg_seal/test_ksg_seal.c	2
-utils/test/includes/platform/posix/linux/test_linux_transfer/test_linux_transfer.c	8
 utils/test/includes/platform/posix/test_posix_compile_db/test_posix_compile_db.c	3
-utils/test/includes/platform/posix/test_posix_transfer/test_posix_transfer.c	6
-utils/test/includes/platform/windows/test_windows_transfer/test_windows_transfer.c	6
-utils/test/includes/program/machine/test_overseer/test_overseer.c	2
-utils/test/includes/text/test_diff/test_diff.c	7
-utils/test/includes/text/test_digest/test_digest.c	1
-utils/test/includes/text/test_keyed/test_keyed.c	2
 utils/test/motion_read.py	26
 utils/test/motion_report.py	5
 utils/test/src/ui/cli/bench/bench.h	3

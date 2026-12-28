@@ -13,6 +13,18 @@
       "tests": [
         "ui/cli"
       ]
+    },
+    "x11_wire": {
+      "desc": "The X11 client with no C library against a headless Xvfb of its own and Xlib: every form of DISPLAY as xdpyinfo opens it, a refused cookie, the screen, every key in 14 states and the case of every keysym as Xlib translates them, PutImage read back through xwd, each request with a reply, and keys, motion and buttons sent through XTEST.",
+      "script": "utils/test/src/platform/x11_wire_test.sh",
+      "src": [
+        "+<../deps/window/includes/platform/posix/linux/x11_wire*>",
+        "+<../deps/window/includes/platform/posix/linux/x11_case_tables.h>"
+      ],
+      "tests": [
+        "src/platform"
+      ],
+      "wsl": true
     }
   }
 }

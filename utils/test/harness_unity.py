@@ -47,6 +47,8 @@ SUITES = os.path.join("utils", "test", "src", "ui", "cli", "unit")
 # The folder that holds every suite: the unit folder, and each suite that harness_mirror.py writes at the place of
 # its source
 SUITES_FOUND = os.path.join("utils", "test")
+# the deps whose suites link the library of the programs. LStar is a dep that a checkout can leave out
+SUITE_DEPS = ("export", "base", "window", "LStar")
 SUPPORT = os.path.join(SUITES, "support", "cli_unity.c")
 RUNNER_OPTIONS = os.path.join(SUITES, "support", "unity_runner.yml")
 # The suffix of a coverage build's folders, as ORIOR_COVERAGE names them in ui/cli/build.sh.
@@ -55,7 +57,8 @@ COVERAGE = "-coverage"
 # `ui/cli/build.sh window-library` builds it
 WINDOW_SUITES = os.path.join(SUITES_FOUND, "ui", "gui")
 # the includes of orior and of each dep, from which an include names a header
-INCLUDES_TOPS = ("includes", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes")
+INCLUDES_TOPS = ("includes", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes",
+                 "deps/LStar/includes")
 # The window block's parts of the program's own, as WINDOW_WORDS in ui/cli/build.sh gives them. Every suite takes them,
 # as the library does. Thus a suite sees the block that the library has
 WINDOW_WORDS = ["-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)"]
@@ -91,6 +94,19 @@ def unity_folder(root):
     return folder
 
 
+def suite_tree(root, suite_dir):
+    """The top of the repository that has the suite in `suite_dir`: the dep of `root` that it is in, or `root`."""
+    parts = os.path.relpath(suite_dir, root).replace("\\", "/").split("/")
+    return os.path.join(root, *parts[:2]) if parts[0] == "deps" else root
+
+
+def suite_folders(root):
+    """The folders that the harness finds its suites in: that of `root`, then that of each dep that has one."""
+    deps = os.path.join(root, "deps")
+    folders = [SUITES_FOUND] + [os.path.join("deps", dep, SUITES_FOUND) for dep in SUITE_DEPS]
+    return tuple(folder for folder in folders if os.path.isdir(os.path.join(root, folder)) or not os.path.isdir(deps))
+
+
 def generate_runner(root, suite_dir, unity, extension=".c", options=RUNNER_OPTIONS):
     """Write suite_dir/unity_runner<extension> from the one source of the suite with that extension, .cu for a suite that nvcc
     compiles. The generator takes its options from `options`, a path from the top of the tree. Line ends are LF and the path is
@@ -105,10 +121,12 @@ def generate_runner(root, suite_dir, unity, extension=".c", options=RUNNER_OPTIO
         raise SystemExit("unit: no ruby is found, and Unity's generator needs it")
     # The generator writes the source's path into the runner as it gets it. The path from the top of the tree with forward
     # slashes, read from the top of the tree, is the same on every machine.
-    source = os.path.relpath(os.path.join(suite_dir, holding[0]), root).replace("\\", "/")
+    # A suite of a dep has its path from the top of that dep, thus the file that the dep tracks stays as it is
+    tree = suite_tree(root, suite_dir)
+    source = os.path.relpath(os.path.join(suite_dir, holding[0]), tree).replace("\\", "/")
     out = os.path.join(suite_dir, runner)
     subprocess.run([ruby, os.path.join(unity, "auto", "generate_test_runner.rb"), os.path.join(root, options), source, out],
-                   check=True, cwd=root)
+                   check=True, cwd=tree)
     with open(out, "rb") as written:
         text = written.read()
     fixed = text.replace(b"\r\n", b"\n")
@@ -116,7 +134,7 @@ def generate_runner(root, suite_dir, unity, extension=".c", options=RUNNER_OPTIO
     if fixed != text:
         with open(out, "wb") as rewritten:
             rewritten.write(fixed)
-    return os.path.join(root, source)
+    return os.path.join(tree, source)
 
 
 def host_target():
@@ -198,8 +216,10 @@ def compile_words(root):
     return words
 
 
-def suite_dirs(root, names, suites=SUITES_FOUND, extension=".c"):
-    """Each suite's folder, sorted: those named, or every one under `suites`, one folder or a tuple of folders."""
+def suite_dirs(root, names, suites=None, extension=".c"):
+    """Each suite's folder, sorted: those named, or every one under `suites`, one folder or a tuple of folders. With no
+    `suites`, those of the tree and of its deps."""
+    suites = suites or suite_folders(root)
     bases = (suites,) if isinstance(suites, str) else tuple(suites)
     found = {}
     for base in bases:

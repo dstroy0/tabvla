@@ -32,6 +32,13 @@ ui/cli/build.sh window              # tabvla, into build/cli/<target>/
 The submodules are MMgr, embedded_types, export, base, window and tessera. On Windows, build impero and
 tabvla in Git Bash.
 
+The protocol of [LStar](https://github.com/dstroy0/LStar) is optional. The programs build and run without it. This
+command adds it, and the next build shows its menu:
+
+```sh
+git submodule update --init --checkout deps/LStar
+```
+
 The tests are Unity unit tests for each module of impero, in
 [`utils/test/ui/cli/src/`](utils/test/ui/cli/src).
 
