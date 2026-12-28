@@ -56,6 +56,9 @@ def sources():
     for tree in TREES:
         for top, directories, files in os.walk(os.path.join(ROOT, tree)):
             directories[:] = sorted(name for name in directories if name not in SKIPPED)
+            # a clone with --recurse-submodules has the libraries of each dep under it too. No build reads those copies
+            if os.path.dirname(top) == os.path.join(ROOT, "deps"):
+                directories[:] = [name for name in directories if name != "deps"]
             for name in sorted(files):
                 if name.endswith((".c", ".cu", ".cpp", ".h")):
                     found.append(slashed(os.path.join(top, name)))
