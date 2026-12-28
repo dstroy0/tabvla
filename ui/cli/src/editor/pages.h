@@ -35,6 +35,7 @@ typedef struct CliPagesOutErrMsgNeedleCfg CliPagesOutErrMsgNeedleCfg;
 typedef struct CliPagesPathCfg CliPagesPathCfg;
 typedef struct CliPagesCfg CliPagesCfg;
 typedef struct CliPagesViewCfg CliPagesViewCfg;
+typedef struct CliPagesUndoCfg CliPagesUndoCfg;
 
 // the file at `path`, opened as the paged text `key`, with its index read on a thread of its own. The code writes its
 // shape as `{"lines", "indexed", "size"}`. 1, or 0 with why given (cli_pages.c)
@@ -105,8 +106,14 @@ char *cli_pages_lines_alloc(const CliPagesFromCfg *args);
 
 // the page's changes written, each as its document writes it, `edits[at]` edits of `changes[at]`, `count` changes.
 // Their edits go against the text as it was before any of them, written from the last to the first. The text's shape
-// comes after. 1, or 0 with the reason written (cli_pages.c)
+// comes after. For one edit, the byte of the shadow that its text starts at goes into `put_at`. 1, or 0 with the reason
+// written (cli_pages.c)
 int cli_pages_edit(const CliPagesOutErrMsgCfg *args);
+// A long text of an undo step is in the shadow of the paged text, and takes no room of the pool. The put writes `size`
+// bytes of `text` there and gives their place into `at_out`. The read gives `size` bytes from the place `at` into
+// `bytes`. Each gives 1, or 0 where the key holds no text or the shadow fails (cli_pages.c)
+int cli_pages_undo_put(const CliPagesUndoCfg *args);
+int cli_pages_undo_read(const CliPagesUndoCfg *args);
 // the lines written since the read of the file, each run written as `[from, to]`. 1, or 0 with the reason written
 // (cli_pages.c)
 int cli_pages_change(const CliPagesPathCfg *args);
@@ -167,6 +174,17 @@ struct CliPagesOutErrMsgCfg
     const Edit *const *changes;
     const unsigned int *edits;
     unsigned int count_u32;
+    unsigned long long *put_at;
+};
+
+struct CliPagesUndoCfg
+{
+    const char *key;
+    const char *text;
+    char *bytes;
+    unsigned long long size;
+    unsigned long long at;
+    unsigned long long *at_out;
 };
 
 struct CliPagesFromCfg

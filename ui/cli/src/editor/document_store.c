@@ -653,9 +653,9 @@ static int paged_edit_locked(const DocumentOutCfg *args)
     // the words counted as far as the pages are before the edits, which the code places against those lines
     int carried =
         (branch == EMBED_NULL) || EMBED_CALL(cli_document_internal.paged_count, CliDocumentCtx, .one = branch);
-    const int written =
-        EMBED_CALL(cli_pages_out_err_msg.edit, CliPagesOutErrMsgCfg, .key = args->key, .changes = changes,
-                   .edits = args->edits, .count_u32 = args->count_u32, .out = args->out, .err_msg = args->err_msg);
+    const int written = EMBED_CALL(cli_pages_out_err_msg.edit, CliPagesOutErrMsgCfg, .key = args->key,
+                                   .changes = changes, .edits = args->edits, .count_u32 = args->count_u32,
+                                   .put_at = args->put_at, .out = args->out, .err_msg = args->err_msg);
     if (written && carried && (branch != EMBED_NULL))
     {
         // the words carried in a work copy sized for the lines the edits add, then stored again sized to them

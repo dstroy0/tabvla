@@ -317,6 +317,7 @@ typedef struct ViewCtx
     int exact;
     const Edit *const *edits;
     const unsigned int *counts;
+    unsigned long long *put_at;
     VerbaLinea *err_msg;
     Position from;
     Position to;

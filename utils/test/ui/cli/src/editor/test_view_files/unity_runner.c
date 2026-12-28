@@ -20,6 +20,8 @@ extern void test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in(void);
 extern void test_a_span_of_a_paged_text_reads_as_its_lines(void);
 extern void test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors(void);
 extern void test_a_text_with_no_file_stays_whole(void);
+extern void test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save(void);
+extern void test_a_paste_whose_program_stops_leaves_no_part_of_it(void);
 
 
 /*=======Mock Management=====*/
@@ -101,18 +103,24 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_text_with_no_file_stays_whole");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_paste_whose_program_stops_leaves_no_part_of_it");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/editor/test_view_files/test_view_files.c");
-  run_test(test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages, "test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages", 138);
-  run_test(test_a_paste_of_more_lines_than_the_store_colors_goes_in, "test_a_paste_of_more_lines_than_the_store_colors_goes_in", 143);
-  run_test(test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in, "test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in", 148);
-  run_test(test_a_span_of_a_paged_text_reads_as_its_lines, "test_a_span_of_a_paged_text_reads_as_its_lines", 153);
-  run_test(test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors, "test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors", 172);
-  run_test(test_a_text_with_no_file_stays_whole, "test_a_text_with_no_file_stays_whole", 187);
+  run_test(test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages, "test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages", 164);
+  run_test(test_a_paste_of_more_lines_than_the_store_colors_goes_in, "test_a_paste_of_more_lines_than_the_store_colors_goes_in", 169);
+  run_test(test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in, "test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in", 174);
+  run_test(test_a_span_of_a_paged_text_reads_as_its_lines, "test_a_span_of_a_paged_text_reads_as_its_lines", 179);
+  run_test(test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors, "test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors", 198);
+  run_test(test_a_text_with_no_file_stays_whole, "test_a_text_with_no_file_stays_whole", 213);
+  run_test(test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save, "test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save", 236);
+  run_test(test_a_paste_whose_program_stops_leaves_no_part_of_it, "test_a_paste_whose_program_stops_leaves_no_part_of_it", 261);
 
   return UNITY_END();
 }

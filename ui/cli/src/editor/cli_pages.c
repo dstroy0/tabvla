@@ -1048,6 +1048,7 @@ typedef struct
     unsigned long long head;
     const char *tail;
     unsigned long long tail_length;
+    unsigned long long *put_at;
 } PagesEditCtx;
 
 // the byte a col counted in UTF-16 units falls at in `length` bytes of `line`, past its end for a col past it
@@ -1190,9 +1191,15 @@ EMBED_INLINE int cli_edit_write(const PagesEditCtx *args)
         EMBED_CALL(cli_byte_at, PagesEditCtx, .line = first, .length = first_length, .col = args->edit->from.col);
     const unsigned long long tail =
         EMBED_CALL(cli_byte_at, PagesEditCtx, .line = last, .length = last_length, .col = args->edit->to.col);
+    // the put goes after the bytes of the shadow, and the text of the edit is there in one run after the head
+    const unsigned long long put_at = one->paged.shadow_used + head;
     const FilePageAnswer put =
         EMBED_CALL(cli_lines_put, PagesEditCtx, .one = one, .edit = args->edit, .line = first, .head = head,
                    .tail = last + tail, .tail_length = last_length - tail, .from = from, .to_value = reach);
+    if ((put == FILE_PAGE_DONE) && (args->put_at != EMBED_NULL))
+    {
+        *args->put_at = put_at;
+    }
     return EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = put, .one = one,
                       .err_msg = err_msg);
 }
@@ -1217,7 +1224,7 @@ static int cli_pages_edit_run(const CliPagesOutErrMsgCfg *args)
         while (written && (at > 0u))
         {
             written = EMBED_CALL(cli_edit_write, PagesEditCtx, .one = one, .edit = &args->changes[change][at - 1u],
-                                 .lines_out = &lines, .err_msg = args->err_msg);
+                                 .lines_out = &lines, .put_at = args->put_at, .err_msg = args->err_msg);
             at -= 1u;
         }
     }
@@ -1251,6 +1258,58 @@ int cli_pages_edit(const CliPagesOutErrMsgCfg *args)
 {
     CliPagesJobPagesEdit call = {args, 0};
     cli_pages_run(cli_pages_edit_job, &call);
+    return call.result;
+}
+
+// one call of cli_pages_undo_put or of cli_pages_undo_read as a job of the pages, with its result as the job ends
+typedef struct
+{
+    const CliPagesUndoCfg *args;
+    int result;
+} CliPagesJobPagesUndo;
+
+// the jobs of the two calls, run by the thread that holds the claim of the pages
+static void cli_pages_undo_put_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliPagesJobPagesUndo *const call = (CliPagesJobPagesUndo *)context;
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    CliPaged *const one = EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = call->args->key,
+                                     .err_msg = &err_msg);
+    call->result =
+        (one != EMBED_NULL) &&
+        (file_paging_shadow_put(&(FilePagingShadowCfg){
+             .paged = &one->paged, .text = call->args->text, .size = call->args->size, .at_out = call->args->at_out}) ==
+         FILE_PAGE_DONE);
+}
+
+static void cli_pages_undo_read_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliPagesJobPagesUndo *const call = (CliPagesJobPagesUndo *)context;
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    CliPaged *const one = EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = call->args->key,
+                                     .err_msg = &err_msg);
+    call->result =
+        (one != EMBED_NULL) &&
+        (file_paging_shadow_read(&(FilePagingShadowCfg){
+             .paged = &one->paged, .bytes = call->args->bytes, .size = call->args->size, .at = call->args->at}) ==
+         FILE_PAGE_DONE);
+}
+
+int cli_pages_undo_put(const CliPagesUndoCfg *args)
+{
+    CliPagesJobPagesUndo call = {args, 0};
+    cli_pages_run(cli_pages_undo_put_job, &call);
+    return call.result;
+}
+
+int cli_pages_undo_read(const CliPagesUndoCfg *args)
+{
+    CliPagesJobPagesUndo call = {args, 0};
+    cli_pages_run(cli_pages_undo_read_job, &call);
     return call.result;
 }
 

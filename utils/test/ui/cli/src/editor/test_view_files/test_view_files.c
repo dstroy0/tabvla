@@ -24,9 +24,35 @@ static const char *root_given(void)
     return s_root_given;
 }
 
+// the text that the clipboard of a case has, its bytes, and the bytes after which the other program stops
+static const char *s_clipboard;
+static unsigned long long s_clipboard_size;
+static unsigned long long s_clipboard_stop;
+
+// the bytes of one piece of that clipboard. No line of a case ends at a piece, and thus an edit cuts inside of one
+#define CLIPBOARD_GIVEN 1000003ULL
+
+static int clipboard_given(const ClipboardEachCtx *args)
+{
+    for (unsigned long long at = 0ULL; at < s_clipboard_size;)
+    {
+        const unsigned long long left = s_clipboard_size - at;
+        const unsigned long long size = (left < CLIPBOARD_GIVEN) ? left : CLIPBOARD_GIVEN;
+        if ((at >= s_clipboard_stop) ||
+            !args->each(&(ClipboardPiece){.bytes = s_clipboard + at, .size = size, .context = args->context}))
+        {
+            return 0;
+        }
+        at += size;
+    }
+    return 1;
+}
+
 #define command_line_root root_given
-// the source under test asks for the folder of the program, and this suite gives its own
+#define clipboard_text_each clipboard_given
+// the source under test asks for the folder of the program and for the clipboard, and this suite gives its own
 #include "ui/cli/src/editor/view.c" // NOLINT(bugprone-suspicious-include)
+#undef clipboard_text_each
 #undef command_line_root
 
 // the most bytes of a text here, past the bound of one edit of a put
@@ -197,4 +223,63 @@ void test_a_text_with_no_file_stays_whole(void)
     EditorShape shape;
     TEST_ASSERT_TRUE(EMBED_CALL(document_text.shape, DocumentTextCfg, .key = key, .shape = &shape));
     TEST_ASSERT_EQUAL_UINT64(2ULL, shape.lines);
+}
+
+// the clipboard with `size` bytes at `text`, whose program stops after `stop` of them
+static void clipboard_has(const char *text, unsigned long long size, unsigned long long stop)
+{
+    s_clipboard = text;
+    s_clipboard_size = size;
+    s_clipboard_stop = stop;
+}
+
+void test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("pasted.txt", "one\n", key);
+    const ViewInput end = {.type = VIEW_POSITION, .row = 1ULL, .column = 0ULL};
+    TEST_ASSERT_TRUE(took(key, &end));
+    TEST_ASSERT_TRUE(typed(key, "two ", 4ULL));
+    const unsigned long long size = pasted_lines(700000u);
+    TEST_ASSERT_TRUE(size > (3ULL * VIEW_PASTE_EDIT));
+    clipboard_has(s_pasted, size, size);
+    const ViewInput paste = {.type = EDITOR_VIEW_KEY, .name = "paste"};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    const ViewInput redo = {.type = EDITOR_VIEW_KEY, .name = "redo"};
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &paste), s_why);
+    VerbaLinea wanted = {s_wanted, TEXT_MAX, 0ULL};
+    mmgr_line_put(&wanted, "one\ntwo ");
+    mmgr_line_put_n(&wanted, s_pasted, size);
+    const unsigned long long whole = mmgr_line_finish(&wanted);
+    saved_as(key, "pasted.txt", s_wanted, whole);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "pasted.txt", "one\ntwo ", 8ULL);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
+    saved_as(key, "pasted.txt", s_wanted, whole);
+}
+
+void test_a_paste_whose_program_stops_leaves_no_part_of_it(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("stopped.txt", "one\n", key);
+    const ViewInput end = {.type = VIEW_POSITION, .row = 1ULL, .column = 0ULL};
+    TEST_ASSERT_TRUE(took(key, &end));
+    TEST_ASSERT_TRUE(typed(key, "two ", 4ULL));
+    const unsigned long long size = pasted_lines(700000u);
+    const ViewInput paste = {.type = EDITOR_VIEW_KEY, .name = "paste"};
+    // the program stops in the first edit, and then after more of them
+    clipboard_has(s_pasted, size, 2ULL << 20u);
+    TEST_ASSERT_FALSE(took(key, &paste));
+    TEST_ASSERT_NOT_EQUAL(0, s_why[0]);
+    clipboard_has(s_pasted, size, 3ULL * VIEW_PASTE_EDIT);
+    TEST_ASSERT_FALSE(took(key, &paste));
+    TEST_ASSERT_NOT_EQUAL(0, s_why[0]);
+    saved_as(key, "stopped.txt", "one\ntwo ", 8ULL);
+    // the step of the paste is no step to redo, and the edit before it still goes back
+    const ViewInput redo = {.type = EDITOR_VIEW_KEY, .name = "redo"};
+    (void)took(key, &redo);
+    saved_as(key, "stopped.txt", "one\ntwo ", 8ULL);
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "stopped.txt", "one\n", 4ULL);
 }
