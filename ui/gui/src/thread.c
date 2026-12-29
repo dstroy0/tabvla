@@ -1078,6 +1078,12 @@ static void view_pointer_follow(void)
     }
     CliViewOrder order = {
         .type = CLI_VIEW_ORDER_POINTER, .surface = surface, .pointer = 0u, .part = part, .shown = shown};
+    if (shown)
+    {
+        // the hot point lies in the picture, right of its left side and under its top
+        order.hot_x = (unsigned int)(record->x - part.x);
+        order.hot_y = (unsigned int)(record->y - part.y);
+    }
     const int picture_sent = !pictured && !s_view.pointer_taking;
     if (picture_sent)
     {

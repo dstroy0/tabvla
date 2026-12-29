@@ -59,7 +59,7 @@ typedef struct
 // - the dialog's window opened at `width` by `height`, modal over the surface `owner`, or closed.
 // - the floated tool's window opened at `width` by `height` beside the main one, or closed.
 // - the pointer surface `pointer` moved. The picture's top left goes to x, y of `part` in the client of `surface`, and
-//   the picture is `part`'s width by its height.
+//   the picture is `part`'s width by its height. The hot point in the picture is hot_x, hot_y.
 //
 // A raster's pixels that are not EMBED_NULL are a new picture. The system copies it, and tells the view that it took
 // it. A `shown` of 0 takes the surface off the screen. A raster shown carries the theme's colors of the window's
@@ -88,6 +88,8 @@ typedef struct
     Raster raster;
     Raster raster_large;
     unsigned int pointer;
+    unsigned int hot_x;
+    unsigned int hot_y;
     int shown;
     Color border_active;
     Color border_inactive;

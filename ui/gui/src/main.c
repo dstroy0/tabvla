@@ -329,7 +329,7 @@ static void main_pointer_put(const MainCtx *args)
     EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = order->pointer, .system_read = system,
                .picture = order->raster.pixels, .width = (unsigned int)order->part.width,
                .height = (unsigned int)order->part.height, .x = order->part.x, .y = order->part.y,
-               .shown = order->shown && (system != EMBED_NULL));
+               .hot_x = order->hot_x, .hot_y = order->hot_y, .shown = order->shown && (system != EMBED_NULL));
     if (order->raster.pixels != EMBED_NULL)
     {
         const CliViewEvent taken = {
