@@ -1211,6 +1211,150 @@ void test_a_comment_on_many_lines_goes_in_and_out_on_a_worker(void)
     view_paste_later(0);
 }
 
+// Lines in no order at s_pasted, of 3 to 11 bytes, with numbers, both cases, empty lines and many repeats. One line in
+// the middle has 700000 bytes, past the window of a merge. The return is their bytes
+static unsigned long long mixed_lines(unsigned int lines)
+{
+    static const char *const word[8] = {"b", "B", "a", "A", "", "_", "\xc3\xa9", "z z"};
+    VerbaLinea line = {s_pasted, TEXT_MAX, 0ULL};
+    unsigned int random = 12345u;
+    for (unsigned int at = 0u; at < lines; at += 1u)
+    {
+        random = (random * 1103515245u) + 12345u;
+        mmgr_line_put(&line, (at != 0u) ? "\n" : "");
+        if (((random >> 8u) % 50u) != 0u)
+        {
+            mmgr_line_put(&line, word[(random >> 16u) & 7u]);
+            mmgr_line_decimal(&line, (random >> 10u) % 400000u, 1u);
+            mmgr_line_put(&line, word[(random >> 20u) & 7u]);
+        }
+        for (unsigned int more = 0u; (at == (lines / 2u)) && (more < 700000u); more += 1u)
+        {
+            mmgr_line_ch(&line, 'm');
+        }
+    }
+    return mmgr_line_finish(&line);
+}
+
+// `command` on all of the text at s_pasted, on the thread of the view and then on workers. The two give the same
+// bytes, and one undo gives the text back
+static void ordered_as_short(const char *command, unsigned long long size)
+{
+    char key[NAME_MAX_LEN];
+    char full[PATH_MAX_LEN];
+    s_pasted[size] = 0;
+    view_paste_later(0);
+    opened("order.txt", s_pasted, key);
+    index_ended(key);
+    pressed(key, "select-all");
+    pressed(key, command);
+    TEST_ASSERT_EQUAL_INT(VIEW_PASTE_NONE, view_paste_state());
+    const Position cursor = view_now(key)->cursor;
+    const Position anchor = view_now(key)->anchor;
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = "order.txt", .joined = full);
+    TEST_ASSERT_TRUE(EMBED_CALL(view_save_table.save, ViewSaveCfg, .key = key, .full = full, .err_msg = &err_msg));
+    unsigned long long wanted = 0ULL;
+    TEST_ASSERT_TRUE(platform_file_read(full, (unsigned char *)s_wanted, TEXT_MAX, &wanted));
+    pressed(key, "undo");
+    saved_as(key, "order.txt", s_pasted, size);
+    view_paste_later(1);
+    pressed(key, "select-all");
+    change_begun(key, command);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "order.txt", s_wanted, wanted);
+    TEST_ASSERT_EQUAL_UINT64(cursor.line, view_now(key)->cursor.line);
+    TEST_ASSERT_EQUAL_UINT64(cursor.col, view_now(key)->cursor.col);
+    TEST_ASSERT_EQUAL_UINT64(anchor.line, view_now(key)->anchor.line);
+    TEST_ASSERT_EQUAL_UINT64(anchor.col, view_now(key)->anchor.col);
+    // a second time the lines are in order, and that makes no step and no notice
+    const unsigned int steps = view_now(key)->undo.done;
+    change_begun(key, command);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    TEST_ASSERT_EQUAL_UINT(steps, view_now(key)->undo.done);
+    pressed(key, "undo");
+    saved_as(key, "order.txt", s_pasted, size);
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    view_paste_later(0);
+}
+
+void test_a_short_sort_keeps_the_empty_lines(void)
+{
+    char key[NAME_MAX_LEN];
+    opened("empty.txt", "b\n\na\n\nb", key);
+    pressed(key, "select-all");
+    pressed(key, "sort-ascending");
+    saved_as(key, "empty.txt", "\n\na\nb\nb", 7ULL);
+    pressed(key, "select-all");
+    pressed(key, "unique-lines");
+    saved_as(key, "empty.txt", "\na\nb", 4ULL);
+}
+
+void test_lines_sorted_on_workers_are_as_a_short_sort_has_them(void)
+{
+    ordered_as_short("sort-ascending", mixed_lines(1500000u));
+}
+
+void test_lines_sorted_from_the_last_on_workers_keep_level_lines_in_their_order(void)
+{
+    ordered_as_short("sort-descending", mixed_lines(1500000u));
+}
+
+void test_repeated_lines_go_out_on_workers_as_a_short_change_takes_them(void)
+{
+    ordered_as_short("unique-lines", mixed_lines(1500000u));
+}
+
+void test_a_sort_of_more_parts_than_workers_goes_on_with_edits_and_a_close(void)
+{
+    char key[NAME_MAX_LEN];
+    view_paste_later(1);
+    const unsigned int lines = 1000000u;
+    const unsigned long long size = long_opened("parts.txt", lines, key);
+    TEST_ASSERT_GREATER_THAN(40ULL << 20u, size);
+    // the first line stays out of the sort, and gets text while the workers have the rest
+    span_selected(key, (Position){1ULL, 0ULL}, (Position){lines - 1ULL, 1ULL});
+    change_begun(key, "sort-descending");
+    span_selected(key, (Position){0ULL, 0ULL}, (Position){0ULL, 0ULL});
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "z", 1ULL), s_why);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_now(key)->cursor.line);
+    // the lines from the last to the second, after the first
+    const unsigned long long second = line_byte(1ULL);
+    s_wanted[0] = 'z';
+    memor.cpy(&(MemoriaCfg){.dst = s_wanted + 1, .src = s_pasted, .bytes = second});
+    unsigned long long at = second + 1ULL;
+    unsigned long long end = size;
+    while (end > second)
+    {
+        unsigned long long start = end;
+        while (s_pasted[start - 1ULL] != '\n')
+        {
+            start -= 1ULL;
+        }
+        memor.cpy(&(MemoriaCfg){.dst = s_wanted + at, .src = s_pasted + start, .bytes = end - start});
+        at += end - start;
+        s_wanted[at] = '\n';
+        at += 1ULL;
+        end = start - 1ULL;
+    }
+    saved_as(key, "parts.txt", s_wanted, size + 1ULL);
+    pressed(key, "undo");
+    pressed(key, "undo");
+    saved_as(key, "parts.txt", s_pasted, size);
+    // Escape and a close each stop the workers, and the next sort begins
+    span_selected(key, (Position){1ULL, 0ULL}, (Position){lines - 1ULL, 1ULL});
+    change_begun(key, "sort-descending");
+    pressed(key, "Escape");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "parts.txt", s_pasted, size);
+    change_begun(key, "unique-lines");
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    TEST_ASSERT_EQUAL_INT(0, pages_taken_reads(EMBED_NULL));
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    view_paste_later(0);
+}
+
 #if defined(__linux__)
 // the permission bits `mode` of the shadow of the file `name`
 static void shadow_mode(const char *name, unsigned int mode)

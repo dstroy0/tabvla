@@ -12,18 +12,20 @@
 #include "text/text.h"
 #include "view_cursors.h"
 #include "view_lines.h"
+#include "view_order.h"
 #include "view_paste.h"
 #include "view_units.h"
 
 // The change that goes on, one at a time as the paste is. `view` is the record as the change began, for its cursor and
 // its language. The rest up to `read` is the change of the caller. Then come the marks of a comment, and what the
-// worker saw of the lines so far
+// worker saw of the lines so far. `ordered` is the KiB that went to an order
 typedef struct
 {
     CliView view;
     ViewChangeType type;
     unsigned int mode;
     int deeper;
+    int descending;
     unsigned long long first;
     unsigned long long last;
     unsigned long long width;
@@ -35,8 +37,10 @@ typedef struct
     int marked;
     int in_word;
     int changed;
+    unsigned long long seen;
     Position cursor;
     Position anchor;
+    embed_atomic_u32 ordered;
 } ViewChange;
 static ViewChange s_change;
 
@@ -241,9 +245,80 @@ static int change_block_put(const ChangeBlock *block, const ClipboardEachCtx *ou
     return given;
 }
 
+// a block of the lines given to the order
+static int change_order_put(const ChangeBlock *block, const ClipboardEachCtx *out)
+{
+    (void)out;
+    s_change.seen += block->size;
+    // Explicit cast takes the count, which a word has room for
+    EMBED_ATOMIC_STORE(&s_change.ordered, (embed_u32)(s_change.seen >> 10u));
+    return view_order_put(block->text, block->size, block->lines);
+}
+
+// the lines of a block that repeat no line before them, given to the paste
+static int change_unique_put(const ChangeBlock *block, const ClipboardEachCtx *out)
+{
+    char *const put = g_platform_guard->temporary_buf_alloc(block->size + 2ULL, g_views_owner);
+    if (put == EMBED_NULL)
+    {
+        return 0;
+    }
+    unsigned long long from = 0ULL;
+    unsigned long long at = 0ULL;
+    for (unsigned long long each = 0ULL; each < block->lines; each += 1ULL)
+    {
+        const unsigned long long line = (block->line - s_change.first) + each;
+        const unsigned long long end =
+            EMBED_CALL(view_line_end, ViewCtx, .text = block->text, .size = block->size, .from_u64 = from);
+        if (!view_order_repeated(line))
+        {
+            // the first line repeats none, and each line that stays after it begins past a line end
+            if (line != 0ULL)
+            {
+                put[at] = '\n';
+                at += 1ULL;
+            }
+            memor.cpy(&(MemoriaCfg){.dst = put + at, .src = block->text + from, .bytes = end - from});
+            at += end - from;
+        }
+        from = end + 1ULL;
+    }
+    const int given = (at == 0ULL) || out->each(&(ClipboardPiece){.bytes = put, .size = at, .context = out->context});
+    g_platform_guard->buf_release(put, g_views_owner);
+    return given;
+}
+
+// the lines sorted, or without those that repeat one before them, read as the text of a paste
+static int change_order_read(const ClipboardEachCtx *args)
+{
+    const int unique = s_change.type == VIEW_CHANGE_UNIQUE;
+    int moved = 0;
+    view_order_begin(&(ViewOrderCfg){.key = s_change.view.key,
+                                     .shadow = s_change.read.copy->shadow,
+                                     .stops = s_change.read.stops,
+                                     .descending = s_change.descending,
+                                     .unique = unique});
+    int whole = change_blocks(change_order_put, args);
+    if (whole && unique)
+    {
+        whole = view_order_repeats(&moved) && (!moved || change_blocks(change_unique_put, args));
+    }
+    else if (whole)
+    {
+        whole = view_order_sorted(args, &moved);
+    }
+    view_order_end();
+    s_change.changed = !whole || moved;
+    return whole;
+}
+
 // The changed lines, read as the text of a paste. 1, or 0 where the change stopped or left the lines as they were
 static int change_read(const ClipboardEachCtx *args)
 {
+    if (view_change_orders())
+    {
+        return change_order_read(args) && s_change.changed && pages_read_same(&s_change.read);
+    }
     if ((s_change.type == VIEW_CHANGE_COMMENT) && (!change_blocks(change_comment_seen, args) || !s_change.any))
     {
         // lines of blanks alone take no mark
@@ -276,6 +351,9 @@ ViewChangeAnswer view_change_begin(const ViewChangeCfg *args)
     s_change.type = args->type;
     s_change.mode = args->mode;
     s_change.deeper = args->deeper;
+    s_change.descending = args->descending;
+    s_change.seen = 0ULL;
+    EMBED_ATOMIC_STORE(&s_change.ordered, 0u);
     s_change.first = args->from.line;
     s_change.last = args->to.line;
     s_change.width = EMBED_CALL(view_tab, ViewCtx, .view_read = view);
@@ -303,6 +381,18 @@ ViewChangeAnswer view_change_begin(const ViewChangeCfg *args)
 int view_change_same(void)
 {
     return !s_change.changed;
+}
+
+int view_change_orders(void)
+{
+    return (s_change.type == VIEW_CHANGE_SORT) || (s_change.type == VIEW_CHANGE_UNIQUE);
+}
+
+unsigned long long view_change_bytes(unsigned long long written)
+{
+    // an order reads each line before it writes one, and each of the two is half of its way
+    const unsigned long long ordered = (unsigned long long)EMBED_ATOMIC_LOAD(&s_change.ordered) << 10u;
+    return view_change_orders() ? ((ordered + written) / 2ULL) : written;
 }
 
 void view_change_places(Position *cursor, Position *anchor)

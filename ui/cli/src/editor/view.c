@@ -5485,6 +5485,18 @@ static int view_lines_sort(const ViewCtx *args)
     {
         return 1;
     }
+    int taken = 0;
+    if (view_change_later(
+            args,
+            &(ViewChangeCfg){.view = args->view,
+                             .type = args->unique ? VIEW_CHANGE_UNIQUE : VIEW_CHANGE_SORT,
+                             .descending = args->descending,
+                             .from = {first, 0ULL},
+                             .to = {last, EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = last)}},
+            &taken))
+    {
+        return taken;
+    }
     CliViewEdit *const made =
         EMBED_CALL(view_edit_cell, ViewCtx, .view = args->view, .from = (Position){first, 0ULL},
                    .to = (Position){last, EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = last)},
@@ -5495,6 +5507,11 @@ static int view_lines_sort(const ViewCtx *args)
         (made != EMBED_NULL) ? g_platform_guard->temporary_buf_alloc(table, g_views_owner) : EMBED_NULL;
     if (start == EMBED_NULL)
     {
+        if (made != EMBED_NULL)
+        {
+            // the cell of the edit gave its own reason
+            mmgr_line_put(args->err_msg, command_line_message("pages-edit.not-enough-memory-edit"));
+        }
         g_platform_guard->buf_release(made, g_views_owner);
         return 0;
     }
@@ -5548,7 +5565,8 @@ static int view_lines_sort(const ViewCtx *args)
         const unsigned int each = args->unique ? written : order[written];
         if (!args->unique || !repeats[each])
         {
-            if (at != 0ULL)
+            // a line of no bytes has its end too. The first line stays always, as it repeats none
+            if (written != 0u)
             {
                 put[at] = '\n';
                 at += 1ULL;
@@ -7343,17 +7361,36 @@ void view_paste_later(int later)
 // a place in the changed lines, no further than the end of its line
 static Position view_change_place(CliView *view, Position place)
 {
-    const unsigned long long length = EMBED_CALL(view_length, ViewCtx, .view = view, .line = place.line);
-    return (Position){place.line, (place.col < length) ? place.col : length};
+    const unsigned long long lines = EMBED_CALL(view_lines, ViewCtx, .view_read = view);
+    const unsigned long long last = (lines != 0ULL) ? (lines - 1ULL) : 0ULL;
+    const unsigned long long line = (place.line < last) ? place.line : last;
+    const unsigned long long length = EMBED_CALL(view_length, ViewCtx, .view = view, .line = line);
+    return (Position){line, (place.col < length) ? place.col : length};
 }
 
 // The cursor and the anchor after a change of lines. They go with the text where they are the ones of its begin. A
-// cursor that moved since stays on its line, as a change keeps the count of the lines
+// cursor that moved since stays on its line. After an order of the lines, a cursor and an anchor that stayed go to the
+// ends of the span. Those of a short one do too (view_cell_replace)
 static void view_change_settled(CliView *view, const ViewPasteMark *ended, Position cursor, Position anchor)
 {
     const int stayed = (cursor.line == ended->cursor.line) && (cursor.col == ended->cursor.col) &&
                        (anchor.line == ended->anchor.line) && (anchor.col == ended->anchor.col);
-    if (stayed)
+    if (stayed && view_change_orders())
+    {
+        unsigned int count = 0u;
+        const ViewPasteStretch *const run = view_paste_runs(&count);
+        Position end = ended->from;
+        for (unsigned int at = 0u; at < count; at += 1u)
+        {
+            end = (Position){end.line + run[at].lines, run[at].units + ((run[at].lines == 0ULL) ? end.col : 0ULL)};
+        }
+        const int after = EMBED_CALL(view_before, ViewCtx, .one = cursor, .other = anchor);
+        cursor = EMBED_CALL(view_position_map, ViewCtx, .place = cursor, .from = ended->from, .to = ended->to,
+                            .end = end, .after = 1);
+        anchor = EMBED_CALL(view_position_map, ViewCtx, .place = anchor, .from = ended->from, .to = ended->to,
+                            .end = end, .after = after);
+    }
+    else if (stayed)
     {
         view_change_places(&cursor, &anchor);
     }
@@ -7573,7 +7610,8 @@ unsigned long long view_paste_going(void)
 {
     const int going = s_view_paste_mark.taken && !s_view_paste_mark.left;
     // a paste that goes on has more than a cell of text
-    const unsigned long long bytes = view_paste_bytes();
+    const unsigned long long written = view_paste_bytes();
+    const unsigned long long bytes = s_view_paste_mark.changes ? view_change_bytes(written) : written;
     return going ? ((bytes < VIEW_PASTE_EDIT) ? VIEW_PASTE_EDIT : bytes) : 0ULL;
 }
 

@@ -11,17 +11,20 @@ typedef enum
 {
     VIEW_CHANGE_CASE,
     VIEW_CHANGE_INDENT,
-    VIEW_CHANGE_COMMENT
+    VIEW_CHANGE_COMMENT,
+    VIEW_CHANGE_SORT,
+    VIEW_CHANGE_UNIQUE
 } ViewChangeType;
 
 // The change of the text of `view` from `from` to `to`. `mode` is the case, as view_case_change reads it. `deeper` is 1
-// for an indent and 0 for the way back
+// for an indent and 0 for the way back. `descending` is 1 for a sort from the last to the first
 typedef struct
 {
     const CliView *view;
     ViewChangeType type;
     unsigned int mode;
     int deeper;
+    int descending;
     Position from;
     Position to;
 } ViewChangeCfg;
@@ -40,6 +43,10 @@ typedef enum
 ViewChangeAnswer view_change_begin(const ViewChangeCfg *args);
 // whether the change left each line as it was, once its worker ended
 int view_change_same(void);
+// whether the change sorts its lines or takes lines out, and thus a place in them has no place after it
+int view_change_orders(void);
+// the bytes of the change so far, of which the paste put `written` into the shadow
+unsigned long long view_change_bytes(unsigned long long written);
 // where the cursor and the anchor of the begin go with the change, once its worker ended
 void view_change_places(Position *cursor, Position *anchor);
 

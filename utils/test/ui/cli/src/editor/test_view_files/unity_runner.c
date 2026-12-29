@@ -43,6 +43,11 @@ extern void test_a_change_of_many_lines_goes_on_a_worker_and_is_one_step_of_undo
 extern void test_a_change_of_case_keeps_a_selection_in_either_direction(void);
 extern void test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change(void);
 extern void test_a_comment_on_many_lines_goes_in_and_out_on_a_worker(void);
+extern void test_a_short_sort_keeps_the_empty_lines(void);
+extern void test_lines_sorted_on_workers_are_as_a_short_sort_has_them(void);
+extern void test_lines_sorted_from_the_last_on_workers_keep_level_lines_in_their_order(void);
+extern void test_repeated_lines_go_out_on_workers_as_a_short_change_takes_them(void);
+extern void test_a_sort_of_more_parts_than_workers_goes_on_with_edits_and_a_close(void);
 extern void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void);
 
 
@@ -169,6 +174,16 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_comment_on_many_lines_goes_in_and_out_on_a_worker");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_short_sort_keeps_the_empty_lines");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_lines_sorted_on_workers_are_as_a_short_sort_has_them");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_lines_sorted_from_the_last_on_workers_keep_level_lines_in_their_order");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_repeated_lines_go_out_on_workers_as_a_short_change_takes_them");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_sort_of_more_parts_than_workers_goes_on_with_edits_and_a_close");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room");
       UNITY_PRINT_EOL();
       return 0;
@@ -205,7 +220,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_change_of_case_keeps_a_selection_in_either_direction, "test_a_change_of_case_keeps_a_selection_in_either_direction", 1104);
   run_test(test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change, "test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change", 1129);
   run_test(test_a_comment_on_many_lines_goes_in_and_out_on_a_worker, "test_a_comment_on_many_lines_goes_in_and_out_on_a_worker", 1198);
-  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 1224);
+  run_test(test_a_short_sort_keeps_the_empty_lines, "test_a_short_sort_keeps_the_empty_lines", 1281);
+  run_test(test_lines_sorted_on_workers_are_as_a_short_sort_has_them, "test_lines_sorted_on_workers_are_as_a_short_sort_has_them", 1293);
+  run_test(test_lines_sorted_from_the_last_on_workers_keep_level_lines_in_their_order, "test_lines_sorted_from_the_last_on_workers_keep_level_lines_in_their_order", 1298);
+  run_test(test_repeated_lines_go_out_on_workers_as_a_short_change_takes_them, "test_repeated_lines_go_out_on_workers_as_a_short_change_takes_them", 1303);
+  run_test(test_a_sort_of_more_parts_than_workers_goes_on_with_edits_and_a_close, "test_a_sort_of_more_parts_than_workers_goes_on_with_edits_and_a_close", 1308);
+  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 1368);
 
   return UNITY_END();
 }
