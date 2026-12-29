@@ -272,6 +272,9 @@ static Keyed s_servers_published = {"published diagnostics", {EMBED_NULL}, 0u, C
 // array of each checker by its id, its ids in order, with the URI
 static Keyed s_servers_checked = {"checkers' findings", {EMBED_NULL}, 0u, CLI_SERVERS_PUBLISHED_MAX};
 
+// the stores that the code reads a file's report from, in the order of its diagnostics: its server's and its checkers'
+#define SERVERS_EMIT_STORES 2u
+
 // the names that a build tool gives the file, by its key, one to a line
 static Keyed s_servers_input = {"names build tools give", {EMBED_NULL}, 0u, 4096u};
 
@@ -1555,6 +1558,13 @@ int servers_change(const ServersRootCfg *args)
     return done;
 }
 
+// Each file that no longer exists reported to `sink` with no findings, and its entries taken out of the stores. A file
+// that the editor has open stays
+static void findings_gone_clear(const ServersSink *sink);
+// The end of a check of the file at `path`, after its store. A file that went while the check ran had its findings
+// cleared before the store, and they go again here
+static void findings_file_checked(const char *path, const ServersSink *sink);
+
 // What one call of servers_close works in, a cell of the temporary tier that the call takes and gives back
 typedef struct
 {
@@ -1577,10 +1587,16 @@ static int cli_servers_close_with(const ServersPathOutErrMsgFromToCfg *args, Cli
     const int integer =
         (mapped != EMBED_NULL) && EMBED_CALL(json_tree_size.utf8_valid, JsonTreeSizeCfg, .bytes = disk, .size = read);
     char root[PATH_MAX_LEN];
-    if (integer && EMBED_CALL(files_checked_sink, ServersFilesCtx, .root = root, .sink = &cell->sink))
+    const int checked = EMBED_CALL(files_checked_sink, ServersFilesCtx, .root = root, .sink = &cell->sink);
+    if (integer && checked)
     {
         EMBED_CALL(servers_path_size_root_sink_internal.check_own, ServersPathSizeRootSinkCtx, .root = root,
                    .path = path, .text = disk, .size = read, .sink = &cell->sink);
+    }
+    else if ((mapped == EMBED_NULL) && checked)
+    {
+        // the file went while the editor had it open, and its findings go with its text
+        findings_gone_clear(&cell->sink);
     }
     g_platform_guard->buf_release((void *)(embed_word)mapped, g_servers_owner);
     EMBED_CALL(servers_path_lsp_internal.plugins_close, ServersPathLspCtx, .path = path);
@@ -1926,18 +1942,14 @@ EMBED_INLINE int changed_names(const ServersChangedCtx *args)
     return names;
 }
 
-// a key whose file no longer exists, taken out of the stored diagnostics and reported to the servers. The call records
-// its URI among the gone
-static void changed_removed_find(const EachKeyedEntryCfg *args)
+// The key and the URI of a stored entry, read out of its cell and cut at PATH_MAX_LEN, and the bytes of the URI. The
+// answer is 1 where the file of the URI no longer exists
+static int changed_entry_gone(const EachKeyedEntryCfg *args, char *key, char *uri, unsigned long long *uri_size)
 {
-    CliServersEvents *const events = args->context;
-    // the key and the URI beside it, each a path's length at max, read out of the entry's cell
-    char key[PATH_MAX_LEN];
-    char uri[PATH_MAX_LEN];
     const unsigned long long key_bytes =
-        (args->entry.key_size < EMBED_SIZEOF(key)) ? args->entry.key_size : (EMBED_SIZEOF(key) - 1u);
+        (args->entry.key_size < PATH_MAX_LEN) ? args->entry.key_size : (PATH_MAX_LEN - 1u);
     const unsigned long long uri_bytes =
-        (args->entry.adjacent_size < EMBED_SIZEOF(uri)) ? args->entry.adjacent_size : (EMBED_SIZEOF(uri) - 1u);
+        (args->entry.adjacent_size < PATH_MAX_LEN) ? args->entry.adjacent_size : (PATH_MAX_LEN - 1u);
     (void)g_platform_guard->movable_buf_read(
         &(CarcerMovableCfg){.cell = args->entry.cell, .offset = 0u, .dst = key, .bytes = (embed_word)key_bytes});
     (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = args->entry.cell,
@@ -1946,10 +1958,22 @@ static void changed_removed_find(const EachKeyedEntryCfg *args)
                                                                  .bytes = (embed_word)uri_bytes});
     key[key_bytes] = '\0';
     uri[uri_bytes] = '\0';
+    *uri_size = uri_bytes;
     char path[PATH_MAX_LEN];
-    if (EMBED_CALL(lsp_length_uri.path_get, LspLengthUriCfg, .uri = uri, .length = uri_bytes, .path_out = path) &&
-        !EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = path) &&
-        !EMBED_CALL(query_path_seconds_internal.is_folder, QueryPathSecondsCtx, .path = path))
+    return EMBED_CALL(lsp_length_uri.path_get, LspLengthUriCfg, .uri = uri, .length = uri_bytes, .path_out = path) &&
+           !EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = path) &&
+           !EMBED_CALL(query_path_seconds_internal.is_folder, QueryPathSecondsCtx, .path = path);
+}
+
+// a key whose file no longer exists, taken out of the stored diagnostics and reported to the servers. The call records
+// its URI among the gone
+static void changed_removed_find(const EachKeyedEntryCfg *args)
+{
+    CliServersEvents *const events = args->context;
+    char key[PATH_MAX_LEN];
+    char uri[PATH_MAX_LEN];
+    unsigned long long uri_bytes = 0ULL;
+    if (changed_entry_gone(args, key, uri, &uri_bytes))
     {
         mmgr_line_put_n(events->deleted, uri, uri_bytes + 1ULL);
         mmgr_line_put(events->events, events->written ? ",{\"uri\":" : "{\"uri\":");
@@ -2086,6 +2110,73 @@ EMBED_INLINE void changed_emit(const ServersChangedCtx *args)
     g_platform_guard->buf_release(uris, g_servers_owner);
 }
 
+// The URIs of the files gone whose entries a walk took out of `store`, each ended by a 0, in a cell of the temporary
+// tier
+typedef struct
+{
+    Keyed *store;
+    char *uris;
+    VerbaLinea line;
+} GoneFindings;
+
+// An entry whose file no longer exists taken out, and its URI put in the line. A file that the editor has open
+// keeps its entry, as its text is still on the screen
+static void gone_find(const EachKeyedEntryCfg *args)
+{
+    GoneFindings *const gone = args->context;
+    char key[PATH_MAX_LEN];
+    char uri[PATH_MAX_LEN];
+    unsigned long long uri_bytes = 0ULL;
+    if (changed_entry_gone(args, key, uri, &uri_bytes) &&
+        (EMBED_CALL(keyed_key.find_hash, KeyedKeyCfg, .keyed = &s_servers_texts, .key = key,
+                    .hash = args->entry.hash) == KEYED_NONE))
+    {
+        mmgr_line_put_n(&gone->line, uri, uri_bytes + 1ULL);
+        EMBED_CALL(keyed_key_adjacent.remove, KeyedKeyAdjacentCfg, .keyed_out = gone->store, .key = key);
+    }
+}
+
+// the entries of both stores whose files no longer exist, found as a job of the stores ring
+static void gone_findings_job(void *context)
+{
+    // Explicit cast reads the context as the files gone
+    GoneFindings *const gone = (GoneFindings *)context;
+    Keyed *const stores[SERVERS_EMIT_STORES] = {&s_servers_published, &s_servers_checked};
+    unsigned long long capacity = 1ULL;
+    for (unsigned int store = 0u; store < SERVERS_EMIT_STORES; store += 1u)
+    {
+        capacity += EMBED_CALL(keyed_table.listed_size, KeyedCfg, .keyed = stores[store]);
+    }
+    gone->uris = g_platform_guard->temporary_buf_alloc(capacity, g_servers_owner);
+    gone->line = mmgr_line_over(gone->uris, capacity);
+    for (unsigned int store = 0u; (gone->uris != EMBED_NULL) && (store < SERVERS_EMIT_STORES); store += 1u)
+    {
+        gone->store = stores[store];
+        EMBED_CALL(keyed_each_table.each, KeyedEachCfg, .keyed = stores[store], .each = gone_find, .context = gone);
+    }
+}
+
+static void findings_gone_clear(const ServersSink *sink)
+{
+    GoneFindings gone = {EMBED_NULL, EMBED_NULL, {EMBED_NULL, 0ULL, 0ULL}};
+    servers_stores_run(gone_findings_job, &gone);
+    const unsigned long long size = mmgr_line_ok(&gone.line) ? gone.line.at : 0ULL;
+    for (unsigned long long at = 0ULL; at < size;
+         at += cellul.len(&(CatenaFinitaCfg){.src = gone.uris + at, .cap = POOL_BYTES}) + 1ULL)
+    {
+        EMBED_CALL(servers_changed_removed_emit, ServersChangedCtx, .uri = gone.uris + at, .sink = sink);
+    }
+    g_platform_guard->buf_release(gone.uris, g_servers_owner);
+}
+
+static void findings_file_checked(const char *path, const ServersSink *sink)
+{
+    if (!EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = path))
+    {
+        findings_gone_clear(sink);
+    }
+}
+
 void servers_on_change(const ServersRootSinkCountCfg *args)
 {
     // the state of this call
@@ -2096,10 +2187,17 @@ void servers_on_change(const ServersRootSinkCountCfg *args)
     if (!EMBED_CALL(servers_files_count_internal.check_files_change, ServersFilesCountCtx, .root = args->root,
                     .files = args->files, .count = args->count, .sink_out = &emit))
     {
+        // the check of the tree is off, and a file that the editor had open can have findings all the same
+        char root[PATH_MAX_LEN];
+        if (EMBED_CALL(files_checked_sink, ServersFilesCtx, .root = root, .sink = &emit))
+        {
+            findings_gone_clear(&emit);
+        }
         return;
     }
     EMBED_CALL(changed_emit, ServersChangedCtx, .batch = batch, .root = args->root, .files = args->files,
                .count = args->count, .sink = &emit);
+    findings_gone_clear(&emit);
     for (unsigned int at = 0u; at < args->count; at += 1u)
     {
         char path[PATH_MAX_LEN];
@@ -2555,9 +2653,6 @@ static void servers_store_cleared(const KeyedNameCfg *args)
     KeyedNameCfg cleared = *args;
     servers_stores_run(servers_stores_cleared_job, &cleared);
 }
-
-// the stores that the code reads a file's report from, in the order of its diagnostics: its server's and its checkers'
-#define SERVERS_EMIT_STORES 2u
 
 // whether a server's report that a class has no such attribute names an attribute that the class's family sets. The
 // code keeps what the file's family sets one to a line, as `class attribute`
@@ -3359,6 +3454,7 @@ static void own_job(const ServersJobCfg *args)
     {
         EMBED_CALL(servers_size_internal.findings_store, ServersSizeCtx, .id = SERVERS_OWN, .found = found.cell,
                    .size = platform_text_size(&found), .always = 1, .sink = &own->sink);
+        findings_file_checked(own->path, &own->sink);
     }
     platform_text_ended(&found);
 }
@@ -3819,6 +3915,7 @@ static void checkers_file_job(const ServersJobCfg *args)
     {
         EMBED_CALL(servers_size_internal.findings_store, ServersSizeCtx, .id = one->id, .found = found.cell,
                    .size = platform_text_size(&found), .always = 0, .sink = &one->sink);
+        findings_file_checked(one->path, &one->sink);
     }
     platform_text_ended(&found);
 }

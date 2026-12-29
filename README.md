@@ -39,6 +39,7 @@ its declarations and its leaves. A leaf is one token of the grammar, or the blan
   A close with no save drops the edits, and the worker then walks the file again.
 - **A file with no symbols has a row in Problems.** The row tells that the disk did not give the file, or that the
   memory had no room for its names. The row goes as the walk reads the file, and as the file goes.
+- **The errors of a deleted file go from Problems.** A file that is still open keeps them until it closes.
 - **One limit remains.** The walk leaves out a file whose language names no declaration.
 
 ## Long files

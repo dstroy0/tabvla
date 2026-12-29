@@ -124,9 +124,9 @@ static char s_taken_out[1024];
 
 static unsigned long long listed_size_given(const KeyedCfg *args)
 {
-    (void)args;
     unsigned long long size = 0ULL;
-    for (unsigned int at = 0u; at < s_entries; at += 1u)
+    // the entries are of the published diagnostics, and the checkers' store has none
+    for (unsigned int at = 0u; (args->keyed == &s_test_published) && (at < s_entries); at += 1u)
     {
         size += (unsigned long long)s_entry[at].key_size + s_entry[at].adjacent_size + 2ULL;
     }
@@ -135,7 +135,7 @@ static unsigned long long listed_size_given(const KeyedCfg *args)
 
 static void each_given(const KeyedEachCfg *args)
 {
-    for (unsigned int at = 0u; at < s_entries; at += 1u)
+    for (unsigned int at = 0u; (args->keyed == &s_test_published) && (at < s_entries); at += 1u)
     {
         EMBED_CALL(args->each, EachKeyedEntryCfg, .context = args->context, .entry = s_entry[at]);
     }
@@ -147,6 +147,19 @@ static void remove_given(const KeyedKeyAdjacentCfg *args)
     mmgr_line_put(&line, args->key);
     mmgr_line_ch(&line, '|');
     (void)mmgr_line_finish(&line);
+    // the store does not have the entry any more
+    for (unsigned int at = 0u; at < s_entries; at += 1u)
+    {
+        char key[8] = {0};
+        const embed_word bytes = (s_entry[at].key_size < 8u) ? s_entry[at].key_size : 7u;
+        (void)g_platform_guard->movable_buf_read(
+            &(CarcerMovableCfg){.cell = s_entry[at].cell, .offset = 0u, .dst = key, .bytes = bytes});
+        if (cellul.eq(&(CatenaFinitaCfg){.src = key, .other = args->key, .cap = POOL_BYTES}))
+        {
+            s_entries -= 1u;
+            s_entry[at] = s_entry[s_entries];
+        }
+    }
 }
 
 // the tree's path of a file: the path as it is, or nothing where the case asks for none
@@ -570,9 +583,9 @@ void test_a_tree_with_no_list_ends_the_round_before_the_check(void)
 
 void test_each_cell_of_the_round_refused_ends_it_before_the_check(void)
 {
-    // the cells after the two of the events, in turn. They are the places, the files again and the files'
-    // toolchains, then the toolchains' names and their languages
-    for (unsigned int refused = 3u; refused <= 7u; refused += 1u)
+    // the cells after the two of the events and the one of the findings gone, in turn. They are the places, the files
+    // again and the files' toolchains, then the toolchains' names and their languages
+    for (unsigned int refused = 4u; refused <= 8u; refused += 1u)
     {
         s_refused_at = refused;
         s_taken = 0u;

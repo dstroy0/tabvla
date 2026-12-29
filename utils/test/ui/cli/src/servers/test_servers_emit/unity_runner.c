@@ -4,8 +4,8 @@
 #include "unity.h"
 #include "embed_atomic.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "includes/develop/servers/servers_internal.h"
 #include "base/system_calls/command_line_base.h"
+#include "includes/develop/servers/servers_internal.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -142,13 +142,13 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_report_that_a_later_one_crosses_does_not_stand_over_it, "test_a_report_that_a_later_one_crosses_does_not_stand_over_it", 453);
   run_test(test_a_file_with_no_sink_for_diagnostics_or_no_file_uri_or_nothing_stored, "test_a_file_with_no_sink_for_diagnostics_or_no_file_uri_or_nothing_stored", 468);
   run_test(test_a_file_under_the_tree_or_a_mount_shows_by_its_place_there, "test_a_file_under_the_tree_or_a_mount_shows_by_its_place_there", 486);
-  run_test(test_a_path_shows_from_the_tree_or_a_mount_by_each_separator, "test_a_path_shows_from_the_tree_or_a_mount_by_each_separator", 528);
-  run_test(test_a_report_of_an_attribute_that_the_class_family_sets_is_left_out, "test_a_report_of_an_attribute_that_the_class_family_sets_is_left_out", 557);
-  run_test(test_a_name_that_a_build_tool_gives_is_not_reported_undefined, "test_a_name_that_a_build_tool_gives_is_not_reported_undefined", 604);
-  run_test(test_a_cell_that_the_pool_refuses_leaves_its_part_out, "test_a_cell_that_the_pool_refuses_leaves_its_part_out", 668);
-  run_test(test_a_paths_published_diagnostics_are_copied_out, "test_a_paths_published_diagnostics_are_copied_out", 698);
-  run_test(test_the_files_that_report_an_attribute_go_out_again, "test_the_files_that_report_an_attribute_go_out_again", 718);
-  run_test(test_a_stores_entry_goes_once_removed_and_all_once_cleared, "test_a_stores_entry_goes_once_removed_and_all_once_cleared", 754);
+  run_test(test_a_path_shows_from_the_tree_or_a_mount_by_each_separator, "test_a_path_shows_from_the_tree_or_a_mount_by_each_separator", 530);
+  run_test(test_a_report_of_an_attribute_that_the_class_family_sets_is_left_out, "test_a_report_of_an_attribute_that_the_class_family_sets_is_left_out", 559);
+  run_test(test_a_name_that_a_build_tool_gives_is_not_reported_undefined, "test_a_name_that_a_build_tool_gives_is_not_reported_undefined", 606);
+  run_test(test_a_cell_that_the_pool_refuses_leaves_its_part_out, "test_a_cell_that_the_pool_refuses_leaves_its_part_out", 670);
+  run_test(test_a_paths_published_diagnostics_are_copied_out, "test_a_paths_published_diagnostics_are_copied_out", 700);
+  run_test(test_the_files_that_report_an_attribute_go_out_again, "test_the_files_that_report_an_attribute_go_out_again", 720);
+  run_test(test_a_stores_entry_goes_once_removed_and_all_once_cleared, "test_a_stores_entry_goes_once_removed_and_all_once_cleared", 756);
 
   return UNITY_END();
 }

@@ -7,6 +7,7 @@
 // The environment, the start of the remote mode and the close of the programs are the case's own. The start records
 // what the window asked of it and starts no link. The read of an address is the tree's own
 #include "base/system_calls/query_internal.h"
+#include "includes/develop/servers/servers.h"
 #include "program/command_line/command_line.h"
 #include "ui/cli/src/remote/remote_mode.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
@@ -60,13 +61,27 @@ static void programs_closed_given(void)
     s_programs_closed = 1;
 }
 
+// the rounds of the servers that the window began, and how many files the last one named
+static unsigned int s_rounds;
+static unsigned int s_round_files;
+
+static void servers_change_given(const ServersRootSinkCountCfg *args)
+{
+    s_rounds += 1u;
+    s_round_files = args->count;
+}
+
+static const ServersRootSinkCountNs s_test_servers = {.change = servers_change_given};
+
 static const QueryNameValueNs s_test_environment = {.environment_read = environment_read_given};
 
-// the source compiled here, with the case's environment, remote mode and programs
+// the source compiled here, with the case's environment, servers, remote mode and programs
+#define servers_root_sink_count s_test_servers
 #define query_name_value_internal s_test_environment
 #define cli_remote_mode_begun remote_mode_begun_given
 #define platform_programs_closed programs_closed_given
 #include "ui/cli/src/command_line/command_line_window.c"
+#undef servers_root_sink_count
 #undef query_name_value_internal
 #undef cli_remote_mode_begun
 #undef platform_programs_closed
@@ -86,6 +101,8 @@ void setUp(void)
     s_folder[0] = '\0';
     s_begins = 1;
     s_programs_closed = 0;
+    s_rounds = 0u;
+    s_round_files = 0u;
     s_why[0] = '\0';
     memor.set(&(MemoriaCfg){.dst = &s_window, .val = 0, .bytes = EMBED_SIZEOF(s_window)});
 }
@@ -103,6 +120,20 @@ static int begun(const char *remote)
     const int began = window_remote_begun(&err_msg);
     (void)mmgr_line_finish(&err_msg);
     return began;
+}
+
+// ---- the changes of the disk ----
+
+void test_a_folder_whose_entry_went_begins_a_round_of_the_servers_with_no_file(void)
+{
+    const Picked none = {EMBED_NULL, 0u, 0ULL};
+    const Picked folder = {EMBED_NULL, 1u, 1ULL};
+    // no entry came or went, and the servers have no work
+    window_watch_take(&(CliWatchBatchCfg){.folders = &none, .files = &none, .git = 0, .lost = 0});
+    TEST_ASSERT_EQUAL_UINT(0u, s_rounds);
+    window_watch_take(&(CliWatchBatchCfg){.folders = &folder, .files = &none, .git = 0, .lost = 0});
+    TEST_ASSERT_EQUAL_UINT(1u, s_rounds);
+    TEST_ASSERT_EQUAL_UINT(0u, s_round_files);
 }
 
 // ---- the remote mode ----

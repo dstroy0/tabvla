@@ -213,6 +213,46 @@ void test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it(void)
     TEST_ASSERT_EQUAL_UINT(0u, files_waited(0u));
 }
 
+void test_the_findings_of_a_file_go_once_it_is_deleted_and_no_text_shows_it(void)
+{
+    static char s_root[PATH_MAX_LEN];
+    static const char s_text[] = "{\n  \"name\": ,\n}\n";
+    static const char *const s_files[1] = {"bad.json"};
+    cli_unity_folder("build/harness/servers_problems_gone", s_root);
+    const ServersSink sink = servers_problems_sink(&(ServersProblemsCfg){.root = s_root});
+    char full[PATH_MAX_LEN];
+    char why[256];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    int served = 0;
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = s_files[0], .joined = full);
+    for (unsigned int deleted_open = 0u; deleted_open < 2u; deleted_open += 1u)
+    {
+        TEST_ASSERT_TRUE(platform_file_written(full, s_text, EMBED_SIZEOF(s_text) - 1u));
+        (void)servers_open(&(ServersRootCfg){.root = s_root,
+                                             .path = full,
+                                             .language = "json",
+                                             .text = s_text,
+                                             .size = EMBED_SIZEOF(s_text) - 1u,
+                                             .sink = &sink,
+                                             .served = &served,
+                                             .err_msg = &err_msg});
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(1u, files_waited(1u), "the open file has its findings");
+        if (deleted_open == 0u)
+        {
+            (void)servers_close(&(ServersPathOutErrMsgFromToCfg){.path = full, .err_msg = &err_msg});
+        }
+        TEST_ASSERT_TRUE(platform_file_removed(full));
+        servers_on_change(&(ServersRootSinkCountCfg){.root = s_root, .sink = &sink, .count = 1u, .files = s_files});
+        if (deleted_open != 0u)
+        {
+            (void)servers_problems_step();
+            TEST_ASSERT_EQUAL_UINT_MESSAGE(1u, servers_problems_counts().files, "an open text keeps its findings");
+            (void)servers_close(&(ServersPathOutErrMsgFromToCfg){.path = full, .err_msg = &err_msg});
+        }
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(0u, files_waited(0u), "the findings went");
+    }
+}
+
 void test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report(void)
 {
     static const char *const s_paths[TEST_WRITERS] = {"src/a.c", "src/b.c", "src/c.c", "src/d.c"};
@@ -398,6 +438,7 @@ static const char *const s_fixture_problems[] = {
     "test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line",
     "test_the_problems_at_a_place_are_told_the_worst_first",
     "test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it",
+    "test_the_findings_of_a_file_go_once_it_is_deleted_and_no_text_shows_it",
     "test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report",
     EMBED_NULL};
 static const char *const s_fixture_ssh[] = {

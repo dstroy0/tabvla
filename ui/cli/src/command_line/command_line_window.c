@@ -95,6 +95,17 @@ static int window_path_order(const void *one, const void *other)
                       .other_pointer = *(const char *const *)other);
 }
 
+// A round of the servers with no file written, where an entry of a folder came or went. The watch names the folder of a
+// file that goes, and not the file. The servers then look for the files that they have findings of
+static void window_files_gone(const CliWatchBatchCfg *args)
+{
+    if ((args->folders->count != 0u) || args->lost)
+    {
+        EMBED_CALL(servers_root_sink_count.change, ServersRootSinkCountCfg, .root = command_line_root(),
+                   .files = EMBED_NULL, .count = 0u);
+    }
+}
+
 // On the watch's thread. Each file written goes to the tree's runs, and a lost batch marks them. Then the files go in
 // order, each once, without those git leaves out. They go into the tree's branches, and to the servers and the tree's
 // check
@@ -143,6 +154,7 @@ static void window_watch_take(const CliWatchBatchCfg *args)
                       : EMBED_NULL;
     if (cell == EMBED_NULL)
     {
+        window_files_gone(args);
         return;
     }
     // the paths' list lies first in the cell, which keeps it aligned, and the paths after it
@@ -175,6 +187,10 @@ static void window_watch_take(const CliWatchBatchCfg *args)
         EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = root, .paths = path, .count = unique);
         EMBED_CALL(servers_root_sink_count.change, ServersRootSinkCountCfg, .root = root, .files = path,
                    .count = unique);
+    }
+    else
+    {
+        window_files_gone(args);
     }
     g_platform_guard->buf_release(cell, g_command_line_owner);
 }
