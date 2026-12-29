@@ -10,6 +10,7 @@
 #include "base/pool/pool.h"
 #include "includes/develop/editor/view.h"
 #include "platform/platform.h"
+#include "platform/posix/linux/linux_kernel.h"
 #include "text/document/document.h"
 #include "text/text.h"
 #include "ui/cli/src/editor/pages.h"
@@ -255,18 +256,24 @@ static void clipboard_has(const char *text, unsigned long long size, unsigned lo
     s_clipboard_stop = stop;
 }
 
-// the bytes of the shadow of the file `name`
-static unsigned long long shadow_bytes(const char *name)
+// the path of the shadow of the file `name` into the PATH_MAX_LEN bytes at `full`
+static void shadow_path(const char *name, char *full)
 {
     char beside[NAME_MAX_LEN];
-    char full[PATH_MAX_LEN];
-    unsigned long long size = 0ULL;
     VerbaLinea line = {beside, EMBED_SIZEOF(beside), 0ULL};
     mmgr_line_ch(&line, '.');
     mmgr_line_put(&line, name);
     mmgr_line_put(&line, ".~");
     TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&line));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = beside, .joined = full);
+}
+
+// the bytes of the shadow of the file `name`
+static unsigned long long shadow_bytes(const char *name)
+{
+    char full[PATH_MAX_LEN];
+    unsigned long long size = 0ULL;
+    shadow_path(name, full);
     TEST_ASSERT_TRUE(platform_file_size(full, &size));
     return size;
 }
@@ -543,3 +550,260 @@ void test_a_view_that_closes_in_a_long_paste_lets_the_paste_go(void)
     TEST_ASSERT_TRUE(platform_file_size(full, &size));
     TEST_ASSERT_EQUAL_UINT64(4ULL, size);
 }
+
+// the span from the row and the column `from` to `to` of the view under `key` selected
+static void span_selected(const char *key, const Position from, const Position to)
+{
+    const ViewInput span = {.type = VIEW_CURSOR, .row = 0ULL, .from = from, .to = to};
+    TEST_ASSERT_TRUE(took(key, &span));
+}
+
+// the wait for the index of the paged text `key`, as a worker takes no text before it
+static void index_ended(const char *key)
+{
+    char shape[256];
+    int indexed = 0;
+    for (unsigned int turn = 0u; !indexed && (turn < 20000u); turn += 1u)
+    {
+        VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+        VerbaLinea out = {shape, EMBED_SIZEOF(shape), 0ULL};
+        TEST_ASSERT_TRUE(
+            EMBED_CALL(cli_pages_path.shape, CliPagesPathCfg, .key = key, .out = &out, .err_msg = &err_msg));
+        TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&out));
+        indexed = cellul.has(&(CatenaFinitaCfg){
+            .src = shape, .cap = 256u, .other = "\"indexed\":true", .other_cap = PLATFORM_TEXT_TO_TERMINATOR});
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = indexed ? 0u : 1u);
+    }
+    TEST_ASSERT_TRUE(indexed);
+}
+
+// `text` typed over the selection, whose long text a worker must take
+static void typed_with_worker(const char *key, const char *text, unsigned long long length)
+{
+    CliView copy;
+    int stands_in = 0;
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, text, length), s_why);
+    CliView *const view = EMBED_CALL(view_get, ViewCtx, .key = key, .copy = &copy);
+    TEST_ASSERT_NOT_NULL(view);
+    // a place that is the stand-in itself changes no step
+    for (unsigned long long at = 1ULL; !stands_in && (at < 64ULL); at += 1ULL)
+    {
+        const PagesTakenPlace place = {.stand_in = (1ULL << 63u) | at, .table = (1ULL << 63u) | at};
+        stands_in = view_taken_placed(view, &place);
+    }
+    TEST_ASSERT_TRUE(stands_in);
+}
+
+// a file of `lines` lines at s_pasted open in the view under `key`. The return is its bytes
+static unsigned long long long_opened(const char *name, unsigned int lines, char *key)
+{
+    const unsigned long long size = pasted_lines(lines);
+    s_pasted[size] = 0;
+    opened(name, s_pasted, key);
+    index_ended(key);
+    return size;
+}
+
+// the byte of s_pasted that the line `line` starts at
+static unsigned long long line_byte(unsigned long long line)
+{
+    unsigned long long at = 0ULL;
+    for (unsigned long long passed = 0ULL; passed < line; at += 1ULL)
+    {
+        passed += (s_pasted[at] == '\n') ? 1ULL : 0ULL;
+    }
+    return at;
+}
+
+// the text at s_pasted with `text` in the place of the bytes from `from` to before `to`, into s_wanted
+static unsigned long long wanted_with(unsigned long long size, unsigned long long from, unsigned long long to,
+                                      const char *text)
+{
+    VerbaLinea wanted = {s_wanted, TEXT_MAX, 0ULL};
+    mmgr_line_put_n(&wanted, s_pasted, from);
+    mmgr_line_put(&wanted, text);
+    mmgr_line_put_n(&wanted, s_pasted + to, size - to);
+    return mmgr_line_finish(&wanted);
+}
+
+void test_a_long_delete_comes_back_while_its_worker_goes_on_and_after_a_save(void)
+{
+    char key[NAME_MAX_LEN];
+    const unsigned long long size = long_opened("ring.txt", 700000u, key);
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    const ViewInput redo = {.type = EDITOR_VIEW_KEY, .name = "redo"};
+    const unsigned long long from = line_byte(10ULL) + 3ULL;
+    const unsigned long long to = line_byte(699990ULL) + 2ULL;
+    span_selected(key, (Position){10ULL, 3ULL}, (Position){699990ULL, 2ULL});
+    typed_with_worker(key, "z", 1ULL);
+    // the undo comes at once, and it waits for the worker of its text
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "ring.txt", s_pasted, size);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &redo), s_why);
+    saved_as(key, "ring.txt", s_wanted, wanted_with(size, from, to, "z"));
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "ring.txt", s_pasted, size);
+    // a second delete, with a save at once, which must not take the file from under the worker
+    span_selected(key, (Position){10ULL, 3ULL}, (Position){699990ULL, 2ULL});
+    typed_with_worker(key, "y", 1ULL);
+    saved_as(key, "ring.txt", s_wanted, wanted_with(size, from, to, "y"));
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "ring.txt", s_pasted, size);
+}
+
+// the save of the view under `key` begun on its worker, as the window begins it
+static void save_goes_on(const char *key)
+{
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    TEST_ASSERT_EQUAL_INT(VIEW_SAVE_GOES_ON, view_save_begin(&(ViewSaveCfg){.key = key, .err_msg = &err_msg}));
+}
+
+void test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on(void)
+{
+    char key[NAME_MAX_LEN];
+    char full[PATH_MAX_LEN];
+    unsigned long long read = 0ULL;
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    const unsigned long long size = long_opened("again.txt", 700000u, key);
+    const ViewCfg view = {.key = key};
+    const ViewSaveCfg save = {.key = key, .err_msg = &err_msg};
+    const ViewInput all = {.type = EDITOR_VIEW_KEY, .name = "select-all"};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    TEST_ASSERT_EQUAL_INT(0, view_modified(&view));
+    TEST_ASSERT_TRUE(took(key, &all));
+    typed_with_worker(key, "z", 1ULL);
+    save_goes_on(key);
+    TEST_ASSERT_EQUAL_INT(1, view_modified(&view));
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    // the save that goes on writes the short text, and the long one is a change that the next save must write
+    TEST_ASSERT_EQUAL_INT(1, view_modified(&view));
+    save_goes_on(key);
+    ViewSaveState state = VIEW_SAVE_GOES_ON;
+    for (unsigned int turn = 0u; (state == VIEW_SAVE_GOES_ON) && (turn < 20000u); turn += 1u)
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+        state = view_save_state(&save);
+    }
+    TEST_ASSERT_EQUAL_INT(VIEW_SAVE_DONE, state);
+    TEST_ASSERT_EQUAL_INT(0, view_modified(&view));
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = "again.txt", .joined = full);
+    TEST_ASSERT_TRUE(platform_file_read(full, (unsigned char *)s_saved, TEXT_MAX, &read));
+    TEST_ASSERT_EQUAL_UINT64(size, read);
+    TEST_ASSERT_TRUE(memor.cmp(&(MemoriaCfg){.src = s_saved, .other = s_pasted, .bytes = size}) == 0);
+}
+
+void test_edits_after_a_long_delete_undo_with_it_in_their_order(void)
+{
+    char key[NAME_MAX_LEN];
+    const unsigned long long size = long_opened("order.txt", 700000u, key);
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    const ViewInput start = {.type = VIEW_POSITION, .row = 0ULL, .column = 0ULL};
+    const unsigned long long from = line_byte(10ULL);
+    const unsigned long long to = line_byte(600000ULL);
+    span_selected(key, (Position){10ULL, 0ULL}, (Position){600000ULL, 0ULL});
+    typed_with_worker(key, "first\n", 6ULL);
+    // a second long text goes out while the first is on its way
+    const unsigned long long rest = line_byte(699000ULL);
+    span_selected(key, (Position){11ULL, 0ULL}, (Position){99011ULL, 0ULL});
+    typed_with_worker(key, "second\n", 7ULL);
+    TEST_ASSERT_TRUE(took(key, &start));
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "top\n", 4ULL), s_why);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "order.txt", s_wanted, wanted_with(size, from, rest, "first\nsecond\n"));
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "order.txt", s_wanted, wanted_with(size, from, to, "first\n"));
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "order.txt", s_pasted, size);
+}
+
+void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(void)
+{
+    char key[NAME_MAX_LEN];
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    const unsigned long long size = long_opened("step.txt", 700000u, key);
+    const ViewInput all = {.type = EDITOR_VIEW_KEY, .name = "select-all"};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    TEST_ASSERT_TRUE(took(key, &all));
+    typed_with_worker(key, "z", 1ULL);
+    unsigned int turn = 0u;
+    while (view_taken_step(&err_msg) && (turn < 20000u))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+        turn += 1u;
+    }
+    TEST_ASSERT_TRUE(turn < 20000u);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, err_msg.at);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    saved_as(key, "step.txt", s_pasted, size);
+    // the text closes under a worker that reads it, and its file opens anew
+    TEST_ASSERT_TRUE(took(key, &all));
+    typed_with_worker(key, "z", 1ULL);
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    TEST_ASSERT_EQUAL_INT(0, pages_taken_reads(EMBED_NULL));
+    opened("step.txt", "one\n", key);
+    TEST_ASSERT_EQUAL_INT(0, view_taken_step(&err_msg));
+    saved_as(key, "step.txt", "one\n", 4ULL);
+}
+
+#if defined(__linux__)
+// the permission bits `mode` of the shadow of the file `name`
+static void shadow_mode(const char *name, unsigned int mode)
+{
+    char full[PATH_MAX_LEN];
+    shadow_path(name, full);
+    // -100 is AT_FDCWD, the folder of the process
+    TEST_ASSERT_EQUAL_INT(0, (int)linux_call3(LINUX_CALL_FCHMODAT, -100L, (long)full, (long)mode));
+}
+
+void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void)
+{
+    char key[NAME_MAX_LEN];
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    const unsigned long long size = long_opened("refused.txt", 800000u, key);
+    const ViewInput all = {.type = EDITOR_VIEW_KEY, .name = "select-all"};
+    const ViewInput undo = {.type = EDITOR_VIEW_KEY, .name = "undo"};
+    TEST_ASSERT_TRUE(took(key, &all));
+    typed_with_worker(key, "z", 1ULL);
+    shadow_mode("refused.txt", 0400u);
+    unsigned int turn = 0u;
+    while (view_taken_step(&err_msg) && (turn < 20000u))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+        turn += 1u;
+    }
+    TEST_ASSERT_TRUE(turn < 20000u);
+    TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&err_msg));
+    TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.text-taken-kept"), s_why);
+    TEST_ASSERT_EQUAL_INT(1, pages_taken_unwritten());
+    // the next step does not tell it again
+    err_msg.at = 0ULL;
+    TEST_ASSERT_EQUAL_INT(0, view_taken_step(&err_msg));
+    TEST_ASSERT_EQUAL_UINT64(0ULL, err_msg.at);
+    // the undo tries again, and its step stays where the shadow refuses once more
+    TEST_ASSERT_FALSE(took(key, &undo));
+    TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.text-taken-kept"), s_why);
+    TEST_ASSERT_EQUAL_INT(1, pages_taken_unwritten());
+    shadow_mode("refused.txt", 0600u);
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &undo), s_why);
+    TEST_ASSERT_EQUAL_INT(0, pages_taken_unwritten());
+    saved_as(key, "refused.txt", s_pasted, size);
+    // a shadow that takes no byte refuses the delete itself, and the text stays
+    shadow_mode("refused.txt", 0400u);
+    TEST_ASSERT_TRUE(took(key, &all));
+    TEST_ASSERT_FALSE(typed(key, "z", 1ULL));
+    TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.text-taken-unwritten"), s_why);
+    shadow_mode("refused.txt", 0600u);
+    saved_as(key, "refused.txt", s_pasted, size);
+    // a close lets a refused text go
+    TEST_ASSERT_TRUE(took(key, &all));
+    typed_with_worker(key, "z", 1ULL);
+    shadow_mode("refused.txt", 0400u);
+    while (view_taken_step(&err_msg))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+    }
+    TEST_ASSERT_EQUAL_INT(1, pages_taken_unwritten());
+    view_close(&(ViewCfg){.key = key});
+    TEST_ASSERT_EQUAL_INT(0, pages_taken_unwritten());
+}
+#endif

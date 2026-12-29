@@ -125,6 +125,8 @@ typedef struct
 // whether the view knows it. The view reads a line's units once for the moves along it. Then whether its close waits on
 // a second press, and whether its text changed.
 //
+// `saving` is 1 while a worker writes the text to its file, up to the read of its end (view_save_state).
+//
 // `sealed` is 1 for a file that shows its pages, as a PDF does. Its view has no text to edit, and a save writes
 // nothing.
 //
@@ -139,6 +141,7 @@ typedef struct
 {
     int used;
     int closing;
+    int saving;
     char key[NAME_MAX_LEN];
     char path[PATH_MAX_LEN];
     char served[PATH_MAX_LEN];

@@ -2128,6 +2128,8 @@
     "view-write.not-enough-memory-undo": "not enough memory for the undo steps",
     "view-write.not-enough-memory-word": "not enough memory for the word wrap",
     "view-write.paste-cursors": "the text is too long to paste at more than one cursor",
+    "view-write.text-taken-kept": "the text taken out did not go to the file beside yours; auto save waits, and undo tries again",
+    "view-write.text-taken-lost": "the text taken out did not go to the file beside yours, and undo cannot bring it back",
     "view-write.text-taken-unwritten": "the text to take out did not go to the file beside yours, and nothing changed",
     "view-write.paste-goes-on": "Paste: {u} MiB so far. Esc stops it.",
     "view-write.paste-unwritten": "the text to paste did not go to the file beside yours, and nothing was pasted",

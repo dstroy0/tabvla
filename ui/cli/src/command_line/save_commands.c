@@ -8,6 +8,7 @@
 
 #include "../code/line_history.h"
 #include "../editor/history.h"
+#include "../editor/pages_taken.h"
 #include "../editor/view_paste.h"
 #include "../editor/view_tidy.h"
 #include "../notebooks/notebook_cells.h"
@@ -93,6 +94,9 @@ int cli_save_commands_setting(const char *key, const char *value)
 
 // whether a paste went on at the last step
 static int s_pasting;
+
+// whether a worker kept a text for undo as the last step looked
+static int s_taking;
 
 // the text of `err_msg`, or the text `other` where it has none, as the notice of a refusal. Always 0
 static int save_refused(VerbaLinea *err_msg, const char *why, const char *other)
@@ -414,7 +418,7 @@ unsigned long long cli_save_commands_due_ms(unsigned long long now_ms)
     {
         return now_ms;
     }
-    int goes_on = s_pasting || (view_paste_going() != 0ULL);
+    int goes_on = s_pasting || (view_paste_going() != 0ULL) || s_taking || pages_taken_reads(EMBED_NULL);
     for (unsigned int at = 0u; at < SAVE_GOING_MAX; at += 1u)
     {
         goes_on = goes_on || s_going[at].taken;
@@ -423,8 +427,9 @@ unsigned long long cli_save_commands_due_ms(unsigned long long now_ms)
     {
         return now_ms + SAVE_GOING_MS;
     }
-    return (s_settings.autosave && (s_settings.edited_ms != 0ULL)) ? (s_settings.edited_ms + s_settings.autosave_ms)
-                                                                   : 0ULL;
+    // auto save that waits for a refused text has no time to wake for
+    const int saves = s_settings.autosave && (s_settings.edited_ms != 0ULL) && !pages_taken_unwritten();
+    return saves ? (s_settings.edited_ms + s_settings.autosave_ms) : 0ULL;
 }
 
 // The view `at` written to its file, whose close then waits no more. Local History keeps the file as it is before the
@@ -525,7 +530,8 @@ void cli_save_commands_edited(unsigned long long now_ms)
     s_settings.edited_ms = now_ms;
 }
 
-// the paste that goes on looked at, and put into its text where it ended. A notice tells why one did not go in
+// The paste that goes on looked at, and put into its text where it ended. The same for the texts that workers keep for
+// undo. A notice tells why one did not go in
 static void paste_going_step(unsigned long long now_ms)
 {
     const int pasted = s_pasting || (view_paste_going() != 0ULL);
@@ -537,6 +543,7 @@ static void paste_going_step(unsigned long long now_ms)
         // the rest of auto save starts as the text changes
         cli_save_commands_edited(now_ms);
     }
+    s_taking = view_taken_step(&err_msg);
     if (mmgr_line_finish(&err_msg) != 0ULL)
     {
         notice_post(&(NoticesCfg){.text = why, .failed = 1});
@@ -548,7 +555,7 @@ void cli_save_commands_step(unsigned long long now_ms)
     paste_going_step(now_ms);
     save_going_step(0);
     save_disk_step();
-    if (s_settings.autosave && (s_settings.edited_ms != 0ULL) &&
+    if (s_settings.autosave && (s_settings.edited_ms != 0ULL) && !pages_taken_unwritten() &&
         ((now_ms - s_settings.edited_ms) >= s_settings.autosave_ms))
     {
         s_settings.edited_ms = 0ULL;
@@ -558,7 +565,7 @@ void cli_save_commands_step(unsigned long long now_ms)
 
 void cli_save_commands_left(void)
 {
-    if (s_settings.autosave)
+    if (s_settings.autosave && !pages_taken_unwritten())
     {
         s_settings.edited_ms = 0ULL;
         (void)save_changed(0, 0);

@@ -6,6 +6,7 @@
 #include "base/pool/pool.h"
 #include "includes/develop/editor/view.h"
 #include "platform/platform.h"
+#include "platform/posix/linux/linux_kernel.h"
 #include "text/document/document.h"
 #include "text/text.h"
 #include "ui/cli/src/editor/pages.h"
@@ -28,6 +29,11 @@ extern void test_a_long_paste_goes_in_where_it_began_while_the_edits_go_on(void)
 extern void test_a_long_paste_takes_the_place_of_the_selection_and_the_text_typed_goes_after_it(void);
 extern void test_escape_and_a_program_that_stops_leave_the_text_of_a_long_paste_out(void);
 extern void test_a_view_that_closes_in_a_long_paste_lets_the_paste_go(void);
+extern void test_a_long_delete_comes_back_while_its_worker_goes_on_and_after_a_save(void);
+extern void test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on(void);
+extern void test_edits_after_a_long_delete_undo_with_it_in_their_order(void);
+extern void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(void);
+extern void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void);
 
 
 /*=======Mock Management=====*/
@@ -125,26 +131,41 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_view_that_closes_in_a_long_paste_lets_the_paste_go");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_long_delete_comes_back_while_its_worker_goes_on_and_after_a_save");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_edits_after_a_long_delete_undo_with_it_in_their_order");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/editor/test_view_files/test_view_files.c");
-  run_test(test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages, "test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages", 186);
-  run_test(test_a_paste_of_more_lines_than_the_store_colors_goes_in, "test_a_paste_of_more_lines_than_the_store_colors_goes_in", 191);
-  run_test(test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in, "test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in", 196);
-  run_test(test_a_span_of_a_paged_text_reads_as_its_lines, "test_a_span_of_a_paged_text_reads_as_its_lines", 201);
-  run_test(test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors, "test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors", 220);
-  run_test(test_a_text_with_no_file_stays_whole, "test_a_text_with_no_file_stays_whole", 235);
-  run_test(test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save, "test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save", 274);
-  run_test(test_a_paste_whose_program_stops_leaves_no_part_of_it, "test_a_paste_whose_program_stops_leaves_no_part_of_it", 306);
-  run_test(test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none, "test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none", 332);
-  run_test(test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back, "test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back", 378);
-  run_test(test_a_long_paste_goes_in_where_it_began_while_the_edits_go_on, "test_a_long_paste_goes_in_where_it_began_while_the_edits_go_on", 448);
-  run_test(test_a_long_paste_takes_the_place_of_the_selection_and_the_text_typed_goes_after_it, "test_a_long_paste_takes_the_place_of_the_selection_and_the_text_typed_goes_after_it", 485);
-  run_test(test_escape_and_a_program_that_stops_leave_the_text_of_a_long_paste_out, "test_escape_and_a_program_that_stops_leave_the_text_of_a_long_paste_out", 507);
-  run_test(test_a_view_that_closes_in_a_long_paste_lets_the_paste_go, "test_a_view_that_closes_in_a_long_paste_lets_the_paste_go", 530);
+  run_test(test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages, "test_a_paste_past_the_bound_of_a_whole_text_goes_into_the_pages", 187);
+  run_test(test_a_paste_of_more_lines_than_the_store_colors_goes_in, "test_a_paste_of_more_lines_than_the_store_colors_goes_in", 192);
+  run_test(test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in, "test_a_paste_past_the_bound_of_one_edit_of_a_put_goes_in", 197);
+  run_test(test_a_span_of_a_paged_text_reads_as_its_lines, "test_a_span_of_a_paged_text_reads_as_its_lines", 202);
+  run_test(test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors, "test_a_frame_of_a_paged_text_keeps_the_record_of_its_colors", 221);
+  run_test(test_a_text_with_no_file_stays_whole, "test_a_text_with_no_file_stays_whole", 236);
+  run_test(test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save, "test_a_paste_of_many_edits_is_one_step_of_undo_and_of_redo_after_a_save", 281);
+  run_test(test_a_paste_whose_program_stops_leaves_no_part_of_it, "test_a_paste_whose_program_stops_leaves_no_part_of_it", 313);
+  run_test(test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none, "test_a_paste_with_no_units_at_two_cursors_gives_its_reason_and_an_empty_one_gives_none", 339);
+  run_test(test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back, "test_a_delete_past_the_room_of_a_cell_goes_out_and_comes_back", 385);
+  run_test(test_a_long_paste_goes_in_where_it_began_while_the_edits_go_on, "test_a_long_paste_goes_in_where_it_began_while_the_edits_go_on", 455);
+  run_test(test_a_long_paste_takes_the_place_of_the_selection_and_the_text_typed_goes_after_it, "test_a_long_paste_takes_the_place_of_the_selection_and_the_text_typed_goes_after_it", 492);
+  run_test(test_escape_and_a_program_that_stops_leave_the_text_of_a_long_paste_out, "test_escape_and_a_program_that_stops_leave_the_text_of_a_long_paste_out", 514);
+  run_test(test_a_view_that_closes_in_a_long_paste_lets_the_paste_go, "test_a_view_that_closes_in_a_long_paste_lets_the_paste_go", 537);
+  run_test(test_a_long_delete_comes_back_while_its_worker_goes_on_and_after_a_save, "test_a_long_delete_comes_back_while_its_worker_goes_on_and_after_a_save", 629);
+  run_test(test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on, "test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on", 661);
+  run_test(test_edits_after_a_long_delete_undo_with_it_in_their_order, "test_edits_after_a_long_delete_undo_with_it_in_their_order", 695);
+  run_test(test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go, "test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go", 719);
+  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 758);
 
   return UNITY_END();
 }

@@ -17,6 +17,7 @@
 #define PAGES_H
 #include "../../../../includes/develop/editor/view.h"
 #include "embed_dispatch_layout.h"
+#include "pages_taken.h"
 #include "text/document/document.h"
 #include "text/file_paging/file_paging.h"
 
@@ -37,6 +38,7 @@ typedef struct CliPagesPathCfg CliPagesPathCfg;
 typedef struct CliPagesCfg CliPagesCfg;
 typedef struct CliPagesViewCfg CliPagesViewCfg;
 typedef struct CliPagesUndoCfg CliPagesUndoCfg;
+typedef struct CliPagesTakenCfg CliPagesTakenCfg;
 
 // the file at `path`, opened as the paged text `key`, with its index read on a thread of its own. The code writes its
 // shape as `{"lines", "indexed", "size"}`. 1, or 0 with why given (cli_pages.c)
@@ -118,6 +120,10 @@ int cli_pages_undo_put(const CliPagesUndoCfg *args);
 // is the byte of the table, or 0 where the key holds no text or the table finds no room. The text then has no table,
 // and an edit reads all of it (cli_pages.c)
 unsigned long long cli_pages_undo_table_put(const CliPagesUndoCfg *args);
+// The begin of a long text on its way out of the paged text `key`, for the worker of pages_taken.c alone. Its first
+// line and its last line go to the shadow, and `table` gets their places. `copy` is a copy of the pieces, and `mark` is
+// the mark of the file that it reads. `reads` is 1 from there on (cli_pages.c)
+PagesTakenAnswer cli_pages_taken_begin(const CliPagesTakenCfg *args);
 // the line ends in the text of `edit`. The caller of an edit whose text is in the shadow counted them (cli_pages.c)
 unsigned long long cli_pages_edit_lines(const Edit *edit);
 // the lines written since the read of the file, each run written as `[from, to]`. 1, or 0 with the reason written
@@ -191,6 +197,17 @@ struct CliPagesUndoCfg
     unsigned long long *at_out;
     FilePageTable *table;
     const CellOwner *owner;
+};
+
+struct CliPagesTakenCfg
+{
+    const char *key;
+    Position from;
+    Position to;
+    FilePaged *copy;
+    FilePageTable *table;
+    unsigned long long *mark;
+    embed_atomic_u32 *reads;
 };
 
 struct CliPagesFromCfg

@@ -48,6 +48,7 @@
 #include "window_wakes.h"
 #include "wordmark.h"
 
+#include "../../cli/src/editor/pages_taken.h"
 #include "../../cli/src/editor/view_paste.h"
 #include "../../cli/src/print/print_form.h"
 #include "../../cli/src/sheets/sheet.h"
@@ -217,6 +218,7 @@ void gui_window_end(const GuiWindowCfg *args)
     (void)args;
     gui_frames.given();
     view_paste_end();
+    pages_taken_left(EMBED_NULL);
     cli_save_commands_ended();
     view_session_save(&(ViewAtCfg){.root = command_line_root()});
     terminal_tabs_end();

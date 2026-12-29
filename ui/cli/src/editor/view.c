@@ -413,6 +413,7 @@ static void view_cells_released(const ViewCtx *args)
     {
         view_paste_left();
     }
+    pages_taken_left(args->view->key);
     EMBED_CALL(undo_steps.end, UndoStepsCfg, .steps = &args->view->undo);
     (void)g_platform_guard->movable_buf_release(args->view->fold, g_views_owner);
     (void)g_platform_guard->movable_buf_release(args->view->find_query, g_views_owner);
@@ -3812,12 +3813,38 @@ static void view_taken_part(const ViewSpanPart *part)
 
 // The cell of an edit whose span is long, with the text of the span in the shadow. No cell takes that text, and thus an
 // edit takes out a span of any size. A span under VIEW_UNDO_KEPT bytes writes nothing, and `*shorter` is then 1. The
-// return is EMBED_NULL for that span too, and where a read or a write fails, with why given
+// return is EMBED_NULL for that span too, and where a read or a write fails, with why given.
+//
+// A worker takes a span of many bytes, and the edit goes on at once (pages_taken.h)
 static CliViewEdit *view_edit_taken(const ViewCtx *args, int *shorter)
 {
+    *shorter = 0;
+    unsigned long long stand_in = 0ULL;
+    const PagesTakenAnswer begun = pages_taken_begin(
+        &(PagesTakenCfg){.key = args->view->key, .from = args->from, .to = args->to, .stand_in = &stand_in});
+    if (begun != PAGES_TAKEN_SHORT)
+    {
+        // the worker has the text, and the step of undo has the stand-in for its place
+        CliViewEdit *const long_made = (begun == PAGES_TAKEN_BEGUN)
+                                           ? g_platform_guard->temporary_buf_alloc(
+                                                 EMBED_SIZEOF(CliViewEdit) + args->append_bytes + 1ULL, g_views_owner)
+                                           : EMBED_NULL;
+        if (long_made == EMBED_NULL)
+        {
+            mmgr_line_put(args->err_msg, command_line_message("view-write.text-taken-unwritten"));
+            return EMBED_NULL;
+        }
+        *long_made = (CliViewEdit){.from = args->from,
+                                   .to = args->to,
+                                   .end = args->from,
+                                   .put = (char *)(long_made + 1),
+                                   .consumed_kept = 1,
+                                   .consumed_at = FILE_PAGE_SCATTERED,
+                                   .consumed_table = stand_in};
+        return long_made;
+    }
     ViewTaken taken = {.view = args->view,
                        .stage = g_platform_guard->temporary_buf_alloc(VIEW_TAKEN_STAGE, g_views_owner)};
-    *shorter = 0;
     int read = (taken.stage != EMBED_NULL) &&
                view_span_paged(args->view, (const Position[2]){args->from, args->to}, view_taken_part, &taken);
     if (read && (taken.written == 0ULL) && (taken.staged < VIEW_UNDO_KEPT))
@@ -3980,16 +4007,47 @@ static int view_edit(const ViewCtx *args)
                       .err_msg = args->err_msg);
 }
 
+// the place of a text that a worker kept, put into the edit of its step. 1, or 0 where the step went
+static int view_taken_placed(CliView *view, const PagesTakenPlace *place)
+{
+    return undo_edit_placed(&(UndoStepsCfg){.steps = &view->undo,
+                                            .stand_in = place->stand_in,
+                                            .taken_at = FILE_PAGE_SCATTERED,
+                                            .taken_table = place->table,
+                                            .taken_length = place->size});
+}
+
 // one edit of an undo or a redo written into the view, whose call is the context
 static int view_undo_write(const UndoWriteCfg *write)
 {
     const ViewCtx *const args = write->context;
+    PagesTakenPlace place = {.table = write->table, .size = write->length};
+    if (write->kept && pages_taken_stands_in(write->table))
+    {
+        // the worker of this text can still go on, and the undo waits for it alone
+        place.table = 0ULL;
+        if (pages_taken_waited(write->table, &place) && !place.kept)
+        {
+            (void)view_taken_placed(args->view, &place);
+        }
+        if (place.kept)
+        {
+            // the step keeps its stand-in, and the next undo tries again
+            mmgr_line_put(args->err_msg, command_line_message("view-write.text-taken-kept"));
+            return 0;
+        }
+    }
+    if (write->kept && (write->at == FILE_PAGE_SCATTERED) && (place.table == 0ULL))
+    {
+        mmgr_line_put(args->err_msg, command_line_message("view-write.text-taken-lost"));
+        return 0;
+    }
     // a long text is in the shadow of the paged text, and it goes in from there
-    const EditKept kept = {write->at, write->end.line - write->from.line, write->table};
+    const EditKept kept = {write->at, write->end.line - write->from.line, place.table};
     const Edit edit = {.from = write->from,
                        .to = write->to,
                        .text = write->text,
-                       .length = write->length,
+                       .length = place.size,
                        .kept = write->kept ? &kept : EMBED_NULL};
     const Edit *const edits[1] = {&edit};
     const unsigned int counts[1] = {1u};
@@ -7101,6 +7159,48 @@ int view_paste_step(VerbaLinea *err_msg)
     return call.result;
 }
 
+// one call of view_taken_step as a job of the views, with its result as the job ends
+typedef struct
+{
+    VerbaLinea *err_msg;
+    int result;
+} CliViewsJobTakenStep;
+
+// the job of view_taken_step, run by the thread that holds the claim of the views
+static void cli_view_taken_step_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliViewsJobTakenStep *const call = (CliViewsJobTakenStep *)context;
+    char key[NAME_MAX_LEN];
+    PagesTakenPlace place;
+    while (pages_taken_ended(key, &place))
+    {
+        CliView copy;
+        CliView *const view = EMBED_CALL(view_get, ViewCtx, .key = key, .copy = &copy);
+        const int kept = place.kept;
+        // a text that the shadow refused keeps its stand-in, which its step then has again
+        place.table = kept ? place.stand_in : place.table;
+        const int placed = (view != EMBED_NULL) && view_taken_placed(view, &place);
+        if (kept && !placed)
+        {
+            pages_taken_dropped(place.stand_in);
+        }
+        if (placed && (kept || (place.table == 0ULL)))
+        {
+            mmgr_line_put(call->err_msg,
+                          command_line_message(kept ? "view-write.text-taken-kept" : "view-write.text-taken-lost"));
+        }
+    }
+    call->result = pages_taken_reads(EMBED_NULL);
+}
+
+int view_taken_step(VerbaLinea *err_msg)
+{
+    CliViewsJobTakenStep call = {err_msg, 0};
+    cli_view_run(cli_view_taken_step_job, &call);
+    return call.result;
+}
+
 unsigned long long view_paste_going(void)
 {
     const int going = s_view_paste_mark.taken && !s_view_paste_mark.left;
@@ -7813,6 +7913,7 @@ static void cli_view_saved_run(const ViewCfg *args)
     if (view != EMBED_NULL)
     {
         EMBED_CALL(undo_steps.saved, UndoStepsCfg, .steps = &view->undo);
+        view->saving = 0;
         (void)g_platform_guard->movable_buf_write(
             &(CarcerMovableCfg){.cell = s_views,
                                 .offset = (unsigned long long)view->place * EMBED_SIZEOF(CliView),
@@ -7880,7 +7981,15 @@ static int cli_view_modified_run(const ViewCfg *args)
 {
     CliView copy;
     const CliView *const view = EMBED_CALL(view_get, ViewCtx, .key = args->key, .copy = &copy);
-    return (view != EMBED_NULL) && undo_steps_changed(&view->undo);
+    if (view == EMBED_NULL)
+    {
+        return 0;
+    }
+    // A save that goes on puts the text of its own point on the disk. An undo back to the save point before is then a
+    // change too, and the reader can save it
+    const int apart =
+        view->saving && (view->undo.saving_point_lost || (undo_steps_point(&view->undo) != view->undo.saving_point));
+    return apart || undo_steps_changed(&view->undo);
 }
 
 // One call of view_modified as a job of the views: its arguments, and its result as the job ends
@@ -7994,11 +8103,13 @@ static ViewSaveState cli_view_save_begin_run(const ViewSaveCfg *args)
                     .written = args->written, .context = args->context))
     {
         view->undo.save_point_lost = 1;
+        view->saving = 0;
         EMBED_CALL(view_record_put, ViewCtx, .view = view);
         return VIEW_SAVE_REFUSED;
     }
     view->undo.saving_point = undo_steps_point(&view->undo);
     view->undo.saving_point_lost = 0;
+    view->saving = 1;
     EMBED_CALL(view_record_put, ViewCtx, .view = view);
     return VIEW_SAVE_GOES_ON;
 }
@@ -8013,10 +8124,13 @@ static ViewSaveState cli_view_save_state_run(const ViewSaveCfg *args)
     }
     const CliPagesSave state =
         EMBED_CALL(cli_pages_path.save_state, CliPagesPathCfg, .key = args->key, .err_msg = args->err_msg);
+    if (state == CLI_PAGES_SAVE_GOES_ON)
+    {
+        return VIEW_SAVE_GOES_ON;
+    }
+    view->saving = 0;
     switch (state)
     {
-    case CLI_PAGES_SAVE_GOES_ON:
-        return VIEW_SAVE_GOES_ON;
     case CLI_PAGES_SAVE_DONE:
         view->undo.save_point = view->undo.saving_point;
         view->undo.save_point_lost = view->undo.saving_point_lost;
@@ -8027,7 +8141,9 @@ static ViewSaveState cli_view_save_state_run(const ViewSaveCfg *args)
         EMBED_CALL(view_record_put, ViewCtx, .view = view);
         return VIEW_SAVE_REFUSED;
     case CLI_PAGES_SAVE_NONE:
+    case CLI_PAGES_SAVE_GOES_ON:
     default:
+        EMBED_CALL(view_record_put, ViewCtx, .view = view);
         return VIEW_SAVE_NONE;
     }
 }

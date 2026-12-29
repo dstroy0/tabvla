@@ -461,6 +461,7 @@ static void cli_pages_open_job(void *context)
 int cli_pages_open(const CliPagesPathCfg *args)
 {
     CliPagesJobPagesOpen call = {args, 0};
+    pages_taken_settled(args->key, 1);
     cli_pages_run(cli_pages_open_job, &call);
     return call.result;
 }
@@ -1022,6 +1023,7 @@ static void cli_pages_release_job(void *context)
 
 void cli_pages_release(const CliPagesCfg *args)
 {
+    pages_taken_settled(args->key, 1);
     CliPagesJobPagesRelease call = {args};
     cli_pages_run(cli_pages_release_job, &call);
 }
@@ -1162,12 +1164,18 @@ EMBED_INLINE FilePageAnswer cli_kept_put(const PagesEditCtx *args)
     unsigned long long runs = 0ULL;
     unsigned long long opening = 0ULL;
     unsigned long long closing = 0ULL;
-    FilePagePiece *const run =
-        g_platform_guard->temporary_buf_alloc(((length / FILE_PAGE_SPAN) + 1ULL) * EMBED_SIZEOF(*run), g_editor_owner);
+    unsigned long long opening_at = at;
+    unsigned long long closing_at = at;
+    const unsigned long long max = file_paging_shadow_runs_max(
+        &(FilePagingShadowCfg){.paged = paged, .at = at, .size = length, .table = args->edit->kept->table});
+    FilePagePiece *const run = g_platform_guard->temporary_buf_alloc(max * EMBED_SIZEOF(*run), g_editor_owner);
     FilePageAnswer answer = (run != EMBED_NULL)
                                 ? file_paging_shadow_runs(&(FilePagingShadowCfg){.paged = paged,
                                                                                  .at = at,
                                                                                  .table = args->edit->kept->table,
+                                                                                 .run_max = max,
+                                                                                 .opening_at = &opening_at,
+                                                                                 .closing_at = &closing_at,
                                                                                  .size = length,
                                                                                  .run = run,
                                                                                  .runs = &runs,
@@ -1187,10 +1195,10 @@ EMBED_INLINE FilePageAnswer cli_kept_put(const PagesEditCtx *args)
         memor.cpy(&(MemoriaCfg){.dst = cell + first + last, .src = args->tail, .bytes = args->tail_length});
         cell[size - 1ULL] = '\n';
         answer = file_paging_shadow_read(
-            &(FilePagingShadowCfg){.paged = paged, .at = at, .bytes = cell + args->head, .size = opening});
+            &(FilePagingShadowCfg){.paged = paged, .at = opening_at, .bytes = cell + args->head, .size = opening});
         answer = (answer == FILE_PAGE_DONE)
                      ? file_paging_shadow_read(&(FilePagingShadowCfg){
-                           .paged = paged, .at = at + closing, .bytes = cell + first, .size = last})
+                           .paged = paged, .at = closing_at, .bytes = cell + first, .size = last})
                      : answer;
         // a text of one line is all head, with the tail after it on the same line
         const int lines = (opening != 0ULL) && (cell[first - 1ULL] == '\n');
@@ -1386,6 +1394,89 @@ unsigned long long cli_pages_undo_table_put(const CliPagesUndoCfg *args)
     // a key with no text leaves the table its cell
     file_paging_table_free(&(FilePagingTableCfg){.table = args->table, .owner = args->owner});
     return call.at;
+}
+
+// The bytes from which a text on its way out is long. A shorter one goes to the shadow before the caller could see a
+// worker end
+#define CLI_PAGES_TAKEN_LONG (1ULL << 20u)
+
+// one call of cli_pages_taken_begin as a job of the pages, with its answer as the job ends
+typedef struct
+{
+    const CliPagesTakenCfg *args;
+    PagesTakenAnswer answer;
+} CliPagesJobPagesTaken;
+
+// The two ends of the span put into the shadow and into the table. They are its first line from its place on, and its
+// last line up to its place. `lines` has the two. 1, or 0 where the shadow or the pool has no room
+static int taken_ends_put(CliPaged *one, const CliPagesTakenCfg *args, const FilePageLines *lines)
+{
+    FilePageTable *const table = args->table;
+    const char *const first = lines->text + lines->start[0];
+    const char *const last = lines->text + lines->start[1];
+    const unsigned long long from =
+        EMBED_CALL(cli_byte_at, PagesEditCtx, .line = first, .length = lines->length[0], .col = args->from.col);
+    const unsigned long long opening = lines->length[0] - from;
+    char *const cell = g_platform_guard->temporary_buf_alloc(opening + 1ULL, g_editor_owner);
+    if (cell == EMBED_NULL)
+    {
+        return 0;
+    }
+    memor.cpy(&(MemoriaCfg){.dst = cell, .src = first + from, .bytes = opening});
+    cell[opening] = '\n';
+    *table = (FilePageTable){.at = FILE_PAGE_SCATTERED, .opened = 1, .opening = opening + 1ULL, .size = opening + 1ULL};
+    table->tail = EMBED_CALL(cli_byte_at, PagesEditCtx, .line = last, .length = lines->length[1], .col = args->to.col);
+    const int put =
+        (file_paging_shadow_put(&(FilePagingShadowCfg){
+             .paged = &one->paged, .text = cell, .size = table->opening, .at_out = &table->opening_at}) ==
+         FILE_PAGE_DONE) &&
+        (file_paging_shadow_put(&(FilePagingShadowCfg){
+             .paged = &one->paged, .text = last, .size = table->tail, .at_out = &table->tail_at}) == FILE_PAGE_DONE);
+    g_platform_guard->buf_release(cell, g_editor_owner);
+    return put;
+}
+
+// the job of cli_pages_taken_begin, run by the thread that holds the claim of the pages
+static void cli_pages_taken_begin_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliPagesJobPagesTaken *const call = (CliPagesJobPagesTaken *)context;
+    const CliPagesTakenCfg *const args = call->args;
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    CliPaged *const one =
+        EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = args->key, .err_msg = &err_msg);
+    // a copy needs the whole index, and a span with no line end in it has no whole line for a worker
+    if ((one == EMBED_NULL) || (args->to.line <= args->from.line) || !EMBED_ATOMIC_LOAD(&one->paged.index.done) ||
+        (EMBED_CALL(file_paging_reach, FilePagingReadCfg, .paged = &one->paged, .from = args->from.line,
+                    .to = args->to.line + 1ULL) < CLI_PAGES_TAKEN_LONG) ||
+        !file_saving_mark(one->paged.path, args->mark))
+    {
+        return;
+    }
+    FilePageLines lines = {.owner = g_editor_owner};
+    const FilePageRange range[2] = {{args->from.line, args->from.line + 1ULL}, {args->to.line, args->to.line + 1ULL}};
+    if ((EMBED_CALL(file_paging_ranges_get, FilePagingRangesCfg, .paged = &one->paged, .range = range, .count = 2ULL,
+                    .lines = &lines) == FILE_PAGE_DONE) &&
+        !lines.full && (lines.count == 2ULL))
+    {
+        call->answer = PAGES_TAKEN_UNWRITTEN;
+        if (taken_ends_put(one, args, &lines) &&
+            (EMBED_CALL(file_paging_copy, FilePagingCopyCfg, .paged_read = &one->paged, .copy = args->copy) ==
+             FILE_PAGE_DONE))
+        {
+            EMBED_ATOMIC_STORE(args->reads, 1u);
+            call->answer = PAGES_TAKEN_BEGUN;
+        }
+    }
+    EMBED_CALL(file_paging_lines_free, FilePagingLinesCfg, .lines = &lines);
+}
+
+PagesTakenAnswer cli_pages_taken_begin(const CliPagesTakenCfg *args)
+{
+    CliPagesJobPagesTaken call = {args, PAGES_TAKEN_SHORT};
+    cli_pages_run(cli_pages_taken_begin_job, &call);
+    return call.answer;
 }
 
 unsigned long long cli_pages_edit_lines(const Edit *edit)
@@ -1837,6 +1928,7 @@ static void cli_pages_difference_job(void *context)
 int cli_pages_difference(const CliPagesDifferenceCfg *args)
 {
     CliPagesJobPagesDifference call = {args, 0};
+    pages_taken_settled(args->key, 0);
     cli_pages_run(cli_pages_difference_job, &call);
     return call.result;
 }
@@ -1870,6 +1962,11 @@ static CliPagesSave cli_pages_save_state_run(const CliPagesPathCfg *args)
     {
         return CLI_PAGES_SAVE_NONE;
     }
+    if ((one->saving.state == FILE_SAVING_GOES_ON) && pages_taken_reads(args->key))
+    {
+        // the end of the save would take the file from under the worker that reads it
+        return CLI_PAGES_SAVE_GOES_ON;
+    }
     const FileSavingState state = EMBED_CALL(file_saving_state, FileSavingCfg, .saving = &one->saving);
     if (state == FILE_SAVING_REFUSED)
     {
@@ -1896,11 +1993,13 @@ static int cli_pages_save_run(const CliPagesPathCfg *args)
     return 1;
 }
 
-// One call of cli_pages_save as a job of the pages: its arguments, and its result as the job ends
+// One call of cli_pages_save as a job of the pages: its arguments, and its result as the job ends. `waits` is 1 where
+// the job did nothing, as a worker must first end its reads
 typedef struct
 {
     const CliPagesPathCfg *args;
     int result;
+    int waits;
 } CliPagesJobPagesSave;
 
 // the job of cli_pages_save, run by the thread that holds the claim of the pages
@@ -1913,7 +2012,8 @@ static void cli_pages_save_job(void *context)
 
 int cli_pages_save(const CliPagesPathCfg *args)
 {
-    CliPagesJobPagesSave call = {args, 0};
+    pages_taken_settled(args->key, 0);
+    CliPagesJobPagesSave call = {args, 0, 0};
     cli_pages_run(cli_pages_save_job, &call);
     return call.result;
 }
@@ -1923,13 +2023,24 @@ static void cli_pages_save_begin_job(void *context)
 {
     // Explicit cast reads the context as the call that the job runs
     CliPagesJobPagesSave *const call = (CliPagesJobPagesSave *)context;
-    call->result = cli_pages_save_begin_run(call->args);
+    // the begin ends the save before it, which puts a new file in the place of the one that a worker reads
+    call->waits = 0;
+    for (const CliPaged *one = s_cli_paged; one != EMBED_NULL; one = one->next)
+    {
+        call->waits = call->waits || ((one->saving.state == FILE_SAVING_GOES_ON) && pages_taken_reads(one->key));
+    }
+    call->result = !call->waits && cli_pages_save_begin_run(call->args);
 }
 
 int cli_pages_save_begin(const CliPagesPathCfg *args)
 {
-    CliPagesJobPagesSave call = {args, 0};
+    CliPagesJobPagesSave call = {args, 0, 0};
     cli_pages_run(cli_pages_save_begin_job, &call);
+    while (call.waits)
+    {
+        pages_taken_settled(EMBED_NULL, 0);
+        cli_pages_run(cli_pages_save_begin_job, &call);
+    }
     return call.result;
 }
 

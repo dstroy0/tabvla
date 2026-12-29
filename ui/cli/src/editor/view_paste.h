@@ -74,6 +74,9 @@ void view_paste_later(int later);
 // The end of a paste put into its text, where the worker ended. The answer is 1 where a paste goes on still. A paste
 // that did not go in gives why in `err_msg`
 int view_paste_step(VerbaLinea *err_msg);
+// The places of the long texts that edits took out, put into their steps of undo as their workers end. The answer is 1
+// where a worker goes on still. `err_msg` tells where a text did not go to the shadow (pages_taken.h)
+int view_taken_step(VerbaLinea *err_msg);
 // the bytes that came so far of the paste that goes on, or 0 where none does
 unsigned long long view_paste_going(void);
 

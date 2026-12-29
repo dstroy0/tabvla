@@ -1,0 +1,68 @@
+// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+// pages_taken.h: a long text that an edit takes out of a paged text, kept for its undo by a worker of the job ring. The
+// begin takes a copy of the pieces, and the edit then goes on at once. The worker makes the table of the text from that
+// copy (file_paging.h). The lines that the shadow has already stay there, and the lines of the file go into it a part
+// at a time.
+//
+// The worker reads the file of the text. Thus no save puts a new file in its place until the worker ends, and no close
+// lets the text go. The step of undo has a stand-in until the table has its place (pages_taken.c)
+#ifndef PAGES_TAKEN_H
+#define PAGES_TAKEN_H
+#include "text/document/document.h"
+#include "text/messages/messages.h"
+
+// The answer of a begin. SHORT is a span that the caller keeps itself, and so is one that no worker can take. BEGUN is
+// a span on its way. UNWRITTEN is a shadow that takes no byte, and the edit must then not go on
+typedef enum
+{
+    PAGES_TAKEN_SHORT,
+    PAGES_TAKEN_BEGUN,
+    PAGES_TAKEN_UNWRITTEN
+} PagesTakenAnswer;
+
+// the span from `from` to `to` of the paged text `key`, and where the stand-in for its place goes
+typedef struct
+{
+    const char *key;
+    Position from;
+    Position to;
+    unsigned long long *stand_in;
+} PagesTakenCfg;
+
+// A text at its end: its stand-in, the byte of its table and its size. `table` is 0 where it did not go to the shadow.
+// `kept` is then 1 where the pieces of the text stay, and a wait for the text tries again
+typedef struct
+{
+    unsigned long long stand_in;
+    unsigned long long table;
+    unsigned long long size;
+    int kept;
+} PagesTakenPlace;
+
+// the text of the span on its way to the shadow. The call comes before the edit that takes the span out
+PagesTakenAnswer pages_taken_begin(const PagesTakenCfg *args);
+// whether `table` is a stand-in, and not the byte of a table
+int pages_taken_stands_in(unsigned long long table);
+// The place of the text of `stand_in`, after the wait for its worker. 1, or 0 where no such text is on its way. The
+// caller puts the place into the step of undo, as the call forgets it
+int pages_taken_waited(unsigned long long stand_in, PagesTakenPlace *place);
+// The place of a text whose worker ended, with its key into the NAME_MAX_LEN bytes at `key`, and no wait. 1, or 0 where
+// none ended. The call forgets it too
+int pages_taken_ended(char *key, PagesTakenPlace *place);
+// the text of `stand_in` forgotten, as no step of undo has it
+void pages_taken_dropped(unsigned long long stand_in);
+// Whether the shadow refused a text that a step of undo still needs. Its lines are in the file of the user alone, and
+// auto save must not write over them
+int pages_taken_unwritten(void);
+// whether a worker still reads the paged text `key`, or any text for EMBED_NULL
+int pages_taken_reads(const char *key);
+// The wait for the workers that read the paged text `key`, which first stop where `stops` is 1. No thread with the
+// claim of the pages can call it, as the workers need that claim
+void pages_taken_settled(const char *key, int stops);
+// The views alone make the calls before this one that begin a text or forget one, and this one.
+//
+// The texts on their way out of `key`, or all of them for EMBED_NULL, stopped and forgotten, with the wait for each
+void pages_taken_left(const char *key);
+
+#endif
