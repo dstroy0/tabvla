@@ -15,9 +15,9 @@ The app reads all of it from the tree each time:
 | --- | --- |
 | the builds | every `build*.sh` under `src/`, `utils/maint/engine/`, `utils/maint/texbuild/` and each example |
 | the protocol | the commands of LStar, in a tree that has `Lstar.klq` |
-| ingest, the run parts, render | `examples/cell_tracking/src/track_driver/track_driver.cu`, its usage text |
-| the sims | the `case` in `src/sims/run.sh` |
-| the other runs | `examples/navier_stokes/run.sh` and its cfgs, `examples/qasm/run.sh` and its circuits |
+| ingest, the run parts, render | `examples/cell_tracking/src/track_driver/track_driver.cu` of orior, its usage text |
+| the sims | the `case` in `src/sims/run.sh` of orior |
+| the other runs | `examples/navier_stokes/run.sh` of orior and its cfgs, `examples/qasm/run.sh` of orior and its circuits |
 | the viewers | every `build_*_view.py` under `examples/` |
 | the stages and the pipelines | `examples/<subject>/<n>_<stage>/*.py` |
 | the tests | every `run.sh` under `utils/test/` and each example's `test/` |
@@ -83,7 +83,7 @@ the one that `--monitor` or `TABVLA_TEST_MONITOR` numbers. It sends it each comm
 command line, with a picture of each that acts in the window. Its report is in
 `build/ui_test/cli_sweep/<time>/cli_sweep.md`. The command line's Unity suites run under `cli test`.
 
-`.github/workflows/ui.yml` runs the checks and the suites on each pull request, beside CodeQL and
+`.github/workflows/build.yml` runs the checks and the suites on each pull request, beside CodeQL and
 SonarQube Cloud. `.github/workflows/bounds.yml` keeps each copy of a text by its own length to the room
 of its place, by `utils/maint/source/bounds_check.py`. A copy whose types do not show that it fits
 needs a row of `utils/maint/source/bounds_read.tsv`. That row says why a person found it sound.
