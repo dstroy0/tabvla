@@ -9,6 +9,7 @@
 #include "pages.h"
 #include "platform/platform.h"
 #include "text/text.h"
+#include "view_units.h"
 
 // the bytes that go to the shadow in one job of the pages, and thus the longest that an edit waits for the paste
 #define PASTE_PART (1ULL << 20u)
@@ -115,8 +116,7 @@ static int paste_part_put(const char *text, unsigned long long size)
         start -= 1ULL;
     }
     start = (lines != 0ULL) ? start : 0ULL;
-    const unsigned long long units =
-        EMBED_CALL(text_size_byte.units, TextSizeByteCfg, .text = text + start, .size = size - start);
+    const unsigned long long units = view_text_units(text + start, size - start);
     last->units = (lines != 0ULL) ? units : (last->units + units);
     last->lines += lines;
     last->size += size;
@@ -139,8 +139,10 @@ static int paste_put(const char *text, unsigned long long size)
             return 0;
         }
         unsigned long long end = ((size - from) < PASTE_PART) ? size : (from + PASTE_PART);
-        // Explicit cast reads the char as its byte
-        while ((end < size) && (end > (from + 1ULL)) && (((unsigned char)text[end] & 0xc0u) == 0x80u))
+        // A character has three bytes at most after its first. Past those, the bytes start no character, and the cut
+        // can be at any of them. Explicit cast reads the char as its byte
+        for (unsigned int back = 0u; (back < 3u) && (end < size) && (((unsigned char)text[end] & 0xc0u) == 0x80u);
+             back += 1u)
         {
             end -= 1ULL;
         }

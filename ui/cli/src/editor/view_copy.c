@@ -85,24 +85,33 @@ int view_copied_takes(const CliViewCursor *cursors, unsigned int at, int lines)
     return (cursors[at].cursor.line != cursors[at].anchor.line) || (cursors[at].cursor.col != cursors[at].anchor.col);
 }
 
-// a part of a span of a paged text, its units added to the count in `context`. A character takes a unit for its first
-// byte, and one more where it is past the basic plane, which four bytes tell
+// a part of a span of a paged text, its units added to the count in `context`
 static void view_copied_counted(const ViewSpanPart *part)
 {
     // Explicit cast reads the context as the count that view_copied_units gave
     unsigned long long *const count = (unsigned long long *)part->context;
-    for (unsigned long long at = 0ULL; at < part->size; at += 1ULL)
-    {
-        // Explicit cast reads the char as its byte
-        const unsigned int byte = (unsigned char)part->text[at];
-        *count += (((byte & 0xc0u) != 0x80u) ? 1ULL : 0ULL) + ((byte >= 0xf0u) ? 1ULL : 0ULL);
-    }
+    *count += view_text_units(part->text, part->size);
 }
 
 // a part of a span of a paged text put on the clipboard, with its line end
 static void view_copied_put(const ViewSpanPart *part)
 {
-    (void)clipboard_units_append_text(&(SizeTextCtx){.text = part->text, .size = part->size});
+    // The clipboard has text that another program reads, and a byte that starts no whole character goes as U+FFFD
+    unsigned long long from = 0ULL;
+    for (unsigned long long at = 0ULL; at < part->size;)
+    {
+        unsigned long long bytes = 0ULL;
+        (void)EMBED_CALL(platform_text_at.character, TextAtCfg, .text = part->text, .size = part->size, .at = at,
+                         .length = &bytes);
+        if (view_byte_alone(part->text + at, bytes))
+        {
+            (void)clipboard_units_append_text(&(SizeTextCtx){.text = part->text + from, .size = at - from});
+            (void)clipboard_units_append_text(&(SizeTextCtx){.text = "\xef\xbf\xbd", .size = 3ULL});
+            from = at + 1ULL;
+        }
+        at += bytes;
+    }
+    (void)clipboard_units_append_text(&(SizeTextCtx){.text = part->text + from, .size = part->size - from});
     if (part->ends)
     {
         (void)clipboard_units_break(&(ClipboardUnitsCtx){.count = 0ULL});

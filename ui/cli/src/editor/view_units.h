@@ -47,8 +47,15 @@ unsigned short *view_units_alloc(const ViewCtx *args);
 
 unsigned long long view_units_get(const ViewCtx *args);
 
-// a part of a span of a paged text, as UTF-8: a whole line, or the piece of one at an end of the span. `ends` is 1
-// where a line end follows it in the span
+// The units of `size` bytes of `text`. A byte that starts no whole character is one unit, as the view shows U+FFFD
+// there
+unsigned long long view_text_units(const char *text, unsigned long long size);
+
+// Whether a character of `bytes` bytes at `text` is a byte that starts no whole character. An edit keeps such a byte
+int view_byte_alone(const char *text, unsigned long long bytes);
+
+// A part of a span of a paged text, with its bytes as they are. It is a whole line, or the piece of one at an end of
+// the span. `ends` is 1 where a line end follows it in the span
 typedef struct
 {
     const char *text;

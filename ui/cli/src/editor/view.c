@@ -3547,7 +3547,9 @@ EMBED_INLINE int view_occurrences_found(const ViewCtx *args)
     const Position to = view_cursor_end(&args->cursors[0]);
     const unsigned long long bytes =
         EMBED_CALL(view_span_bytes, ViewCtx, .view = args->view, .from = from, .to = to) + 1ULL;
-    char *const text = g_platform_guard->temporary_buf_alloc(bytes, g_views_owner);
+    // the bytes of the span, and after them the text as the view shows it, which the search reads too
+    char *const cell = g_platform_guard->temporary_buf_alloc(4ULL * bytes, g_views_owner);
+    char *const text = (cell != EMBED_NULL) ? (cell + bytes) : EMBED_NULL;
     args->found->match =
         (text != EMBED_NULL)
             ? g_platform_guard->temporary_buf_alloc(CLI_VIEW_MATCHES * EMBED_SIZEOF(*args->found->match), g_views_owner)
@@ -3556,15 +3558,20 @@ EMBED_INLINE int view_occurrences_found(const ViewCtx *args)
     int sought = 0;
     if (args->found->match != EMBED_NULL)
     {
-        VerbaLinea line = {text, bytes, 0ULL};
+        VerbaLinea line = {cell, bytes, 0ULL};
         EMBED_CALL(view_span_write, ViewCtx, .view = args->view, .from = from, .to = to, .out = &line);
-        (void)mmgr_line_finish(&line);
+        const unsigned long long length = mmgr_line_finish(&line);
+        VerbaLinea shown = {text, 3ULL * bytes, 0ULL};
+        // Explicit cast reads the chars of the span as bytes
+        EMBED_CALL(json_tree_length_out.lossy, JsonTreeLengthOutCfg, .out = &shown,
+                   .text_bytes = (const unsigned char *)cell, .length = length);
+        (void)mmgr_line_finish(&shown);
         const DocNeedle needle = {text, 0, args->exact ? 1 : args->view->find_case,
                                   args->exact ? 1 : args->view->find_word};
         sought =
             EMBED_CALL(view_matches_find, ViewCtx, .view_read = args->view, .needle = &needle, .found = args->found);
     }
-    g_platform_guard->buf_release(text, g_views_owner);
+    g_platform_guard->buf_release(cell, g_views_owner);
     if (!sought)
     {
         mmgr_line_put(args->err_msg, command_line_message("pages-edit.not-enough-memory-find"));
@@ -4577,7 +4584,8 @@ static void view_span_put(const ViewSpanPart *part)
     }
 }
 
-// the span from `from` to `to` of the text written into `out` as UTF-8, each line but the last followed by "\n"
+// The span from `from` to `to` of the text written into `out`, each line but the last followed by "\n". It is UTF-8,
+// but a paged text gives each byte of its file as it is
 static void view_span_write(const ViewCtx *args)
 {
     VerbaLinea *out = args->out;
@@ -5622,7 +5630,13 @@ EMBED_INLINE int view_case_change(const ViewCtx *args)
         const unsigned int unit = EMBED_CALL(platform_text_at.character, TextAtCfg, .text = made->consumed,
                                              .size = made->consumed_length, .at = at, .length = &bytes);
         at += bytes;
-        if (args->mode == 2u)
+        if (view_byte_alone(made->consumed + at - bytes, bytes))
+        {
+            // the byte has no case, and stays as it is
+            mmgr_line_ch(&cased, made->consumed[at - 1ULL]);
+            in_word = 0;
+        }
+        else if (args->mode == 2u)
         {
             const int begins = !in_word && EMBED_CALL(view_unit_character, ViewCtx, .unit = unit);
             in_word = begins || (in_word && EMBED_CALL(view_unit_word_on, ViewCtx, .unit = unit));

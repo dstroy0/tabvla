@@ -634,20 +634,43 @@ static char *cli_pages_lines_alloc_run(const CliPagesFromCfg *args)
                      EMBED_CALL(cli_pages_lines_err_msg_internal.page_lines_get, CliPagesLinesErrMsgCtx, .one = one,
                                 .from = args->from, .to_value = args->to, .lines = &lines, .err_msg = &err_msg) &&
                      !lines.full;
-    // each line as UTF-8 and its NUL, in a cell of the caller's call, which gives it back as it ends. A byte that
-    // starts no whole character goes as U+FFFD, three bytes
-    const unsigned long long size = (3ULL * lines.used) + lines.count + 1ULL;
+    // Each line as UTF-8 and its NUL, in a cell of the caller's call, which gives it back as it ends. A byte that
+    // starts no whole character goes as U+FFFD, three bytes. A caller that takes the lengths gets the bytes as they are
+    const int raw = args->length != EMBED_NULL;
+    const unsigned long long size = ((raw ? 1ULL : 3ULL) * lines.used) + lines.count + 1ULL;
     char *const text = read ? g_platform_guard->temporary_buf_alloc(size, args->owner) : EMBED_NULL;
     const unsigned long long reserved = (lines.count < required) ? lines.count : required;
     unsigned long long at = 0ULL;
     for (unsigned long long each = 0ULL; (text != EMBED_NULL) && (each < reserved); each += 1ULL)
     {
         args->line[each] = text + at;
-        VerbaLinea lossy = {text + at, size - at, 0ULL};
-        // Explicit cast reads the line's chars as bytes
-        EMBED_CALL(json_tree_length_out.lossy, JsonTreeLengthOutCfg, .out = &lossy,
-                   .text_bytes = (const unsigned char *)lines.text + lines.start[each], .length = lines.length[each]);
-        at += lossy.at;
+        if (raw)
+        {
+            memor.cpy(&(MemoriaCfg){
+                .dst = text + at, .src = lines.text + lines.start[each], .bytes = (embed_word)lines.length[each]});
+            args->length[each] = lines.length[each];
+            at += lines.length[each];
+        }
+        else
+        {
+            VerbaLinea lossy = {text + at, size - at, 0ULL};
+            const char *const line = lines.text + lines.start[each];
+            unsigned long long from = 0ULL;
+            while (from < lines.length[each])
+            {
+                // a zero byte would end the line for its readers, and goes as U+FFFD too
+                const char *const zero = (const char *)memor.chr(
+                    &(MemoriaCfg){.src = line + from, .bytes = (embed_word)(lines.length[each] - from), .val = 0});
+                // Explicit casts take the bytes before the zero, and read the chars of the line as bytes
+                const unsigned long long end =
+                    (zero != EMBED_NULL) ? (unsigned long long)(zero - line) : lines.length[each];
+                EMBED_CALL(json_tree_length_out.lossy, JsonTreeLengthOutCfg, .out = &lossy,
+                           .text_bytes = (const unsigned char *)line + from, .length = end - from);
+                mmgr_line_put(&lossy, (zero != EMBED_NULL) ? "\xef\xbf\xbd" : "");
+                from = end + 1ULL;
+            }
+            at += lossy.at;
+        }
         text[at] = '\0';
         at += 1ULL;
     }

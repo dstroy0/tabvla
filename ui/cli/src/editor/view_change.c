@@ -53,8 +53,8 @@ typedef struct
     unsigned long long lines;
 } ChangeBlock;
 
-// The lines of the span in blocks, each given to `each`. A byte that starts no whole character goes as U+FFFD, as the
-// view shows it. 1, or 0 where a read failed, the change stopped, or `each` gave 0
+// The lines of the span in blocks, each given to `each` with its bytes as they are. 1, or 0 where a read failed, the
+// change stopped, or `each` gave 0
 static int change_blocks(int (*each)(const ChangeBlock *block, const ClipboardEachCtx *out),
                          const ClipboardEachCtx *out)
 {
@@ -72,8 +72,7 @@ static int change_blocks(int (*each)(const ChangeBlock *block, const ClipboardEa
                            .total = total, .block_max = &block_max, .to = &next, .line = &longer,
                            .lines = &lines) == FILE_PAGE_DONE) &&
                (lines.count != 0ULL);
-        // each byte takes three at most
-        const unsigned long long capacity = read ? ((3ULL * lines.used) + lines.count + 1ULL) : 1ULL;
+        const unsigned long long capacity = read ? (lines.used + lines.count + 1ULL) : 1ULL;
         char *const cell = read ? g_platform_guard->temporary_buf_alloc(capacity, g_views_owner) : EMBED_NULL;
         VerbaLinea joined = {cell, capacity, 0ULL};
         for (unsigned long long at = 0ULL; (cell != EMBED_NULL) && (at < lines.count); at += 1ULL)
@@ -82,10 +81,7 @@ static int change_blocks(int (*each)(const ChangeBlock *block, const ClipboardEa
             const unsigned long long length = lines.length[at];
             const unsigned long long start = ((line + at) == s_change.first) ? s_change.read.ends[0] : 0ULL;
             const unsigned long long end = (last && (s_change.read.ends[1] < length)) ? s_change.read.ends[1] : length;
-            // Explicit cast reads the chars of the line as bytes
-            EMBED_CALL(json_tree_length_out.lossy, JsonTreeLengthOutCfg, .out = &joined,
-                       .text_bytes = (const unsigned char *)lines.text + lines.start[at] + start,
-                       .length = (end > start) ? (end - start) : 0ULL);
+            mmgr_line_put_n(&joined, lines.text + lines.start[at] + start, (end > start) ? (end - start) : 0ULL);
             mmgr_line_put(&joined, last ? "" : "\n");
         }
         const ChangeBlock block = {cell, joined.at, line, lines.count};
@@ -161,6 +157,13 @@ static unsigned long long change_case_put(const ChangeBlock *block, char *put, u
         const unsigned int unit = EMBED_CALL(platform_text_at.character, TextAtCfg, .text = block->text,
                                              .size = block->size, .at = at, .length = &bytes);
         at += bytes;
+        if (view_byte_alone(block->text + at - bytes, bytes))
+        {
+            // the byte has no case, and stays as it is
+            mmgr_line_ch(&cased, block->text[at - 1ULL]);
+            s_change.in_word = 0;
+            continue;
+        }
         const int titles = s_change.mode == 2u;
         const int begins = titles && !s_change.in_word && EMBED_CALL(view_unit_character, ViewCtx, .unit = unit);
         s_change.in_word =

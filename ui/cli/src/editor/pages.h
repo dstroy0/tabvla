@@ -236,6 +236,7 @@ struct CliPagesFromCfg
     unsigned long long from;
     unsigned long long to;
     const char **line;
+    unsigned long long *length;
     unsigned long long *count;
     const CellOwner *owner;
 };

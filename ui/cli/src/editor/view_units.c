@@ -206,13 +206,41 @@ EMBED_INLINE unsigned long long view_unit_byte(const char *text, unsigned long l
     return (at < size) ? at : size;
 }
 
+unsigned long long view_text_units(const char *text, unsigned long long size)
+{
+    // Explicit cast reads the chars as bytes
+    if (EMBED_CALL(text_size_type.utf8_valid, TextSizeTypeCfg, .text_bytes = (const unsigned char *)text, .size = size))
+    {
+        return EMBED_CALL(text_size_byte.units, TextSizeByteCfg, .text = text, .size = size);
+    }
+    unsigned long long units = 0ULL;
+    for (unsigned long long at = 0ULL; at < size;)
+    {
+        unsigned long long consumed = 0ULL;
+        const unsigned int character = EMBED_CALL(platform_text_at.character, TextAtCfg, .text = text, .size = size,
+                                                  .at = at, .length = &consumed);
+        at += (consumed != 0ULL) ? consumed : 1ULL;
+        units += (character >= 0x10000u) ? 2ULL : 1ULL;
+    }
+    return units;
+}
+
+int view_byte_alone(const char *text, unsigned long long bytes)
+{
+    // Explicit cast reads the char as its byte. Each whole character past ASCII has two bytes at least
+    return (bytes == 1ULL) && ((unsigned char)*text >= 0x80u);
+}
+
 // the lines that a span of a paged text reads at a time at first. A block that the pages refuse goes to half as many
 #define VIEW_SPAN_BLOCK 4096ULL
 
 int view_span_paged(const CliView *view, const Position span[2], void (*each)(const ViewSpanPart *part), void *context)
 {
-    const char **const lines =
-        g_platform_guard->temporary_buf_alloc(VIEW_SPAN_BLOCK * EMBED_SIZEOF(*lines), g_views_owner);
+    // the lines, and after them their lengths, as a line can have any byte in it
+    const char **const lines = g_platform_guard->temporary_buf_alloc(
+        VIEW_SPAN_BLOCK * (EMBED_SIZEOF(*lines) + EMBED_SIZEOF(unsigned long long)), g_views_owner);
+    unsigned long long *const length =
+        (lines != EMBED_NULL) ? (unsigned long long *)(void *)(lines + VIEW_SPAN_BLOCK) : EMBED_NULL;
     unsigned long long block = VIEW_SPAN_BLOCK;
     unsigned long long line = span[0].line;
     int read = lines != EMBED_NULL;
@@ -221,12 +249,12 @@ int view_span_paged(const CliView *view, const Position span[2], void (*each)(co
         const unsigned long long left = (span[1].line - line) + 1ULL;
         unsigned long long count = 0ULL;
         char *const cell = EMBED_CALL(cli_pages_from.lines_alloc, CliPagesFromCfg, .key = view->key, .from = line,
-                                      .to = line + ((left < block) ? left : block), .line = lines, .count = &count,
-                                      .owner = g_views_owner);
+                                      .to = line + ((left < block) ? left : block), .line = lines, .length = length,
+                                      .count = &count, .owner = g_views_owner);
         for (unsigned long long at = 0ULL; (cell != EMBED_NULL) && (at < count); at += 1ULL)
         {
             const int last = (line + at) == span[1].line;
-            const unsigned long long size = cellul.len(&(CatenaFinitaCfg){.src = lines[at], .cap = POOL_BYTES});
+            const unsigned long long size = length[at];
             const unsigned long long end = last ? view_unit_byte(lines[at], size, span[1].col) : size;
             const unsigned long long start =
                 ((line + at) == span[0].line) ? view_unit_byte(lines[at], size, span[0].col) : 0ULL;
@@ -268,8 +296,7 @@ Position view_position_end(const ViewCtx *args)
             start = at + 1ULL;
         }
     }
-    const unsigned long long units =
-        EMBED_CALL(text_size_byte.units, TextSizeByteCfg, .text = text + start, .size = args->bytes - start);
+    const unsigned long long units = view_text_units(text + start, args->bytes - start);
     place.col = (place.line == args->from.line) ? args->from.col + units : units;
     return place;
 }

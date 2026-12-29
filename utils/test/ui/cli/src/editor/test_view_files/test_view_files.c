@@ -157,7 +157,28 @@ static void saved_as(const char *key, const char *name, const char *wanted, unsi
     TEST_ASSERT_TRUE_MESSAGE(saved, s_why);
     TEST_ASSERT_TRUE(platform_file_read(full, (unsigned char *)s_saved, TEXT_MAX, &read));
     TEST_ASSERT_EQUAL_UINT64(size, read);
-    TEST_ASSERT_TRUE(memor.cmp(&(MemoriaCfg){.src = s_saved, .other = wanted, .bytes = size}) == 0);
+    // the first byte that differs, or the size
+    unsigned long long same = 0ULL;
+    while ((same < size) && (s_saved[same] == wanted[same]))
+    {
+        same += 1ULL;
+    }
+    if (same != size)
+    {
+        // the bytes round the first that differs, each as it is and then as it must be
+        VerbaLinea told = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+        mmgr_line_put(&told, "byte ");
+        mmgr_line_decimal(&told, same, 1u);
+        for (unsigned long long at = (same > 6ULL) ? (same - 6ULL) : 0ULL; at < (same + 6ULL); at += 1ULL)
+        {
+            mmgr_line_put(&told, " ");
+            mmgr_line_decimal(&told, (unsigned char)s_saved[at], 1u);
+            mmgr_line_put(&told, "/");
+            mmgr_line_decimal(&told, (unsigned char)wanted[at], 1u);
+        }
+        (void)mmgr_line_finish(&told);
+        TEST_FAIL_MESSAGE(s_why);
+    }
 }
 
 // `lines` lines pasted after an edit that the file does not have, then saved, taken back, and typed on
@@ -1353,6 +1374,98 @@ void test_a_sort_of_more_parts_than_workers_goes_on_with_edits_and_a_close(void)
     TEST_ASSERT_EQUAL_INT(0, pages_taken_reads(EMBED_NULL));
     TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
     view_paste_later(0);
+}
+
+// `command` on the lines from `from` to `to`, which must give the `size` bytes at s_wanted, and then its undo, which
+// must give the `was` bytes at s_pasted back
+static void bytes_changed(const char *key, const char *command, const Position span[2], unsigned long long size,
+                          unsigned long long was)
+{
+    span_selected(key, span[0], span[1]);
+    pressed(key, command);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "bytes.txt", s_wanted, size);
+    pressed(key, "undo");
+    saved_as(key, "bytes.txt", s_pasted, was);
+}
+
+// The commands of lines on a text with bytes that start no character. They are the first of three, one that continues
+// none, the first of four, and a zero. The changes go on workers where `later`
+static void bytes_kept(int later)
+{
+    static const char alone[7] = {(char)0xe9, 'x', (char)0x80, 'y', (char)0xf0, 'z', 0};
+    char key[NAME_MAX_LEN];
+    char full[PATH_MAX_LEN];
+    const unsigned long long size = pasted_lines(60000u);
+    TEST_ASSERT_GREATER_THAN(2ULL << 20u, size);
+    // the bytes end the line 40000, and the last line
+    const unsigned long long line = line_byte(40000ULL);
+    const unsigned long long next = line_byte(40001ULL);
+    memor.cpy(&(MemoriaCfg){.dst = s_pasted + next - 8ULL, .src = alone, .bytes = 7ULL});
+    memor.cpy(&(MemoriaCfg){.dst = s_pasted + size - 7ULL, .src = alone, .bytes = 7ULL});
+    // a file of the bytes, as the writer of the suites takes no zero
+    cli_unity_file(s_folder, "bytes.txt", "");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = "bytes.txt", .joined = full);
+    TEST_ASSERT_TRUE(platform_file_appended(full, s_pasted, size));
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    const int at = view_file_open(s_folder, "bytes.txt", 20u, 80u, EMBED_NULL, &err_msg);
+    (void)mmgr_line_finish(&err_msg);
+    TEST_ASSERT_TRUE_MESSAGE(at >= 0, s_why);
+    TEST_ASSERT_TRUE(editor_view_key(&(ViewAtCfg){.at = (unsigned int)at, .key_out = key}));
+    index_ended(key);
+    view_paste_later(later);
+    const Position all[2] = {{0ULL, 0ULL}, {59999ULL, 1000000ULL}};
+    const Position one[2] = {{40000ULL, 0ULL}, {40000ULL, 1000000ULL}};
+    bytes_changed(key, "indent-line", all, wanted_lines(size, 0ULL, 59999ULL, "    ", 0), size);
+    bytes_changed(key, "indent-line", one, wanted_lines(size, 40000ULL, 40000ULL, "    ", 0), size);
+    bytes_changed(key, "upper-case", all, wanted_lines(size, 0ULL, 59999ULL, "", 1), size);
+    bytes_changed(key, "upper-case", one, wanted_lines(size, 40000ULL, 40000ULL, "", 1), size);
+    // each line has its number, and thus the last comes first
+    unsigned long long put = 0ULL;
+    for (unsigned long long end = size + 1ULL; end != 0ULL;)
+    {
+        unsigned long long start = end - 1ULL;
+        while ((start != 0ULL) && (s_pasted[start - 1ULL] != '\n'))
+        {
+            start -= 1ULL;
+        }
+        memor.cpy(&(MemoriaCfg){.dst = s_wanted + put, .src = s_pasted + start, .bytes = end - 1ULL - start});
+        put += end - 1ULL - start;
+        s_wanted[put] = '\n';
+        put += 1ULL;
+        end = start;
+    }
+    bytes_changed(key, "sort-descending", all, size, size);
+    // the line of the bytes taken out, and then the whole text
+    const unsigned long long rest = size - next;
+    memor.cpy(&(MemoriaCfg){.dst = s_wanted, .src = s_pasted, .bytes = line});
+    memor.cpy(&(MemoriaCfg){.dst = s_wanted + line, .src = s_pasted + next, .bytes = rest});
+    const Position whole[2] = {{40000ULL, 0ULL}, {40001ULL, 0ULL}};
+    bytes_changed(key, "Delete", whole, line + rest, size);
+    bytes_changed(key, "Delete", all, 0ULL, size);
+    // a copy of the line goes under it with each byte
+    memor.cpy(&(MemoriaCfg){.dst = s_wanted, .src = s_pasted, .bytes = next});
+    memor.cpy(&(MemoriaCfg){.dst = s_wanted + next, .src = s_pasted + line, .bytes = size - line});
+    bytes_changed(key, "copy-line-down", one, size + (next - line), size);
+    // the end of the line is after its last byte, each of them a column
+    span_selected(key, one[1], one[1]);
+    const unsigned long long column = view_now(key)->cursor.col;
+    pressed(key, "Backspace");
+    pressed(key, "undo");
+    TEST_ASSERT_EQUAL_UINT64(column, view_now(key)->cursor.col);
+    saved_as(key, "bytes.txt", s_pasted, size);
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    view_paste_later(0);
+}
+
+void test_a_change_and_its_undo_keep_bytes_that_start_no_character(void)
+{
+    bytes_kept(0);
+}
+
+void test_a_change_on_a_worker_keeps_bytes_that_start_no_character(void)
+{
+    bytes_kept(1);
 }
 
 #if defined(__linux__)
