@@ -3,8 +3,10 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "program/command_line/commands.h"
-#include "ui/cli/src/editor/document_changes.h"
 #include "program/plugins/plugins.h"
+#include "ui/cli/src/editor/document_changes.h"
+#include "ui/gui/src/gui_frames.h"
+#include "ui/gui/src/gui_work.h"
 #include "ui/gui/src/window_internal.h"
 
 /*=======External Functions This Runner Calls=====*/
@@ -112,15 +114,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/gui/src/test_window_tabs/test_window_tabs.c");
-  run_test(test_an_item_that_needs_requests_is_on_where_a_file_of_requests_shows, "test_an_item_that_needs_requests_is_on_where_a_file_of_requests_shows", 159);
-  run_test(test_an_item_that_needs_sql_is_off_where_a_file_of_requests_shows, "test_an_item_that_needs_sql_is_off_where_a_file_of_requests_shows", 166);
-  run_test(test_an_item_that_needs_a_language_is_off_where_no_file_or_no_window_shows, "test_an_item_that_needs_a_language_is_off_where_no_file_or_no_window_shows", 177);
-  run_test(test_an_item_that_needs_a_file_is_on_where_a_file_shows, "test_an_item_that_needs_a_file_is_on_where_a_file_shows", 188);
-  run_test(test_an_item_that_needs_changes_is_on_where_the_view_on_display_has_changes, "test_an_item_that_needs_changes_is_on_where_the_view_on_display_has_changes", 198);
-  run_test(test_an_item_that_needs_changes_is_on_where_a_diff_or_merge_view_is_over_the_editor, "test_an_item_that_needs_changes_is_on_where_a_diff_or_merge_view_is_over_the_editor", 208);
-  run_test(test_an_item_that_needs_a_compare_is_on_only_where_a_diff_or_merge_view_is_over_the_editor, "test_an_item_that_needs_a_compare_is_on_only_where_a_diff_or_merge_view_is_over_the_editor", 220);
-  run_test(test_an_item_that_needs_a_macro_is_on_where_a_macro_is_recorded, "test_an_item_that_needs_a_macro_is_on_where_a_macro_is_recorded", 232);
-  run_test(test_an_item_that_needs_nothing_stays_on_whatever_file_shows, "test_an_item_that_needs_nothing_stays_on_whatever_file_shows", 242);
+  run_test(test_an_item_that_needs_requests_is_on_where_a_file_of_requests_shows, "test_an_item_that_needs_requests_is_on_where_a_file_of_requests_shows", 161);
+  run_test(test_an_item_that_needs_sql_is_off_where_a_file_of_requests_shows, "test_an_item_that_needs_sql_is_off_where_a_file_of_requests_shows", 168);
+  run_test(test_an_item_that_needs_a_language_is_off_where_no_file_or_no_window_shows, "test_an_item_that_needs_a_language_is_off_where_no_file_or_no_window_shows", 179);
+  run_test(test_an_item_that_needs_a_file_is_on_where_a_file_shows, "test_an_item_that_needs_a_file_is_on_where_a_file_shows", 190);
+  run_test(test_an_item_that_needs_changes_is_on_where_the_view_on_display_has_changes, "test_an_item_that_needs_changes_is_on_where_the_view_on_display_has_changes", 200);
+  run_test(test_an_item_that_needs_changes_is_on_where_a_diff_or_merge_view_is_over_the_editor, "test_an_item_that_needs_changes_is_on_where_a_diff_or_merge_view_is_over_the_editor", 210);
+  run_test(test_an_item_that_needs_a_compare_is_on_only_where_a_diff_or_merge_view_is_over_the_editor, "test_an_item_that_needs_a_compare_is_on_only_where_a_diff_or_merge_view_is_over_the_editor", 222);
+  run_test(test_an_item_that_needs_a_macro_is_on_where_a_macro_is_recorded, "test_an_item_that_needs_a_macro_is_on_where_a_macro_is_recorded", 234);
+  run_test(test_an_item_that_needs_nothing_stays_on_whatever_file_shows, "test_an_item_that_needs_nothing_stays_on_whatever_file_shows", 244);
 
   return UNITY_END();
 }
