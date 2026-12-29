@@ -16,6 +16,7 @@
 #include "base/sort/sort.h"
 #include "base/system_calls/command_line_base.h"
 #include "symbols_internal.h"
+#include "symbols_long.h"
 #include "symbols_tree.h"
 #include "text/edits.h"
 #include "text/json_tree/json_tree.h"
@@ -123,7 +124,7 @@ static void cli_tree_root_job(void *context)
 
 // The whole path of the tree's file at `path` into `full`, sized for PATH_MAX_LEN. The call holds the claim of the tree
 // for the copy of the top alone
-static void cli_tree_full(const char *path, char *full)
+void cli_tree_full(const char *path, char *full)
 {
     char root[PATH_MAX_LEN];
     cli_tree_run(cli_tree_root_job, root);
@@ -275,6 +276,33 @@ int cli_tree_leaves_read(CliTreeLeaves *leaves)
     return leaves->found;
 }
 
+int cli_tree_goes_on(unsigned long long generation)
+{
+    return !EMBED_ATOMIC_LOAD(&s_stop) && (EMBED_ATOMIC_LOAD(&s_generation) == generation);
+}
+
+unsigned int cli_tree_awaiting(unsigned long long *generation_out)
+{
+    *generation_out = EMBED_ATOMIC_LOAD(&s_generation);
+    for (unsigned int at = 0u; at < s_cli_branch_count; at += 1u)
+    {
+        CliTreeBranch branch;
+        EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = at, .branch_out = &branch);
+        if (branch.used && branch.awaits)
+        {
+            return at;
+        }
+    }
+    return BRANCHES_MAX;
+}
+
+int cli_tree_walk_joined(const char *path, unsigned long long written, const void *walk)
+{
+    // Explicit cast reads the walk as the storage that the worker filled
+    return EMBED_CALL(cli_branch_join_run, SymbolsCtx, .walk_read = (const CliTreeWalk *)walk, .path = path,
+                      .written = written);
+}
+
 // One call of cli_branch_join as a job of the tree: its arguments, and its result as the job ends
 typedef struct
 {
@@ -322,8 +350,7 @@ static int cli_branch_walk(const SymbolsCtx *args)
     unsigned long long size = 0ULL;
     unsigned long long written = 0ULL;
     const int stamped = EMBED_CALL(path_size_internal.file_stamp, PathSizeCtx, .path = full, .size_pointer = &size,
-                                   .changed = &written) &&
-                        (size <= CLI_SYMBOLS_LARGEST);
+                                   .changed = &written);
     const unsigned long long stamp = EMBED_CALL(cli_branch_stamp, SymbolsCtx, .size = size, .written = written);
     if (EMBED_ATOMIC_LOAD(&s_generation) != args->generation)
     {
@@ -332,6 +359,11 @@ static int cli_branch_walk(const SymbolsCtx *args)
     const int current = stamped && EMBED_CALL(cli_branch_seen, SymbolsCtx, .path = path, .written = stamp);
     if ((!changed && current) || !stamped)
     {
+        return 1;
+    }
+    if (size > CLI_SYMBOLS_LARGEST)
+    {
+        cli_long_marked(path, stamp, args->generation);
         return 1;
     }
     // the file read into the walk's one cell, used from file to file, which fits the max a file read holds
@@ -3158,25 +3190,16 @@ EMBED_INLINE void cli_signature_tree_type(const SymbolsSignatureCtx *args)
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->signature->root, .relative = args->signature->needle,
                .joined = full);
     unsigned long long size = 0ULL;
-    const unsigned char *const bytes = seen ? EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full,
-                                                         .size_pointer = &size, .owner = g_code_owner)
-                                            : EMBED_NULL;
-    if (bytes == EMBED_NULL)
+    char *const text = seen ? symbols_find_lines_alloc(full, args->signature->needle_line, 1u, &size) : EMBED_NULL;
+    if (text == EMBED_NULL)
     {
         return;
     }
-    const char *const text = (const char *)bytes;
-    unsigned long long start = 0ULL;
-    for (unsigned int at = 0u; (at < args->signature->needle_line) && (start < size); at += 1u)
-    {
-        start = EMBED_CALL(platform_text_at.line_at, TextAtCfg, .text = text, .at = start, .size = size).next;
-    }
-    unsigned long long end = start;
-    end = EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text, .at = end, .size = size,
-                     .set = "\n");
+    // the leaves are those of the line, without its end
+    size -= ((size != 0ULL) && (text[size - 1ULL] == '\n')) ? 1ULL : 0ULL;
     CliLeafRead read;
     if (EMBED_CALL(cli_symbols_path_internal.leaves_save, CliSymbolsPathCtx, .path = args->signature->needle,
-                   .state = "root", .text = text + start, .size = end - start, .read = &read))
+                   .state = "root", .text = text, .size = size, .read = &read))
     {
         for (unsigned int leaf = 0u; leaf < read.count; leaf += 1u)
         {
@@ -3197,7 +3220,7 @@ EMBED_INLINE void cli_signature_tree_type(const SymbolsSignatureCtx *args)
     read.leaf = EMBED_NULL;
     read.count = 0u;
     read.capacity = 0u;
-    g_platform_guard->buf_release((void *)(embed_word)bytes, g_code_owner);
+    g_platform_guard->buf_release(text, g_code_owner);
 }
 
 // the type of the argument at `argument`: a literal's where every leaf of it is a number's or every one a string's. For

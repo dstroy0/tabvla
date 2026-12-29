@@ -27,7 +27,10 @@ its declarations and its leaves. A leaf is one token of the grammar, or the blan
   editor colors a text with an edit that you did not save, as before.
 - **The leaves are small.** Those of C source take half the bytes of the text. All leaves of a tree take 64 MiB at most,
   and a file past that keeps its declarations alone.
-- **Two limits remain.** The walk leaves out a file past 1 MiB, and a file whose language names no declaration.
+- **A long file does not delay the others.** A worker walks each file past 1 MiB by itself, 1 MiB at a time, and the
+  names in it join the tree when it ends. A save in the middle of that walk starts it again. The branch keeps the
+  declarations of such a file, 2097152 of them and 32 MiB of names at most. It does not keep the leaves yet.
+- **One limit remains.** The walk leaves out a file whose language names no declaration.
 
 ## Long files
 

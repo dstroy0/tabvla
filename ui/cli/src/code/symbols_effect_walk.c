@@ -34,6 +34,47 @@ EMBED_INLINE int cli_effect_tree_file_run(const SymbolsEffectCtx *args);
 EMBED_INLINE long long cli_effect_judged(const SymbolsEffectCtx *args);
 EMBED_INLINE void cli_effect_line_found(const SymbolsEffectCtx *args);
 
+// The cell `cell` of `used` bytes, in one of twice its `capacity` items of `item` bytes, with the old one given back.
+// EMBED_NULL, with nothing changed, where that is past `most` items or the cells cannot meet it
+static void *cli_declared_grown(void *cell, unsigned long long used, unsigned int *capacity, unsigned int item,
+                                unsigned int most)
+{
+    void *const grown = (*capacity <= (most / 2u))
+                            ? g_platform_guard->temporary_buf_alloc(2ULL * *capacity * item, g_code_owner)
+                            : EMBED_NULL;
+    if (grown != EMBED_NULL)
+    {
+        memor.cpy(&(MemoriaCfg){.dst = grown, .src = cell, .bytes = (embed_word)used});
+        g_platform_guard->buf_release(cell, g_code_owner);
+        *capacity *= 2u;
+    }
+    return grown;
+}
+
+// 1 where the walk has room for one more declaration of `bytes` bytes of names. The cells of a long file grow for it
+static int cli_declared_room(CliTreeWalk *walk, unsigned long long bytes)
+{
+    const unsigned int declared = (walk->symbol_capacity != 0u) ? walk->symbol_capacity : (CLI_SYMBOLS_LARGEST / 4u);
+    const unsigned int names = (walk->text_capacity != 0u) ? walk->text_capacity : CLI_SYMBOLS_LARGEST;
+    int room = (walk->read_count < declared) && ((walk->read_used + bytes) <= names);
+    if (!room && walk->grows && (walk->read_count >= declared))
+    {
+        CliDeclaration *const grown = (CliDeclaration *)cli_declared_grown(
+            walk->read_symbols, walk->read_count * EMBED_SIZEOF(CliDeclaration), &walk->symbol_capacity,
+            EMBED_SIZEOF(CliDeclaration), CLI_LONG_DECLARED);
+        walk->read_symbols = (grown != EMBED_NULL) ? grown : walk->read_symbols;
+    }
+    if (!room && walk->grows && ((walk->read_used + bytes) > names))
+    {
+        char *const grown =
+            (char *)cli_declared_grown(walk->read_text, walk->read_used, &walk->text_capacity, 1u, CLI_LONG_NAMES);
+        walk->read_text = (grown != EMBED_NULL) ? grown : walk->read_text;
+    }
+    room = room || (walk->grows && (walk->read_count < walk->symbol_capacity) &&
+                    ((walk->read_used + bytes) <= walk->text_capacity));
+    return room;
+}
+
 // A declaration read: its name, and its type's text where the file's declarations have not read it before, after the
 // name with its NUL
 void cli_leaf_declare(const DeclaredCfg *args)
@@ -50,8 +91,7 @@ void cli_leaf_declare(const DeclaredCfg *args)
     const unsigned long long type_length =
         (type_at == CLI_SYMBOLS_TYPE_NEW) ? cellul.len(&(CatenaFinitaCfg){.src = args->type, .cap = POOL_BYTES}) + 1ULL
                                           : 0ULL;
-    if ((read_state->read_count >= (CLI_SYMBOLS_LARGEST / 4u)) ||
-        ((read_state->read_used + args->length + type_length) > CLI_SYMBOLS_LARGEST))
+    if (!cli_declared_room(read_state, args->length + type_length))
     {
         return;
     }

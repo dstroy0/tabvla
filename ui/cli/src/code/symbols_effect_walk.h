@@ -54,10 +54,16 @@ typedef struct
     unsigned int packed_count;
     unsigned long long text_size;
     unsigned long long text_hash;
+    // 1 in the walk of a long file, whose declarations and names go to larger cells as they fill theirs
+    int grows;
 } CliTreeWalk;
 
-// the code does not walk a file larger than this for its declarations
+// the largest file that a walk reads whole. The worker of symbols_long.h walks a larger one, this much at a time
 #define CLI_SYMBOLS_LARGEST (1u << 20u)
+
+// the most declarations of a long file and the most bytes of their names, each a power of two times its first room
+#define CLI_LONG_DECLARED (1u << 21u)
+#define CLI_LONG_NAMES (32u << 20u)
 
 // One condition open: whether its region is active, whether the walk took one of its arms, and whether the region it
 // opens in is active

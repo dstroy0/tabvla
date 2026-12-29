@@ -5,6 +5,7 @@
 // span and type. This file reads no language but by its plugin's grammar
 #include "base/pool/pool.h"
 #include "text/text.h"
+#include "symbols_find.h"
 #include "symbols_internal.h"
 
 typedef struct
@@ -486,40 +487,20 @@ int cli_symbols_head_read(const CliSymbolsLanguagesCtx *args)
     char full[PATH_MAX_LEN];
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->root, .relative = args->head->path, .joined = full);
     unsigned long long size = 0ULL;
-    const unsigned char *const bytes = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full,
-                                                  .size_pointer = &size, .owner = g_code_owner);
-    if (bytes == EMBED_NULL)
+    char *const text = symbols_find_lines_alloc(full, args->head->line, CLI_SYMBOLS_HEAD_LINES, &size);
+    if (text == EMBED_NULL)
     {
         return 0;
     }
-    const char *const text = (const char *)bytes;
-    unsigned long long start = 0ULL;
-    unsigned int counted = 0u;
-    while ((counted < args->head->line) && (start < size))
-    {
-        start = EMBED_CALL(platform_text_at.line_at, TextAtCfg, .text = text, .at = start, .size = size).next;
-        counted += 1u;
-    }
-    unsigned long long end = start;
-    unsigned int lines = 0u;
-    while ((end < size) && (lines < CLI_SYMBOLS_HEAD_LINES))
-    {
-        end = EMBED_CALL(platform_text_at.line_at, TextAtCfg, .text = text, .at = end, .size = size).next;
-        lines += 1u;
-    }
     CliLeafRead read;
-    const int saved = (counted == args->head->line) &&
-                      EMBED_CALL(cli_symbols_path_internal.leaves_save, CliSymbolsPathCtx, .path = args->head->path,
-                                 .state = "root", .text = text + start, .size = end - start, .read = &read);
+    const int saved = EMBED_CALL(cli_symbols_path_internal.leaves_save, CliSymbolsPathCtx, .path = args->head->path,
+                                 .state = "root", .text = text, .size = size, .read = &read);
     const int found = saved && EMBED_CALL(cli_head_params, SymbolsHeadsCtx, .read = &read, .name_text = args->name,
                                           .length = args->length, .head = args->head);
-    if (counted == args->head->line)
-    {
-        g_platform_guard->buf_release(read.leaf, g_leaves_owner);
-        read.leaf = EMBED_NULL;
-        read.count = 0u;
-        read.capacity = 0u;
-    }
-    g_platform_guard->buf_release((void *)(embed_word)bytes, g_code_owner);
+    g_platform_guard->buf_release(read.leaf, g_leaves_owner);
+    read.leaf = EMBED_NULL;
+    read.count = 0u;
+    read.capacity = 0u;
+    g_platform_guard->buf_release(text, g_code_owner);
     return found;
 }

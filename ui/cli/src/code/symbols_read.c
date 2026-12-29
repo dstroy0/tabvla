@@ -14,9 +14,6 @@
 // the lines colored in one request
 #define CLI_SYMBOLS_LINES 256u
 
-// the longest state a request's last line ends in
-#define CLI_SYMBOLS_STATE 1024u
-
 // One file's leaves read: where its declarations go, the line read, and where its leaves go, EMBED_NULL for nowhere
 typedef struct
 {
@@ -192,11 +189,22 @@ void symbols_declare(const SymbolsPathTextSizeCfg *args)
 
 void cli_symbols_declared_in(const CliSymbolsPathReadLanguagesCtx *args)
 {
-    CliSymbolsLine read_state = {.each = args->each, .context = args->context, .pack = args->pack};
-    const int colored =
-        EMBED_CALL(cli_symbols_path_read_languages_text_internal.leaves_in, CliSymbolsPathReadLanguagesTextCtx,
-                   .path = args->path, .state = "root", .text = args->text, .size = args->size,
-                   .each_leaves_each = cli_symbols_line, .context = &read_state);
+    CliSymbolsLine read_state = {.each = args->each,
+                                 .context = args->context,
+                                 .line = (args->line != EMBED_NULL) ? *args->line : 0u,
+                                 .pack = args->pack};
+    const int colored = EMBED_CALL(
+        cli_symbols_path_read_languages_text_internal.leaves_in, CliSymbolsPathReadLanguagesTextCtx, .path = args->path,
+        .state = (args->state != EMBED_NULL) ? args->state : "root", .text = args->text, .size = args->size,
+        .each_leaves_each = cli_symbols_line, .context = &read_state, .more = args->more, .ended = args->state);
+    if (args->line != EMBED_NULL)
+    {
+        *args->line = read_state.line;
+    }
+    if (args->colored != EMBED_NULL)
+    {
+        *args->colored = colored;
+    }
     if (args->pack != EMBED_NULL)
     {
         args->pack->refused |= !colored;
@@ -212,6 +220,8 @@ typedef struct
     unsigned long long size;
     CliLeavesEach each;
     void *context;
+    int more;
+    char *ended;
 } SymbolsReadCtx;
 // the leaves of `size` bytes of `text`, read by the grammar of the file at `path`, or of the language `id`. The first
 // line starts in `state`, and each line's leaves go to `each`. 1, or 0 where the language has no grammar that stores,
@@ -277,21 +287,26 @@ static int cli_symbols_leaves_at(const SymbolsReadCtx *args)
         char why[PATH_MAX_LEN];
         VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
         colored = EMBED_CALL(cli_highlight_key.leaves, CliHighlightKeyCfg, .key = grammar->key, .state = starting,
-                             .lines = batch, .count = count, .ends = at >= size, .each = each, .context = context,
-                             .ended = &ended, .err_msg = &err_msg);
+                             .lines = batch, .count = count, .ends = (at >= size) && !args->more, .each = each,
+                             .context = context, .ended = &ended, .err_msg = &err_msg);
         const unsigned long long length = mmgr_line_finish(&ended);
         memor.cpy(&(MemoriaCfg){.dst = starting,
                                 .src = (length != 0ULL) ? ended_text : "root",
                                 .bytes = (length != 0ULL) ? (length + 1u) : 5u});
     }
     g_platform_guard->buf_release(lines, g_code_owner);
+    if (args->ended != EMBED_NULL)
+    {
+        memor.cpy(&(MemoriaCfg){.dst = args->ended, .src = starting, .bytes = EMBED_SIZEOF(starting)});
+    }
     return colored;
 }
 
 int cli_symbols_leaves_in(const CliSymbolsPathReadLanguagesTextCtx *args)
 {
     return EMBED_CALL(cli_symbols_leaves_at, SymbolsReadCtx, .path = args->path, .id = EMBED_NULL, .state = args->state,
-                      .text = args->text, .size = args->size, .each = args->each_leaves_each, .context = args->context);
+                      .text = args->text, .size = args->size, .each = args->each_leaves_each, .context = args->context,
+                      .more = args->more, .ended = args->ended);
 }
 
 int cli_symbols_language_leaves_in(const CliSymbolsReadLanguagesTextCtx *args)

@@ -10,6 +10,9 @@
 #include "../editor/highlight.h"
 #include "embed_dispatch_layout.h"
 
+// the longest state that a line ends in
+#define CLI_SYMBOLS_STATE 1024u
+
 typedef struct CliSymbolsPathCtx CliSymbolsPathCtx;
 typedef struct CliSymbolsReadLanguagesTextCtx CliSymbolsReadLanguagesTextCtx;
 typedef struct CliSymbolsPathReadLanguagesTextCtx CliSymbolsPathReadLanguagesTextCtx;
@@ -505,6 +508,10 @@ struct CliSymbolsPathReadLanguagesTextCtx
     void *context;
     const char *state;
     CliLeavesEach each_leaves_each;
+    // 1 where more of the file comes after the text. The state that the text ends in goes into `ended`, a cell of
+    // CLI_SYMBOLS_STATE bytes, EMBED_NULL for nowhere
+    int more;
+    char *ended;
 };
 
 struct CliSymbolsPathReadLanguagesCtx
@@ -516,6 +523,12 @@ struct CliSymbolsPathReadLanguagesCtx
     void *context;
     // where the leaves of the text go too, EMBED_NULL for nowhere (symbols_stored.h)
     CliLeavesPack *pack;
+    // For a window of a long file, else EMBED_NULL and 0. The state and the line that the window starts in, each put
+    // to those that it ends in. Also whether more comes after it, and whether the colorer read it
+    char *state;
+    unsigned int *line;
+    int more;
+    int *colored;
 };
 
 struct CliSymbolsSizeCtx

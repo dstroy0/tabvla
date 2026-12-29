@@ -22,12 +22,17 @@
 #define CLI_SYMBOL_LINE_FILE_MAX (1ULL << 20u)
 
 // the declaration's own line, `line` counted from 0 in the file at `path`, without the whitespace at either end and
-// cut to CLI_SYMBOL_LINE_MAX bytes. A file without that line, or a file the call cannot read, gives nothing
+// cut to CLI_SYMBOL_LINE_MAX bytes. A file without that line, or a file the call cannot read, gives nothing. A file
+// past CLI_SYMBOL_LINE_FILE_MAX gives nothing too, and the call does not read it
 void symbols_find_line_write(const SymbolsFindCtx *args)
 {
     const char *path = args->path;
     VerbaLinea *out = args->out;
     unsigned long long size = 0ULL;
+    if (!platform_file_size(path, &size) || (size > CLI_SYMBOL_LINE_FILE_MAX))
+    {
+        return;
+    }
     const unsigned char *const bytes = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = path,
                                                   .size_pointer = &size, .owner = g_code_owner);
     if (bytes == EMBED_NULL)
@@ -36,7 +41,7 @@ void symbols_find_line_write(const SymbolsFindCtx *args)
     }
     unsigned long long start = 0ULL;
     unsigned int counted = 0u;
-    while ((size <= CLI_SYMBOL_LINE_FILE_MAX) && (counted < args->line) && (start < size))
+    while ((counted < args->line) && (start < size))
     {
         start = EMBED_CALL(platform_text_at.line_at, TextAtCfg, .text = (const char *)bytes, .at = start, .size = size)
                     .next;
@@ -56,6 +61,60 @@ void symbols_find_line_write(const SymbolsFindCtx *args)
     EMBED_CALL(json_tree_length_out.lossy, JsonTreeLengthOutCfg, .out = out, .text_bytes = bytes + start,
                .length = length);
     g_platform_guard->buf_release((void *)(embed_word)bytes, g_code_owner);
+}
+
+// the bytes of `text` through the end of its line `lines`, counted from 1, into `end_out`. The line ends found
+static unsigned int symbols_lines_passed(const char *text, unsigned long long size, unsigned int lines,
+                                         unsigned long long *end_out)
+{
+    unsigned long long at = 0ULL;
+    unsigned int passed = 0u;
+    while ((passed < lines) && (at < size))
+    {
+        const char *const end = cellul.chr(&(CatenaFinitaCfg){.src = text + at, .cap = size - at, .byte = '\n'});
+        passed += (end != EMBED_NULL) ? 1u : 0u;
+        // a line end that chr finds is inside the text
+        at = (end != EMBED_NULL) ? ((unsigned long long)(end - text) + 1ULL) : size;
+    }
+    *end_out = at;
+    return passed;
+}
+
+char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int lines, unsigned long long *size_out)
+{
+    *size_out = 0ULL;
+    char *const text = g_platform_guard->temporary_buf_alloc(CLI_SYMBOL_LINES_MAX + FILE_SLACK, g_code_owner);
+    unsigned long long from = 0ULL;
+    unsigned long long got = 0ULL;
+    unsigned int passed = 0u;
+    int read = (text != EMBED_NULL);
+    while (read)
+    {
+        read = EMBED_CALL(path_from_internal.file_read_at, PathFromCtx, .path = path, .from = from,
+                          .bytes_bytes = (unsigned char *)text, .count_u64 = CLI_SYMBOL_LINES_MAX, .got = &got);
+        if (!read || (passed == line))
+        {
+            break;
+        }
+        unsigned long long end = 0ULL;
+        passed += symbols_lines_passed(text, got, line - passed, &end);
+        from += end;
+        read = (got != 0ULL);
+        // a window that the file ends in has the lines already, and the call reads nothing again for them
+        if (read && (passed == line) && (got < CLI_SYMBOL_LINES_MAX))
+        {
+            got -= end;
+            memor.move_down(&(MemoriaCfg){.dst = text, .src = text + end, .bytes = got});
+            break;
+        }
+    }
+    if (!read)
+    {
+        g_platform_guard->buf_release(text, g_code_owner);
+        return EMBED_NULL;
+    }
+    (void)symbols_lines_passed(text, got, lines, size_out);
+    return text;
 }
 
 // two runs of bytes in two stored files' cells ordered by their first difference over the shorter

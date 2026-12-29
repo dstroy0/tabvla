@@ -32,6 +32,9 @@ typedef struct
 // the max bytes of a declaration's line written with it, and the max bytes of a file read for that line
 #define CLI_SYMBOL_LINE_MAX 240ULL
 
+// the max bytes of the lines that symbols_find_lines_alloc gives
+#define CLI_SYMBOL_LINES_MAX (1ULL << 20u)
+
 typedef struct
 {
     const char *path;
@@ -54,6 +57,11 @@ typedef struct
 // the declaration's own line, `line` counted from 0 in the file at `path`, without the whitespace at either end and
 // cut to CLI_SYMBOL_LINE_MAX bytes. A file without that line, or a file the call cannot read, gives nothing
 void symbols_find_line_write(const SymbolsFindCtx *args);
+
+// `lines` lines of the file at `path` from `line` on, counted from 0, in a cell that the caller gives back. Their
+// bytes go into `size_out`, CLI_SYMBOL_LINES_MAX at most. EMBED_NULL where the file has no such line, or the call
+// cannot read it. The call finds the line a window at a time, and thus a file of any size takes one cell of that size
+char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int lines, unsigned long long *size_out);
 
 // two runs of bytes in two stored files' cells ordered by their first difference over the shorter
 int symbols_find_bytes_order(const SymbolsFindCtx *args);

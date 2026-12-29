@@ -38,6 +38,9 @@ typedef struct
 // The leaves of the file go packed at the end of the cell, after its `bytes`. Those are `leaves` bytes for `leaf_count`
 // leaves, 0 where the branch keeps none. The size and the hash tell the text that they are of (symbols_stored.h).
 //
+// A long file has a worker of its own (symbols_long.h). `awaits` is the mark for it, and `awaited` the stamp of the
+// file at the last mark, 0 for none.
+//
 // The code uses a freed place again, and a branch keeps its place for as long as it exists
 typedef struct
 {
@@ -56,6 +59,8 @@ typedef struct
     unsigned int leaf_count;
     unsigned long long text_size;
     unsigned long long text_hash;
+    int awaits;
+    unsigned long long awaited;
 } CliTreeBranch;
 
 // `run` with `context` run as one job of the tree, after the jobs pushed before it, and returned from as it ends.
