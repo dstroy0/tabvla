@@ -895,7 +895,7 @@ def tabvla_home():
 
 def windows_folder():
     """The folder with a file for each open window, which reddo and tabvla share."""
-    return os.path.join(settings_folder("orior"), "windows")
+    return os.path.join(settings_folder("tabvla_shared"), "windows")
 
 
 def cmd_session(a):

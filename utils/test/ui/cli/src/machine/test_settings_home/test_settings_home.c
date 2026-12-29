@@ -12,7 +12,7 @@
 // the system's folder for settings of the case, tabvla's folder in it, and the folder that it shares
 static char s_base[PATH_MAX_LEN];
 static char s_own[PATH_MAX_LEN];
-static char s_shared[PATH_MAX_LEN];
+static char s_also[PATH_MAX_LEN];
 
 static char s_text[1u << 14u];
 
@@ -89,7 +89,7 @@ void setUp(void)
     cli_unity_begun();
     cli_unity_folder("settings_home", s_base);
     (void)joined(s_base, "tabvla", s_own);
-    (void)joined(s_base, "orior", s_shared);
+    (void)joined(s_base, "orior", s_also);
     // a program that has no value for the variable takes the system's folder
     environment_put("TABVLA_HOME", "");
     environment_put("APPDATA", s_base);
@@ -105,30 +105,30 @@ void test_the_first_start_copies_the_files_and_the_folders(void)
 {
     char themes[PATH_MAX_LEN];
     char own_themes[PATH_MAX_LEN];
-    folder_put(joined(s_shared, "themes/dark", themes));
-    file_put(s_shared, "settings.json", "{\"a\": 1}");
+    folder_put(joined(s_also, "themes/dark", themes));
+    file_put(s_also, "settings.json", "{\"a\": 1}");
     file_put(themes, "one.json", "{\"ink\": 2}");
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_STRING("{\"a\": 1}", file_text(s_own, "settings.json"));
     TEST_ASSERT_EQUAL_STRING("{\"ink\": 2}", file_text(joined(s_own, "themes/dark", own_themes), "one.json"));
 }
 
-void test_the_shared_folder_stays_as_it_is(void)
+void test_the_folder_orior_stays_as_it_is(void)
 {
-    folder_put(s_shared);
-    file_put(s_shared, "settings.json", "{\"a\": 1}");
+    folder_put(s_also);
+    file_put(s_also, "settings.json", "{\"a\": 1}");
     TEST_ASSERT_TRUE(home_init());
-    TEST_ASSERT_EQUAL_STRING("{\"a\": 1}", file_text(s_shared, "settings.json"));
+    TEST_ASSERT_EQUAL_STRING("{\"a\": 1}", file_text(s_also, "settings.json"));
     TEST_ASSERT_EQUAL_UINT(2u, base_entries());
 }
 
 void test_the_copy_leaves_out_the_windows_and_r2d(void)
 {
     char folder[PATH_MAX_LEN];
-    folder_put(joined(s_shared, "windows", folder));
+    folder_put(joined(s_also, "windows", folder));
     file_put(folder, "1.window", "x");
-    folder_put(joined(s_shared, "r2d", folder));
-    file_put(s_shared, "settings.json", "{}");
+    folder_put(joined(s_also, "r2d", folder));
+    file_put(s_also, "settings.json", "{}");
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_TRUE(is_there(s_own, "settings.json"));
     TEST_ASSERT_FALSE(is_there(s_own, "windows"));
@@ -149,14 +149,14 @@ static void settings_put(VerbaLinea *line, const char *path, const char *more)
     TEST_ASSERT_TRUE(mmgr_line_finish(line) != 0ULL);
 }
 
-void test_a_path_into_the_shared_folder_goes_to_the_own_one(void)
+void test_a_path_into_the_folder_orior_goes_to_the_own_one(void)
 {
     char before[2u * PATH_MAX_LEN];
     char after[2u * PATH_MAX_LEN];
-    settings_put(&(VerbaLinea){before, EMBED_SIZEOF(before), 0ULL}, s_shared, "/terminals");
+    settings_put(&(VerbaLinea){before, EMBED_SIZEOF(before), 0ULL}, s_also, "/terminals");
     settings_put(&(VerbaLinea){after, EMBED_SIZEOF(after), 0ULL}, s_own, "/terminals");
-    folder_put(s_shared);
-    file_put(s_shared, "settings.json", before);
+    folder_put(s_also);
+    file_put(s_also, "settings.json", before);
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_STRING(after, file_text(s_own, "settings.json"));
 }
@@ -164,24 +164,38 @@ void test_a_path_into_the_shared_folder_goes_to_the_own_one(void)
 void test_a_path_to_another_folder_stays(void)
 {
     char text[2u * PATH_MAX_LEN];
-    settings_put(&(VerbaLinea){text, EMBED_SIZEOF(text), 0ULL}, s_shared, "_other/terminals");
-    folder_put(s_shared);
-    file_put(s_shared, "settings.json", text);
+    settings_put(&(VerbaLinea){text, EMBED_SIZEOF(text), 0ULL}, s_also, "_other/terminals");
+    folder_put(s_also);
+    file_put(s_also, "settings.json", text);
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_STRING(text, file_text(s_own, "settings.json"));
 }
 
 void test_a_folder_that_is_there_takes_no_copy(void)
 {
-    folder_put(s_shared);
+    folder_put(s_also);
     folder_put(s_own);
-    file_put(s_shared, "settings.json", "{\"a\": 1}");
+    file_put(s_also, "settings.json", "{\"a\": 1}");
     file_put(s_own, "settings.json", "{\"a\": 2}");
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_STRING("{\"a\": 2}", file_text(s_own, "settings.json"));
 }
 
-void test_no_shared_folder_makes_none(void)
+void test_the_folder_of_the_open_windows_does_not_stop_the_copy(void)
+{
+    // another program can start first, and put the file of its window there
+    char folder[PATH_MAX_LEN];
+    TEST_ASSERT_TRUE(EMBED_CALL(folder_internal.shared_folder, FolderCtx, .folder_out = folder));
+    TEST_ASSERT_FALSE(cellul.eq(&(CatenaFinitaCfg){.src = folder, .other = s_own, .cap = PATH_MAX_LEN}));
+    TEST_ASSERT_FALSE(cellul.eq(&(CatenaFinitaCfg){.src = folder, .other = s_also, .cap = PATH_MAX_LEN}));
+    folder_put(folder);
+    folder_put(s_also);
+    file_put(s_also, "settings.json", "{\"a\": 1}");
+    TEST_ASSERT_TRUE(home_init());
+    TEST_ASSERT_EQUAL_STRING("{\"a\": 1}", file_text(s_own, "settings.json"));
+}
+
+void test_no_folder_orior_makes_none(void)
 {
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_UINT(0u, base_entries());
@@ -189,8 +203,8 @@ void test_no_shared_folder_makes_none(void)
 
 void test_a_folder_that_the_reader_names_takes_no_copy(void)
 {
-    folder_put(s_shared);
-    environment_put("TABVLA_HOME", s_shared);
+    folder_put(s_also);
+    environment_put("TABVLA_HOME", s_also);
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_UINT(1u, base_entries());
 }
@@ -201,7 +215,7 @@ void test_the_copy_goes_to_any_depth(void)
     char own_deep[PATH_MAX_LEN];
     VerbaLinea line = {deep, EMBED_SIZEOF(deep), 0ULL};
     VerbaLinea own_line = {own_deep, EMBED_SIZEOF(own_deep), 0ULL};
-    mmgr_line_put(&line, s_shared);
+    mmgr_line_put(&line, s_also);
     mmgr_line_put(&own_line, s_own);
     for (unsigned int at = 0u; at < 48u; at += 1u)
     {
@@ -221,7 +235,7 @@ void test_folders_beside_each_other_go_with_their_files(void)
     char folder[PATH_MAX_LEN];
     for (unsigned int at = 0u; at < EMBED_SIZEOF(s_names) / EMBED_SIZEOF(s_names[0]); at += 1u)
     {
-        folder_put(joined(s_shared, s_names[at], folder));
+        folder_put(joined(s_also, s_names[at], folder));
         file_put(folder, "name.txt", s_names[at]);
     }
     TEST_ASSERT_TRUE(home_init());
@@ -231,16 +245,16 @@ void test_folders_beside_each_other_go_with_their_files(void)
     }
 }
 
-void test_a_copy_that_stops_leaves_nothing_and_works_in_the_shared_folder(void)
+void test_a_copy_that_stops_leaves_nothing_and_works_in_the_folder_orior(void)
 {
     // a settings file past the bound that the copy reads
     static char s_large[(1u << 20u) + 2u];
     memor.set(&(MemoriaCfg){.dst = s_large, .val = ' ', .bytes = EMBED_SIZEOF(s_large) - 1u});
-    folder_put(s_shared);
-    file_put(s_shared, "settings.json", s_large);
+    folder_put(s_also);
+    file_put(s_also, "settings.json", s_large);
     TEST_ASSERT_FALSE(home_init());
     TEST_ASSERT_EQUAL_UINT(1u, base_entries());
     char home[PATH_MAX_LEN];
     TEST_ASSERT_TRUE(EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home));
-    TEST_ASSERT_EQUAL_STRING(s_shared, home);
+    TEST_ASSERT_EQUAL_STRING(s_also, home);
 }

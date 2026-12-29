@@ -1,8 +1,8 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// settings_home.c: tabvla's own folder made from the folder that it shares, at the first start. The copy goes into a
-// folder beside its place, and one rename puts it there. Thus a copy that stops leaves no folder that looks whole, and
-// two programs that start together make one folder
+// settings_home.c: tabvla's own folder made from the folder of its second name, at the first start. The copy goes into
+// a folder beside its place, and one rename puts it there. Thus a copy that stops leaves no folder that looks whole,
+// and two programs that start together make one folder
 #include "settings_home.h"
 #include "base/system_calls/query_calls.h"
 #include "base/system_calls/system_calls.h"
@@ -14,7 +14,7 @@
 #define SETTINGS_HOME_BYTES (1u << 20u)
 #define SETTINGS_HOME_MOVED_BYTES (2u * SETTINGS_HOME_BYTES)
 
-// the folders that the copy leaves out, as they belong to every program that shares the folder, and to r2d
+// the folders that the copy leaves out: the files of open windows, and those of r2d
 static const char *const s_left_out[] = {"windows", "r2d"};
 
 // The settings as the file has them, and with their paths written again. Both are static, as the copy runs before the
@@ -42,7 +42,7 @@ typedef struct
     int whole;
 } SettingsHomeListing;
 
-// whether the copy leaves out the entry `name` of the shared folder
+// whether the copy leaves out the entry `name` of the folder orior
 EMBED_INLINE int settings_home_left_out(const EachNameIsFolderCfg *args)
 {
     unsigned int at = 0u;
@@ -192,7 +192,7 @@ EMBED_INLINE unsigned long long settings_home_escaped(const SettingsHomeCtx *arg
     return mmgr_line_finish(args->line);
 }
 
-// Each path of the settings that names the shared folder `from`, or a place in it, written with the folder `to`. The
+// Each path of the settings that names the folder `from`, or a place in it, written with the folder `to`. The
 // settings are the copy's, in the folder `into`. 1, or 0 where the file does not fit
 // or its write fails
 static int settings_home_paths(const SettingsHomeCtx *args)
@@ -252,17 +252,17 @@ static int settings_home_paths(const SettingsHomeCtx *args)
 int settings_home_init(const SettingsHomeCfg *args)
 {
     char *const own = args->folder_out;
-    char shared[PATH_MAX_LEN];
+    char also[PATH_MAX_LEN];
     if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = own))
     {
         own[0] = '\0';
         return 1;
     }
     // where the reader names the folder, the two are one, and there is nothing to copy
-    if (!EMBED_CALL(folder_internal.shared_folder, FolderCtx, .folder_out = shared) ||
-        cellul.eq(&(CatenaFinitaCfg){.src = own, .other = shared, .cap = PATH_MAX_LEN}) ||
+    if (!EMBED_CALL(folder_internal.home_also, FolderCtx, .folder_out = also) ||
+        cellul.eq(&(CatenaFinitaCfg){.src = own, .other = also, .cap = PATH_MAX_LEN}) ||
         EMBED_CALL(query_path_seconds_internal.is_folder, QueryPathSecondsCtx, .path = own) ||
-        !EMBED_CALL(query_path_seconds_internal.is_folder, QueryPathSecondsCtx, .path = shared))
+        !EMBED_CALL(query_path_seconds_internal.is_folder, QueryPathSecondsCtx, .path = also))
     {
         return 1;
     }
@@ -273,8 +273,8 @@ int settings_home_init(const SettingsHomeCfg *args)
     mmgr_line_put(&part_line, ".part-");
     mmgr_line_decimal(&part_line, platform_process_id(), 1u);
     const int named = mmgr_line_finish(&part_line) != 0ULL;
-    if (named && EMBED_CALL(settings_home_copied, SettingsHomeCtx, .from = shared, .to = part) &&
-        EMBED_CALL(settings_home_paths, SettingsHomeCtx, .from = shared, .to = own, .into = part) &&
+    if (named && EMBED_CALL(settings_home_copied, SettingsHomeCtx, .from = also, .to = part) &&
+        EMBED_CALL(settings_home_paths, SettingsHomeCtx, .from = also, .to = own, .into = part) &&
         EMBED_CALL(query_from_internal.file_rename, QueryFromCtx, .from = part, .to = own))
     {
         return 1;
@@ -289,6 +289,6 @@ int settings_home_init(const SettingsHomeCfg *args)
         return 1;
     }
     (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = PROGRAM_SETTING "_HOME",
-                     .value = shared);
+                     .value = also);
     return 0;
 }

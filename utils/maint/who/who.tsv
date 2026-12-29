@@ -2331,3 +2331,8 @@ number	source
 0x091a	deps/export/includes/text/file_paging/file_paging_table.c
 0x091b	utils/test/ui/cli/src/machine/test_keychain/test_keychain.c
 0x091c	utils/test/ui/cli/src/machine/test_keychain/unity_runner.c
+0x091d	deps/export/includes/formats/webp/webp.c
+0x091e	deps/export/includes/formats/webp/webp.h
+0x091f	deps/export/includes/formats/webp/webp_forms.c
+0x0920	deps/export/includes/formats/webp/webp_internal.h
+0x0921	deps/export/includes/formats/webp/webp_lossless.c
