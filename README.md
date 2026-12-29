@@ -78,8 +78,9 @@ A short file moves into pages when an edit takes it past 1 MiB. These limits rem
 ## Build
 
 impero and tabvla need Clang, and `llvm-rc` on Windows. On Linux the window talks to the Wayland
-compositor or the X server directly, with no library of either. It takes Wayland where a compositor
-answers, and else X11. [The app page](ui/README.md#running-it) lists the parts of impero and
+compositor or the X server directly, with no library of either. Where an X server answers, XWayland
+too, it takes X11, as its own pointer then stays on through a drag, as on Windows. It takes Wayland
+where no X server answers, or where a monitor has a scale over 1. [The app page](ui/README.md#running-it) lists the parts of impero and
 tabvla.
 
 ```sh

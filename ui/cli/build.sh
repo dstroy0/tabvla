@@ -107,6 +107,9 @@ MMGR_WORDS=("${MMGR_LIBRARY_WORDS[@]}" "${MMGR_REGION_WORDS[@]}" -include "$TOP/
 # the window block's parts of the program's own, after the toolkit's: the tab beads, Preferences' tabs' and the
 # editor's tabs', a segment each. Then the chosen theme's image behind the editor, one segment
 WINDOW_WORDS=('-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,2u)part_(WORDMARK_FLIGHT,2u)part_(WORDMARK_WORK,1u)')
+# X11 before Wayland on Linux. A compositor of Wayland puts its own cursor over the window through a drag. On X11 the
+# pointer of tab stays on, as on Windows. An output with a scale over 1 keeps Wayland
+WINDOW_WORDS+=(-DLINUX_SYSTEM_X11_FIRST=1)
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) HOST="x86_64-pc-windows-msvc" ;;
