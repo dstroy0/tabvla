@@ -4,6 +4,7 @@
 // Each change goes into the settings here, and the window then makes its palette again
 #include "theme_commands.h"
 
+#include "../editor/pages_taken.h"
 #include "program/command_line/saved_setting.h"
 #include "save_commands.h"
 #include "theme_css.h"
@@ -467,6 +468,7 @@ static int theme_export(const CliViewCommandsCfg *args)
     const unsigned long long length = mmgr_line_finish(&text);
     if (length != 0ULL)
     {
+        pages_copied_stopped();
         (void)command_line_clipboard_text_write(&(SizeTextCtx){.size = length, .text = cell});
     }
     g_platform_guard->buf_release(cell, g_view_owner);

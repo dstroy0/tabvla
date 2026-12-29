@@ -29,8 +29,9 @@ there before the index ends.
   place of yours. You can edit while the save runs.
 - **Undo reads the shadow.** A long text of an undo step stays in the shadow and takes no memory. The steps stay
   through a save. The shadow goes when you close the file, and until then it only grows.
-- **A long delete goes on at once.** A worker keeps the text for undo as you edit. Text that the shadow has already
-  stays where it is, and only lines of your file go there. If the disk is full, auto save waits and undo tries again.
+- **A long copy, cut or delete goes on at once.** A worker takes the text as it was, for the clipboard and for undo.
+  For undo, text that the shadow has already stays where it is, and only lines of your file go there. If the disk is
+  full, auto save waits and undo tries again.
 - **A paste has no limit at one cursor.** Past 8 MiB, a worker puts the text into the shadow while you edit and save.
   The status bar shows how much came, and Esc stops it. The text goes in where you pasted it, as one step of undo. If
   the other program stops before the end, no part of the text stays.

@@ -5894,6 +5894,7 @@ EMBED_INLINE int view_pasted_here(const ViewCtx *args)
         mmgr_line_put(args->err_msg, command_line_message("pages-edit.not-enough-memory-edit"));
         return 0;
     }
+    pages_copied_waited();
     const int whole = clipboard_text_each(&(ClipboardEachCtx){.each = view_paste_piece, .context = &taken});
     int pasted = !taken.failed;
     if (whole && (taken.at != 0ULL))
@@ -5914,6 +5915,13 @@ EMBED_INLINE int view_pasted_here(const ViewCtx *args)
     return pasted;
 }
 
+// the text of the clipboard read for a paste, after a long copy of this program that is still on its way to it
+static int view_paste_each(const ClipboardEachCtx *args)
+{
+    pages_copied_waited();
+    return clipboard_text_each(args);
+}
+
 // The clipboard's text put in as view_pasted_here puts it, where the text ends in the first cell. A longer text comes
 // on the worker while the user edits, and a step puts it in at its end (view_paste_step). A second paste in that time,
 // and a text that the pages cannot take, come on this thread
@@ -5921,7 +5929,7 @@ EMBED_INLINE int view_pasted(const ViewCtx *args)
 {
     CliView *const view = args->view;
     const ViewPasteState state = (s_view_paste_later && !command_line_remote())
-                                     ? view_paste_begin(&(ViewPasteCfg){view->key, clipboard_text_each})
+                                     ? view_paste_begin(&(ViewPasteCfg){view->key, view_paste_each})
                                      : VIEW_PASTE_NONE;
     if (state == VIEW_PASTE_LONG)
     {
@@ -6129,6 +6137,7 @@ static int view_paste_there(const ClipboardPiece *piece)
 EMBED_INLINE int view_pasted_each(const ViewCtx *args)
 {
     unsigned long long count = 0ULL;
+    pages_copied_waited();
     const unsigned short *const units = clipboard_units_open(&(ClipboardUnitsCtx){.count_out = &count});
     if ((units == EMBED_NULL) || (count == 0ULL))
     {
@@ -7175,6 +7184,15 @@ static void cli_view_taken_step_job(void *context)
     PagesTakenPlace place;
     while (pages_taken_ended(key, &place))
     {
+        if (place.copied)
+        {
+            mmgr_line_put(call->err_msg, command_line_message("view-write.text-not-copied"));
+        }
+        if (place.stand_in == 0ULL)
+        {
+            // a copy is in no step of undo
+            continue;
+        }
         CliView copy;
         CliView *const view = EMBED_CALL(view_get, ViewCtx, .key = key, .copy = &copy);
         const int kept = place.kept;

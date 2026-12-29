@@ -215,10 +215,23 @@ static void view_copied_job(void *context)
 // its line end. The clipboard reads each line's span from the text's cell, and puts its own line end between lines. It
 // writes the span it put into `from_pointer` and `to_pointer`. It gives 1, or 0 where the clipboard took nothing.
 //
-// The read runs as a job of the store. The read of a paged text takes its lines from the pages, and stays out of it
+// The read runs as a job of the store. The read of a paged text takes its lines from the pages, and stays out of it. A
+// long selection goes to a worker, and the call then ends before the clipboard has the text (pages_taken.h)
 int view_copied(const ViewCtx *args)
 {
-    if (args->view->paged)
+    const CliView *const view = args->view;
+    if (view->paged && (view->others_count == 0u))
+    {
+        const CliViewCursor own = {view->cursor, view->anchor, 0ULL, 0};
+        view_copied_span(view, EMBED_NULL, &own, 0, args->from_pointer, args->to_pointer);
+        if (pages_copied_begin(&(PagesTakenCfg){.key = view->key, .from = *args->from_pointer, .to = *args->to_pointer},
+                               command_line_clipboard_text_write))
+        {
+            return 1;
+        }
+    }
+    pages_copied_stopped();
+    if (view->paged)
     {
         return view_copied_read(args);
     }

@@ -2131,6 +2131,7 @@
     "view-write.paste-goes-on": "Paste: {u} MiB so far. Esc stops it.",
     "view-write.paste-stopped": "the other program stopped before the end of its text, and nothing was pasted",
     "view-write.paste-unwritten": "the text to paste did not go to the file beside yours, and nothing was pasted",
+    "view-write.text-not-copied": "the text did not go to the clipboard",
     "view-write.text-taken-kept": "the text taken out did not go to the file beside yours; auto save waits, and undo tries again",
     "view-write.text-taken-lost": "the text taken out did not go to the file beside yours, and undo cannot bring it back",
     "view-write.text-taken-unwritten": "the text to take out did not go to the file beside yours, and nothing changed",

@@ -7,8 +7,11 @@
 //
 // The worker reads the file of the text. Thus no save puts a new file in its place until the worker ends, and no close
 // lets the text go. The step of undo has a stand-in until the table has its place (pages_taken.c)
+//
+// A long copy goes to the clipboard the same way. Its worker reads the copy of the pieces, and no edit waits for it
 #ifndef PAGES_TAKEN_H
 #define PAGES_TAKEN_H
+#include "base/system_calls/system_calls.h"
 #include "text/document/document.h"
 #include "text/messages/messages.h"
 
@@ -31,13 +34,15 @@ typedef struct
 } PagesTakenCfg;
 
 // A text at its end: its stand-in, the byte of its table and its size. `table` is 0 where it did not go to the shadow.
-// `kept` is then 1 where the pieces of the text stay, and a wait for the text tries again
+// `kept` is then 1 where the pieces of the text stay, and a wait for the text tries again. `copied` is 1 for a copy
+// that did not go to the clipboard, which no step of undo has
 typedef struct
 {
     unsigned long long stand_in;
     unsigned long long table;
     unsigned long long size;
     int kept;
+    int copied;
 } PagesTakenPlace;
 
 // the text of the span on its way to the shadow. The call comes before the edit that takes the span out
@@ -64,5 +69,15 @@ void pages_taken_settled(const char *key, int stops);
 //
 // The texts on their way out of `key`, or all of them for EMBED_NULL, stopped and forgotten, with the wait for each
 void pages_taken_left(const char *key);
+
+// the call that puts a text on the clipboard, as command_line_clipboard_text_write does
+typedef int (*PagesCopiedPut)(const SizeTextCtx *text);
+// The text of the span on its way to the clipboard, through `put`. The call stops a long copy before it. 1, or 0 for a
+// span that the caller copies itself. The views alone make this call
+int pages_copied_begin(const PagesTakenCfg *args, PagesCopiedPut put);
+// The wait for a long copy on its way, which a paste makes first. Any thread can make this call and the next one
+void pages_copied_waited(void);
+// a long copy on its way stopped, as a newer text goes to the clipboard
+void pages_copied_stopped(void);
 
 #endif

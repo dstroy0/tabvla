@@ -745,6 +745,92 @@ void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(
     saved_as(key, "step.txt", "one\n", 4ULL);
 }
 
+// the text that a long copy put on the clipboard of this suite, its bytes and how many came
+static char s_copied[TEXT_MAX];
+static unsigned long long s_copied_size;
+static embed_atomic_u32 s_copies;
+static int s_copy_refused;
+
+static int copy_put(const SizeTextCtx *text)
+{
+    if (s_copy_refused)
+    {
+        return 0;
+    }
+    memor.cpy(&(MemoriaCfg){.dst = s_copied, .src = text->text, .bytes = text->size});
+    s_copied_size = text->size;
+    (void)EMBED_ATOMIC_ADD_32(&s_copies, 1u);
+    return 1;
+}
+
+// the copy of a span of the view under `key` begun on a worker
+static void copy_begun(const char *key, const Position from, const Position to)
+{
+    TEST_ASSERT_TRUE(pages_copied_begin(&(PagesTakenCfg){.key = key, .from = from, .to = to}, copy_put));
+}
+
+void test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on(void)
+{
+    char key[NAME_MAX_LEN];
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    const unsigned long long size = long_opened("copied.txt", 700000u, key);
+    const unsigned long long from = line_byte(10ULL) + 3ULL;
+    const unsigned long long to = line_byte(699990ULL) + 2ULL;
+    EMBED_ATOMIC_STORE(&s_copies, 0u);
+    s_copy_refused = 0;
+    copy_begun(key, (Position){10ULL, 3ULL}, (Position){699990ULL, 2ULL});
+    span_selected(key, (Position){5ULL, 0ULL}, (Position){699995ULL, 0ULL});
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "z", 1ULL), s_why);
+    // the save puts a new file in the place of the one that the worker reads, and thus waits for it
+    saved_as(key, "copied.txt", s_wanted, wanted_with(size, line_byte(5ULL), line_byte(699995ULL), "z"));
+    pages_copied_waited();
+    TEST_ASSERT_EQUAL_UINT(1u, EMBED_ATOMIC_LOAD(&s_copies));
+#if !defined(_WIN32)
+    TEST_ASSERT_EQUAL_UINT64(to - from, s_copied_size);
+    TEST_ASSERT_TRUE(memor.cmp(&(MemoriaCfg){.src = s_copied, .other = s_pasted + from, .bytes = to - from}) == 0);
+#endif
+    // the step has no notice of a copy that went to the clipboard
+    while (view_taken_step(&err_msg))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+    }
+    TEST_ASSERT_EQUAL_UINT64(0ULL, err_msg.at);
+}
+
+void test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end(void)
+{
+    char key[NAME_MAX_LEN];
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    (void)long_opened("newer.txt", 700000u, key);
+    EMBED_ATOMIC_STORE(&s_copies, 0u);
+    s_copy_refused = 0;
+    // a short span is no work for a worker
+    TEST_ASSERT_FALSE(
+        pages_copied_begin(&(PagesTakenCfg){.key = key, .from = {0ULL, 0ULL}, .to = {9ULL, 0ULL}}, copy_put));
+    copy_begun(key, (Position){0ULL, 0ULL}, (Position){699999ULL, 0ULL});
+    copy_begun(key, (Position){0ULL, 0ULL}, (Position){300000ULL, 0ULL});
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    pages_copied_waited();
+    // the clipboard has the last copy, and the close waited for its end
+    TEST_ASSERT_TRUE(EMBED_ATOMIC_LOAD(&s_copies) >= 1u);
+#if !defined(_WIN32)
+    TEST_ASSERT_EQUAL_UINT64(line_byte(300000ULL), s_copied_size);
+#endif
+    TEST_ASSERT_EQUAL_INT(0, view_taken_step(&err_msg));
+    TEST_ASSERT_EQUAL_UINT64(0ULL, err_msg.at);
+    // a clipboard that takes no text gives a notice
+    (void)long_opened("newer.txt", 700000u, key);
+    s_copy_refused = 1;
+    copy_begun(key, (Position){0ULL, 0ULL}, (Position){699999ULL, 0ULL});
+    while (view_taken_step(&err_msg))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+    }
+    s_copy_refused = 0;
+    TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&err_msg));
+    TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.text-not-copied"), s_why);
+}
+
 #if defined(__linux__)
 // the permission bits `mode` of the shadow of the file `name`
 static void shadow_mode(const char *name, unsigned int mode)

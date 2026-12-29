@@ -33,6 +33,8 @@ extern void test_a_long_delete_comes_back_while_its_worker_goes_on_and_after_a_s
 extern void test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on(void);
 extern void test_edits_after_a_long_delete_undo_with_it_in_their_order(void);
 extern void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(void);
+extern void test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on(void);
+extern void test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end(void);
 extern void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void);
 
 
@@ -139,6 +141,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room");
       UNITY_PRINT_EOL();
       return 0;
@@ -165,7 +171,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on, "test_an_undo_to_the_save_before_is_a_change_while_a_save_goes_on", 661);
   run_test(test_edits_after_a_long_delete_undo_with_it_in_their_order, "test_edits_after_a_long_delete_undo_with_it_in_their_order", 695);
   run_test(test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go, "test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go", 719);
-  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 758);
+  run_test(test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on, "test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on", 772);
+  run_test(test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end, "test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end", 800);
+  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 844);
 
   return UNITY_END();
 }

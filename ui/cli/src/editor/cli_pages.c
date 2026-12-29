@@ -1411,11 +1411,19 @@ typedef struct
 // last line up to its place. `lines` has the two. 1, or 0 where the shadow or the pool has no room
 static int taken_ends_put(CliPaged *one, const CliPagesTakenCfg *args, const FilePageLines *lines)
 {
+    const unsigned long long tail = EMBED_CALL(cli_byte_at, PagesEditCtx, .line = lines->text + lines->start[1],
+                                               .length = lines->length[1], .col = args->to.col);
     FilePageTable *const table = args->table;
     const char *const first = lines->text + lines->start[0];
     const char *const last = lines->text + lines->start[1];
     const unsigned long long from =
         EMBED_CALL(cli_byte_at, PagesEditCtx, .line = first, .length = lines->length[0], .col = args->from.col);
+    if (args->ends != EMBED_NULL)
+    {
+        args->ends[0] = from;
+        args->ends[1] = tail;
+        return 1;
+    }
     const unsigned long long opening = lines->length[0] - from;
     char *const cell = g_platform_guard->temporary_buf_alloc(opening + 1ULL, g_editor_owner);
     if (cell == EMBED_NULL)
@@ -1425,7 +1433,7 @@ static int taken_ends_put(CliPaged *one, const CliPagesTakenCfg *args, const Fil
     memor.cpy(&(MemoriaCfg){.dst = cell, .src = first + from, .bytes = opening});
     cell[opening] = '\n';
     *table = (FilePageTable){.at = FILE_PAGE_SCATTERED, .opened = 1, .opening = opening + 1ULL, .size = opening + 1ULL};
-    table->tail = EMBED_CALL(cli_byte_at, PagesEditCtx, .line = last, .length = lines->length[1], .col = args->to.col);
+    table->tail = tail;
     const int put =
         (file_paging_shadow_put(&(FilePagingShadowCfg){
              .paged = &one->paged, .text = cell, .size = table->opening, .at_out = &table->opening_at}) ==

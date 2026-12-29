@@ -11,6 +11,7 @@
 #include "../code/diff_view.h"
 #include "../code/git.h"
 #include "../editor/files.h"
+#include "../editor/pages_taken.h"
 #include "view_layout.h"
 
 #include "base/system_calls/system_calls.h"
@@ -63,6 +64,7 @@ static void file_failed(VerbaLinea *err_msg, const char *id)
 
 static void file_clipboard(const char *text, unsigned long long cap)
 {
+    pages_copied_stopped();
     (void)command_line_clipboard_text_write(
         &(SizeTextCtx){.size = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = cap}), .text = text});
 }

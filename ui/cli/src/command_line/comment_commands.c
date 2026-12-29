@@ -9,6 +9,7 @@
 
 #include "../code/forge_comments.h"
 #include "../code/review_comments.h"
+#include "../editor/pages_taken.h"
 
 #include "base/system_calls/command_line_base.h"
 #include "program/command_line/command_line.h"
@@ -88,6 +89,7 @@ static int comment_changes(const CommentNamed *named, const CliViewCommandsCfg *
 static int comment_copied(const CommentNamed *named, const CliViewCommandsCfg *args)
 {
     (void)args;
+    pages_copied_stopped();
     (void)command_line_clipboard_text_write(&(SizeTextCtx){
         .size = cellul.len(&(CatenaFinitaCfg){.src = named->body, .cap = POOL_BYTES}), .text = named->body});
     notice_post(&(NoticesCfg){.text = command_line_message("review-comments.copied")});

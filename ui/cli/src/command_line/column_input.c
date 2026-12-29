@@ -6,6 +6,7 @@
 
 #include "view_switches.h"
 
+#include "../editor/pages_taken.h"
 #include "../editor/view_edits.h"
 
 #include "base/system_calls/system_calls.h"
@@ -101,6 +102,7 @@ static void column_copied(const char *key, const ColumnBlock *block)
             mmgr_line_put(&out, (line < block->last) ? "\n" : "");
         }
         const unsigned long long size = (mmgr_line_finish(&out) != 0ULL) ? out.at : 0ULL;
+        pages_copied_stopped();
         (void)command_line_clipboard_text_write(&(SizeTextCtx){.size = size, .text = text});
     }
     g_platform_guard->buf_release(units, g_view_owner);

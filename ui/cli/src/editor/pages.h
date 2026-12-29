@@ -122,7 +122,10 @@ int cli_pages_undo_put(const CliPagesUndoCfg *args);
 unsigned long long cli_pages_undo_table_put(const CliPagesUndoCfg *args);
 // The begin of a long text on its way out of the paged text `key`, for the worker of pages_taken.c alone. Its first
 // line and its last line go to the shadow, and `table` gets their places. `copy` is a copy of the pieces, and `mark` is
-// the mark of the file that it reads. `reads` is 1 from there on (cli_pages.c)
+// the mark of the file that it reads. `reads` is 1 from there on
+//
+// With `ends`, the call puts nothing into the shadow. `ends` then gets two bytes: where the span starts in the first
+// line, and where it ends in the last line (cli_pages.c)
 PagesTakenAnswer cli_pages_taken_begin(const CliPagesTakenCfg *args);
 // the line ends in the text of `edit`. The caller of an edit whose text is in the shadow counted them (cli_pages.c)
 unsigned long long cli_pages_edit_lines(const Edit *edit);
@@ -206,6 +209,7 @@ struct CliPagesTakenCfg
     Position to;
     FilePaged *copy;
     FilePageTable *table;
+    unsigned long long *ends;
     unsigned long long *mark;
     embed_atomic_u32 *reads;
 };

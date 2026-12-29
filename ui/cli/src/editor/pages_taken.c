@@ -7,8 +7,10 @@
 #include "base/job_ring/job_workers.h"
 #include "memoria_operor/memoria_operor.h"
 #include "pages.h"
+#include "platform/platform_internal.h"
 #include "platform/platform_pool.h"
 #include "text/file_paging/file_saving.h"
+#include "text/json_tree/json_tree.h"
 
 // the texts on their way at once. The caller keeps one more itself
 #define TAKEN_GOING_SHIFT 3u
@@ -24,7 +26,10 @@
 #define TAKEN_REFUSED 2u
 
 // A text on its way. The views alone read and write `taken`, `told` and the ticket. The rest is the worker's while
-// `reads` is TAKEN_READS. `head` is the table as the worker gets it, with the first line and the last one alone
+// `reads` is TAKEN_READS. `head` is the table as the worker gets it, with the first line and the last one alone.
+//
+// `copies` is the call of a text for the clipboard, and EMBED_NULL for one that an edit takes out. Such a text has the
+// lines from `from` to before `to`. `ends` has the bytes that it starts and ends at in the first and the last of them
 typedef struct
 {
     int taken;
@@ -36,6 +41,8 @@ typedef struct
     unsigned long long stand_in;
     unsigned long long from;
     unsigned long long to;
+    unsigned long long ends[2];
+    PagesCopiedPut copies;
     FilePaged copy;
     FilePageTable head;
     unsigned long long mark;
@@ -71,6 +78,75 @@ static void taken_read(PagesTaken *one, unsigned int ended)
     EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_taken_wake);
 }
 
+// the lines that a copy reads at a time at first
+#define TAKEN_BLOCK 16384ULL
+
+// what ends a line on the clipboard of the system, and its bytes at most
+#if defined(_WIN32)
+#define TAKEN_LINE_END "\r\n"
+#else
+#define TAKEN_LINE_END "\n"
+#endif
+#define TAKEN_LINE_END_BYTES 2ULL
+
+// The lines of a text for the clipboard put on `out`. A byte that starts no whole character goes as U+FFFD, as the
+// view shows it. 1, or 0 where a read failed or the copy stopped
+static int taken_lines_put(PagesTaken *one, VerbaLinea *out)
+{
+    FilePageLines lines = {.owner = g_editor_owner};
+    unsigned long long block = TAKEN_BLOCK;
+    unsigned long long longer = 0ULL;
+    unsigned long long line = one->from;
+    int read = 1;
+    while (read && (line < one->to))
+    {
+        unsigned long long next = line;
+        read =
+            (EMBED_ATOMIC_LOAD(&one->stops) == 0u) &&
+            (EMBED_CALL(file_paging_block_read, FilePagingBlockCfg, .paged = &one->copy, .from = line, .total = one->to,
+                        .block_max = &block, .to = &next, .line = &longer, .lines = &lines) == FILE_PAGE_DONE) &&
+            (lines.count != 0ULL);
+        for (unsigned long long at = 0ULL; read && (at < lines.count); at += 1ULL)
+        {
+            const int last = (line + at) == (one->to - 1ULL);
+            const unsigned long long length = lines.length[at];
+            const unsigned long long start = ((line + at) == one->from) ? one->ends[0] : 0ULL;
+            const unsigned long long end = (last && (one->ends[1] < length)) ? one->ends[1] : length;
+            // Explicit cast reads the chars of the line as bytes
+            EMBED_CALL(json_tree_length_out.lossy, JsonTreeLengthOutCfg, .out = out,
+                       .text_bytes = (const unsigned char *)lines.text + lines.start[at] + start,
+                       .length = (end > start) ? (end - start) : 0ULL);
+            mmgr_line_put(out, last ? "" : TAKEN_LINE_END);
+        }
+        line += read ? lines.count : 0ULL;
+    }
+    EMBED_CALL(file_paging_lines_free, FilePagingLinesCfg, .lines = &lines);
+    return read && mmgr_line_ok(out);
+}
+
+// The text of a copy made and given to the clipboard. It lies in pages of the system, as no cell of the pool takes a
+// long one. The system gives memory to the bytes written alone. 1, or 0 where the clipboard did not get it
+static int taken_copied(PagesTaken *one)
+{
+    // each byte takes three at most
+    const unsigned long long bytes = (3ULL * EMBED_CALL(file_paging_reach, FilePagingReadCfg, .paged = &one->copy,
+                                                        .from = one->from, .to = one->to)) +
+                                     (TAKEN_LINE_END_BYTES * (one->to - one->from)) + 1ULL;
+    char *const pages = (char *)platform_pages_mapped(bytes);
+    if (pages == EMBED_NULL)
+    {
+        return 0;
+    }
+    VerbaLinea out = {pages, bytes, 0ULL};
+    unsigned long long mark = 0ULL;
+    // a file that changed as the worker read it has other lines, and a newer text can be on the clipboard by now
+    const int put = taken_lines_put(one, &out) && file_saving_mark(one->copy.path, &mark) && (mark == one->mark) &&
+                    (EMBED_ATOMIC_LOAD(&one->stops) == 0u) &&
+                    one->copies(&(SizeTextCtx){.text = pages, .size = out.at});
+    platform_pages_released(pages, bytes);
+    return put;
+}
+
 // The table of the text made and put. A file that changed as the worker read it gives no table, as its lines are not
 // the ones of the text. Where the pool closed first, the process ends, and the worker ends too
 static int taken_ran(void *job)
@@ -82,6 +158,14 @@ static int taken_ran(void *job)
     {
         taken_read(one, TAKEN_ENDED);
         return 0;
+    }
+    if (one->copies != EMBED_NULL)
+    {
+        one->place.copied = !taken_copied(one) && (EMBED_ATOMIC_LOAD(&one->stops) == 0u);
+        EMBED_CALL(file_paging_copy_free, FilePagingCopyCfg, .copy = &one->copy);
+        platform_pool_pass_left(&pass);
+        taken_read(one, TAKEN_ENDED);
+        return 1;
     }
     FilePageTable table = one->head;
     const FilePageAnswer made = file_paging_table_lines(&(FilePagingSpanCfg){.table = &table,
@@ -120,9 +204,13 @@ static int taken_of(const PagesTaken *one, const char *key)
     return (key == EMBED_NULL) || cellul.eq(&(CatenaFinitaCfg){.src = one->key, .other = key, .cap = NAME_MAX_LEN});
 }
 
-PagesTakenAnswer pages_taken_begin(const PagesTakenCfg *args)
+// the workers of the texts. A cut has two texts, the one for the clipboard and the one for undo
+#define TAKEN_WORKERS 2u
+
+// the text of the span begun in a free place. `copies` is the call of the clipboard, EMBED_NULL for a text of undo
+static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut copies)
 {
-    if (job_workers_started(&s_taken_worker, 1u) == 0u)
+    if (job_workers_started(&s_taken_worker, TAKEN_WORKERS) == 0u)
     {
         return PAGES_TAKEN_SHORT;
     }
@@ -140,28 +228,51 @@ PagesTakenAnswer pages_taken_begin(const PagesTakenCfg *args)
     one->head = (FilePageTable){0};
     one->told = 0;
     one->place = (PagesTakenPlace){0};
+    one->copies = copies;
     EMBED_ATOMIC_STORE(&one->stops, 0u);
-    const PagesTakenAnswer answer = cli_pages_taken_begin(&(CliPagesTakenCfg){.key = one->key,
-                                                                              .from = args->from,
-                                                                              .to = args->to,
-                                                                              .copy = &one->copy,
-                                                                              .table = &one->head,
-                                                                              .mark = &one->mark,
-                                                                              .reads = &one->reads});
+    const PagesTakenAnswer answer =
+        cli_pages_taken_begin(&(CliPagesTakenCfg){.key = one->key,
+                                                  .from = args->from,
+                                                  .to = args->to,
+                                                  .copy = &one->copy,
+                                                  .table = &one->head,
+                                                  .ends = (copies != EMBED_NULL) ? one->ends : EMBED_NULL,
+                                                  .mark = &one->mark,
+                                                  .reads = &one->reads});
     if (answer != PAGES_TAKEN_BEGUN)
     {
         return answer;
     }
-    // the first line and the last one are in the shadow, and the worker takes the lines between them
-    one->from = args->from.line + 1ULL;
-    one->to = args->to.line;
-    s_stand_ins += 1ULL;
-    one->stand_in = TAKEN_STANDS_IN | s_stand_ins;
-    one->place.stand_in = one->stand_in;
-    *args->stand_in = one->stand_in;
+    if (copies != EMBED_NULL)
+    {
+        one->from = args->from.line;
+        one->to = args->to.line + 1ULL;
+        one->stand_in = 0ULL;
+    }
+    else
+    {
+        // the first line and the last one are in the shadow, and the worker takes the lines between them
+        one->from = args->from.line + 1ULL;
+        one->to = args->to.line;
+        s_stand_ins += 1ULL;
+        one->stand_in = TAKEN_STANDS_IN | s_stand_ins;
+        one->place.stand_in = one->stand_in;
+        *args->stand_in = one->stand_in;
+    }
     one->taken = 1;
     one->ticket = job_workers_push(&s_taken_worker, one);
     return PAGES_TAKEN_BEGUN;
+}
+
+PagesTakenAnswer pages_taken_begin(const PagesTakenCfg *args)
+{
+    return taken_begun(args, EMBED_NULL);
+}
+
+int pages_copied_begin(const PagesTakenCfg *args, PagesCopiedPut put)
+{
+    pages_copied_stopped();
+    return taken_begun(args, put) == PAGES_TAKEN_BEGUN;
 }
 
 int pages_taken_stands_in(unsigned long long table)
@@ -277,7 +388,8 @@ void pages_taken_settled(const char *key, int stops)
         PagesTaken *const one = &s_taken[at];
         unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_taken_wake);
         unsigned int reads = EMBED_ATOMIC_LOAD(&one->reads);
-        if (stops && (reads != TAKEN_ENDED) && taken_of(one, key))
+        // a copy goes on to its end, as the clipboard outlives the view
+        if (stops && (reads != TAKEN_ENDED) && (one->copies == EMBED_NULL) && taken_of(one, key))
         {
             EMBED_ATOMIC_STORE(&one->stops, 1u);
         }
@@ -297,8 +409,38 @@ void pages_taken_left(const char *key)
         PagesTaken *const one = &s_taken[at];
         if (one->taken && taken_of(one, key))
         {
-            EMBED_ATOMIC_STORE(&one->stops, 1u);
+            // the end of the program alone stops a copy
+            EMBED_ATOMIC_STORE(&one->stops, ((one->copies == EMBED_NULL) || (key == EMBED_NULL)) ? 1u : 0u);
             taken_forgotten(one);
         }
     }
+}
+
+// the wait for each copy on its way, which first stops where `stops` is 1
+static void taken_copies_settled(int stops)
+{
+    for (unsigned int at = 0u; at < TAKEN_GOING; at += 1u)
+    {
+        PagesTaken *const one = &s_taken[at];
+        unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_taken_wake);
+        while ((EMBED_ATOMIC_LOAD(&one->reads) == TAKEN_READS) && (one->copies != EMBED_NULL))
+        {
+            if (stops)
+            {
+                EMBED_ATOMIC_STORE(&one->stops, 1u);
+            }
+            EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_taken_wake, .seen = seen);
+            seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_taken_wake);
+        }
+    }
+}
+
+void pages_copied_waited(void)
+{
+    taken_copies_settled(0);
+}
+
+void pages_copied_stopped(void)
+{
+    taken_copies_settled(1);
 }

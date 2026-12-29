@@ -4,6 +4,7 @@
 // function. The id names a job, and the row from 0 names a line of a run
 #include "job_commands.h"
 
+#include "../editor/pages_taken.h"
 #include "save_commands.h"
 #include "view_opens.h"
 
@@ -72,6 +73,7 @@ static int job_copy_all(const CliViewCommandsCfg *args)
     const unsigned long long length = mmgr_line_finish(&lines);
     if (length != 0ULL)
     {
+        pages_copied_stopped();
         (void)command_line_clipboard_text_write(&(SizeTextCtx){.size = length, .text = text});
     }
     g_platform_guard->buf_release(text, g_view_owner);
@@ -98,6 +100,7 @@ static int job_copy(const CliViewCommandsCfg *args)
     {
         return job_refused("runs.not-output-line");
     }
+    pages_copied_stopped();
     (void)command_line_clipboard_text_write(&(SizeTextCtx){.size = line.length, .text = line.text});
     return 1;
 }
@@ -124,6 +127,7 @@ static int job_named(const CliViewCommandsCfg *args)
     }
     if (copy_path)
     {
+        pages_copied_stopped();
         (void)command_line_clipboard_text_write(&(SizeTextCtx){
             .size = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = EMBED_SIZEOF(path)}), .text = path});
         return 1;

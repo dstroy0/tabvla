@@ -557,6 +557,7 @@ static void terminal_copied(const EachTextLengthCfg *args)
     // straight into the clipboard's own units. A byte of UTF-8 makes one unit at most. The span's bytes are thus a
     // bound on the units
     const unsigned long long length = (end > start) ? (end - start) : 0ULL;
+    pages_copied_stopped();
     if (!clipboard_units_take(&(ClipboardUnitsCtx){.count = length, .breaks = 0ULL}))
     {
         return;
