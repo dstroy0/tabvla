@@ -2,8 +2,8 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "ui/cli/src/code/schema_internal.h"
 #include "text/text.h"
+#include "ui/cli/src/code/schema_internal.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
