@@ -36,6 +36,9 @@
 // The rows' texts of a paged text put in the frame after the bytes `out` holds, each cut at `width` columns. The lines
 // read a run of consecutive rows at a time
 void view_frame_paged(const ViewCtx *args);
+// The `size` bytes at `text` as the line `line` of `view`, for the width of the grid. The view then has the units of
+// that line, and reads no page for them (view.c)
+void view_row_measured(const ViewCtx *args);
 
 void view_frame_stored(const ViewCtx *args);
 

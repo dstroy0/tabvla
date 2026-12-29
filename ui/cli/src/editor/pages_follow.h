@@ -5,6 +5,7 @@
 #ifndef EDITOR_PAGES_FOLLOW_H
 #define EDITOR_PAGES_FOLLOW_H
 #include "base/bounds/bounds.h"
+#include "text/file_paging/file_paging.h"
 
 // the max edits that a text lists. Past them, the last one grows over each edit that comes
 #define CLI_PAGES_EDITS 512u
@@ -99,6 +100,8 @@ void cli_pages_edit_listed(CliPagesEdits *edits, const CliPagesEdit *edit);
 //
 // whether a paged text of the file at the whole path `full` is open
 int cli_pages_opened(const char *full);
+// the index that the walk of the tree made of the file at the whole path `full` with the stamp `stamp`, for its open
+void cli_pages_starts_walked(const char *full, unsigned long long stamp, const FilePageStarts *starts);
 // The news of the text with the least serial past `after`, with no edit taken: 1, or 0 where no text has news
 int cli_pages_news_next(CliPagesNews *news, unsigned long long after);
 // the news of the text `news->serial` taken, and its list empty: 1, or 0 where the text is not open any more

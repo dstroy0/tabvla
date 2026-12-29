@@ -16,6 +16,7 @@
 #include "files.h"
 #include "pages.h"
 #include "pages_follow.h"
+#include "pages_starts.h"
 
 #include "embed_dispatch_layout.h"
 
@@ -252,6 +253,13 @@ EMBED_INLINE void pages_let_go(const PagesCtx *args)
         *link = args->one->next;
     }
     FilePageIndex *const index = &args->one->paged.index;
+    // the next open of the file takes the index of this text, and reads none of its lines again
+    FilePageStarts starts = {0};
+    if (file_paging_starts_of(&args->one->paged, &starts))
+    {
+        cli_pages_starts_put(args->one->saving.file, args->one->followed.file_stamp, &starts);
+        file_paging_starts_free(&starts);
+    }
     EMBED_ATOMIC_STORE(&index->cancel, 1u);
     unsigned int wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_cli_index_wake);
     while (EMBED_ATOMIC_LOAD(&index->read_state))
@@ -422,9 +430,13 @@ static int cli_page_open_read_state(const CliPagesErrMsgCtx *args)
                                   .shared = args->shared) &&
                        EMBED_CALL(file_saving_adjacent, FileSavingPathCfg, .path = args->path,
                                   .ending = CLI_PAGE_SHADOW, .adjacent = shadow, .capacity = EMBED_SIZEOF(shadow));
-    const FilePageAnswer opened = beside ? EMBED_CALL(file_paging_open, FilePagingOpenCfg, .paged = &one->paged,
-                                                      .path = args->path, .shadow = shadow, .owner = g_editor_owner)
-                                         : FILE_PAGE_UNREAD;
+    FilePageStarts starts = {0};
+    cli_pages_starts_get(one->saving.file, one->followed.file_stamp, &starts);
+    const FilePageAnswer opened =
+        beside ? EMBED_CALL(file_paging_open, FilePagingOpenCfg, .paged = &one->paged, .path = args->path,
+                            .shadow = shadow, .starts = &starts, .owner = g_editor_owner)
+               : FILE_PAGE_UNREAD;
+    file_paging_starts_free(&starts);
     if (opened == FILE_PAGE_NO_ROOM)
     {
         mmgr_line_put(args->err_msg, command_line_message("pages.not-enough-memory-paged"));
@@ -447,7 +459,9 @@ static int cli_page_open_read_state(const CliPagesErrMsgCtx *args)
     one->next = s_cli_paged;
     s_cli_paged = one;
     one->reader = (Thread){cli_index_read, &one->paged};
-    if (!args->behind || !EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &one->reader))
+    // an index that came with the open has no line to read
+    if (!EMBED_ATOMIC_LOAD(&one->paged.index.done) &&
+        (!args->behind || !EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &one->reader)))
     {
         cli_index_read(&one->paged);
     }
@@ -2344,6 +2358,27 @@ static CliPaged *pages_serial_place(unsigned long long serial)
         }
     }
     return EMBED_NULL;
+}
+
+// one index put for the open of its file as a job of the pages
+typedef struct
+{
+    const char *full;
+    unsigned long long stamp;
+    const FilePageStarts *starts;
+} CliPagesJobStarts;
+
+static void cli_pages_starts_job(void *context)
+{
+    // Explicit cast reads the context as the index that the job puts
+    const CliPagesJobStarts *const call = (const CliPagesJobStarts *)context;
+    cli_pages_starts_put(call->full, call->stamp, call->starts);
+}
+
+void cli_pages_starts_walked(const char *full, unsigned long long stamp, const FilePageStarts *starts)
+{
+    CliPagesJobStarts call = {full, stamp, starts};
+    cli_pages_run(cli_pages_starts_job, &call);
 }
 
 // one look for the open text of a file as a job of the pages

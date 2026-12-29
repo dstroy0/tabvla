@@ -20,6 +20,8 @@ unsigned long long cli_long_stamp(const char *full);
 
 // whether the worker still walks a long file, or one awaits it
 int cli_long_going(void);
+// the bytes of text that the worker colored since the process began. A check of a walk counts its work with them
+unsigned long long cli_long_bytes(void);
 
 // The steps of the tree that the worker takes (symbols.c). The caller of the first three runs in a job of the tree.
 //

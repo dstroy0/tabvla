@@ -33,6 +33,8 @@ its declarations and its leaves. A leaf is one token of the grammar, or the blan
 - **An edit of a long file joins its branch at once.** The walk marks a line about every 64 KiB, with the state of the
   grammar there. An edit moves the marks and the names after it by its count of lines. The worker then colors from the
   mark before the edit to the first mark with the state that it had.
+- **A long file that grows has its new lines walked alone.** The last mark is at the end of the text. A line that
+  another program puts there costs the walk of that line, for a log and for source of any size.
 - **A save of a long file walks nothing.** Its branch has every edit already, and it takes the stamp of the new file.
   A close with no save drops the edits, and the worker then walks the file again.
 - **One limit remains.** The walk leaves out a file whose language names no declaration.
@@ -40,8 +42,9 @@ its declarations and its leaves. A leaf is one token of the grammar, or the blan
 ## Long files
 
 A file has no limit on its size. impero opens a file past 1 MiB in pages, and never holds such a file whole. It
-reads the lines near the view from the disk. An index of the lines grows on a thread of its own, and the text is
-there before the index ends.
+reads the lines near the view from the disk. The walk of the tree makes an index of the lines as it reads the file, and
+the open takes that index. A file that no walk read gets its index on a thread of its own. The text is there before
+that index ends.
 
 - **The text is a list of pieces.** Each piece is a run of lines in the file, or a run of lines in the shadow. The
   shadow is a file beside yours, with the name `.<file>.~`. An edit writes its lines there and changes the list.

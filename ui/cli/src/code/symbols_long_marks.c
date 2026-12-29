@@ -65,7 +65,7 @@ int cli_long_marks_begun(CliLongMarks *marks, unsigned int capacity, unsigned in
         cli_long_marks_released(marks);
         return 0;
     }
-    marks->mark[0] = (CliLongMark){0u, 0u, 1};
+    marks->mark[0] = (CliLongMark){0u, 0u, 1, 0ULL};
     marks->count = 1u;
     return long_state_placed(marks, "root", &marks->mark[0].state);
 }
@@ -87,10 +87,12 @@ unsigned int cli_long_marks_due(const CliLongMarks *marks)
     return at;
 }
 
-int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to, int ended, const char *state)
+int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to, int ended, const char *state,
+                          unsigned long long bytes)
 {
     unsigned int place = 0u;
     marks->mark[at].due = 0;
+    marks->mark[at].bytes = bytes;
     if (ended)
     {
         marks->count = at + 1u;
@@ -107,10 +109,17 @@ int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to,
         marks->mark[next].state = place;
         return 1;
     }
+    // a text that gets a line at a time would else have a mark for each of them
+    if ((at != 0u) && (next == marks->count) && ((marks->mark[at - 1u].bytes + bytes) <= CLI_LONG_PART))
+    {
+        marks->mark[at - 1u].bytes += bytes;
+        marks->mark[at] = (CliLongMark){to, place, 1, 0ULL};
+        return 1;
+    }
     if (marks->count == marks->capacity)
     {
-        const unsigned long long bytes = (unsigned long long)marks->count * EMBED_SIZEOF(*marks->mark);
-        CliLongMark *const grown = (CliLongMark *)long_grown(marks->mark, bytes, 2ULL * bytes);
+        const unsigned long long used = (unsigned long long)marks->count * EMBED_SIZEOF(*marks->mark);
+        CliLongMark *const grown = (CliLongMark *)long_grown(marks->mark, used, 2ULL * used);
         if (grown == EMBED_NULL)
         {
             return 0;
@@ -121,7 +130,7 @@ int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to,
     memor.move_up(&(MemoriaCfg){.dst = marks->mark + next + 1u,
                                 .src = marks->mark + next,
                                 .bytes = (embed_word)(marks->count - next) * EMBED_SIZEOF(*marks->mark)});
-    marks->mark[next] = (CliLongMark){to, place, 1};
+    marks->mark[next] = (CliLongMark){to, place, 1, 0ULL};
     marks->count += 1u;
     return 1;
 }
@@ -219,11 +228,8 @@ int cli_long_declared_joined(CliTreeWalk *walk, unsigned int before, unsigned in
 
 unsigned long long cli_long_cut(const char *text, unsigned long long size, int ends)
 {
-    if (ends && (size < (2ULL * CLI_LONG_PART)))
-    {
-        return size;
-    }
-    unsigned long long cut = (size < CLI_LONG_PART) ? size : CLI_LONG_PART;
+    const int whole = ends && (size < (2ULL * CLI_LONG_PART));
+    unsigned long long cut = (whole || (size < CLI_LONG_PART)) ? size : CLI_LONG_PART;
     while ((cut != 0ULL) && (text[cut - 1ULL] != '\n'))
     {
         cut -= 1ULL;

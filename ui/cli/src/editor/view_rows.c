@@ -62,6 +62,9 @@ void view_frame_paged(const ViewCtx *args)
             frame->row[each] = (ViewFrameRow){displayed->number[each], bytes->at, cut};
             memor.cpy(&(MemoriaCfg){.dst = frame->bytes + bytes->at, .src = row_text, .bytes = cut});
             bytes->at += cut;
+            // a measure that reads the line again takes a read of the file for each row of each frame
+            EMBED_CALL(view_row_measured, ViewCtx, .view = args->view, .line = displayed->number[each],
+                       .text = row_text, .size = whole);
         }
         g_platform_guard->buf_release(cell, g_views_owner);
         at = end + 1ULL;

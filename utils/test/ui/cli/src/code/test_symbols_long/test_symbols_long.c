@@ -576,6 +576,44 @@ void test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds(vo
     tree_forgotten();
 }
 
+void test_the_worker_colors_each_byte_of_a_long_file_one_time(void)
+{
+    static const char *const s_paths[1] = {"once.c"};
+    const unsigned long long none = cli_long_bytes();
+    Opened opened = long_text_opened("build/harness/symbols_long_once", "once.c", 2ULL << 20u, 1);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(opened.size, cli_long_bytes() - none, "the first walk");
+    // a line at a time, for more times than the worker waits for one text, with the watch before the text and after it
+    for (unsigned int step = 0u; step < 60u; step += 1u)
+    {
+        static const char s_line[] = "int one_more_line(void);\n";
+        const unsigned long long length = EMBED_SIZEOF(s_line) - 1ULL;
+        const unsigned long long before = cli_long_bytes();
+        memor.cpy(&(MemoriaCfg){.dst = s_text + opened.size, .src = s_line, .bytes = length});
+        opened.size += length;
+        platform_paused(5u);
+        TEST_ASSERT_TRUE(platform_file_appended(opened.full, s_line, length));
+        if ((step % 2u) == 0u)
+        {
+            EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_tree, .paths = s_paths, .count = 1u);
+        }
+        TEST_ASSERT_TRUE(cli_pages_grown(opened.key, opened.full));
+        long_waited();
+        EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_tree, .paths = s_paths, .count = 1u);
+        long_waited();
+        TEST_ASSERT_EQUAL_UINT64_MESSAGE(length, cli_long_bytes() - before, "one line that came");
+    }
+    branch_is_whole("once.c", opened.size, "60 lines");
+    // a key in the text walks no more than the part that it is in
+    const unsigned long long before = cli_long_bytes();
+    text_edited(&opened, 9ULL, 9ULL, "int typed_here(void);\n", 22ULL);
+    long_waited();
+    TEST_ASSERT_LESS_THAN_UINT64_MESSAGE(3ULL << 16u, cli_long_bytes() - before, "one key");
+    branch_is_whole("once.c", opened.size, "typed");
+    text_closed(&opened);
+    long_waited();
+    tree_forgotten();
+}
+
 void test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch(void)
 {
     Opened opened = long_text_opened("build/harness/symbols_long_middle", "middle.c", 4ULL << 20u, 0);

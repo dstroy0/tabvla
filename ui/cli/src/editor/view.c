@@ -1781,6 +1781,20 @@ EMBED_INLINE void view_units_store(const ViewCtx *args)
     }
 }
 
+// the units of the `size` bytes at `text`, a line of a paged text, put into the view's line cell
+EMBED_INLINE void view_line_put(const ViewCtx *args)
+{
+    unsigned short *const units =
+        g_platform_guard->temporary_buf_alloc((args->size + 1ULL) * EMBED_SIZEOF(*units), g_views_owner);
+    if ((units != EMBED_NULL) && EMBED_CALL(view_units_capacity, ViewCtx, .view = args->view, .units_u64 = args->size))
+    {
+        const unsigned long long made = EMBED_CALL(view_units_get, ViewCtx, .text = args->text, .size = args->size,
+                                                   .units = units, .capacity = args->size + 1ULL);
+        EMBED_CALL(view_units_store, ViewCtx, .view = args->view, .units_read = units, .count = made);
+    }
+    g_platform_guard->buf_release(units, g_views_owner);
+}
+
 // The units of `line` read into the view's line cell, where they are not the line read last. A text in the store copies
 // in a job of the documents. A paged text reads through the pages and becomes units. Each goes through a temporary cell
 EMBED_INLINE void view_line_read(const ViewCtx *args)
@@ -1801,17 +1815,8 @@ EMBED_INLINE void view_line_read(const ViewCtx *args)
                                       .to = line + 1ULL, .line = &text, .count = &count, .owner = g_views_owner);
         if ((cell != EMBED_NULL) && (count != 0ULL))
         {
-            const unsigned long long size = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = POOL_BYTES});
-            unsigned short *const units =
-                g_platform_guard->temporary_buf_alloc((size + 1ULL) * EMBED_SIZEOF(*units), g_views_owner);
-            if ((units != EMBED_NULL) &&
-                EMBED_CALL(view_units_capacity, ViewCtx, .view = args->view, .units_u64 = size))
-            {
-                const unsigned long long made = EMBED_CALL(view_units_get, ViewCtx, .text = text, .size = size,
-                                                           .units = units, .capacity = size + 1ULL);
-                EMBED_CALL(view_units_store, ViewCtx, .view = args->view, .units_read = units, .count = made);
-            }
-            g_platform_guard->buf_release(units, g_views_owner);
+            EMBED_CALL(view_line_put, ViewCtx, .view = args->view, .text = text,
+                       .size = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = POOL_BYTES}));
         }
         g_platform_guard->buf_release(cell, g_views_owner);
         return;
@@ -1842,6 +1847,23 @@ static unsigned long long view_length(const ViewCtx *args)
 {
     view_line_read(args);
     return args->view->line_length;
+}
+
+// The grid's width as the view knows it is the max cells of any line that it showed, each measured whole
+static void view_line_widest(const ViewCtx *args)
+{
+    const unsigned long long cells =
+        EMBED_CALL(view_cell_get, ViewCtx, .view = args->view, .line = args->line, .col = view_length(args));
+    args->view->widest = (cells > args->view->widest) ? cells : args->view->widest;
+}
+
+void view_row_measured(const ViewCtx *args)
+{
+    args->view->line_known = 1;
+    args->view->line_cached = args->line;
+    args->view->line_length = 0ULL;
+    view_line_put(args);
+    view_line_widest(args);
 }
 
 static unsigned int view_unit(const ViewCtx *args)
@@ -7840,22 +7862,18 @@ EMBED_INLINE unsigned long long view_frame_made(const ViewCtx *args)
     VerbaLinea bytes = {frame->bytes, text_bytes, 0ULL};
     if (view->paged)
     {
-        EMBED_CALL(view_frame_paged, ViewCtx, .key = view->key, .displayed = &displayed, .frame = frame, .out = &bytes,
-                   .width = reach);
+        EMBED_CALL(view_frame_paged, ViewCtx, .view = view, .key = view->key, .displayed = &displayed, .frame = frame,
+                   .out = &bytes, .width = reach);
     }
     else
     {
         EMBED_CALL(view_frame_stored, ViewCtx, .key = view->key, .displayed = &displayed, .frame = frame, .out = &bytes,
                    .width = reach);
     }
-    // the grid's width as the view knows it: the max cells of any line it showed, each row's line measured whole
-    for (unsigned long long at = 0ULL; at < displayed.count; at += 1ULL)
+    // the rows of a paged text got their measure from the text that the frame read
+    for (unsigned long long at = 0ULL; !view->paged && (at < displayed.count); at += 1ULL)
     {
-        const unsigned long long line = displayed.number[at];
-        const unsigned long long cells =
-            EMBED_CALL(view_cell_get, ViewCtx, .view = view, .line = line,
-                       .col = EMBED_CALL(view_length, ViewCtx, .view = view, .line = line));
-        view->widest = (cells > view->widest) ? cells : view->widest;
+        view_line_widest(&(ViewCtx){.view = view, .line = displayed.number[at]});
     }
     frame->left = view->left;
     frame->widest = view->widest;

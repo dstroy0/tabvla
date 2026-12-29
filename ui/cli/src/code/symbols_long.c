@@ -35,6 +35,9 @@ static embed_atomic_u32 s_long_going;
 // 1 where a text has news since the worker looked last
 static embed_atomic_u32 s_long_news;
 
+// the bytes that the worker colored
+static embed_atomic_u64 s_long_bytes;
+
 // 1 once the worker runs
 static embed_atomic_u32 s_long_started;
 
@@ -66,7 +69,9 @@ typedef struct
 } CliLongKept;
 
 // The walk that goes on. `written` is the stamp of the mark that it is for, and `stamp` the one that its branch gets.
-// `serial` is the open text that it reads, or 0 for the file. `from` is then the byte of the last mark.
+// `serial` is the open text that it reads, or 0 for the file. `from` is then the byte of the last mark. The cell of the
+// file has the `read_size` bytes from the byte `read_at`, and `read_ends` is 1 where the file ends with them. `starts`
+// is the index of the file as the walk goes, and the open of the file takes it.
 //
 // Then its cells, its marks, the last news of a text, and its pass of the pool. `due` is 0 where a job found no walk
 // to go on with
@@ -79,6 +84,10 @@ typedef struct
     unsigned long long stamp;
     unsigned long long serial;
     unsigned long long from;
+    unsigned long long read_at;
+    unsigned long long read_size;
+    int read_ends;
+    FilePageStarts starts;
     CliTreeWalk *cells;
     CliLongMarks marks;
     CliPagesNews news;
@@ -204,28 +213,58 @@ static void cli_long_unread_job(void *context)
     }
 }
 
-// the cell of a branch copied for the worker, and how many declarations are in it
+// A branch copied into the cells of the worker's walk. `names` is the byte of the branch where its names begin, and
+// `copied` is 1 where the cells have it
 typedef struct
 {
-    const CliLongWalk *walk;
-    CliTreeBranch branch;
-    char *copy;
+    CliLongWalk *walk;
+    unsigned int names;
+    int copied;
 } CliLongCopy;
+
+// the least room of `first` times a power of two for `count` items. The cells of a walk grow by those steps
+static unsigned int cli_long_room(unsigned int first, unsigned int count)
+{
+    unsigned int room = first;
+    while (room <= count)
+    {
+        room *= 2u;
+    }
+    return room;
+}
 
 static void cli_long_copy_job(void *context)
 {
     // Explicit cast reads the context as the copy that the job makes
     CliLongCopy *const copied = (CliLongCopy *)context;
-    if (cli_long_branch(copied->walk, &copied->branch) == BRANCHES_MAX)
+    CliTreeWalk *const cells = copied->walk->cells;
+    CliTreeBranch branch;
+    if (cli_long_branch(copied->walk, &branch) == BRANCHES_MAX)
     {
         return;
     }
-    copied->copy = g_platform_guard->temporary_buf_alloc(copied->branch.bytes, g_code_owner);
-    if (copied->copy != EMBED_NULL)
+    // the declarations, the path with its NUL, and then the names
+    const unsigned long long path =
+        cellul.len(&(CatenaFinitaCfg){.src = copied->walk->path, .cap = PATH_MAX_LEN}) + 1ULL;
+    copied->names = branch.path + (unsigned int)path;
+    const unsigned int names = branch.bytes - copied->names;
+    cells->symbol_capacity = cli_long_room(CLI_SYMBOLS_LARGEST / 4u, branch.count);
+    cells->text_capacity = cli_long_room(CLI_SYMBOLS_LARGEST, names);
+    cells->read_symbols = g_platform_guard->temporary_buf_alloc(
+        (unsigned long long)cells->symbol_capacity * EMBED_SIZEOF(CliDeclaration), g_code_owner);
+    cells->read_text = g_platform_guard->temporary_buf_alloc(cells->text_capacity, g_code_owner);
+    if ((cells->read_symbols == EMBED_NULL) || (cells->read_text == EMBED_NULL))
     {
-        (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
-            .cell = copied->branch.cell, .offset = 0u, .dst = copied->copy, .bytes = copied->branch.bytes});
+        return;
     }
+    cells->read_count = branch.count;
+    cells->read_used = names;
+    copied->copied =
+        ((branch.count == 0u) ||
+         g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+             .cell = branch.cell, .offset = 0u, .dst = cells->read_symbols, .bytes = branch.path})) &&
+        ((names == 0u) || g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+                              .cell = branch.cell, .offset = copied->names, .dst = cells->read_text, .bytes = names}));
 }
 
 // the marks of `kept` given back, with its place
@@ -311,10 +350,62 @@ static void cli_long_cells_released(CliLongWalk *walk)
     }
     walk->cells = EMBED_NULL;
     cli_long_marks_released(&walk->marks);
+    file_paging_starts_free(&walk->starts);
 }
 
-// The branch of `kept` read into the cells of `walk`, with its marks. Each declaration goes in as the walk of its line
-// put it, and thus a name that an edit took leaves no bytes. 1, or 0 where the cells cannot meet them
+// The names of `cells` without the ones that no declaration has any more. Each edit leaves some, and this walk over
+// them comes once they are most of the cell. 1, or 0 where the pool has no room
+static int cli_long_names_packed(CliTreeWalk *cells)
+{
+    CliDeclaration *const declared = cells->read_symbols;
+    char *const names = cells->read_text;
+    const unsigned int count = cells->read_count;
+    cells->read_symbols = EMBED_NULL;
+    cells->read_text = EMBED_NULL;
+    cells->symbol_capacity = 0u;
+    cells->text_capacity = 0u;
+    cells->read_count = 0u;
+    cells->read_used = 0u;
+    cells->types = 0u;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        EMBED_CALL(cli_leaf_declare, DeclaredCfg, .context = cells, .name = names + declared[at].name,
+                   .length = declared[at].length, .type = names + declared[at].type, .line = declared[at].line);
+    }
+    g_platform_guard->buf_release(declared, g_code_owner);
+    g_platform_guard->buf_release(names, g_code_owner);
+    return cells->read_count == count;
+}
+
+// The declarations of `cells` counted from the start of their names, which were at the byte `names` of the branch.
+// Their types are again the ones that the next declaration shares. The return is the bytes that they use
+static unsigned long long cli_long_declared_placed(CliTreeWalk *cells, unsigned int names)
+{
+    unsigned long long used = 0ULL;
+    for (unsigned int at = 0u; at < cells->read_count; at += 1u)
+    {
+        CliDeclaration *const one = &cells->read_symbols[at];
+        // a declaration has mostly the type of the one before it
+        const int same = (at != 0u) && ((one->type - names) == one[-1].type);
+        one->name -= names;
+        one->type -= names;
+        used += one->length;
+        unsigned int known = 0u;
+        while (!same && (known < cells->types) && (cells->type[known] != one->type))
+        {
+            known += 1u;
+        }
+        if (!same && (known == cells->types) && (cells->types < (CLI_SYMBOLS_TYPES - 1u)))
+        {
+            cells->type[cells->types] = one->type;
+            cells->types += 1u;
+        }
+    }
+    return used;
+}
+
+// The branch of `kept` read into the cells of `walk`, with its marks. An edit of one line comes here for each key, and
+// the load is thus a copy of the cells. 1, or 0 where the cells cannot meet them
 static int cli_long_loaded(CliLongWalk *walk, const CliLongKept *kept)
 {
     if (!cli_long_cells_made(walk, kept->marks, kept->states))
@@ -330,21 +421,12 @@ static int cli_long_loaded(CliLongWalk *walk, const CliLongKept *kept)
     walk->marks.used = kept->states;
     CliLongCopy copied = {.walk = walk};
     cli_tree_run(cli_long_copy_job, &copied);
-    if (copied.copy == EMBED_NULL)
+    if (!copied.copied)
     {
         return 0;
     }
-    const CliDeclaration *const declared =
-        EMBED_CALL(cli_symbols_tree_branch_scratch.branch_copy_declarations, CliSymbolsTreeBranchScratchCfg,
-                   .branch = &copied.branch, .scratch_read = copied.copy);
-    for (unsigned int at = 0u; at < copied.branch.count; at += 1u)
-    {
-        EMBED_CALL(cli_leaf_declare, DeclaredCfg, .context = walk->cells, .name = copied.copy + declared[at].name,
-                   .length = declared[at].length, .type = copied.copy + declared[at].type, .line = declared[at].line);
-    }
-    const int whole = walk->cells->read_count == copied.branch.count;
-    g_platform_guard->buf_release(copied.copy, g_code_owner);
-    return whole;
+    const unsigned long long used = cli_long_declared_placed(walk->cells, copied.names);
+    return (walk->cells->read_used <= ((2ULL * used) + CLI_LONG_PART)) || cli_long_names_packed(walk->cells);
 }
 
 // The news of an open text put in `walk`, which reads that text from here on. The edits can count from the lines that
@@ -390,9 +472,9 @@ static void cli_long_attached(CliLongWalk *walk)
     }
 }
 
-// The `size` bytes of whole lines at the start of the walk's text colored as the part of the mark `at`, or as the
+// The `size` bytes of whole lines at `text` colored as the part of the mark `at`, or as the
 // start of it. The text ends with them where `ended` is 1. 1, or 0 where the grammar or the cells refused them
-static int cli_long_colored(CliLongWalk *walk, unsigned int at, unsigned long long size, int ended)
+static int cli_long_colored(CliLongWalk *walk, unsigned int at, const char *text, unsigned long long size, int ended)
 {
     CliTreeWalk *const cells = walk->cells;
     const unsigned int before = cells->read_count;
@@ -403,13 +485,13 @@ static int cli_long_colored(CliLongWalk *walk, unsigned int at, unsigned long lo
     mmgr_line_put(&entered, walk->marks.states + walk->marks.mark[at].state);
     (void)mmgr_line_finish(&entered);
     int colored = 1;
-    // the code reads the file's bytes as its text
     EMBED_CALL(cli_symbols_path_read_languages_internal.declared_in, CliSymbolsPathReadLanguagesCtx, .path = walk->path,
-               .text = (const char *)cells->file_bytes, .size = size, .each = cli_leaf_declare, .context = cells,
-               .state = state, .line = &line, .more = !ended, .colored = &colored);
+               .text = text, .size = size, .each = cli_leaf_declare, .context = cells, .state = state, .line = &line,
+               .more = !ended, .colored = &colored);
+    (void)EMBED_ATOMIC_ADD_64(&s_long_bytes, size);
     const unsigned int to = ended ? 0xffffffffu : line;
     return colored && cli_long_declared_joined(cells, before, from, to) &&
-           cli_long_marks_walked(&walk->marks, at, to, ended, state);
+           cli_long_marks_walked(&walk->marks, at, to, ended, state, size);
 }
 
 // The lines of the mark `at` up to the line `to`, with no color for them. That is one line longer than a read, or none
@@ -422,44 +504,62 @@ static int cli_long_passed(CliLongWalk *walk, unsigned int at, unsigned int to, 
     mmgr_line_put(&entered, walk->marks.states + walk->marks.mark[at].state);
     (void)mmgr_line_finish(&entered);
     return cli_long_declared_joined(walk->cells, walk->cells->read_count, walk->marks.mark[at].line, last) &&
-           cli_long_marks_walked(&walk->marks, at, to, ended, state);
+           cli_long_marks_walked(&walk->marks, at, to, ended, state, CLI_LONG_PART);
 }
 
-// one read of the file at the byte of the last mark: 1, or 0 where the file does not read
-static int cli_long_file_read(const CliLongWalk *walk, unsigned long long from, unsigned long long *got)
+// the cell of the file read again from the byte of the last mark: 1, or 0 where the file does not read
+static int cli_long_file_read(CliLongWalk *walk)
 {
-    return EMBED_CALL(path_from_internal.file_read_at, PathFromCtx, .path = walk->full, .from = from,
-                      .bytes_bytes = walk->cells->file_bytes, .count_u64 = CLI_SYMBOLS_LARGEST, .got = got);
+    walk->read_at = walk->from;
+    walk->read_size = 0ULL;
+    const int read =
+        EMBED_CALL(path_from_internal.file_read_at, PathFromCtx, .path = walk->full, .from = walk->from,
+                   .bytes_bytes = walk->cells->file_bytes, .count_u64 = CLI_SYMBOLS_LARGEST, .got = &walk->read_size);
+    walk->read_ends = walk->read_size < CLI_SYMBOLS_LARGEST;
+    return read;
+}
+
+// the next `size` bytes of the file behind the walk, with their lines in the index of the file
+static void cli_long_file_passed(CliLongWalk *walk, unsigned long long size)
+{
+    file_paging_starts_read(&walk->starts, walk->cells->file_bytes + (walk->from - walk->read_at), size);
+    walk->from += size;
 }
 
 // The start of the part of the last mark walked from the file. A line longer than a read has no declaration that a
 // reader could show. The walk passes over it, and the next line starts in the state that it started in
 static int cli_long_file_walked(CliLongWalk *walk, unsigned int at)
 {
-    unsigned long long got = 0ULL;
-    if (!cli_long_file_read(walk, walk->from, &got))
+    // one read has many parts, and the next read begins where less than one of them stays
+    unsigned long long rest = (walk->read_at + walk->read_size) - walk->from;
+    if (!walk->read_ends && (rest < (2ULL * CLI_LONG_PART)))
     {
-        return 0;
+        if (!cli_long_file_read(walk))
+        {
+            return 0;
+        }
+        rest = walk->read_size;
     }
-    const int ends = got < CLI_SYMBOLS_LARGEST;
     // the code reads the file's bytes as its text
-    const unsigned long long cut = cli_long_cut((const char *)walk->cells->file_bytes, got, ends);
+    const char *const text = (const char *)walk->cells->file_bytes + (walk->from - walk->read_at);
+    const unsigned long long cut = cli_long_cut(text, rest, walk->read_ends);
     if (cut != 0ULL)
     {
-        walk->from += cut;
-        return cli_long_colored(walk, at, cut, ends && (cut == got));
+        cli_long_file_passed(walk, cut);
+        return cli_long_colored(walk, at, text, cut, walk->read_ends && (cut == rest) && (text[cut - 1ULL] != '\n'));
     }
     const unsigned char *newline = EMBED_NULL;
     while (newline == EMBED_NULL)
     {
-        walk->from += got;
-        if ((got < CLI_SYMBOLS_LARGEST) || !cli_long_file_read(walk, walk->from, &got))
+        cli_long_file_passed(walk, rest);
+        if (walk->read_ends || !cli_long_file_read(walk))
         {
-            return (got < CLI_SYMBOLS_LARGEST) && cli_long_passed(walk, at, 0u, 1);
+            return walk->read_ends && cli_long_passed(walk, at, 0u, 1);
         }
-        newline = memor.chr(&(MemoriaCfg){.src = walk->cells->file_bytes, .val = '\n', .bytes = got});
+        rest = walk->read_size;
+        newline = memor.chr(&(MemoriaCfg){.src = walk->cells->file_bytes, .val = '\n', .bytes = rest});
     }
-    walk->from += (unsigned long long)(newline - walk->cells->file_bytes) + 1ULL;
+    cli_long_file_passed(walk, (unsigned long long)(newline - walk->cells->file_bytes) + 1ULL);
     return cli_long_passed(walk, at, walk->marks.mark[at].line + 1u, 0);
 }
 
@@ -503,7 +603,8 @@ static int cli_long_text_walked(CliLongWalk *walk, unsigned int at)
     }
     const int reached = read.ended || ((read.from + read.lines) >= read.to);
     const unsigned long long cut = cli_long_cut(read.text, read.size, reached);
-    return cli_long_colored(walk, at, cut, read.ended && (cut == read.size));
+    return cli_long_colored(walk, at, read.text, cut,
+                            read.ended && (cut == read.size) && (read.text[cut - 1ULL] != '\n'));
 }
 
 // Each part of `walk` that is due walked. 1 where none is due any more, 0 where the walk is not due or a read failed,
@@ -571,6 +672,11 @@ static int cli_long_walked(CliLongWalk *walk, int made)
     {
         cli_tree_run(cli_long_joined_job, walk);
     }
+    // a file that changed under the walk has another stamp, and no open finds the index of the old one
+    if (walked && (walk->serial == 0ULL) && walk->starts.known && (walk->stamp == cli_long_stamp(walk->full)))
+    {
+        cli_pages_starts_walked(walk->full, walk->stamp, &walk->starts);
+    }
     if (walk->due)
     {
         cli_long_kept_put(walk);
@@ -635,6 +741,10 @@ static void cli_long_closed(CliLongWalk *walk)
     cli_long_dropped(walk);
 }
 
+// How many times in a row the worker gave an open text its time to tell. The worker alone counts, and the news of a
+// text ends the row
+static unsigned int s_long_tells;
+
 // The news of each text put in the branch that follows it. 0 where the pool refused a pass
 static int cli_long_news_read(CliLongWalk *walk)
 {
@@ -654,6 +764,7 @@ static int cli_long_news_read(CliLongWalk *walk)
         }
         else if (cli_pages_news_take(&walk->news) && !walk->news.closed)
         {
+            s_long_tells = 0u;
             const int follows = (kept->serial == walk->news.serial) || (kept->stamp == walk->news.base);
             if (follows && (walk->news.edits.count == 0u))
             {
@@ -661,7 +772,10 @@ static int cli_long_news_read(CliLongWalk *walk)
                 continue;
             }
             cli_long_begun(walk, kept);
+            // where the watch saw the change first, the branch has the stamp of the text already, and it still loads
+            walk->serial = walk->news.serial;
             const int made = cli_long_loaded(walk, kept);
+            walk->serial = kept->serial;
             if (made)
             {
                 cli_long_edited(walk);
@@ -676,9 +790,6 @@ static int cli_long_news_read(CliLongWalk *walk)
     }
     return 1;
 }
-
-// how many times the worker gave an open text its time to tell, which the worker alone counts
-static unsigned int s_long_tells;
 
 // Whether the mark of `walk` waits for the open text of its file. The mark is then in the tree again. The worker reads
 // the news of the texts before it takes that mark. -1 where the pool refused a pass
@@ -720,8 +831,13 @@ static int cli_long_marked_walked(CliLongWalk *walk)
     walk->stamp = walk->written;
     walk->serial = 0ULL;
     walk->from = 0ULL;
+    walk->read_at = 0ULL;
+    walk->read_size = 0ULL;
+    walk->read_ends = 0;
     walk->cells = EMBED_NULL;
     walk->marks = (CliLongMarks){0};
+    // a walk with no room for the index goes on, and the open of the file then reads it
+    (void)file_paging_starts_begun(&walk->starts, g_code_owner);
     return cli_long_walked(walk, cli_long_cells_made(walk, 0u, 0u));
 }
 
@@ -799,6 +915,11 @@ unsigned long long cli_long_stamp(const char *full)
                       .changed = &written)
                ? EMBED_CALL(cli_branch_stamp, SymbolsCtx, .size = size, .written = written)
                : 0ULL;
+}
+
+unsigned long long cli_long_bytes(void)
+{
+    return EMBED_ATOMIC_LOAD(&s_long_bytes);
 }
 
 int cli_long_going(void)

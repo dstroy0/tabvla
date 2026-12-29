@@ -20,6 +20,7 @@ extern void test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_n
 extern void test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again(void);
 extern void test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file(void);
 extern void test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds(void);
+extern void test_the_worker_colors_each_byte_of_a_long_file_one_time(void);
 extern void test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch(void);
 
 
@@ -106,6 +107,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_worker_colors_each_byte_of_a_long_file_one_time");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch");
       UNITY_PRINT_EOL();
       return 0;
@@ -122,7 +125,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again, "test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again", 502);
   run_test(test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file, "test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file", 524);
   run_test(test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds, "test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds", 550);
-  run_test(test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch, "test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch", 579);
+  run_test(test_the_worker_colors_each_byte_of_a_long_file_one_time, "test_the_worker_colors_each_byte_of_a_long_file_one_time", 579);
+  run_test(test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch, "test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch", 617);
 
   return UNITY_END();
 }
