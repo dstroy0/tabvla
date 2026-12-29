@@ -33,6 +33,9 @@ const CliSaveSettings *cli_save_commands_settings(void);
 // text then goes as it is.
 // 1, or 0 with a notice where one did not save
 int cli_save_commands_all(int rested);
+// The text of the view on display formatted by the formatter of its language, as one step that undo takes back. The
+// file stays as it is. 1, or 0 with a notice
+int cli_save_commands_format(void);
 // The clock of the next step that the saves need, 0 for none. A save that goes on needs one, and so does the end of the
 // rest of auto save
 unsigned long long cli_save_commands_due_ms(unsigned long long now_ms);

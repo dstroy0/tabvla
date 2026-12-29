@@ -4520,11 +4520,14 @@ static void commands_run_checked(void)
     stepped();
     command_printed_checked("about", "imp ", "and its tab prints what it writes, then its end");
     (void)asked("terminal-close", EMBED_NULL);
-    // A command that impero runs at a terminal runs the same way. Its refusal prints on its tab, and it ends with 2
-    cli_check(asked("branch-delete", EMBED_NULL), "a command of the terminal, branch-delete, runs in the window");
+    // A command that impero runs at a terminal runs the same way. With no words it needs some, and no tab opens. Its
+    // refusal of a branch that is not there prints on its tab, and it ends with 2
+    cli_check(!asked("branch-delete", EMBED_NULL), "branch-delete with no branch named needs one");
+    cli_check(asked("branch-delete", "no-such-branch"), "a command of the terminal, branch-delete, runs in the window");
     cli_command_job_waited();
     stepped();
-    command_printed_checked("branch-delete", "[exited 2]", "and with no branch named it ends refused on its tab");
+    command_printed_checked("branch-delete", "[exited 2]",
+                            "and with a branch that is not there it ends refused on its tab");
     (void)asked("terminal-close", EMBED_NULL);
     // Two rows give the name keys: Preferences' setting first, then Help's command of the console. The name alone
     // reads as the first. The row that a person chose says which one it is, and Help's runs as a job

@@ -107,7 +107,8 @@ static int command_job_item(const CliCommandJobCfg *args, CommandLineItem *item)
 int cli_command_job_is(const CliCommandJobCfg *args)
 {
     CommandLineItem item;
-    return command_job_item(args, &item) && (item.terminal || item.console);
+    CommandLineItem *const read = (args->item_out != EMBED_NULL) ? args->item_out : &item;
+    return command_job_item(args, read) && (read->terminal || read->console);
 }
 
 int cli_command_job_start(const CliCommandJobCfg *args)

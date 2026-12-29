@@ -366,8 +366,7 @@ static int view_motion(const CliViewCommandsCfg *args)
     return 1;
 }
 
-// the pane of the tool named `tool` asked for as `pane` says
-static int view_pane(const char *tool, unsigned int pane)
+int cli_view_commands_pane(const char *tool, unsigned int pane)
 {
     s_view.wish.pane = pane;
     s_view.wish.tool = EMBED_CALL(cli_view_layout.tool, CliViewLayoutCfg, .name = tool);
@@ -378,14 +377,14 @@ static int view_pane(const char *tool, unsigned int pane)
 static int view_side_bar(const CliViewCommandsCfg *args)
 {
     (void)args;
-    return view_pane("explorer", CLI_VIEW_PANE_SIDE);
+    return cli_view_commands_pane("explorer", CLI_VIEW_PANE_SIDE);
 }
 
 // the Commit tool's pane shown, its rows read again where it shows already
 static int view_commit(const CliViewCommandsCfg *args)
 {
     (void)args;
-    return view_pane("commit", CLI_VIEW_PANE_SHOWN);
+    return cli_view_commands_pane("commit", CLI_VIEW_PANE_SHOWN);
 }
 
 // the Search pane shown with the choice of a pattern of code on, and its field takes the keys
@@ -395,7 +394,7 @@ static int view_shape_search(const CliViewCommandsCfg *args)
     {
         EMBED_CALL(cli_search_pane.option, CliSearchPaneCfg, .which = CLI_SEARCH_SHAPE, .now_ms = args->now_ms);
     }
-    return view_pane("search", CLI_VIEW_PANE_KEYS);
+    return cli_view_commands_pane("search", CLI_VIEW_PANE_KEYS);
 }
 
 // Git Blame on or off by its word, or turned with no word

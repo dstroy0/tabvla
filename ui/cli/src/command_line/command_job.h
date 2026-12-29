@@ -18,7 +18,8 @@ typedef struct CliCommandJobCfg CliCommandJobCfg;
 #define CLI_COMMAND_JOB_STAGE 1024u
 
 // 1 where `name` is a command that impero runs at a terminal or in its console, else 0. The `item` says it where the
-// call has it, as a menu's row gives it. Without the item the call reads the first item of the name
+// call has it, as a menu's row gives it. Without the item the call reads the first item of the name. The item that it
+// read goes into `item_out` where the caller passes one
 int cli_command_job_is(const CliCommandJobCfg *args);
 // The command `name` with its `count` `words` begun on a bounded job, with a printed tab of its own. It runs on the
 // tree at `root`, or on none where `root` is EMBED_NULL. 1, or 0 with why given. A refusal comes where the command
@@ -41,6 +42,7 @@ struct CliCommandJobCfg
     unsigned int count;
     const char *root;
     VerbaLinea *err_msg;
+    CommandLineItem *item_out;
 };
 
 typedef struct

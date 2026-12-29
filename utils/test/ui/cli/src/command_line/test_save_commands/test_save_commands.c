@@ -668,3 +668,24 @@ void test_auto_save_writes_the_text_as_it_is_once_the_edits_rest(void)
     file_holds("b.txt", "xtwo\n");
     TEST_ASSERT_EQUAL_UINT64(0ULL, cli_save_commands_settings()->edited_ms);
 }
+
+void test_format_document_formats_the_view_and_leaves_the_file(void)
+{
+    // no view on display
+    TEST_ASSERT_FALSE(cli_save_commands_format());
+    TEST_ASSERT_EQUAL_STRING(command_line_message("window-notice.cannot-format"), s_notice);
+    edited("a.c", "one\n");
+    s_calls[0] = '\0';
+    s_writes = 0u;
+    // no formatter takes a file of no language
+    TEST_ASSERT_FALSE(cli_save_commands_format());
+    TEST_ASSERT_EQUAL_STRING("a.c: no plugin can open this file, so no formatter is available", s_notice);
+    TEST_ASSERT_EQUAL_STRING("", s_calls);
+    s_language = "c";
+    TEST_ASSERT_TRUE(cli_save_commands_format());
+    TEST_ASSERT_EQUAL_STRING(" format", s_calls);
+    TEST_ASSERT_EQUAL_UINT(0u, s_writes);
+    s_formats = 0;
+    TEST_ASSERT_FALSE(cli_save_commands_format());
+    TEST_ASSERT_EQUAL_STRING(command_line_message("window-notice.cannot-format"), s_notice);
+}

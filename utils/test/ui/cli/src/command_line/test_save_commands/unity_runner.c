@@ -33,6 +33,7 @@ extern void test_a_save_makes_the_text_ready_as_the_settings_ask(void);
 extern void test_the_text_of_a_notebook_goes_into_its_view_before_the_save(void);
 extern void test_a_setting_applies_by_its_key_and_the_rest_reads_whole_seconds(void);
 extern void test_auto_save_writes_the_text_as_it_is_once_the_edits_rest(void);
+extern void test_format_document_formats_the_view_and_leaves_the_file(void);
 
 
 /*=======Mock Management=====*/
@@ -134,28 +135,31 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_auto_save_writes_the_text_as_it_is_once_the_edits_rest");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_format_document_formats_the_view_and_leaves_the_file");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_save_commands/test_save_commands.c");
-  run_test(test_a_change_on_the_disk_shows_in_a_view_with_no_edit, "test_a_change_on_the_disk_shows_in_a_view_with_no_edit", 355);
-  run_test(test_a_change_on_the_disk_and_an_edit_not_saved_both_stay, "test_a_change_on_the_disk_and_an_edit_not_saved_both_stay", 367);
-  run_test(test_a_change_of_the_lines_that_an_edit_changed_stays_out, "test_a_change_of_the_lines_that_an_edit_changed_stays_out", 398);
-  run_test(test_a_save_before_the_watch_reports_takes_the_change_or_stops, "test_a_save_before_the_watch_reports_takes_the_change_or_stops", 412);
-  run_test(test_a_paged_text_with_an_edit_takes_a_change_on_the_disk, "test_a_paged_text_with_an_edit_takes_a_change_on_the_disk", 450);
-  run_test(test_a_paged_text_with_no_edit_reads_the_file_again, "test_a_paged_text_with_no_edit_reads_the_file_again", 472);
-  run_test(test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step, "test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step", 490);
-  run_test(test_the_worker_gives_local_history_the_file_and_the_new_file, "test_the_worker_gives_local_history_the_file_and_the_new_file", 511);
-  run_test(test_a_save_on_a_worker_that_the_disk_refuses_gives_a_notice, "test_a_save_on_a_worker_that_the_disk_refuses_gives_a_notice", 526);
-  run_test(test_a_command_that_reads_the_files_has_each_text_written_as_it_returns, "test_a_command_that_reads_the_files_has_each_text_written_as_it_returns", 541);
-  run_test(test_save_writes_the_view_on_display_and_local_history_gets_both_texts, "test_save_writes_the_view_on_display_and_local_history_gets_both_texts", 552);
-  run_test(test_save_all_writes_each_changed_view_and_a_refused_write_says_so, "test_save_all_writes_each_changed_view_and_a_refused_write_says_so", 568);
-  run_test(test_a_save_makes_the_text_ready_as_the_settings_ask, "test_a_save_makes_the_text_ready_as_the_settings_ask", 590);
-  run_test(test_the_text_of_a_notebook_goes_into_its_view_before_the_save, "test_the_text_of_a_notebook_goes_into_its_view_before_the_save", 614);
-  run_test(test_a_setting_applies_by_its_key_and_the_rest_reads_whole_seconds, "test_a_setting_applies_by_its_key_and_the_rest_reads_whole_seconds", 629);
-  run_test(test_auto_save_writes_the_text_as_it_is_once_the_edits_rest, "test_auto_save_writes_the_text_as_it_is_once_the_edits_rest", 649);
+  run_test(test_a_change_on_the_disk_shows_in_a_view_with_no_edit, "test_a_change_on_the_disk_shows_in_a_view_with_no_edit", 356);
+  run_test(test_a_change_on_the_disk_and_an_edit_not_saved_both_stay, "test_a_change_on_the_disk_and_an_edit_not_saved_both_stay", 368);
+  run_test(test_a_change_of_the_lines_that_an_edit_changed_stays_out, "test_a_change_of_the_lines_that_an_edit_changed_stays_out", 399);
+  run_test(test_a_save_before_the_watch_reports_takes_the_change_or_stops, "test_a_save_before_the_watch_reports_takes_the_change_or_stops", 413);
+  run_test(test_a_paged_text_with_an_edit_takes_a_change_on_the_disk, "test_a_paged_text_with_an_edit_takes_a_change_on_the_disk", 451);
+  run_test(test_a_paged_text_with_no_edit_reads_the_file_again, "test_a_paged_text_with_no_edit_reads_the_file_again", 473);
+  run_test(test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step, "test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step", 491);
+  run_test(test_the_worker_gives_local_history_the_file_and_the_new_file, "test_the_worker_gives_local_history_the_file_and_the_new_file", 512);
+  run_test(test_a_save_on_a_worker_that_the_disk_refuses_gives_a_notice, "test_a_save_on_a_worker_that_the_disk_refuses_gives_a_notice", 527);
+  run_test(test_a_command_that_reads_the_files_has_each_text_written_as_it_returns, "test_a_command_that_reads_the_files_has_each_text_written_as_it_returns", 542);
+  run_test(test_save_writes_the_view_on_display_and_local_history_gets_both_texts, "test_save_writes_the_view_on_display_and_local_history_gets_both_texts", 553);
+  run_test(test_save_all_writes_each_changed_view_and_a_refused_write_says_so, "test_save_all_writes_each_changed_view_and_a_refused_write_says_so", 569);
+  run_test(test_a_save_makes_the_text_ready_as_the_settings_ask, "test_a_save_makes_the_text_ready_as_the_settings_ask", 591);
+  run_test(test_the_text_of_a_notebook_goes_into_its_view_before_the_save, "test_the_text_of_a_notebook_goes_into_its_view_before_the_save", 615);
+  run_test(test_a_setting_applies_by_its_key_and_the_rest_reads_whole_seconds, "test_a_setting_applies_by_its_key_and_the_rest_reads_whole_seconds", 630);
+  run_test(test_auto_save_writes_the_text_as_it_is_once_the_edits_rest, "test_auto_save_writes_the_text_as_it_is_once_the_edits_rest", 650);
+  run_test(test_format_document_formats_the_view_and_leaves_the_file, "test_format_document_formats_the_view_and_leaves_the_file", 672);
 
   return UNITY_END();
 }

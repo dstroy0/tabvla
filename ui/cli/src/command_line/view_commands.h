@@ -75,6 +75,8 @@ const CliViewQuestion *cli_view_commands_question(void);
 unsigned int cli_view_commands_over_taken(void);
 // the view over the editor that a command of another module opened, one of CLI_VIEW_OVER_*
 void cli_view_commands_over_set(unsigned int over);
+// the pane of the tool named `tool` asked for as `pane` says, one of CLI_VIEW_PANE_*. Always 1
+int cli_view_commands_pane(const char *tool, unsigned int pane);
 // what a command asked of the zoom and the panes, with nothing in it where none did since the last call
 CliViewWish cli_view_commands_wish_taken(void);
 // whether the system asks for less motion, as `on` says

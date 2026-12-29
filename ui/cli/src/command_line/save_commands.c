@@ -141,6 +141,38 @@ int cli_save_commands_notebook(const char *key)
            save_refused(&err_msg, why, key);
 }
 
+int cli_save_commands_format(void)
+{
+    char key[NAME_MAX_LEN];
+    char relative[PATH_MAX_LEN];
+    char language[NAME_MAX_LEN];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    const char *const root = command_line_root();
+    const int displayed = editor_view_displayed();
+    // the view on display is among the views where it is not negative
+    if ((displayed < 0) || (root == EMBED_NULL) ||
+        !editor_view_key(&(ViewAtCfg){.at = (unsigned int)displayed, .key_out = key}) ||
+        !view_path_at(&(ViewAtCfg){.at = (unsigned int)displayed, .path_out = relative}))
+    {
+        return save_refused(&err_msg, why, command_line_message("window-notice.cannot-format"));
+    }
+    if (!EMBED_CALL(cli_format_table.language_get, CliFormatCfg, .path = relative, .id = language))
+    {
+        command_line_message_put(&(MessageCfg){.id = "command-line-files.no-formatter",
+                                               .out = &err_msg,
+                                               .names = (const char *const[]){"file"},
+                                               .values = (const char *const[]){relative},
+                                               .count = 1u});
+        return save_refused(&err_msg, why, command_line_message("window-notice.cannot-format"));
+    }
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = root, .relative = relative, .joined = full);
+    return EMBED_CALL(cli_view_format_table.format, CliViewFormatCfg, .key = key, .full = full, .language = language,
+                      .err_msg = &err_msg) ||
+           save_refused(&err_msg, why, command_line_message("window-notice.cannot-format"));
+}
+
 // The text of the view under `key` made ready for the file `full` as the settings ask. A failure goes to a notice, and
 // the save goes on. In Markdown two spaces at the end of a line break the line, and thus they stay
 static void save_tidy(const char *key, const char *full)
