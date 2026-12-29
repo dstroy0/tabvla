@@ -158,6 +158,14 @@ EMBED_INLINE void jobs_word(const QueryJobsCtx *args)
 
 void command_line_query_jobs(const CatalogRootCfg *args)
 {
+    // each command of the protocol reads the bridge of the tree. A tree with no bridge has no job of the protocol
+    char bridge[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->root, .relative = QUERY_TABLE "/Lstar.klq",
+               .joined = bridge);
+    if (!EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = bridge))
+    {
+        return;
+    }
     const QueryCommand *commands = EMBED_NULL;
     const unsigned int count = EMBED_CALL(query_table.commands, QueryCfg, .root = args->root, .commands = &commands);
     for (unsigned int index = 0u; index < count; index += 1u)

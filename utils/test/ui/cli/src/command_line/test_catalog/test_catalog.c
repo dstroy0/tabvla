@@ -315,6 +315,15 @@ void test_every_command_of_the_query_is_a_protocol_job_run_by_impero(void)
     }
 }
 
+void test_a_tree_with_no_bridge_has_no_job_of_the_protocol(void)
+{
+    char root[PATH_MAX_LEN];
+    cli_unity_folder("query_jobs_none", root);
+    const unsigned int jobs = query_jobs_s_catalog.jobs;
+    EMBED_CALL(catalog_root.query_jobs, CatalogRootCfg, .root = root, .catalog = &query_jobs_s_catalog);
+    TEST_ASSERT_EQUAL_UINT(jobs, query_jobs_s_catalog.jobs);
+}
+
 void test_the_course_is_titled_protocol(void)
 {
     TEST_ASSERT_EQUAL_STRING("protocol",
@@ -366,6 +375,7 @@ static const char *const s_fixture_catalog[] = {
     "test_a_catalog_that_grows_reads_the_tree_as_one_of_fixed_size", "test_a_drivers_parts_are_read_from_its_usage",
     "test_a_quiet_build_runs_bash_without_xtrace", "test_a_traced_build_runs_bash_with_xtrace", EMBED_NULL};
 static const char *const s_fixture_query_jobs[] = {"test_every_command_of_the_query_is_a_protocol_job_run_by_impero",
+                                                   "test_a_tree_with_no_bridge_has_no_job_of_the_protocol",
                                                    "test_the_course_is_titled_protocol",
                                                    "test_the_course_starts_from_the_vendors_tables",
                                                    "test_a_ruleset_with_no_map_is_not_a_language",
