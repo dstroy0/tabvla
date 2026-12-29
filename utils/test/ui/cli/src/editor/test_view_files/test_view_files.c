@@ -716,6 +716,22 @@ void test_edits_after_a_long_delete_undo_with_it_in_their_order(void)
     saved_as(key, "order.txt", s_pasted, size);
 }
 
+// The wait for the file `name`, until a write gets it. A thread that reads the file of a text can end just after the
+// close. Windows gives no write to a file that a reader has open
+static void let_go(const char *name)
+{
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = name, .joined = full);
+    int wrote = 0;
+    for (unsigned int turn = 0u; !wrote && (turn < 5000u); turn += 1u)
+    {
+        wrote = EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx, .path = full, .bytes = "\n",
+                           .size = 1ULL);
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = wrote ? 0u : 1u);
+    }
+    TEST_ASSERT_TRUE_MESSAGE(wrote, name);
+}
+
 void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(void)
 {
     char key[NAME_MAX_LEN];
@@ -740,6 +756,7 @@ void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(
     typed_with_worker(key, "z", 1ULL);
     view_file_close(&(ViewAtCfg){.at = 0u});
     TEST_ASSERT_EQUAL_INT(0, pages_taken_reads(EMBED_NULL));
+    let_go("step.txt");
     opened("step.txt", "one\n", key);
     TEST_ASSERT_EQUAL_INT(0, view_taken_step(&err_msg));
     saved_as(key, "step.txt", "one\n", 4ULL);
@@ -891,5 +908,10 @@ void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_r
     TEST_ASSERT_EQUAL_INT(1, pages_taken_unwritten());
     view_close(&(ViewCfg){.key = key});
     TEST_ASSERT_EQUAL_INT(0, pages_taken_unwritten());
+}
+#else
+void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void)
+{
+    TEST_IGNORE_MESSAGE("the case sets the permission bits of a file with a call of Linux");
 }
 #endif
