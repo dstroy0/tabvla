@@ -471,6 +471,53 @@ void test_a_paged_text_with_no_edit_reads_the_file_again(void)
     file_holds("large.txt", s_large);
 }
 
+void test_a_short_text_whose_file_grows_long_reads_the_file_in_pages(void)
+{
+    opened("large.txt", "the first line\n");
+    (void)large_text("", "");
+    disk_changed("large.txt", s_large);
+    TEST_ASSERT_EQUAL_STRING("", s_notice);
+    char key[NAME_MAX_LEN];
+    TEST_ASSERT_TRUE(editor_view_key(&(ViewAtCfg){.at = 0u, .key_out = key}));
+    TEST_ASSERT_FALSE(EMBED_CALL(view_table.modified, ViewCfg, .key = key));
+    unsigned long long lines = 0ULL;
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = key, .lines = &lines));
+    typed_at(500ULL, "x");
+    TEST_ASSERT_EQUAL_INT(1, ran("save"));
+    (void)large_text("", "x");
+    file_holds("large.txt", s_large);
+}
+
+void test_a_cursor_past_the_end_of_a_file_read_again_comes_back_into_the_text(void)
+{
+    large_opened();
+    char key[NAME_MAX_LEN];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    TEST_ASSERT_TRUE(editor_view_key(&(ViewAtCfg){.at = 0u, .key_out = key}));
+    TEST_ASSERT_TRUE(EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key,
+                                .input = &(ViewInput){.type = VIEW_POSITION, .row = DISK_LINES}, .err_msg = &err_msg));
+    // the first 50000 lines of the text stay
+    (void)large_text("", "");
+    unsigned long long at = 0ULL;
+    for (unsigned int line = 0u; line < 50000u; at += 1ULL)
+    {
+        line += (s_large[at] == '\n') ? 1u : 0u;
+    }
+    s_large[at] = '\0';
+    disk_changed("large.txt", s_large);
+    unsigned long long lines = 0ULL;
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = key, .lines = &lines));
+    TEST_ASSERT_TRUE(EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key,
+                                .input = &(ViewInput){.type = VIEW_TEXT, .text = "x", .length = 1ULL},
+                                .err_msg = &err_msg));
+    Position cursor = {0ULL, 0ULL};
+    Position anchor = {0ULL, 0ULL};
+    TEST_ASSERT_TRUE(view_cursor(&(ViewCursorCfg){.key = key, .cursor = &cursor, .anchor = &anchor}));
+    TEST_ASSERT_EQUAL_UINT64(lines - 1ULL, cursor.line);
+    TEST_ASSERT_EQUAL_UINT64(1ULL, cursor.col);
+}
+
 // ---- a save on a worker ----
 
 void test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step(void)

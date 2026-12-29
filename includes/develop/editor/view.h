@@ -511,8 +511,8 @@ ViewSaveState view_save_state(const ViewSaveCfg *args);
 // The mark of the view's file, as the view knows it, set to `mark`. Returns the mark before, 0 for none
 unsigned long long view_disk_mark(const ViewDiskCfg *args);
 // The change of the view's file at `full` put into the view as one step at its save point. The edits not saved go after
-// it, each at the lines where the change left its place, and the cursor stays on its line. A paged text with no edit
-// gives VIEW_DISK_REREAD, and its steps go
+// it, each at the lines where the change left its place, and the cursor stays on its line. With no edit, a paged text
+// or a file past CLI_WINDOW_FROM gives VIEW_DISK_REREAD. The view is then a paged one, and its steps go
 ViewDisk view_disk_take(const ViewDiskCfg *args);
 // The place of the cell `column` of the row `row` from the top of the view under `key`. Its line goes into `line`,
 // past the lines a closed fold hides. Its column in units goes into `col`, the line's end where the cell is past it.

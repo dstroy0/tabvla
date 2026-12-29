@@ -7312,6 +7312,35 @@ EMBED_INLINE unsigned int view_stickies(const ViewCtx *args)
     return count;
 }
 
+// The cursor and the anchor cut to the text, once the index of a new read of the file is whole. The file can have fewer
+// lines now, and an edit at a line that is not there does not go in
+EMBED_INLINE void view_places_cut(const ViewCtx *args)
+{
+    CliView *const view = args->view;
+    unsigned long long lines = 0ULL;
+    int whole = 0;
+    if (!view->place_waits ||
+        !EMBED_CALL(cli_pages.count, CliPagesCfg, .key = view->key, .lines = &lines, .whole = &whole) || !whole)
+    {
+        return;
+    }
+    view->place_waits = 0;
+    Position *const places[2] = {&view->cursor, &view->anchor};
+    for (unsigned int at = 0u; at < 2u; at += 1u)
+    {
+        const unsigned long long last = (lines != 0ULL) ? lines - 1ULL : 0ULL;
+        const unsigned long long line = (places[at]->line < last) ? places[at]->line : last;
+        const unsigned long long length = EMBED_CALL(view_length, ViewCtx, .view = view, .line = line);
+        *places[at] = (Position){line, (places[at]->col < length) ? places[at]->col : length};
+    }
+    if (view->top >= lines)
+    {
+        // the last rows of the text fill the view
+        view->top = EMBED_CALL(view_up, ViewCtx, .view_read = view, .line = (lines != 0ULL) ? lines - 1ULL : 0ULL,
+                               .count = (view->rows > 1u) ? view->rows - 1ULL : 0ULL);
+    }
+}
+
 static int cli_view_input_run(const ViewInputCfg *args)
 {
     CliView copy;
@@ -7328,6 +7357,9 @@ static int cli_view_input_run(const ViewInputCfg *args)
         // a view with no text to edit takes the input and does nothing with it
         return 1;
     }
+    // an answer to the input is a new frame, whatever the index has
+    view->frame_waits = 0;
+    EMBED_CALL(view_places_cut, ViewCtx, .view = view);
     const int reserved = EMBED_CALL(view_input_taken, ViewCtx, .view = view, .key = args->key, .input = args->input,
                                     .err_msg = args->err_msg);
     (void)g_platform_guard->movable_buf_write(
@@ -7667,6 +7699,19 @@ EMBED_INLINE int view_frame_cell_written(const ViewCtx *args)
 EMBED_INLINE unsigned long long view_frame_made(const ViewCtx *args)
 {
     CliView *const view = args->view;
+    EMBED_CALL(view_places_cut, ViewCtx, .view = view);
+    if (view->frame_waits)
+    {
+        unsigned long long there = 0ULL;
+        int whole = 1;
+        (void)EMBED_CALL(cli_pages.count, CliPagesCfg, .key = view->key, .lines = &there, .whole = &whole);
+        if (!whole && (there <= (view->top + view->rows + VIEW_ROWS_PAST)) && (view->frame != EMBED_NULL))
+        {
+            // the end of the index asks for the next frame
+            return view->frame_bytes;
+        }
+        view->frame_waits = 0;
+    }
     view->seq += 1ULL;
     EMBED_CALL(view_folds_refresh, ViewCtx, .view = view);
     const unsigned long long lines = EMBED_CALL(view_lines, ViewCtx, .view_read = view);
@@ -8972,14 +9017,24 @@ static ViewDisk cli_view_disk_take_run(const ViewDiskCfg *args)
     {
         return VIEW_DISK_SAME;
     }
-    if (view->paged && !undo_steps_changed(&view->undo))
+    // a file that grew past what the store holds whole goes into the pages, as an open of it does
+    unsigned long long size = 0ULL;
+    const int longer =
+        !view->paged &&
+        EMBED_CALL(path_size_internal.file_size, PathSizeCtx, .path = args->full, .size_pointer = &size) &&
+        (size > CLI_WINDOW_FROM);
+    if ((view->paged || longer) && !undo_steps_changed(&view->undo))
     {
+        view->paged = 1;
         EMBED_CALL(undo_steps.end, UndoStepsCfg, .steps = &view->undo);
         view->undo.save_point = EMBED_NULL;
         view->undo.save_point_lost = 0;
         view->line_known = 0;
         view->find_stale = 1;
         view->changed = 1;
+        view->frame_waits = 1;
+        view->place_waits = 1;
+        view->others_count = 0u;
         EMBED_CALL(view_record_put, ViewCtx, .view = view);
         return VIEW_DISK_REREAD;
     }

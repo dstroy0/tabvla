@@ -69,7 +69,8 @@ there before the index ends.
   The status bar shows how much came, and Esc stops it. The text goes in where you pasted it, as one step of undo. If
   the other program stops before the end, no part of the text stays.
 
-A short file moves into pages when an edit takes it past 1 MiB. These limits remain:
+A short file moves into pages when an edit takes it past 1 MiB. It does so too when another program
+makes it that long, unless the text has edits not saved. These limits remain:
 
 - One line takes 16 MiB at most.
 - A paste at more than one cursor takes 64 MiB at most.

@@ -230,6 +230,10 @@ typedef struct
     unsigned long long line_length;
     unsigned long long line_cached;
     int line_known;
+    // After a new read of the file, the last frame stays until the index has the rows of the next one. The cursor comes
+    // back into the text at the end of the index
+    int frame_waits;
+    int place_waits;
     int pair_known;
     int pair_found;
     Position pair_cursor;

@@ -12,6 +12,7 @@
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "../code/symbols_long.h"
+#include "document_internal.h"
 #include "files.h"
 #include "pages.h"
 #include "pages_follow.h"
@@ -352,6 +353,8 @@ static void cli_index_read(void *context)
     // Explicit cast reads the context as the file whose index the reader writes
     EMBED_CALL(file_paging_index_read, FilePagingCfg, .paged = (FilePaged *)context);
     EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_cli_index_wake);
+    // a frame drawn before this end has the lines of a part of the index, and the window draws it again
+    cli_document_colored_wake();
 }
 
 static void cli_page_shape_write(const CliPagesOneCtx *args)
