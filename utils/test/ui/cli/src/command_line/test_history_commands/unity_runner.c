@@ -2,11 +2,11 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
-#include "text/document/document.h"
 #include "includes/develop/editor/view.h"
 #include "program/command_line/command_line.h"
-#include "base/system_calls/command_line_base.h"
+#include "text/document/document.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ui/cli/src/code/diff_view.h"
@@ -22,6 +22,7 @@ extern void tearDown(void);
 extern void test_a_commit_compares_with_the_file_or_a_second_commit(void);
 extern void test_a_file_of_a_commit_opens_from_a_file_of_its_own(void);
 extern void test_a_save_compares_by_its_stamp(void);
+extern void test_a_save_of_a_long_file_opens_in_a_file_of_its_own(void);
 extern void test_a_save_goes_over_the_view_as_one_step(void);
 extern void test_the_saves_of_the_file_go_in_a_menu(void);
 extern void test_the_clipboard_compares_with_the_file(void);
@@ -100,6 +101,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_save_compares_by_its_stamp");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_save_of_a_long_file_opens_in_a_file_of_its_own");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_save_goes_over_the_view_as_one_step");
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_saves_of_the_file_go_in_a_menu");
@@ -115,9 +118,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_commit_compares_with_the_file_or_a_second_commit, "test_a_commit_compares_with_the_file_or_a_second_commit", 232);
   run_test(test_a_file_of_a_commit_opens_from_a_file_of_its_own, "test_a_file_of_a_commit_opens_from_a_file_of_its_own", 281);
   run_test(test_a_save_compares_by_its_stamp, "test_a_save_compares_by_its_stamp", 302);
-  run_test(test_a_save_goes_over_the_view_as_one_step, "test_a_save_goes_over_the_view_as_one_step", 314);
-  run_test(test_the_saves_of_the_file_go_in_a_menu, "test_the_saves_of_the_file_go_in_a_menu", 340);
-  run_test(test_the_clipboard_compares_with_the_file, "test_the_clipboard_compares_with_the_file", 368);
+  run_test(test_a_save_of_a_long_file_opens_in_a_file_of_its_own, "test_a_save_of_a_long_file_opens_in_a_file_of_its_own", 314);
+  run_test(test_a_save_goes_over_the_view_as_one_step, "test_a_save_goes_over_the_view_as_one_step", 360);
+  run_test(test_the_saves_of_the_file_go_in_a_menu, "test_the_saves_of_the_file_go_in_a_menu", 386);
+  run_test(test_the_clipboard_compares_with_the_file, "test_the_clipboard_compares_with_the_file", 414);
 
   return UNITY_END();
 }

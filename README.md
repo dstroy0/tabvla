@@ -49,6 +49,9 @@ there before the index ends.
   place of yours. You can edit while the save runs.
 - **A save copies the ranges that you did not change.** It does not look at their lines. The index of the new file is
   the old one, moved by an offset for each piece. A file with two kinds of line ends goes over a line at a time.
+- **Local History keeps no copy of a long file.** A save stores the bytes that it took out, and their places. An older
+  text comes from the file on the disk and those bytes, and it opens in a file of its own. Where another program
+  changes the file, its history starts again.
 - **Undo reads the shadow.** A long text of an undo step stays in the shadow and takes no memory. The steps stay
   through a save. The shadow goes when you close the file, and until then it only grows.
 - **A long copy, cut or delete goes on at once.** A worker takes the text as it was, for the clipboard and for undo.

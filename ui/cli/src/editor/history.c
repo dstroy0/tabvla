@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // history.c: a file's snapshots stored, listed and read back
 #include "history.h"
+#include "history_long.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
@@ -14,12 +15,14 @@
 #define CLI_HISTORY_RETAIN_MAX 100u
 
 // The stamps of a folder of snapshots as one call reads them, in a movable cell of the call that grows as it finds
-// them. Also how many there are, and the cell's capacity
+// them. Also how many there are, and the cell's capacity. `ending` is of the names that count, and EMBED_NULL is for
+// the snapshots
 typedef struct
 {
     const CarcerMovableEntry *cell;
     unsigned int count;
     unsigned int capacity;
+    const char *ending;
 } HistoryStamps;
 
 typedef struct
@@ -90,7 +93,7 @@ static void history_stamps_release(const HistoryCtx *args)
     {
         (void)g_platform_guard->movable_buf_release(args->stamps->cell, g_editor_owner);
     }
-    *args->stamps = (HistoryStamps){EMBED_NULL, 0u, 0u};
+    *args->stamps = (HistoryStamps){0};
 }
 // whether the snapshot at `snapshot` contains `size` bytes of `text`, the snapshot mapped where it lies and let go
 EMBED_INLINE int cli_snapshot_same(const HistoryCtx *args)
@@ -177,13 +180,15 @@ static void cli_stamp_each(const EachNameIsFolderCfg *args)
 {
     HistoryStamps *const stamps = (HistoryStamps *)args->context;
     const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = args->name, .cap = POOL_BYTES});
-    if (args->is_folder || (length <= 4u) ||
-        (!cellul.eq(&(CatenaFinitaCfg){.src = args->name + length - 4u, .other = ".txt", .cap = POOL_BYTES})))
+    const char *const ending = (stamps->ending != EMBED_NULL) ? stamps->ending : ".txt";
+    const unsigned long long ends = cellul.len(&(CatenaFinitaCfg){.src = ending, .cap = 8u});
+    if (args->is_folder || (length <= ends) ||
+        (!cellul.eq(&(CatenaFinitaCfg){.src = args->name + length - ends, .other = ending, .cap = POOL_BYTES})))
     {
         return;
     }
     unsigned long long value = 0ULL;
-    for (unsigned long long at = 0ULL; at < (length - 4u); at += 1ULL)
+    for (unsigned long long at = 0ULL; at < (length - ends); at += 1ULL)
     {
         const char digit = args->name[at];
         // Explicit cast reads the byte as its code point
@@ -264,7 +269,7 @@ EMBED_INLINE int cli_snapshot_save(const HistoryCtx *args)
                                                .count = 1u});
         return 0;
     }
-    HistoryStamps stamps = {EMBED_NULL, 0u, 0u};
+    HistoryStamps stamps = {0};
     const int written =
         EMBED_CALL(cli_snapshot_write, HistoryCtx, .folder = folder, .stamps = &stamps, .before = args->before,
                    .before_size = args->before_size, .text = args->text, .size = size, .err_msg = args->err_msg);
@@ -355,6 +360,50 @@ int cli_history_save(const CliHistoryBeforeCfg *args)
     return saved;
 }
 
+// The records of a long file: their folder, the whole path of the file, and their stamps in a cell, the oldest first
+typedef struct
+{
+    char folder[PATH_MAX_LEN];
+    char full[PATH_MAX_LEN];
+    unsigned long long *stamps;
+    unsigned int count;
+} LongRecords;
+
+// The records of the file at `path` under the tree at `root` read into `records`. The caller gives the cell back in
+// each case. 1, or 0 where a path does not fit or the cells refuse the list
+static int long_records_read(const char *root, const char *path, LongRecords *records)
+{
+    char home[PATH_MAX_LEN];
+    records->stamps = EMBED_NULL;
+    records->count = 0u;
+    if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home) ||
+        !EMBED_CALL(executables_folder_get, HistoryCtx, .home = home, .root = root, .path = path,
+                    .folder_out = records->folder))
+    {
+        return 0;
+    }
+    VerbaLinea full = {records->full, EMBED_SIZEOF(records->full), 0ULL};
+    mmgr_line_put(&full, root);
+    mmgr_line_ch(&full, '/');
+    mmgr_line_put(&full, path);
+    if (mmgr_line_finish(&full) == 0ULL)
+    {
+        return 0;
+    }
+    HistoryStamps stamps = {.ending = ".back"};
+    const unsigned int count = EMBED_CALL(cli_stamps, HistoryCtx, .folder = records->folder, .stamps = &stamps);
+    const embed_word bytes = (embed_word)count * EMBED_SIZEOF(*records->stamps);
+    records->stamps = (count != 0u) ? g_platform_guard->temporary_buf_alloc(bytes, g_editor_owner) : EMBED_NULL;
+    if (records->stamps != EMBED_NULL)
+    {
+        (void)g_platform_guard->movable_buf_read(
+            &(CarcerMovableCfg){.cell = stamps.cell, .dst = records->stamps, .bytes = bytes});
+        records->count = count;
+    }
+    EMBED_CALL(history_stamps_release, HistoryCtx, .stamps = &stamps);
+    return records->count == count;
+}
+
 unsigned int cli_history_stamps(const CliHistoryStampsCfg *args)
 {
     char home[PATH_MAX_LEN];
@@ -365,9 +414,9 @@ unsigned int cli_history_stamps(const CliHistoryStampsCfg *args)
     {
         return 0u;
     }
-    HistoryStamps stamps = {EMBED_NULL, 0u, 0u};
+    HistoryStamps stamps = {0};
     const unsigned int count = EMBED_CALL(cli_stamps, HistoryCtx, .folder = folder, .stamps = &stamps);
-    const unsigned int copied = (count < args->capacity) ? count : args->capacity;
+    unsigned int copied = (count < args->capacity) ? count : args->capacity;
     if (copied != 0u)
     {
         (void)g_platform_guard->movable_buf_read(
@@ -376,7 +425,74 @@ unsigned int cli_history_stamps(const CliHistoryStampsCfg *args)
                                 .bytes = (embed_word)copied * EMBED_SIZEOF(unsigned long long)});
     }
     EMBED_CALL(history_stamps_release, HistoryCtx, .stamps = &stamps);
+    // the records come after the snapshots, as a file that grew long has its snapshots from before that
+    LongRecords records;
+    if (long_records_read(args->root, args->path, &records))
+    {
+        const unsigned int oldest = EMBED_CALL(cli_history_long_oldest, CliHistoryLongCfg, .folder = records.folder,
+                                               .stamps = records.stamps, .count = records.count, .path = records.full);
+        for (unsigned int at = oldest; (at < records.count) && (copied < args->capacity); at += 1u)
+        {
+            args->stamps_out[copied] = records.stamps[at];
+            copied += 1u;
+        }
+    }
+    g_platform_guard->buf_release(records.stamps, g_editor_owner);
     return copied;
+}
+
+int cli_history_long_kept(const CliHistoryLongFileCfg *args)
+{
+    LongRecords records;
+    const int read =
+        long_records_read(args->root, args->path, &records) &&
+        EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = records.folder);
+    const unsigned long long now = wall_milliseconds();
+    const unsigned long long after = (records.count != 0u) ? records.stamps[records.count - 1u] + 1ULL : 0ULL;
+    const int kept =
+        read && EMBED_CALL(cli_history_long_save, CliHistoryLongCfg, .folder = records.folder, .stamps = records.stamps,
+                           .count = records.count, .save = args->save, .at = (now > after) ? now : after);
+    // the save adds one record, or it starts the history again
+    for (unsigned int old = 0u; kept && ((records.count - old) >= CLI_HISTORY_RETAIN_MAX) && (old < records.count);
+         old += 1u)
+    {
+        char path[PATH_MAX_LEN];
+        VerbaLinea line = {path, EMBED_SIZEOF(path), 0ULL};
+        mmgr_line_put(&line, records.folder);
+        mmgr_line_ch(&line, '/');
+        mmgr_line_decimal(&line, records.stamps[old], 1u);
+        mmgr_line_put(&line, ".back");
+        if (mmgr_line_finish(&line) != 0ULL)
+        {
+            (void)platform_file_removed(path);
+        }
+    }
+    g_platform_guard->buf_release(records.stamps, g_editor_owner);
+    return kept;
+}
+
+int cli_history_long_is(const CliHistoryLongFileCfg *args)
+{
+    LongRecords records;
+    int found = 0;
+    const int read = long_records_read(args->root, args->path, &records);
+    for (unsigned int at = 0u; read && (at < records.count); at += 1u)
+    {
+        found = found || (records.stamps[at] == args->at);
+    }
+    g_platform_guard->buf_release(records.stamps, g_editor_owner);
+    return found;
+}
+
+int cli_history_long_text(const CliHistoryLongFileCfg *args)
+{
+    LongRecords records;
+    const int written =
+        long_records_read(args->root, args->path, &records) &&
+        EMBED_CALL(cli_history_long_write, CliHistoryLongCfg, .folder = records.folder, .stamps = records.stamps,
+                   .count = records.count, .path = records.full, .to = args->to, .at = args->at);
+    g_platform_guard->buf_release(records.stamps, g_editor_owner);
+    return written;
 }
 
 int cli_history_read(const CliHistoryCfg *args)

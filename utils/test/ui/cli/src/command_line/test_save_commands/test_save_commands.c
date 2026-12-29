@@ -509,8 +509,12 @@ void test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step(void)
     TEST_ASSERT_EQUAL_STRING("", s_notice);
 }
 
-void test_the_worker_gives_local_history_the_file_and_the_new_file(void)
+void test_the_worker_gives_local_history_the_changes_of_the_save(void)
 {
+    static char s_home[PATH_MAX_LEN];
+    cli_unity_folder("build/save_home", s_home);
+    TEST_ASSERT_TRUE(
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     char file[PATH_MAX_LEN];
     char beside[PATH_MAX_LEN];
     edited("a.txt", "a\n");
@@ -520,8 +524,27 @@ void test_the_worker_gives_local_history_the_file_and_the_new_file(void)
     s_begins = VIEW_SAVE_GOES_ON;
     TEST_ASSERT_EQUAL_INT(1, ran("save"));
     TEST_ASSERT_NOT_NULL(s_begun.written);
-    s_begun.written(&(ViewWrittenCfg){.file = file, .adjacent = beside, .context = s_begun.context});
-    TEST_ASSERT_EQUAL_STRING("a\n|xa\n", s_history);
+    // the save puts an "x" before the first byte of the file, and then the new file takes the place of the one before
+    const FilePageChange change = {0ULL, 0ULL, 0ULL, 1ULL};
+    s_begun.written(&(ViewWrittenCfg){.file = file,
+                                      .adjacent = beside,
+                                      .change = &change,
+                                      .changes = 1ULL,
+                                      .before_size = 2ULL,
+                                      .after_size = 3ULL,
+                                      .changed = 1,
+                                      .context = s_begun.context});
+    TEST_ASSERT_EQUAL_STRING("", s_history);
+    TEST_ASSERT_TRUE(EMBED_CALL(query_from_internal.file_rename, QueryFromCtx, .from = beside, .to = file));
+    unsigned long long stamps[4];
+    TEST_ASSERT_EQUAL_UINT(2u, EMBED_CALL(cli_history_stamps_table.stamps, CliHistoryStampsCfg, .root = s_tree,
+                                          .path = "a.txt", .stamps_out = stamps, .capacity = 4u));
+    TEST_ASSERT_TRUE(cli_history_long_text(
+        &(CliHistoryLongFileCfg){.root = s_tree, .path = "a.txt", .at = stamps[0], .to = beside}));
+    file_holds("beside.txt", "a\n");
+    TEST_ASSERT_TRUE(cli_history_long_text(
+        &(CliHistoryLongFileCfg){.root = s_tree, .path = "a.txt", .at = stamps[1], .to = beside}));
+    file_holds("beside.txt", "xa\n");
 }
 
 void test_a_save_on_a_worker_that_the_disk_refuses_gives_a_notice(void)

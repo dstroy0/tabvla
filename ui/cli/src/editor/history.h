@@ -6,11 +6,15 @@
 // the one before it. Each file keeps its newest 100.
 //
 // The snapshots of a file are in history/<tree>/<file>/<milliseconds>.txt under tabvla's folder. A hash of its path
-// names the tree and the file, and the file's name goes after the hash too
+// names the tree and the file, and the file's name goes after the hash too.
+//
+// A long file has no snapshots. Each save of it stores the bytes that it took out, and an older text comes from the
+// file on the disk and those (history_long.h)
 #ifndef HISTORY_H
 #define HISTORY_H
 #include "base/system_calls/command_line_base.h"
 #include "embed_dispatch_layout.h"
+#include "text/file_paging/file_saving.h"
 
 typedef struct CliHistoryBeforeCfg CliHistoryBeforeCfg;
 typedef struct CliHistoryCfg CliHistoryCfg;
@@ -31,6 +35,22 @@ typedef struct
     unsigned int capacity;
 } CliHistoryStampsCfg;
 unsigned int cli_history_stamps(const CliHistoryStampsCfg *args);
+
+typedef struct
+{
+    const char *root;
+    const char *path;
+    const FileSavingWrittenCfg *save;
+    unsigned long long at;
+    const char *to;
+} CliHistoryLongFileCfg;
+// the save `save` of the long file at `path` under the tree at `root` stored: 1, or 0
+int cli_history_long_kept(const CliHistoryLongFileCfg *args);
+// whether the save of the stamp `at` is of a long file, whose text cli_history_long_text gives
+int cli_history_long_is(const CliHistoryLongFileCfg *args);
+// The text of the long file at `path` as the save of the stamp `at` left it, into the file at `to`. The call reads the
+// whole file, and a worker makes it. 1, or 0
+int cli_history_long_text(const CliHistoryLongFileCfg *args);
 
 struct CliHistoryBeforeCfg
 {

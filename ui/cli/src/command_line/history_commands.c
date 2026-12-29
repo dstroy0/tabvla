@@ -30,13 +30,14 @@
 static unsigned int s_wish;
 
 // A file of a commit that a command asks for: the tree, the file and the commit. The file in tabvla's folder at `path`
-// takes the text
+// takes the text. Where `at` is not 0, the text is that of a long file as the save of this stamp left it
 typedef struct
 {
     char root[PATH_MAX_LEN];
     char file[PATH_MAX_LEN];
     char id[NAME_MAX_LEN];
     char path[PATH_MAX_LEN];
+    unsigned long long at;
 } HistoryFileAsk;
 
 // The read of such a file. While `work` goes on, the worker alone uses `ask`, `written`, `why` and `why_length`. The
@@ -152,6 +153,14 @@ static void history_file_read(void *context)
     // Explicit cast reads the context as the file that the work names
     HistoryFile *const file = (HistoryFile *)context;
     VerbaLinea err_msg = {file->why, EMBED_SIZEOF(file->why), 0ULL};
+    if (file->ask.at != 0ULL)
+    {
+        file->written = EMBED_CALL(cli_history_long_text, CliHistoryLongFileCfg, .root = file->ask.root,
+                                   .path = file->ask.file, .at = file->ask.at, .to = file->ask.path);
+        mmgr_line_put(&err_msg, file->written ? "" : command_line_message("window-notice.cannot-read-snapshot"));
+        file->why_length = mmgr_line_finish(&err_msg);
+        return;
+    }
     PlatformText text;
     platform_text_begun(&text, HISTORY_TEXT_BYTES, platform_place_g_view_owner, PLATFORM_TIER_TEMPORARY);
     const int read = (text.cell != EMBED_NULL) &&
@@ -238,12 +247,55 @@ static int history_commit_file(const CliViewCommandsCfg *args)
     {
         return history_refused("window-notice.cannot-open-file");
     }
+    next->at = 0ULL;
     s_file.waits = 1;
     if (!cli_history_commands_waits())
     {
         history_file_begun();
     }
     return 1;
+}
+
+// The long file `path` as the save of `stamp` left it, in a file of its own in tabvla's folder. A worker makes it, and
+// cli_history_commands_step opens it. The next save of that file that a command asks for takes its place
+static int history_long_file(const char *path, unsigned long long stamp)
+{
+    char home[PATH_MAX_LEN];
+    HistoryFileAsk *const next = &s_file.next;
+    if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home))
+    {
+        return history_refused("history.no-home-folder");
+    }
+    VerbaLinea line = {next->path, EMBED_SIZEOF(next->path), 0ULL};
+    mmgr_line_put(&line, home);
+    mmgr_line_put(&line, "/save_");
+    history_name_put(&line, path);
+    VerbaLinea root = {next->root, EMBED_SIZEOF(next->root), 0ULL};
+    VerbaLinea file = {next->file, EMBED_SIZEOF(next->file), 0ULL};
+    mmgr_line_put(&root, command_line_root());
+    mmgr_line_put(&file, path);
+    if ((mmgr_line_finish(&line) == 0ULL) || (mmgr_line_finish(&root) == 0ULL) || (mmgr_line_finish(&file) == 0ULL))
+    {
+        return history_refused("window-notice.cannot-open-file");
+    }
+    next->at = stamp;
+    s_file.waits = 1;
+    if (!cli_history_commands_waits())
+    {
+        history_file_begun();
+    }
+    return 1;
+}
+
+// the save of `stamp` of the file `path` compared with the file, or open in a file of its own where the file is long
+static int history_save_shown(const char *path, unsigned long long stamp)
+{
+    if (EMBED_CALL(cli_history_long_is, CliHistoryLongFileCfg, .root = command_line_root(), .path = path, .at = stamp))
+    {
+        return history_long_file(path, stamp);
+    }
+    return history_compared(
+        &(CliDiffViewSourceErrMsgCfg){.source = CLI_DIFF_VIEW_SNAPSHOT, .path = path, .at_ms = stamp});
 }
 
 // ---- Local History ----
@@ -255,8 +307,7 @@ static int history_difference(const CliViewCommandsCfg *args)
     {
         return history_refused("history.words-needed");
     }
-    return history_compared(
-        &(CliDiffViewSourceErrMsgCfg){.source = CLI_DIFF_VIEW_SNAPSHOT, .path = args->words[0], .at_ms = stamp});
+    return history_save_shown(args->words[0], stamp);
 }
 
 // The save of the second word written over the view of the file of the first, which opens where no view holds it. The
@@ -402,8 +453,7 @@ static int history_undo(const CliViewCommandsCfg *args)
     }
     unsigned long long stamp = 0ULL;
     const int named = (args->count != 0u) && history_stamp(args->words[0], &stamp);
-    return history_compared(&(CliDiffViewSourceErrMsgCfg){
-        .source = CLI_DIFF_VIEW_SNAPSHOT, .path = path, .at_ms = named ? stamp : stamps[count - 1u]});
+    return history_save_shown(path, named ? stamp : stamps[count - 1u]);
 }
 
 // the text of the clipboard against the file on display. The diff view has a copy of the text

@@ -311,6 +311,52 @@ void test_a_save_compares_by_its_stamp(void)
     TEST_ASSERT_TRUE(s_at == 2000ULL);
 }
 
+void test_a_save_of_a_long_file_opens_in_a_file_of_its_own(void)
+{
+    char file[PATH_MAX_LEN];
+    char beside[PATH_MAX_LEN];
+    unsigned long long stamps[4];
+    // the records go into a home of the case, and not into that of the user
+    static char s_records[PATH_MAX_LEN];
+    cli_unity_folder("build/history_records", s_records);
+    TEST_ASSERT_TRUE(
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_records));
+    cli_unity_file(s_tree, "long.txt", "one\ntwo\n");
+    cli_unity_file(s_tree, "beside.txt", "one\nTWO!\n");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "long.txt", .joined = file);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "beside.txt", .joined = beside);
+    const FilePageChange change = {4ULL, 3ULL, 4ULL, 4ULL};
+    const FileSavingWrittenCfg save = {.file = file,
+                                       .adjacent = beside,
+                                       .change = &change,
+                                       .changes = 1ULL,
+                                       .before_size = 8ULL,
+                                       .after_size = 9ULL,
+                                       .changed = 1};
+    TEST_ASSERT_TRUE(
+        cli_history_long_kept(&(CliHistoryLongFileCfg){.root = s_tree, .path = "long.txt", .save = &save}));
+    TEST_ASSERT_TRUE(EMBED_CALL(query_from_internal.file_rename, QueryFromCtx, .from = beside, .to = file));
+    TEST_ASSERT_EQUAL_UINT(2u, cli_history_stamps(&(CliHistoryStampsCfg){
+                                   .root = s_tree, .path = "long.txt", .stamps_out = stamps, .capacity = 4u}));
+    char stamp[32];
+    VerbaLinea line = {stamp, EMBED_SIZEOF(stamp), 0ULL};
+    mmgr_line_decimal(&line, stamps[0], 1u);
+    (void)mmgr_line_finish(&line);
+    const char *const words[2] = {"long.txt", stamp};
+    s_at = 0ULL;
+    TEST_ASSERT_EQUAL_INT(1, ran("history-difference", words, 2u));
+    // a worker makes the file, and the diff view gets nothing
+    TEST_ASSERT_TRUE(file_waited());
+    TEST_ASSERT_TRUE(s_at == 0ULL);
+    TEST_ASSERT_NOT_NULL(cli_view_opens_taken());
+    char made[16];
+    unsigned long long got = 0ULL;
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "save_long.txt", .joined = beside);
+    TEST_ASSERT_TRUE(platform_file_read_at(beside, 0ULL, made, EMBED_SIZEOF(made), &got));
+    TEST_ASSERT_EQUAL_UINT64(8ULL, got);
+    TEST_ASSERT_EQUAL_MEMORY("one\ntwo\n", made, 8u);
+}
+
 void test_a_save_goes_over_the_view_as_one_step(void)
 {
     const char *const words[2] = {"a.c", "2000"};

@@ -205,28 +205,14 @@ static void save_tidy(const char *key, const char *full)
     }
 }
 
-// Local History given the file as it is and the new file beside it, on the worker of the save. A history that cannot
-// keep the file does not fail the save
+// Local History given the changes of the save of a long file, on the worker of the save. A history that cannot keep
+// them does not fail the save
 static void save_history_kept(const ViewWrittenCfg *args)
 {
     // Explicit cast reads the context as the save that goes on
     const SaveGoing *const going = (const SaveGoing *)args->context;
-    unsigned long long before_size = 0ULL;
-    unsigned long long size = 0ULL;
-    unsigned char *const before = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = args->file,
-                                             .size_pointer = &before_size, .owner = g_view_owner);
-    unsigned char *const after = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = args->adjacent,
-                                            .size_pointer = &size, .owner = g_view_owner);
-    if (after != EMBED_NULL)
-    {
-        char why[ERR_MSG_MAX_LEN];
-        VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-        (void)EMBED_CALL(cli_history_before.save, CliHistoryBeforeCfg, .root = going->root, .path = going->relative,
-                         .before = (const char *)before, .before_size = before_size, .text = (const char *)after,
-                         .size = size, .err_msg = &err_msg);
-    }
-    g_platform_guard->buf_release(after, g_view_owner);
-    g_platform_guard->buf_release(before, g_view_owner);
+    (void)EMBED_CALL(cli_history_long_kept, CliHistoryLongFileCfg, .root = going->root, .path = going->relative,
+                     .save = args);
 }
 
 // The save of the view under `key` begun on a worker, where its text has such a save and a place is free. The answer is
