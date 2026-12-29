@@ -153,7 +153,6 @@ utils/test/ui/cli/src/command_line/test_catalog_scan/test_catalog_scan.c	2
 utils/test/ui/cli/src/command_line/test_command_line/test_command_line.c	4
 utils/test/ui/cli/src/command_line/test_completions/test_completions.c	4
 utils/test/ui/cli/src/command_line/test_prompt/test_prompt.c	4
-utils/test/ui/cli/src/comms/test_container/test_container.c	4
 utils/test/ui/cli/src/comms/test_link_address/test_link_address.c	1
 utils/test/ui/cli/src/databases/test_db_config/test_db_config.c	6
 utils/test/ui/cli/src/databases/test_db_open/test_db_open.c	8
@@ -178,7 +177,6 @@ utils/test/ui/cli/src/editor/test_files_cells/test_files_cells.c	7
 utils/test/ui/cli/src/editor/test_files_seen/test_files_seen.c	7
 utils/test/ui/cli/src/editor/test_vim/test_vim.c	1
 utils/test/ui/cli/src/machine/test_cores/test_cores.c	2
-utils/test/ui/cli/src/machine/test_file_cell/test_file_cell.c	7
 utils/test/ui/cli/src/machine/test_settings_sync/test_settings_sync.c	4
 utils/test/ui/cli/src/machine/test_settings_sync_export/test_settings_sync_export.c	4
 utils/test/ui/cli/src/machine/test_settings_sync_import/test_settings_sync_import.c	4

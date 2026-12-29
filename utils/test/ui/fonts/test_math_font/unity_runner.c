@@ -2,17 +2,13 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "codecs/blake3/blake3.h"
-#include "codecs/zstd/zstd.h"
-#include "ui/cli/src/remote/remote.h"
-#include "ui/cli/src/remote/remote_tree.h"
+#include "graphics/font/font.h"
+#include "utils/test/support/suite.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
 extern void tearDown(void);
-extern void test_zstd_packs_nothing_and_a_few_bytes_into_frames_that_read_back(void);
-extern void test_zstd_packs_lines_that_repeat_to_a_fraction_of_their_bytes_across_blocks(void);
-extern void test_zstd_stores_bytes_with_no_pattern_raw_within_its_bound(void);
+extern void test_the_math_font_reads_with_each_alphabet_and_symbol_drawn(void);
 
 
 /*=======Mock Management=====*/
@@ -80,23 +76,17 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   {
     if (parse_status < 0)
     {
-      UnityPrint("utils/test/includes/codecs/zstd/test_zstd_encode/test_zstd_encode.");
+      UnityPrint("utils/test/ui/fonts/test_math_font/test_math_font.");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_zstd_packs_nothing_and_a_few_bytes_into_frames_that_read_back");
-      UNITY_PRINT_EOL();
-      UnityPrint("  test_zstd_packs_lines_that_repeat_to_a_fraction_of_their_bytes_across_blocks");
-      UNITY_PRINT_EOL();
-      UnityPrint("  test_zstd_stores_bytes_with_no_pattern_raw_within_its_bound");
+      UnityPrint("  test_the_math_font_reads_with_each_alphabet_and_symbol_drawn");
       UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
-  UnityBegin("utils/test/includes/codecs/zstd/test_zstd_encode/test_zstd_encode.c");
-  run_test(test_zstd_packs_nothing_and_a_few_bytes_into_frames_that_read_back, "test_zstd_packs_nothing_and_a_few_bytes_into_frames_that_read_back", 85);
-  run_test(test_zstd_packs_lines_that_repeat_to_a_fraction_of_their_bytes_across_blocks, "test_zstd_packs_lines_that_repeat_to_a_fraction_of_their_bytes_across_blocks", 97);
-  run_test(test_zstd_stores_bytes_with_no_pattern_raw_within_its_bound, "test_zstd_stores_bytes_with_no_pattern_raw_within_its_bound", 109);
+  UnityBegin("utils/test/ui/fonts/test_math_font/test_math_font.c");
+  run_test(test_the_math_font_reads_with_each_alphabet_and_symbol_drawn, "test_the_math_font_reads_with_each_alphabet_and_symbol_drawn", 38);
 
   return UNITY_END();
 }
