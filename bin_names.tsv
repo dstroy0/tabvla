@@ -10,14 +10,14 @@ cubin_listing	orior_cubin_listing	program	deps/LStar/src/cu/transpiler/vendor_bi
 measuring_stick_query	orior_measuring_stick_query	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia	<programs>/orior_measuring_stick_query	the measuring stick's query
 khw_learn	orior_khw_learn	program	deps/LStar/src/cu/transpiler/lstar/protocol/khw_learn	<programs>/orior_khw_learn	the learn passes
 khw_machine_write	orior_khw_machine_write	program	deps/LStar/includes/file_defs/khw	<programs>/orior_khw_machine_write	the machine file written
-sass_listing_seeds	orior_sass_listing_seeds	program	deps/LStar/deps/verto/src/cu/transpiler/vendor_bin_layouts/nvidia	<programs>/orior_sass_listing_seeds	the listing's seeds
+sass_listing_seeds	orior_sass_listing_seeds	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia	<programs>/orior_sass_listing_seeds	the listing's seeds
 krs_write	orior_krs_write	program	deps/LStar/includes/file_defs/krs	<programs>/orior_krs_write	the ruleset written
 gsm_write	orior_gsm_write	program	deps/LStar/includes/file_defs/gsm	<programs>/orior_gsm_write	the verdicts written
 klq_write	orior_klq_write	program	deps/LStar/includes/file_defs/klq/klq_write	<programs>/orior_klq_write	the query written
 klq_identity	orior_klq_identity	program	deps/LStar/src/cu/transpiler/lstar/protocol/table	<programs>/orior_klq_identity	the identity asked of the part
 klq_decoder	orior_klq_decoder	program	deps/LStar/src/cu/transpiler/lstar/protocol/table	<programs>/orior_klq_decoder	the decoder
-tables_funnel	orior_tables_funnel	program	deps/LStar/deps/verto/src/cu/transpiler/vendor_bin_layouts/nvidia/tables	<programs>/orior_tables_funnel	the tables funnelled
-tables_read	orior_tables_read	program	deps/LStar/deps/verto/src/cu/transpiler/vendor_bin_layouts/nvidia/tables	<programs>/orior_tables_read	the tables read
+tables_funnel	orior_tables_funnel	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia/tables	<programs>/orior_tables_funnel	the tables funnelled
+tables_read	orior_tables_read	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia/tables	<programs>/orior_tables_read	the tables read
 kdecode	orior_kdecode	program	deps/LStar/src/cu/transpiler/lstar/protocol/kdecode	<programs>/orior_kdecode	the record decoded
 measuring_stick_read	orior_measuring_stick_read	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia	<programs>/orior_measuring_stick_read	the measuring stick read
 measuring_stick_engine	orior_measuring_stick_engine	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia	<programs>/orior_measuring_stick_engine	the measuring stick's engine
