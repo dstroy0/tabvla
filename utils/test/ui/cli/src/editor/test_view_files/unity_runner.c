@@ -39,6 +39,10 @@ extern void test_a_worker_finds_each_match_of_a_long_text(void);
 extern void test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it(void);
 extern void test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is(void);
 extern void test_a_save_and_a_close_stop_a_search(void);
+extern void test_a_change_of_many_lines_goes_on_a_worker_and_is_one_step_of_undo(void);
+extern void test_a_change_of_case_keeps_a_selection_in_either_direction(void);
+extern void test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change(void);
+extern void test_a_comment_on_many_lines_goes_in_and_out_on_a_worker(void);
 extern void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void);
 
 
@@ -157,6 +161,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_save_and_a_close_stop_a_search");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_change_of_many_lines_goes_on_a_worker_and_is_one_step_of_undo");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_change_of_case_keeps_a_selection_in_either_direction");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_comment_on_many_lines_goes_in_and_out_on_a_worker");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room");
       UNITY_PRINT_EOL();
       return 0;
@@ -189,7 +201,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it, "test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it", 931);
   run_test(test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is, "test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is", 964);
   run_test(test_a_save_and_a_close_stop_a_search, "test_a_save_and_a_close_stop_a_search", 998);
-  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 1029);
+  run_test(test_a_change_of_many_lines_goes_on_a_worker_and_is_one_step_of_undo, "test_a_change_of_many_lines_goes_on_a_worker_and_is_one_step_of_undo", 1066);
+  run_test(test_a_change_of_case_keeps_a_selection_in_either_direction, "test_a_change_of_case_keeps_a_selection_in_either_direction", 1104);
+  run_test(test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change, "test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change", 1129);
+  run_test(test_a_comment_on_many_lines_goes_in_and_out_on_a_worker, "test_a_comment_on_many_lines_goes_in_and_out_on_a_worker", 1198);
+  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 1224);
 
   return UNITY_END();
 }

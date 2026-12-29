@@ -34,6 +34,8 @@ typedef struct
     Wake wake;
     char key[NAME_MAX_LEN];
     int (*read)(const ClipboardEachCtx *args);
+    void (*ended)(int passed);
+    int direct;
     char *cell;
     unsigned long long at;
     ViewPasteStretch *run;
@@ -199,6 +201,15 @@ static void paste_tables_put(void)
     }
 }
 
+// the end of the reads told to the caller that asked for it
+static void paste_read_ended(int passed)
+{
+    if (s_paste.ended != EMBED_NULL)
+    {
+        s_paste.ended(passed);
+    }
+}
+
 // The paste read to its end. Where the pool closed first, the process ends, and the worker ends too
 static int paste_ran(void *job)
 {
@@ -206,12 +217,13 @@ static int paste_ran(void *job)
     PlatformPoolPass pass;
     if (!platform_pool_pass_entered(&pass))
     {
+        paste_read_ended(0);
         paste_state_put(VIEW_PASTE_STOPPED);
         return 0;
     }
-    s_paste.cell = g_platform_guard->temporary_buf_alloc(VIEW_PASTE_EDIT, g_views_owner);
+    s_paste.cell = s_paste.direct ? EMBED_NULL : g_platform_guard->temporary_buf_alloc(VIEW_PASTE_EDIT, g_views_owner);
     ViewPasteState state = VIEW_PASTE_NO_ROOM;
-    if (s_paste.cell != EMBED_NULL)
+    if (s_paste.direct || (s_paste.cell != EMBED_NULL))
     {
         const int whole = s_paste.read(&(ClipboardEachCtx){.each = paste_piece});
         state = whole ? VIEW_PASTE_WHOLE : s_paste.failed;
@@ -220,6 +232,7 @@ static int paste_ran(void *job)
             paste_tables_put();
         }
     }
+    paste_read_ended(1);
     platform_pool_pass_left(&pass);
     paste_state_put(state);
     return 1;
@@ -237,6 +250,8 @@ ViewPasteState view_paste_begin(const ViewPasteCfg *args)
     s_paste.taken = 1;
     (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_paste.key, .src = args->key, .cap = NAME_MAX_LEN});
     s_paste.read = args->read;
+    s_paste.ended = args->ended;
+    s_paste.direct = args->direct;
     s_paste.cell = EMBED_NULL;
     s_paste.at = 0ULL;
     s_paste.run = EMBED_NULL;
@@ -245,8 +260,8 @@ ViewPasteState view_paste_begin(const ViewPasteCfg *args)
     s_paste.written = 0ULL;
     s_paste.failed = VIEW_PASTE_STOPPED;
     EMBED_ATOMIC_STORE(&s_paste.parts, 0u);
-    EMBED_ATOMIC_STORE(&s_paste.order, PASTE_WAITS);
-    EMBED_ATOMIC_STORE(&s_paste.state, VIEW_PASTE_FILLS);
+    EMBED_ATOMIC_STORE(&s_paste.order, args->direct ? PASTE_GOES : PASTE_WAITS);
+    EMBED_ATOMIC_STORE(&s_paste.state, (embed_u32)(args->direct ? VIEW_PASTE_GOES_ON : VIEW_PASTE_FILLS));
     s_paste.ticket = job_workers_push(&s_paste_worker, &s_paste);
     unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_paste.wake);
     while (view_paste_state() == VIEW_PASTE_FILLS)

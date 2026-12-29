@@ -43,11 +43,16 @@ typedef struct
     unsigned long long table_at;
 } ViewPasteStretch;
 
-// the key of the text that the paste goes to, and the call that reads the clipboard
+// The key of the text that the paste goes to, and the call that reads the clipboard. `ended` comes after the last read,
+// or is EMBED_NULL. Its `passed` is 0 where the pool closed before the read.
+//
+// `direct` is 1 for a text that goes into the shadow from its first byte, with no wait for it (view_change.h)
 typedef struct
 {
     const char *key;
     int (*read)(const ClipboardEachCtx *args);
+    void (*ended)(int passed);
+    int direct;
 } ViewPasteCfg;
 
 // The paste begun on the worker, and waited for until its text ends or its cell is full. The answer is VIEW_PASTE_NONE
@@ -83,5 +88,7 @@ int view_taken_step(VerbaLinea *err_msg);
 int view_sought_step(VerbaLinea *err_msg, int *edited);
 // the bytes that came so far of the paste that goes on, or 0 where none does
 unsigned long long view_paste_going(void);
+// whether that paste is a change of many lines
+int view_paste_changes(void);
 
 #endif

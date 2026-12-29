@@ -34,6 +34,9 @@ there before the index ends.
   full, auto save waits and undo tries again.
 - **Find searches on a worker.** The first matches show while it goes on. A key for the next match, or a replace, waits
   for its match and not for the window.
+- **Indent, comment and a change of case have no limit.** A worker writes the changed lines into the shadow, and they go
+  in as one step of undo. An edit inside those lines stops the change, and your edit stays.
+  Undo stops a change or a paste that goes on.
 - **A paste has no limit at one cursor.** Past 8 MiB, a worker puts the text into the shadow while you edit and save.
   The status bar shows how much came, and Esc stops it. The text goes in where you pasted it, as one step of undo. If
   the other program stops before the end, no part of the text stays.

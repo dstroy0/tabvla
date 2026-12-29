@@ -563,6 +563,9 @@ void gui_window_show(const GuiWindowDisplayedCfg *args)
     gui_frames.given();
 }
 
+// the milliseconds between two counts of a paste that goes on
+#define WINDOW_PASTED_MS 200ULL
+
 static void window_tick_called(const GuiWindowCfg *args)
 {
     // the autoscroll moves the scroll first, then the editor's scroll steps once a frame, whatever turned or dragged it
@@ -572,9 +575,17 @@ static void window_tick_called(const GuiWindowCfg *args)
     cli_save_commands_step(now_ms);
     // the status bar has the MiB of a paste that goes on, and its end changes the text
     static unsigned long long s_pasted_shown;
+    static unsigned long long s_pasted_shown_ms;
     const unsigned long long pasted = view_paste_going() >> 20u;
-    EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = pasted != s_pasted_shown);
-    s_pasted_shown = pasted;
+    // each new count draws the whole window, and thus the counts between the first and the end come a few times a
+    // second
+    const int ends = (pasted == 0ULL) || (s_pasted_shown == 0ULL);
+    if ((pasted != s_pasted_shown) && (ends || ((now_ms - s_pasted_shown_ms) >= WINDOW_PASTED_MS)))
+    {
+        EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = 1);
+        s_pasted_shown = pasted;
+        s_pasted_shown_ms = now_ms;
+    }
     window_saved_done(args->window);
     gui_questions.trust_answered();
     gui_questions.rights_answered();

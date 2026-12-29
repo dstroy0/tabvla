@@ -9,11 +9,13 @@
 // lets the text go. The step of undo has a stand-in until the table has its place (pages_taken.c)
 //
 // A long copy goes to the clipboard the same way. Its worker reads the copy of the pieces, and no edit waits for it.
-// A search of a long text does too, and gives its matches a part at a time
+// A search of a long text does too, and gives its matches a part at a time. A change of many lines reads its pieces on
+// the worker of the paste (view_change.h)
 #ifndef PAGES_TAKEN_H
 #define PAGES_TAKEN_H
 #include "base/system_calls/system_calls.h"
 #include "text/document/document.h"
+#include "text/file_paging/file_paging.h"
 #include "text/messages/messages.h"
 
 // The answer of a begin. SHORT is a span that the caller keeps itself, and so is one that no worker can take. BEGUN is
@@ -115,6 +117,22 @@ int pages_sought_key(unsigned int at, char *key);
 // The searches of `key` told to stop, with no wait. A save calls it, as no new file takes the place of one that a
 // worker reads
 void pages_sought_stopped(const char *key);
+// The pieces of a span for a worker of another file. `ends` has the byte that the span starts at in its first line, and
+// the byte that it ends at in its last. The worker stops where `stops` is not 0. The rest is of pages_taken.c
+typedef struct
+{
+    const FilePaged *copy;
+    const embed_atomic_u32 *stops;
+    unsigned long long ends[2];
+    unsigned int at;
+} PagesRead;
+
+// The read of a long span begun by the views. 1, or 0 for a span that the caller reads itself
+int pages_read_begin(const PagesTakenCfg *args, PagesRead *read);
+// whether the file stayed as the pieces name it, after the last read
+int pages_read_same(const PagesRead *read);
+// The end of the read, once for each begin. `passed` is 0 where the pool closed first
+void pages_read_ended(const PagesRead *read, int passed);
 // the places of the texts and the searches
 #define PAGES_TAKEN_PLACES 8u
 

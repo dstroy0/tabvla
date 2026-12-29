@@ -725,8 +725,8 @@ static void let_go(const char *name)
     int wrote = 0;
     for (unsigned int turn = 0u; !wrote && (turn < 5000u); turn += 1u)
     {
-        wrote = EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx, .path = full, .bytes = "\n",
-                           .size = 1ULL);
+        wrote = EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx, .path = full,
+                           .bytes = "\n", .size = 1ULL);
         EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = wrote ? 0u : 1u);
     }
     TEST_ASSERT_TRUE_MESSAGE(wrote, name);
@@ -1014,6 +1014,201 @@ void test_a_save_and_a_close_stop_a_search(void)
     {
         TEST_ASSERT_FALSE(pages_sought_key(at, left));
     }
+}
+
+// the steps of the program until no change of lines goes on, with the notice of the last at s_why. The return is the
+// bytes of the notice
+static unsigned long long change_ended_step(void)
+{
+    VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+    unsigned int turn = 0u;
+    while (view_paste_step(&err_msg) && (turn < 20000u))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
+        turn += 1u;
+    }
+    TEST_ASSERT_EQUAL_INT(VIEW_PASTE_NONE, view_paste_state());
+    return mmgr_line_finish(&err_msg);
+}
+
+// the command `name` pressed, whose change a worker must take
+static void change_begun(const char *key, const char *name)
+{
+    pressed(key, name);
+    TEST_ASSERT_TRUE(view_paste_changes());
+    TEST_ASSERT_NOT_EQUAL(0ULL, view_paste_going());
+}
+
+// the text at s_pasted with the lines from `first` to `last` changed, into s_wanted. Each such line has `before` at its
+// start, and its small characters are capitals where `upper`
+static unsigned long long wanted_lines(unsigned long long size, unsigned long long first, unsigned long long last,
+                                       const char *before, int upper)
+{
+    VerbaLinea wanted = {s_wanted, TEXT_MAX, 0ULL};
+    unsigned long long line = 0ULL;
+    int starts = 1;
+    for (unsigned long long at = 0ULL; at < size; at += 1ULL)
+    {
+        const int inside = (line >= first) && (line <= last);
+        mmgr_line_put(&wanted, (starts && inside) ? before : "");
+        // Explicit cast reads the char as its byte. The characters outside ASCII are e with an acute, whose second byte
+        // moves with its case, and two with no case
+        const unsigned char byte = (unsigned char)s_pasted[at];
+        const int acute = (byte == 0xa9u) && (at != 0ULL) && ((unsigned char)s_pasted[at - 1ULL] == 0xc3u);
+        const int small = ((byte >= 'a') && (byte <= 'z')) || acute;
+        mmgr_line_ch(&wanted, (char)((inside && upper && small) ? byte - 0x20u : byte));
+        starts = byte == '\n';
+        line += starts ? 1ULL : 0ULL;
+    }
+    return mmgr_line_finish(&wanted);
+}
+
+void test_a_change_of_many_lines_goes_on_a_worker_and_is_one_step_of_undo(void)
+{
+    char key[NAME_MAX_LEN];
+    view_paste_later(1);
+    const unsigned long long size = long_opened("lines.txt", 700000u, key);
+    const Position from = {3ULL, 0ULL};
+    const Position to = {699990ULL, 4ULL};
+    // the lines go a step deeper, and the text typed before them goes on
+    span_selected(key, from, to);
+    change_begun(key, "indent-line");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    CliView *view = view_now(key);
+    TEST_ASSERT_EQUAL_UINT64(3ULL, view->anchor.line);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view->anchor.col);
+    TEST_ASSERT_EQUAL_UINT64(699990ULL, view->cursor.line);
+    TEST_ASSERT_EQUAL_UINT64(8ULL, view->cursor.col);
+    saved_as(key, "lines.txt", s_wanted, wanted_lines(size, 3ULL, 699990ULL, "    ", 0));
+    // back out again by the command, and then by undo and redo
+    change_begun(key, "outdent-line");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    TEST_ASSERT_EQUAL_UINT64(4ULL, view_now(key)->cursor.col);
+    saved_as(key, "lines.txt", s_pasted, size);
+    pressed(key, "undo");
+    saved_as(key, "lines.txt", s_wanted, wanted_lines(size, 3ULL, 699990ULL, "    ", 0));
+    pressed(key, "undo");
+    saved_as(key, "lines.txt", s_pasted, size);
+    pressed(key, "redo");
+    saved_as(key, "lines.txt", s_wanted, wanted_lines(size, 3ULL, 699990ULL, "    ", 0));
+    pressed(key, "undo");
+    // a change that leaves each line as it is makes no step and no notice
+    span_selected(key, from, to);
+    const unsigned int done = view_now(key)->undo.done;
+    change_begun(key, "outdent-line");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    TEST_ASSERT_EQUAL_UINT(done, view_now(key)->undo.done);
+    view_paste_later(0);
+}
+
+void test_a_change_of_case_keeps_a_selection_in_either_direction(void)
+{
+    char key[NAME_MAX_LEN];
+    view_paste_later(1);
+    const unsigned long long size = long_opened("case.txt", 700000u, key);
+    // the cursor is at the start of the selection
+    span_selected(key, (Position){699999ULL, 45ULL - 7ULL}, (Position){0ULL, 0ULL});
+    change_begun(key, "upper-case");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_now(key)->cursor.line);
+    TEST_ASSERT_EQUAL_UINT64(699999ULL, view_now(key)->anchor.line);
+    TEST_ASSERT_EQUAL_UINT64(38ULL, view_now(key)->anchor.col);
+    saved_as(key, "case.txt", s_wanted, wanted_lines(size, 0ULL, 699999ULL, "", 1));
+    change_begun(key, "lower-case");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "case.txt", s_pasted, size);
+    // a short selection takes no worker, and stays too
+    span_selected(key, (Position){0ULL, 4ULL}, (Position){0ULL, 0ULL});
+    pressed(key, "upper-case");
+    TEST_ASSERT_EQUAL_INT(VIEW_PASTE_NONE, view_paste_state());
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_now(key)->cursor.col);
+    TEST_ASSERT_EQUAL_UINT64(4ULL, view_now(key)->anchor.col);
+    view_paste_later(0);
+}
+
+void test_an_edit_outside_the_changed_lines_goes_on_and_one_inside_drops_the_change(void)
+{
+    char key[NAME_MAX_LEN];
+    view_paste_later(1);
+    const unsigned long long size = long_opened("inside.txt", 700000u, key);
+    span_selected(key, (Position){10ULL, 0ULL}, (Position){699990ULL, 1ULL});
+    change_begun(key, "indent-line");
+    // a second change waits for the first, with its reason
+    TEST_ASSERT_FALSE(took(key, &(ViewInput){.type = EDITOR_VIEW_KEY, .name = "upper-case"}));
+    TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.change-waits"), s_why);
+    span_selected(key, (Position){2ULL, 0ULL}, (Position){2ULL, 0ULL});
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "z\nz", 3ULL), s_why);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    TEST_ASSERT_EQUAL_UINT64(3ULL, view_now(key)->cursor.line);
+    TEST_ASSERT_EQUAL_UINT64(1ULL, view_now(key)->cursor.col);
+    // the change is on the lines that it had, one further down now
+    unsigned long long wanted = wanted_lines(size, 10ULL, 699990ULL, "    ", 0);
+    const unsigned long long place = line_byte(2ULL);
+    memor.move_up(&(MemoriaCfg){.dst = s_wanted + place + 3ULL, .src = s_wanted + place, .bytes = wanted - place});
+    memor.cpy(&(MemoriaCfg){.dst = s_wanted + place, .src = "z\nz", .bytes = 3ULL});
+    wanted += 3ULL;
+    saved_as(key, "inside.txt", s_wanted, wanted);
+    pressed(key, "undo");
+    pressed(key, "undo");
+    saved_as(key, "inside.txt", s_pasted, size);
+    // an edit in the lines drops the change, and stays
+    span_selected(key, (Position){10ULL, 0ULL}, (Position){699990ULL, 1ULL});
+    change_begun(key, "indent-line");
+    span_selected(key, (Position){500ULL, 0ULL}, (Position){500ULL, 0ULL});
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "z", 1ULL), s_why);
+    TEST_ASSERT_NOT_EQUAL(0ULL, change_ended_step());
+    TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.change-dropped"), s_why);
+    saved_as(key, "inside.txt", s_wanted, wanted_with(size, line_byte(500ULL), line_byte(500ULL), "z"));
+    // undo takes the change that goes on back, and no step before it. A step made since goes first
+    span_selected(key, (Position){10ULL, 0ULL}, (Position){699990ULL, 1ULL});
+    change_begun(key, "indent-line");
+    pressed(key, "undo");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "inside.txt", s_wanted, wanted_with(size, line_byte(500ULL), line_byte(500ULL), "z"));
+    // text typed just before the change and just after its begin is two steps, inside the time of a join too
+    span_selected(key, (Position){0ULL, 0ULL}, (Position){0ULL, 0ULL});
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "p", 1ULL), s_why);
+    const unsigned int steps = view_now(key)->undo.done;
+    span_selected(key, (Position){10ULL, 0ULL}, (Position){699990ULL, 1ULL});
+    change_begun(key, "indent-line");
+    span_selected(key, (Position){0ULL, 1ULL}, (Position){0ULL, 1ULL});
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, "q", 1ULL), s_why);
+    TEST_ASSERT_EQUAL_UINT(steps + 1u, view_now(key)->undo.done);
+    pressed(key, "undo");
+    TEST_ASSERT_TRUE(view_paste_waits(key));
+    pressed(key, "undo");
+    TEST_ASSERT_FALSE(view_paste_waits(key));
+    TEST_ASSERT_EQUAL_UINT(steps, view_now(key)->undo.done);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    pressed(key, "undo");
+    saved_as(key, "inside.txt", s_wanted, wanted_with(size, line_byte(500ULL), line_byte(500ULL), "z"));
+    // Escape stops a change with no notice, and a close lets one go
+    span_selected(key, (Position){10ULL, 0ULL}, (Position){699990ULL, 1ULL});
+    change_begun(key, "indent-line");
+    pressed(key, "Escape");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "inside.txt", s_wanted, wanted_with(size, line_byte(500ULL), line_byte(500ULL), "z"));
+    change_begun(key, "indent-line");
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    TEST_ASSERT_EQUAL_INT(0, pages_taken_reads(EMBED_NULL));
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    view_paste_later(0);
+}
+
+void test_a_comment_on_many_lines_goes_in_and_out_on_a_worker(void)
+{
+    char key[NAME_MAX_LEN];
+    view_paste_later(1);
+    const unsigned long long size = long_opened("marks.c", 700000u, key);
+    TEST_ASSERT_EQUAL_STRING("//", view_now(key)->comment_line);
+    span_selected(key, (Position){1ULL, 0ULL}, (Position){699998ULL, 5ULL});
+    change_begun(key, "comment");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "marks.c", s_wanted, wanted_lines(size, 1ULL, 699998ULL, "// ", 0));
+    change_begun(key, "comment");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, change_ended_step(), s_why);
+    saved_as(key, "marks.c", s_pasted, size);
+    view_paste_later(0);
 }
 
 #if defined(__linux__)

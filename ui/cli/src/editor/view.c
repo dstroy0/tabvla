@@ -34,6 +34,7 @@
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
+#include "view_change.h"
 #include "view_copy.h"
 #include "view_cursors.h"
 #include "view_find.h"
@@ -141,6 +142,7 @@ unsigned long long (*view_matches_copy(const ViewCtx *args))[3];
 static void view_search(const ViewCtx *args);
 EMBED_INLINE int view_replace_run(const ViewCtx *args);
 static void view_record_put(const ViewCtx *args);
+static int view_change_later(const ViewCtx *args, const ViewChangeCfg *change, int *taken);
 // The find command `name`: find opens the bar, or gives it the keys where it is open. Replace opens the bar with its
 // replace field. Next Match and Previous Match seek the query again, or open the bar where it has no query. Replace One
 // puts the replace text over the current match, where the selection is that match, and seeks the next.
@@ -226,11 +228,20 @@ static int s_view_word_wrap = 0;
 static unsigned long long s_view_fill_columns;
 
 // The place of a paste that goes on. It has the key of its view, and the span that the paste replaces. Each edit of
-// the text carries the span. `left` is 1 where no text waits for the paste: the user stopped it, or the view closed
+// the text carries the span. `left` is 1 where no text waits for the paste: the user stopped it, or the view closed.
+//
+// `changes` is 1 for a change of the lines of the span (view_change.h), whose selection stays on them. The cursor and
+// the anchor are the ones of its begin. An edit of those lines drops the change, and `dropped` is then 1. `state` is
+// the last edit of the text at the begin, which names its state
 typedef struct
 {
     int taken;
     int left;
+    int changes;
+    int dropped;
+    const CarcerMovableEntry *state;
+    Position cursor;
+    Position anchor;
     char key[NAME_MAX_LEN];
     Position from;
     Position to;
@@ -245,6 +256,21 @@ static int view_paste_waits(const char *key)
 {
     return s_view_paste_mark.taken && !s_view_paste_mark.left &&
            cellul.eq(&(CatenaFinitaCfg){.src = s_view_paste_mark.key, .other = key, .cap = NAME_MAX_LEN});
+}
+
+// The last step closed, for a paste or a change that begins: no later edit joins it. An undo of an edit made since then
+// takes back that edit alone. The return is the last edit done
+static const CarcerMovableEntry *view_steps_closed(CliView *view)
+{
+    if (view->undo.done != 0u)
+    {
+        CliViewStep last;
+        EMBED_CALL(undo_steps.read, UndoStepsCfg, .steps = &view->undo, .at = view->undo.done - 1u, .record = &last);
+        last.step.type = UNDO_ALONE;
+        EMBED_CALL(undo_steps.write, UndoStepsCfg, .steps = &view->undo, .at = view->undo.done - 1u,
+                   .record_read = &last);
+    }
+    return undo_steps_point(&view->undo);
 }
 
 // the paste told to stop, with no text that waits for it. A step gives its cells back as its worker ends
@@ -3810,6 +3836,13 @@ EMBED_INLINE int view_write(const ViewCtx *args)
     if (written && view_paste_waits(args->view->key))
     {
         ViewPasteMark *const mark = &s_view_paste_mark;
+        if (mark->changes && !EMBED_CALL(view_before, ViewCtx, .one = edits[0]->to, .other = mark->from) &&
+            !EMBED_CALL(view_before, ViewCtx, .one = mark->to, .other = edits[0]->from))
+        {
+            // the change has the lines as they were before this edit, and would take the edit out
+            mark->dropped = 1;
+            view_paste_left();
+        }
         mark->from = EMBED_CALL(view_position_map, ViewCtx, .place = mark->from, .from = edits[0]->from,
                                 .to = edits[0]->to, .end = args->end, .after = 0);
         mark->to = EMBED_CALL(view_position_map, ViewCtx, .place = mark->to, .from = edits[0]->from, .to = edits[0]->to,
@@ -5136,6 +5169,18 @@ static int view_lines_indent(const ViewCtx *args)
     const unsigned long long stop = EMBED_CALL(view_tab, ViewCtx, .view_read = args->view);
     const unsigned long long step = tabs ? 1ULL : stop;
     const unsigned long long lines = last - first + 1ULL;
+    int taken = 0;
+    if (view_change_later(
+            args,
+            &(ViewChangeCfg){.view = args->view,
+                             .type = VIEW_CHANGE_INDENT,
+                             .deeper = args->deeper,
+                             .from = {first, 0ULL},
+                             .to = {last, EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = last)}},
+            &taken))
+    {
+        return taken;
+    }
     CliViewEdit *const made =
         EMBED_CALL(view_edit_cell, ViewCtx, .view = args->view, .from = (Position){first, 0ULL},
                    .to = (Position){last, EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = last)},
@@ -5194,6 +5239,17 @@ static int view_lines_comment(const ViewCtx *args)
     unsigned long long last = 0ULL;
     EMBED_CALL(view_lines_cover, ViewCtx, .view_read = args->view, .first_pointer = &first, .last_pointer = &last);
     const unsigned long long lines = last - first + 1ULL;
+    int taken = 0;
+    if (view_change_later(
+            args,
+            &(ViewChangeCfg){.view = args->view,
+                             .type = VIEW_CHANGE_COMMENT,
+                             .from = {first, 0ULL},
+                             .to = {last, EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = last)}},
+            &taken))
+    {
+        return taken;
+    }
     CliViewEdit *const made =
         EMBED_CALL(view_edit_cell, ViewCtx, .view = args->view, .from = (Position){first, 0ULL},
                    .to = (Position){last, EMBED_CALL(view_length, ViewCtx, .view = args->view, .line = last)},
@@ -5526,6 +5582,14 @@ EMBED_INLINE int view_case_change(const ViewCtx *args)
         from = (Position){args->view->cursor.line, start};
         to = (Position){args->view->cursor.line, end};
     }
+    int taken = 0;
+    if (view_change_later(
+            args,
+            &(ViewChangeCfg){.view = args->view, .type = VIEW_CHANGE_CASE, .mode = args->mode, .from = from, .to = to},
+            &taken))
+    {
+        return taken;
+    }
     CliViewEdit *const made = EMBED_CALL(view_edit_cell, ViewCtx, .view = args->view, .from = from, .to = to,
                                          .append_bytes = 0ULL, .append_spans = 1ULL, .err_msg = args->err_msg);
     if (made == EMBED_NULL)
@@ -5557,6 +5621,7 @@ EMBED_INLINE int view_case_change(const ViewCtx *args)
         }
     }
     made->append_length = cased.at;
+    const int selected = EMBED_CALL(view_select, ViewCtx, .view_read = args->view);
     const Position cursor = args->view->cursor;
     const Position anchor = args->view->anchor;
     const Position end =
@@ -5566,11 +5631,13 @@ EMBED_INLINE int view_case_change(const ViewCtx *args)
     {
         return 0;
     }
-    EMBED_CALL(view_settle, ViewCtx, .view = args->view,
-               .cursor = EMBED_CALL(view_position_map, ViewCtx, .place = cursor, .from = from, .to = to, .end = end,
-                                    .after = 1),
-               .anchor = EMBED_CALL(view_position_map, ViewCtx, .place = anchor, .from = from, .to = to, .end = end,
-                                    .after = 0));
+    // a selection stays as it is, as each character keeps its units
+    const Position moved =
+        EMBED_CALL(view_position_map, ViewCtx, .place = cursor, .from = from, .to = to, .end = end, .after = 1);
+    EMBED_CALL(view_settle, ViewCtx, .view = args->view, .cursor = selected ? cursor : moved,
+               .anchor = selected ? anchor
+                                  : EMBED_CALL(view_position_map, ViewCtx, .place = anchor, .from = from, .to = to,
+                                               .end = end, .after = 0));
     return 1;
 }
 
@@ -6088,6 +6155,9 @@ EMBED_INLINE int view_pasted(const ViewCtx *args)
                        .to_pointer = &mark->to);
             (void)cellul.copy(&(CatenaFinitaCfg){.dst = mark->key, .src = view->key, .cap = NAME_MAX_LEN});
             mark->left = 0;
+            mark->changes = 0;
+            mark->dropped = 0;
+            mark->state = view_steps_closed(view);
             mark->taken = 1;
             view_paste_go();
             return 1;
@@ -6340,7 +6410,16 @@ EMBED_INLINE int view_edit_run(const ViewCtx *args)
     Position to;
     if (EMBED_CALL(view_by_name, ViewCtx, .name = args->name, .required = "undo"))
     {
-        *reserved = view_undone(args);
+        if (view_paste_waits(args->view->key) && (undo_steps_point(&args->view->undo) == s_view_paste_mark.state))
+        {
+            // the last command is the paste or the change that goes on, and no step has it yet
+            view_paste_left();
+            *reserved = 1;
+        }
+        else
+        {
+            *reserved = view_undone(args);
+        }
     }
     else if (EMBED_CALL(view_by_name, ViewCtx, .name = args->name, .required = "redo"))
     {
@@ -7261,6 +7340,59 @@ void view_paste_later(int later)
     s_view_paste_later = later;
 }
 
+// a place in the changed lines, no further than the end of its line
+static Position view_change_place(CliView *view, Position place)
+{
+    const unsigned long long length = EMBED_CALL(view_length, ViewCtx, .view = view, .line = place.line);
+    return (Position){place.line, (place.col < length) ? place.col : length};
+}
+
+// The cursor and the anchor after a change of lines. They go with the text where they are the ones of its begin. A
+// cursor that moved since stays on its line, as a change keeps the count of the lines
+static void view_change_settled(CliView *view, const ViewPasteMark *ended, Position cursor, Position anchor)
+{
+    const int stayed = (cursor.line == ended->cursor.line) && (cursor.col == ended->cursor.col) &&
+                       (anchor.line == ended->anchor.line) && (anchor.col == ended->anchor.col);
+    if (stayed)
+    {
+        view_change_places(&cursor, &anchor);
+    }
+    EMBED_CALL(view_settle, ViewCtx, .view = view, .cursor = view_change_place(view, cursor),
+               .anchor = view_change_place(view, anchor));
+}
+
+// A change of the lines from `from` to `to` begun on a worker where they are many. 1 with whether the view took it into
+// `taken`, or 0 for one that the caller makes itself
+static int view_change_later(const ViewCtx *args, const ViewChangeCfg *change, int *taken)
+{
+    CliView *const view = args->view;
+    if (!s_view_paste_later || !view->paged || (view->others_count != 0u))
+    {
+        return 0;
+    }
+    const ViewChangeAnswer answer = view_change_begin(change);
+    if (answer == VIEW_CHANGE_SHORT)
+    {
+        return 0;
+    }
+    *taken = answer == VIEW_CHANGE_BEGUN;
+    if (!*taken)
+    {
+        mmgr_line_put(args->err_msg, command_line_message("view-write.change-waits"));
+        return 1;
+    }
+    ViewPasteMark *const mark = &s_view_paste_mark;
+    *mark = (ViewPasteMark){.taken = 1,
+                            .changes = 1,
+                            .state = view_steps_closed(view),
+                            .cursor = view->cursor,
+                            .anchor = view->anchor,
+                            .from = change->from,
+                            .to = change->to};
+    (void)cellul.copy(&(CatenaFinitaCfg){.dst = mark->key, .src = view->key, .cap = NAME_MAX_LEN});
+    return 1;
+}
+
 // one call of view_paste_step as a job of the views, with its result as the job ends
 typedef struct
 {
@@ -7285,15 +7417,34 @@ static void cli_view_paste_step_job(void *context)
     mark->taken = 0;
     CliView copy;
     CliView *const view = ended.left ? EMBED_NULL : EMBED_CALL(view_get, ViewCtx, .key = ended.key, .copy = &copy);
+    if (ended.dropped)
+    {
+        mmgr_line_put(call->err_msg, command_line_message("view-write.change-dropped"));
+    }
     if ((view != EMBED_NULL) && (state == VIEW_PASTE_WHOLE))
     {
-        (void)EMBED_CALL(view_paste_put, ViewCtx, .view = view, .key = view->key, .from = ended.from, .to = ended.to,
-                         .err_msg = call->err_msg);
+        const Position cursor = view->cursor;
+        const Position anchor = view->anchor;
+        const int put = EMBED_CALL(view_paste_put, ViewCtx, .view = view, .key = view->key, .from = ended.from,
+                                   .to = ended.to, .err_msg = call->err_msg);
+        if (put && ended.changes)
+        {
+            view_change_settled(view, &ended, cursor, anchor);
+        }
         (void)g_platform_guard->movable_buf_write(
             &(CarcerMovableCfg){.cell = s_views,
                                 .offset = (unsigned long long)view->place * EMBED_SIZEOF(CliView),
                                 .src = view,
                                 .bytes = EMBED_SIZEOF(CliView)});
+    }
+    else if ((view != EMBED_NULL) && ended.changes)
+    {
+        // a change that leaves each line as it was is no edit, and gives no notice
+        mmgr_line_put(call->err_msg, (state == VIEW_PASTE_UNWRITTEN)
+                                         ? command_line_message("view-write.change-unwritten")
+                                     : ((state == VIEW_PASTE_STOPPED) && view_change_same())
+                                         ? ""
+                                         : command_line_message("view-write.change-stopped"));
     }
     else if (view != EMBED_NULL)
     {
@@ -7411,6 +7562,11 @@ int view_sought_step(VerbaLinea *err_msg, int *edited)
     cli_view_run(cli_view_sought_step_job, &call);
     *edited = call.edited;
     return call.result;
+}
+
+int view_paste_changes(void)
+{
+    return s_view_paste_mark.changes;
 }
 
 unsigned long long view_paste_going(void)

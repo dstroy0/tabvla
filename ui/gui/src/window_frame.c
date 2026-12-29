@@ -202,11 +202,12 @@ WindowStatus window_status_read(const GuiWindowCtx *args)
     if (pasting != 0ULL)
     {
         VerbaLinea told = {s_status_notice, EMBED_SIZEOF(s_status_notice), 0ULL};
-        command_line_message_put(&(MessageCfg){.id = "view-write.paste-goes-on",
-                                               .out = &told,
-                                               .number_names = (const char *const[]){"u"},
-                                               .numbers = (const unsigned long long[]){pasting >> 20u},
-                                               .number_count = 1u});
+        command_line_message_put(
+            &(MessageCfg){.id = view_paste_changes() ? "view-write.change-goes-on" : "view-write.paste-goes-on",
+                          .out = &told,
+                          .number_names = (const char *const[]){"u"},
+                          .numbers = (const unsigned long long[]){pasting >> 20u},
+                          .number_count = 1u});
         (void)mmgr_line_finish(&told);
     }
     const int noticed = posted || (pasting != 0ULL);

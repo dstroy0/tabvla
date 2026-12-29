@@ -34,10 +34,13 @@ EMBED_STATIC_ASSERT(TAKEN_GOING == PAGES_TAKEN_PLACES, "a place for each text");
 //
 // `match` has the matches of a search, `match_bytes` of pages of the system with the query after the matches. It is
 // EMBED_NULL for each other text. The worker writes the matches, and `found` then tells how many are whole
+//
+// `apart` is 1 for pieces that a worker of another file reads, which no ticket has
 typedef struct
 {
     int taken;
     int told;
+    int apart;
     embed_atomic_u32 reads;
     embed_atomic_u32 stops;
     embed_u32 ticket;
@@ -263,8 +266,9 @@ static void taken_match_left(PagesTaken *one)
 }
 
 // The text of the span begun in a free place. `copies` is the call of the clipboard, and `seeks` is a search. Both are
-// EMBED_NULL for a text of undo
-static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut copies, const PagesSoughtCfg *seeks)
+// EMBED_NULL for a text of undo. With `apart`, the place gets no worker, and its number goes there
+static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut copies, const PagesSoughtCfg *seeks,
+                                    unsigned int *apart)
 {
     if (job_workers_started(&s_taken_worker, TAKEN_WORKERS) == 0u)
     {
@@ -289,8 +293,9 @@ static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut co
     {
         return PAGES_TAKEN_SHORT;
     }
-    // a copy and a search read whole lines, and put nothing into the shadow
-    const int reads = (copies != EMBED_NULL) || (seeks != EMBED_NULL);
+    // these read whole lines, and put nothing into the shadow
+    const int reads = (copies != EMBED_NULL) || (seeks != EMBED_NULL) || (apart != EMBED_NULL);
+    one->apart = apart != EMBED_NULL;
     EMBED_ATOMIC_STORE(&one->stops, 0u);
     const PagesTakenAnswer answer = cli_pages_taken_begin(&(CliPagesTakenCfg){.key = one->key,
                                                                               .from = args->from,
@@ -322,19 +327,25 @@ static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut co
         *args->stand_in = one->stand_in;
     }
     one->taken = 1;
+    if (apart != EMBED_NULL)
+    {
+        // Explicit cast takes the place, which is below the count of the places
+        *apart = (unsigned int)(one - s_taken);
+        return PAGES_TAKEN_BEGUN;
+    }
     one->ticket = job_workers_push(&s_taken_worker, one);
     return PAGES_TAKEN_BEGUN;
 }
 
 PagesTakenAnswer pages_taken_begin(const PagesTakenCfg *args)
 {
-    return taken_begun(args, EMBED_NULL, EMBED_NULL);
+    return taken_begun(args, EMBED_NULL, EMBED_NULL, EMBED_NULL);
 }
 
 int pages_copied_begin(const PagesTakenCfg *args, PagesCopiedPut put)
 {
     pages_copied_stopped();
-    return taken_begun(args, put, EMBED_NULL) == PAGES_TAKEN_BEGUN;
+    return taken_begun(args, put, EMBED_NULL, EMBED_NULL) == PAGES_TAKEN_BEGUN;
 }
 
 int pages_taken_stands_in(unsigned long long table)
@@ -345,7 +356,16 @@ int pages_taken_stands_in(unsigned long long table)
 // the text forgotten after the wait for its worker, with the pieces that a refusal kept
 static void taken_forgotten(PagesTaken *one)
 {
-    job_workers_waited(&s_taken_worker, one->ticket);
+    unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_taken_wake);
+    while (one->apart && (EMBED_ATOMIC_LOAD(&one->reads) == TAKEN_READS))
+    {
+        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_taken_wake, .seen = seen);
+        seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_taken_wake);
+    }
+    if (!one->apart)
+    {
+        job_workers_waited(&s_taken_worker, one->ticket);
+    }
     if (EMBED_ATOMIC_LOAD(&one->reads) == TAKEN_REFUSED)
     {
         EMBED_CALL(file_paging_copy_free, FilePagingCopyCfg, .copy = &one->copy);
@@ -529,7 +549,7 @@ int pages_sought_begin(const PagesSoughtCfg *args)
         return 0;
     }
     const PagesTakenCfg whole = {.key = args->key, .to = {args->lines - 1ULL, 0ULL}};
-    return taken_begun(&whole, EMBED_NULL, args) == PAGES_TAKEN_BEGUN;
+    return taken_begun(&whole, EMBED_NULL, args, EMBED_NULL) == PAGES_TAKEN_BEGUN;
 }
 
 int pages_sought_state(const char *key, int waits, PagesSought *sought)
@@ -582,4 +602,34 @@ void pages_sought_stopped(const char *key)
             EMBED_ATOMIC_STORE(&one->stops, 1u);
         }
     }
+}
+
+int pages_read_begin(const PagesTakenCfg *args, PagesRead *read)
+{
+    if (taken_begun(args, EMBED_NULL, EMBED_NULL, &read->at) != PAGES_TAKEN_BEGUN)
+    {
+        return 0;
+    }
+    const PagesTaken *const one = &s_taken[read->at];
+    read->copy = &one->copy;
+    read->stops = &one->stops;
+    read->ends[0] = one->ends[0];
+    read->ends[1] = one->ends[1];
+    return 1;
+}
+
+int pages_read_same(const PagesRead *read)
+{
+    unsigned long long mark = 0ULL;
+    return file_saving_mark(read->copy->path, &mark) && (mark == s_taken[read->at].mark);
+}
+
+void pages_read_ended(const PagesRead *read, int passed)
+{
+    PagesTaken *const one = &s_taken[read->at];
+    if (passed)
+    {
+        EMBED_CALL(file_paging_copy_free, FilePagingCopyCfg, .copy = &one->copy);
+    }
+    taken_read(one, TAKEN_ENDED);
 }
