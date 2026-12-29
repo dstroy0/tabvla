@@ -4,12 +4,12 @@
 // versions it requires. The code looks for each library as the Linux loader does. First it looks in the run paths of
 // the file that loads it. Then it looks in the folders that the loader's settings name, then in the system's own
 // library folders. It then reads the libraries that those load in turn
-#include "base/pool/pool.h"
-#include "text/messages/messages.h"
-#include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "base/pool/pool.h"
 #include "binary.h"
 #include "embed_types.h"
+#include "text/messages/messages.h"
+#include "text/text.h"
 
 // A library to look for: its name, the file that loads it, and that file's folder. Also the run paths that file names,
 // joined by `:`, and whether they are its RUNPATH. A RUNPATH comes before an RPATH where the file has one
@@ -318,9 +318,10 @@ EMBED_INLINE void executables_folder_get(const BinaryElfCtx *args)
     memor.cpy(&(MemoriaCfg){.dst = args->out,
                             .src = args->path,
                             .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
-    char *const slash =
-        EMBED_CALL(text_byte.last, TextByteCfg, .text = args->out,
-                   .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->out, .cap = POOL_BYTES}), .byte = '/');
+    // the place is in `out`, which this call can change
+    char *const slash = (char *)EMBED_CALL(
+        text_byte.last, TextByteCfg, .text = args->out,
+        .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->out, .cap = POOL_BYTES}), .byte = '/');
     if (slash != EMBED_NULL)
     {
         slash[0] = '\0';

@@ -84,7 +84,8 @@ static unsigned int cli_ld_conf_with(const BinaryLdCtx *args, CliLdConfCell *cel
                           .size = cellul.len(&(CatenaFinitaCfg){.src = end, .cap = POOL_BYTES}), .set = "\n");
         char *const next = (end[0] != '\0') ? (end + 1) : end;
         end[0] = '\0';
-        char *const hash = cellul.chr(&(CatenaFinitaCfg){.src = line, .cap = POOL_BYTES, .byte = '#'});
+        // the place is in `line`, which this call can change
+        char *const hash = (char *)cellul.chr(&(CatenaFinitaCfg){.src = line, .cap = POOL_BYTES, .byte = '#'});
         if (hash != EMBED_NULL)
         {
             hash[0] = '\0';
@@ -122,9 +123,10 @@ static unsigned int cli_ld_conf_with(const BinaryLdCtx *args, CliLdConfCell *cel
             continue;
         }
         memor.cpy(&(MemoriaCfg){.dst = folder, .src = from, .bytes = included_length + 1u});
-        char *const slash =
-            EMBED_CALL(text_byte.last, TextByteCfg, .text = folder,
-                       .length_value = cellul.len(&(CatenaFinitaCfg){.src = folder, .cap = POOL_BYTES}), .byte = '/');
+        // the two places are in texts of this call, which it can change
+        char *const slash = (char *)EMBED_CALL(
+            text_byte.last, TextByteCfg, .text = folder,
+            .length_value = cellul.len(&(CatenaFinitaCfg){.src = folder, .cap = POOL_BYTES}), .byte = '/');
         if ((slash == EMBED_NULL) || (slash[1] == '\0'))
         {
             continue;
@@ -137,7 +139,7 @@ static unsigned int cli_ld_conf_with(const BinaryLdCtx *args, CliLdConfCell *cel
             continue;
         }
         memor.cpy(&(MemoriaCfg){.dst = name, .src = slash + 1, .bytes = name_length + 1u});
-        char *const star = cellul.chr(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES, .byte = '*'});
+        char *const star = (char *)cellul.chr(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES, .byte = '*'});
         CliIncluded *const included = &cell->included[args->depth];
         included->tail = (star != EMBED_NULL) ? (star + 1) : "";
         if (star != EMBED_NULL)

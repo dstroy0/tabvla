@@ -121,7 +121,7 @@ void pages_sought_stopped(const char *key);
 // the byte that it ends at in its last. The worker stops where `stops` is not 0. The rest is of pages_taken.c
 typedef struct
 {
-    const FilePaged *copy;
+    FilePaged *copy;
     const embed_atomic_u32 *stops;
     unsigned long long ends[2];
     unsigned int at;

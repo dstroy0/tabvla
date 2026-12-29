@@ -72,6 +72,10 @@ EMBEDDED_TYPES = os.path.join(ROOT, "deps", "embedded_types")
 MMGR_FLAGS = ["-I", os.path.join(MMGR, "include"), "-I", os.path.join(MMGR, "src"), "-I", os.path.join(EMBEDDED_TYPES, "include"), "-DMMGR_ENABLE_DMA=0", "-DMMGR_ENABLE_EXTRAM=0", "-DMMGR_ALIGN_BYTES=32", "-DMMGR_CARCER_OWNERS=1024u",
               "-DMMGR_CARCER_REGIONS=16u", "-DMMGR_CARCER_REGION_BYTES=4194304u", "-DMMGR_CARCER_LARGE_REGION_BYTES=68157440u",
               "-include", os.path.join(ROOT, "ui", "cli", "src", "cli_owners.h")]
+# the includes of this repository and of each dep, from which an include names a header
+INCLUDE_FOLDERS = [top for top in ["includes", *("deps/%s/includes" % dep for dep in sorted(os.listdir(os.path.join(ROOT, "deps"))))]
+                   if os.path.isdir(os.path.join(ROOT, *top.split("/")))]
+MMGR_FLAGS += [word for top in INCLUDE_FOLDERS for word in ("-I", os.path.join(ROOT, *top.split("/")))]
 FRAME_LARGEST = 65536
 FRAME_JOBS = 16
 MIB = 1048576.0
@@ -242,14 +246,14 @@ def cmd_source_analyze(a):
     def findings_of(source):
         how = ["-fsyntax-only", "-ferror-limit=0"] if a.compile_only else ["--analyze", "--analyzer-output", "text", "-Xclang", "-analyzer-checker=" + bound, "-o", os.devnull]
         said = subprocess.run(
-            ["clang", *how, "-std=c11", "-I", ROOT, "-I", os.path.join(ROOT, "build", "unity", "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", source],
+            ["clang", *how, "-std=c11", *harness_unity.WINDOW_WORDS, "-I", ROOT, "-I", os.path.join(ROOT, "build", "unity", "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", source],
             cwd=ROOT,
             capture_output=True,
             text=True,
             errors="replace",
         )
         types = r"warning|error|note" if a.notes else r"warning|error"
-        return [line for line in (said.stdout + said.stderr).splitlines() if re.search(r":\d+:\d+: (%s):" % types, line)]
+        return [line for line in (said.stdout + said.stderr).splitlines() if re.search(r":\d+:\d+: (?:fatal )?(%s):" % types, line)]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=FRAME_JOBS) as pool:
         written = [line for lines in pool.map(findings_of, sources) for line in lines]
@@ -346,10 +350,10 @@ def cmd_source_tests_syntax(a):
 def frame_lines(source):
     compiler = os.environ.get("CC", "clang")
     said = subprocess.run(
-        [compiler, "--target=x86_64-pc-windows-msvc", "-std=c11", "-O2", "-c", "-o", os.devnull, "-Wframe-larger-than=%d" % FRAME_LARGEST, *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", source],
+        [compiler, "--target=x86_64-pc-windows-msvc", "-std=c11", "-O2", "-c", "-o", os.devnull, "-Wframe-larger-than=%d" % FRAME_LARGEST, *harness_unity.WINDOW_WORDS, *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", source],
         capture_output=True, text=True, errors="replace",
     )
-    return [line for line in (said.stdout + said.stderr).splitlines() if "stack frame size" in line]
+    return [line for line in (said.stdout + said.stderr).splitlines() if ("stack frame size" in line) or ("error:" in line)]
 
 
 def cmd_source_frames(a):

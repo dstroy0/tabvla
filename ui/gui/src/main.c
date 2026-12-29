@@ -7,15 +7,15 @@
 // Every event that the system gives goes to the view's ring. The program does each order that the view writes back, and
 // shows a raster that an order passes over. The loop runs until the window closes, and the place goes into the store as
 // it does.
+#include "../../cli/src/machine/settings_home.h"
+#include "../../cli/src/scripts/scripts.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "program/command_line/command_line.h"
 #include "program/machine/overseer.h"
 #include "text/messages/messages.h"
-#include "window/system.h"
-#include "../../cli/src/machine/settings_home.h"
-#include "../../cli/src/scripts/scripts.h"
 #include "thread.h"
+#include "window/system.h"
 
 // the window's size where the store has none, in the system's pixels
 #define GUI_FIRST_WIDTH 1440u
@@ -302,7 +302,7 @@ static System *main_system_of(const MainCtx *args)
 // it on
 static void main_present(const MainCtx *args)
 {
-    const System *const system = EMBED_CALL(main_system_of, MainCtx, .surface = args->order->surface);
+    System *const system = EMBED_CALL(main_system_of, MainCtx, .surface = args->order->surface);
     if ((system != EMBED_NULL) && (args->order->type == CLI_VIEW_ORDER_PRESENT))
     {
         EMBED_CALL(system_raster.present, SystemRasterCfg, .system = system, .raster = &args->order->raster,

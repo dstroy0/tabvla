@@ -1137,7 +1137,8 @@ static void view_hands_follow(void)
             EMBED_CALL(pointer_hand.bake, PointerHandCfg, .shape = hand->shape, .scale = scale,
                        .palette = window->palette, .fill = fill,
                        .picture = EMBED_CALL(window_hands.picture, WindowHandsCfg, .hand = at));
-            order.raster.pixels = hand->picture;
+            // the system reads the pixels alone
+            order.raster.pixels = (Color *)hand->picture;
         }
         else if (placed)
         {

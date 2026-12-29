@@ -209,7 +209,7 @@ struct CliPagesUndoCfg
 // most, and `found` then tells how many are there. The search ends early where `stops` is not 0
 struct CliPagesCopyFindCfg
 {
-    const FilePaged *copy;
+    FilePaged *copy;
     unsigned long long total;
     const DocNeedle *needle;
     unsigned long long (*match)[3];

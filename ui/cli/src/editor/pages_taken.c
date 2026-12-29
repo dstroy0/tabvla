@@ -610,7 +610,7 @@ int pages_read_begin(const PagesTakenCfg *args, PagesRead *read)
     {
         return 0;
     }
-    const PagesTaken *const one = &s_taken[read->at];
+    PagesTaken *const one = &s_taken[read->at];
     read->copy = &one->copy;
     read->stops = &one->stops;
     read->ends[0] = one->ends[0];

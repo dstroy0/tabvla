@@ -3,12 +3,12 @@
 // devcontainer_plan.c: a description's JSON read: its strings, members and lists, and its variables read in. Also the
 // plan's texts that the call stores it in
 #include "base/pool/pool.h"
-#include "text/plain_json.h"
+#include "devcontainer_internal.h"
 #include "formats/cfg_json/cfg_json.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
+#include "text/plain_json.h"
 #include "text/text.h"
-#include "devcontainer_internal.h"
 
 // the max bytes a description contains and the max tokens it reads into
 #define CLI_DESCRIPTION_BYTES (1u << 20u)
@@ -35,8 +35,7 @@ int cli_plan_description_read(const CliDevcontainerCtx *args)
     args->description->plain = g_platform_guard->temporary_buf_alloc(size + 1ULL, g_devcontainer_owner);
     VerbaLinea plain = mmgr_line_over(args->description->plain, size + 1ULL);
     // the description's bytes read as the text they are
-    EMBED_CALL(text_plain_json, TextPlainJsonCfg, .text = (const char *)raw, .size = size,
-               .plain = &plain);
+    EMBED_CALL(text_plain_json, TextPlainJsonCfg, .text = (const char *)raw, .size = size, .plain = &plain);
     g_platform_guard->buf_release((void *)(embed_word)raw, g_devcontainer_owner);
     const unsigned int counted = mmgr_line_ok(&plain) ? EMBED_CALL(json_tree_text.json_tokens_count, JsonTreeTextCfg,
                                                                    .text = args->description->plain, .size = plain.at)
@@ -310,7 +309,8 @@ void cli_plan_expand(const CliDevcontainerOutCtx *args)
         else if (cellul.starts(&(CatenaFinitaCfg){.src = named, .other = "localEnv:", .cap = POOL_BYTES}))
         {
             const char *const name = named + 9;
-            char *const colon = cellul.chr(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES, .byte = ':'});
+            // the place is in `named`, which this call can change
+            char *const colon = (char *)cellul.chr(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES, .byte = ':'});
             const char *const fallback = (colon != EMBED_NULL) ? (colon + 1) : "";
             if (colon != EMBED_NULL)
             {

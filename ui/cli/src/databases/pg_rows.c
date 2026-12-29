@@ -3,10 +3,10 @@
 // pg_rows.c: a PostgreSQL statement started by the simple query protocol, and its rows read a page at a time. The rest
 // waits in the server. Also what the server reported and noted, read back. Last, a statement stopped by a cancel
 // request on a connection of its own
+#include "pg_internal.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "pg_internal.h"
 
 typedef struct
 {
@@ -272,8 +272,8 @@ int cli_pg_rows(const CliPgFailureCfg *args)
         }
         case 'd': {
             unsigned long long size = args->pg->size;
-            size = EMBED_CALL(text_at_size_classes.back_end, TextAtSizeClassesCfg, .text = args->pg->message,
-                              .at = size, .set = "\n");
+            size = EMBED_CALL(text_at_size_classes.back_end, TextAtSizeClassesCfg,
+                              .text = (const char *)args->pg->message, .at = size, .set = "\n");
             args->pg->row[0] = (CliDbValue){(const char *)args->pg->message, size, 0};
             read += 1ULL;
             if (!EMBED_CALL(args->each_row, CliDbRowCfg, .context = args->context, .values = args->pg->row,
