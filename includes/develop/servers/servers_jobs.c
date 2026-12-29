@@ -3,9 +3,9 @@
 // servers_jobs.c: the servers' work done off the thread that requests it. That is a server stopped, a file checked by a
 // checker or by tabvla's own reading, the tree checked whole, and the tree read.
 //
-// The jobs wait on the ring of the workers of includes/base/job_ring. A dispatcher writes the bytes of the job into a
-// movable cell of their size, and pushes the token of the cell. A worker reads the job into a cell of its own call.
-// Then it runs the job and gives both cells back. The workers start as the first jobs come
+// The jobs wait on the ring of the workers of deps/export/includes/base/job_ring. A dispatcher writes the bytes of the
+// job into a movable cell of their size, and pushes the token of the cell. A worker reads the job into a cell of its
+// own call. Then it runs the job and gives both cells back. The workers start as the first jobs come
 #include "base/callback_cfg/callback_cfg.h"
 #include "../rings/rings_own.h"
 #include "base/job_ring/job_workers.h"

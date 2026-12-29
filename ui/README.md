@@ -5,7 +5,7 @@ and test suite in the tree. It shows their output as it arrives, and opens each 
 writes in a window of its own. **Edit** is the editor for `.g`, `.gsm` and the k-files, with each file
 type's definition beside the file.
 
-In a file of `src/cu/transpiler/lstar/protocol/table/`, the bridge shows beside it as well. For the key
+In a file of `includes/file_defs/table/` of base, the bridge shows beside it as well. For the key
 under the cursor, it shows its pairs and their verdicts in `Lstar.klq`, its name in each `.klm`, and
 each ruleset's entry of that name.
 
@@ -14,14 +14,14 @@ The app reads all of it from the tree each time:
 | what | read from |
 | --- | --- |
 | the builds | every `build*.sh` under `src/`, `utils/maint/engine/`, `utils/maint/texbuild/` and each example |
-| the protocol | every `klq_*.sh` under `utils/maint/engine/`: its modes from its usage lines, and its settings, `KLQ_TRACE` and `KLQ_SEED`, from its opening comment, each set in the script's environment |
+| the protocol | the commands of LStar, in a tree that has `Lstar.klq` |
 | ingest, the run parts, render | `examples/cell_tracking/src/track_driver/track_driver.cu`, its usage text |
 | the sims | the `case` in `src/sims/run.sh` |
 | the other runs | `examples/navier_stokes/run.sh` and its cfgs, `examples/qasm/run.sh` and its circuits |
 | the viewers | every `build_*_view.py` under `examples/` |
 | the stages and the pipelines | `examples/<subject>/<n>_<stage>/*.py` |
 | the tests | every `run.sh` under `utils/test/` and each example's `test/` |
-| the languages and file types | `src/lng/*.tsv` and `includes/file_defs/*/*.oracle.tsv` |
+| the languages and file types | `src/lng/*.tsv` of verto and `includes/file_defs/*/*.oracle.tsv` of base |
 
 A job's description is the opening comment or docstring of its own file.
 

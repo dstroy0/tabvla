@@ -70,7 +70,7 @@ The wheel over either one zooms the time down to a few milliseconds across, and 
 
 ## Edit a file
 
-Open a file from the tree, from Go to File (Ctrl+P), or from the command line with `imp <file>:<line>:<column>`. The editor colors `.g`, `.gsm`, the k-files and every language under `src/lng/`, and shows the type's definition beside the file. In a file of `src/cu/transpiler/lstar/protocol/table/`, the bridge shows beside it. For the key under the cursor it lists its pairs and their verdicts, its name in each language, and the entry of each ruleset. Each line is a click from its file. A file that is not text opens as its bytes.
+Open a file from the tree, from Go to File (Ctrl+P), or from the command line with `imp <file>:<line>:<column>`. The editor colors `.g`, `.gsm`, the k-files and every language under `src/lng/` of verto, and shows the type's definition beside the file. In a file of `includes/file_defs/table/` of base, the bridge shows beside it. For the key under the cursor it lists its pairs and their verdicts, its name in each language, and the entry of each ruleset. Each line is a click from its file. A file that is not text opens as its bytes.
 
 A file too large to read whole opens at your last line in it, and reads outward from there.
 

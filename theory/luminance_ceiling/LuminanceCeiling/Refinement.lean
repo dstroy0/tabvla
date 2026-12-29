@@ -3,7 +3,7 @@ import LuminanceCeiling.Helix
 /-!
 # The integer helix of `palette.c` and the model
 
-Each function here states one function of `includes/window/palette.c` as C computes it. An `unsigned int` is a whole
+Each function here states one function of `deps/window/includes/window/palette.c` as C computes it. An `unsigned int` is a whole
 number modulo 2^32, and an `unsigned long long` one modulo 2^64. Each sum, product and cast of the C source is a step
 here, with its wrap. The theorems prove that, within the bounds that `palette.c` keeps, no step wraps. Thus each C
 function gives the value of the model.

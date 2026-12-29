@@ -1,7 +1,7 @@
 /-!
 # The helix of a concern of each scheme
 
-`includes/window/palette.c` puts the colors of one concern of a scheme on a helix in OKLCH. A concern is the tokens
+`deps/window/includes/window/palette.c` puts the colors of one concern of a scheme on a helix in OKLCH. A concern is the tokens
 of a language, or the chrome of the window. The colors of the concern rank by their contrast with the dark ground,
 the most first. Each distinct color is one rung. Rung `i` of `count` gets three coordinates, each a whole number:
 
