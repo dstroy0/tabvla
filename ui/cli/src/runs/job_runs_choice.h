@@ -18,7 +18,8 @@
 #include "memoria_anularis/memoria_anularis.h"
 
 // A report on its way: its type, its run, the stream of its line, and its text after the record in its movable
-// cell. For an end, its code where it has one, and whether a stop ended the run
+// cell. For an end, its code where it has one, and whether a stop ended the run. Last, the milliseconds of the clock
+// at the report
 typedef struct
 {
     unsigned int type;
@@ -28,6 +29,7 @@ typedef struct
     long long code;
     int has_code;
     int stopped;
+    unsigned long long at_ms;
 } JobRunsReport;
 
 typedef struct

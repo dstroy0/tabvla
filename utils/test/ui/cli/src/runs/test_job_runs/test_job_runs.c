@@ -108,6 +108,13 @@ static void reported(unsigned int type, unsigned long long run, const char *job,
     EMBED_CALL(job_runs_sink.emit, EachEventCfg, .context = EMBED_NULL, .event = &event);
 }
 
+// a report of the run `run` at `at_ms` milliseconds of the clock
+static void reported_at(unsigned int type, unsigned long long run, unsigned int stream, unsigned long long at_ms)
+{
+    EMBED_CALL(job_runs_report.store, JobRunsReportCfg, .type = type, .run = run, .job = "build/alpha",
+               .stream = stream, .text = "a line", .has_code = type == JOB_RUNS_ENDED, .at_ms = at_ms);
+}
+
 // the first job, its group opened and the job chosen: the row of its first param
 static unsigned int alpha_chosen(void)
 {
@@ -217,6 +224,57 @@ void test_a_live_run_stopped_ends_stopped(void)
     const unsigned int run = row_of(JOB_RUN_RUN, 0u);
     CLI_TEST_ASSERT_CONTAINS("stopped", row(run).text);
     TEST_ASSERT_FALSE(EMBED_CALL(job_runs_run.stop, JobRunsRunCfg, .root = s_root));
+}
+
+void test_the_displayed_run_has_its_start_and_its_end_on_the_clock(void)
+{
+    (void)alpha_chosen();
+    JobRunTime time;
+    TEST_ASSERT_FALSE(EMBED_CALL(job_runs_time.read, JobRunsTimeCfg, .time_out = &time));
+    reported_at(JOB_RUNS_STARTED, 906ULL, JOB_RUN_STDOUT, 5000ULL);
+    (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
+    TEST_ASSERT_TRUE(EMBED_CALL(job_runs_time.read, JobRunsTimeCfg, .time_out = &time));
+    TEST_ASSERT_EQUAL_UINT64(906ULL, time.run);
+    TEST_ASSERT_EQUAL_UINT64(5000ULL, time.start_ms);
+    TEST_ASSERT_TRUE(time.live);
+    reported_at(JOB_RUNS_ENDED, 906ULL, JOB_RUN_STDOUT, 7250ULL);
+    (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
+    TEST_ASSERT_TRUE(EMBED_CALL(job_runs_time.read, JobRunsTimeCfg, .time_out = &time));
+    TEST_ASSERT_EQUAL_UINT64(7250ULL, time.end_ms);
+    TEST_ASSERT_FALSE(time.live);
+    TEST_ASSERT_TRUE(time.ok);
+}
+
+void test_the_lines_mark_the_columns_of_their_times_by_their_streams(void)
+{
+    (void)alpha_chosen();
+    reported_at(JOB_RUNS_STARTED, 907ULL, JOB_RUN_STDOUT, 1000ULL);
+    reported_at(JOB_RUNS_LINE, 907ULL, JOB_RUN_COMMAND, 1000ULL);
+    reported_at(JOB_RUNS_LINE, 907ULL, JOB_RUN_STDOUT, 1250ULL);
+    reported_at(JOB_RUNS_LINE, 907ULL, JOB_RUN_STDERR, 1255ULL);
+    // a report whose clock is behind the line before it takes the time of that line
+    reported_at(JOB_RUNS_LINE, 907ULL, JOB_RUN_STDOUT, 1100ULL);
+    reported_at(JOB_RUNS_LINE, 907ULL, JOB_RUN_STDOUT, 1900ULL);
+    (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
+    unsigned char marks[10];
+    TEST_ASSERT_EQUAL_UINT(5u, EMBED_CALL(job_runs_time.marks, JobRunsTimeCfg, .from_us = 0ULL, .span_us = 1000000ULL,
+                                          .columns = 10u, .marks_out = marks));
+    const unsigned char whole[10] = {JOB_RUN_MARK(JOB_RUN_COMMAND),
+                                     0u,
+                                     JOB_RUN_MARK(JOB_RUN_STDOUT) | JOB_RUN_MARK(JOB_RUN_STDERR),
+                                     0u,
+                                     0u,
+                                     0u,
+                                     0u,
+                                     0u,
+                                     0u,
+                                     JOB_RUN_MARK(JOB_RUN_STDOUT)};
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(whole, marks, 10);
+    // ten milliseconds across, the two streams are in columns of their own
+    TEST_ASSERT_EQUAL_UINT(3u, EMBED_CALL(job_runs_time.marks, JobRunsTimeCfg, .from_us = 250000ULL,
+                                          .span_us = 10000ULL, .columns = 10u, .marks_out = marks));
+    TEST_ASSERT_EQUAL_UINT8(JOB_RUN_MARK(JOB_RUN_STDOUT), marks[0]);
+    TEST_ASSERT_EQUAL_UINT8(JOB_RUN_MARK(JOB_RUN_STDOUT) | JOB_RUN_MARK(JOB_RUN_STDERR), marks[5]);
 }
 
 void test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends(void)

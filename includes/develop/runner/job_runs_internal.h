@@ -59,7 +59,8 @@ typedef struct
 } JobRunsGroup;
 
 // A line of a run: the count of the run's text bytes put before its first, its bytes, and its stream. Also its spans:
-// the segment of the first in the run's spans ring, and how many
+// the segment of the first in the run's spans ring, and how many. Last, the milliseconds from the start of the run to
+// the line. No line has less of them than the line before it
 typedef struct
 {
     unsigned int start;
@@ -67,12 +68,13 @@ typedef struct
     unsigned int stream;
     unsigned int span_first;
     unsigned int spans;
+    unsigned int at_ms;
 } JobRunsLine;
 
 // The rings of a run's lines, MMgr's, over one set's span of the rings block. The plain text is a byte ring, and the
 // line records and the spans are each a segment ring with a record a segment. With them go the bytes that each ring
 // streams, and the text bytes ever put and ever consumed. Their difference places a line's bytes ahead of the text
-// ring's tail.
+// ring's tail. Last, the milliseconds of the last line put.
 //
 // A set's span puts its text, its records and its spans each on the block's boundary. A set for each run that the pane
 // holds makes its part
@@ -86,6 +88,7 @@ typedef struct
     TerminalXtermSpan *span_bytes;
     unsigned int text_put;
     unsigned int text_taken;
+    unsigned int last_ms;
 } JobRunsRings;
 #define JOB_RUNS_SET_TEXT_AT 0ULL
 #define JOB_RUNS_SET_LINE_AT RINGS_ALIGNED(JOB_RUNS_TEXT_MAX)
@@ -103,7 +106,7 @@ EMBED_STATIC_ASSERT(MMGR_RING_POW2(JOB_RUNS_SPANS_MAX), "the spans ring's segmen
 // A run: its number, and its job's place in the catalog, CATALOG_NONE where the catalog lists it no more. Also the
 // job's id with its bytes, in a cell. Then whether it goes on, whether it got the stop, and its exit code where it has
 // one. Then its state's words, `#n running` and the like, their bytes, and where the last word starts in them. Last,
-// its lines' rings
+// its lines' rings, and the milliseconds of the clock at its start and at its end
 typedef struct
 {
     unsigned long long run;
@@ -119,6 +122,8 @@ typedef struct
     unsigned int word_at;
     JobRunsRings *rings;
     unsigned char *rings_taken;
+    unsigned long long start_ms;
+    unsigned long long end_ms;
 } JobRunsRun;
 
 // A section of the rows: its first row, its rows, their type, and the item they read. Also the group's place, the

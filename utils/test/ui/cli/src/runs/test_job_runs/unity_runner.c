@@ -9,6 +9,8 @@ extern void tearDown(void);
 extern void test_a_start_with_a_required_value_missing_is_refused_with_the_runners_sentence(void);
 extern void test_a_real_run_starts_reads_its_lines_and_ends(void);
 extern void test_a_live_run_stopped_ends_stopped(void);
+extern void test_the_displayed_run_has_its_start_and_its_end_on_the_clock(void);
+extern void test_the_lines_mark_the_columns_of_their_times_by_their_streams(void);
 extern void test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends(void);
 
 
@@ -85,6 +87,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_live_run_stopped_ends_stopped");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_displayed_run_has_its_start_and_its_end_on_the_clock");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_lines_mark_the_columns_of_their_times_by_their_streams");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends");
       UNITY_PRINT_EOL();
       return 0;
@@ -93,10 +99,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/runs/test_job_runs/test_job_runs.c");
-  run_test(test_a_start_with_a_required_value_missing_is_refused_with_the_runners_sentence, "test_a_start_with_a_required_value_missing_is_refused_with_the_runners_sentence", 147);
-  run_test(test_a_real_run_starts_reads_its_lines_and_ends, "test_a_real_run_starts_reads_its_lines_and_ends", 162);
-  run_test(test_a_live_run_stopped_ends_stopped, "test_a_live_run_stopped_ends_stopped", 198);
-  run_test(test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends, "test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends", 222);
+  run_test(test_a_start_with_a_required_value_missing_is_refused_with_the_runners_sentence, "test_a_start_with_a_required_value_missing_is_refused_with_the_runners_sentence", 154);
+  run_test(test_a_real_run_starts_reads_its_lines_and_ends, "test_a_real_run_starts_reads_its_lines_and_ends", 169);
+  run_test(test_a_live_run_stopped_ends_stopped, "test_a_live_run_stopped_ends_stopped", 205);
+  run_test(test_the_displayed_run_has_its_start_and_its_end_on_the_clock, "test_the_displayed_run_has_its_start_and_its_end_on_the_clock", 229);
+  run_test(test_the_lines_mark_the_columns_of_their_times_by_their_streams, "test_the_lines_mark_the_columns_of_their_times_by_their_streams", 248);
+  run_test(test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends, "test_every_cell_goes_as_the_catalog_is_read_again_and_as_the_store_ends", 280);
 
   return UNITY_END();
 }

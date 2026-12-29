@@ -49,7 +49,7 @@ void window_wheel(const InputHandlerCfg *args)
                    .x = args->input->x, .y = args->input->y))
     {
         const int moved =
-            EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = foot,
+            EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = foot, .x = args->input->x, .y = args->input->y,
                        .pane_number = EMBED_CALL(window_foot_pane_number, GuiWindowCtx, .window_read = window),
                        .frame = &window->frame, .rows = args->input->rows);
         EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = moved);
@@ -59,10 +59,11 @@ void window_wheel(const InputHandlerCfg *args)
                    .y = args->input->y))
     {
         const GuiPaneTable *const table = EMBED_CALL(window_pane_table, GuiWindowCtx, .window_read = window);
-        const int moved = (table != EMBED_NULL) &&
-                          EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = table,
-                                     .pane_number = EMBED_CALL(window_pane_number, GuiWindowCtx, .window_read = window),
-                                     .frame = &window->frame, .rows = args->input->rows);
+        const int moved =
+            (table != EMBED_NULL) &&
+            EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = table, .x = args->input->x, .y = args->input->y,
+                       .pane_number = EMBED_CALL(window_pane_number, GuiWindowCtx, .window_read = window),
+                       .frame = &window->frame, .rows = args->input->rows);
         EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = moved);
         return;
     }
@@ -82,7 +83,7 @@ void window_wheel(const InputHandlerCfg *args)
                                             .x = args->input->x, .y = args->input->y))
     {
         const int moved =
-            EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = right,
+            EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = right, .x = args->input->x, .y = args->input->y,
                        .pane_number = EMBED_CALL(window_right_pane_number, GuiWindowCtx, .window_read = window),
                        .frame = &window->frame, .rows = args->input->rows);
         EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = moved);
@@ -264,6 +265,12 @@ void window_move(const InputHandlerCfg *args)
     if (gui_scroll.state()->autoscroll)
     {
         EMBED_CALL(gui_autoscroll.move, GuiScrollCfg, .x = args->input->x, .y = args->input->y);
+        return;
+    }
+    // a drag of the tail of a pane takes each move until the release
+    if (EMBED_CALL(gui_pane_tail.drag, GuiPaneCfg, .x = args->input->x, .y = args->input->y))
+    {
+        gui_redraw.owe();
         return;
     }
     if (window_bars.dragged() == WINDOW_BARS_TABS)

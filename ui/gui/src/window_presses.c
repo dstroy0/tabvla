@@ -223,6 +223,7 @@ static void window_pressed(const GuiWindowCtx *args)
                                                      .hit = (GuiWindowHit *)hit, .pane_number_out = &pane_number);
         EMBED_CALL(window_own_editing, GuiWindowCtx, .on = 0);
         EMBED_CALL(gui_pane.action, GuiPaneCfg, .table = table, .pane_number = pane_number, .which = hit->index,
+                   .frame = &window->frame, .x = hit->x, .y = hit->y, .clicks = gui_press.state()->clicks,
                    .root = command_line_root(), .save_all = window_own_save_all, .file_reread = window_file_reread,
                    .command_run = window_pane_command);
         gui_redraw.owe();
@@ -627,6 +628,7 @@ void window_release(const InputHandlerCfg *args)
         return;
     }
     EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = window_bars.release());
+    EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = gui_pane_tail.release());
     // a bead let go springs back where a press flattened it, on the side_menu, on the bar or on the tabs
     EMBED_CALL(gui_tab_beads.release, GuiTabBeadsCfg, .frame = &window_own_read()->frame);
     const int previewed = gui_press.state()->grip == GUI_PRESS_GRIP_PREVIEW;

@@ -27,6 +27,7 @@ typedef struct JobRunsRowCfg JobRunsRowCfg;
 typedef struct JobRunsFieldCfg JobRunsFieldCfg;
 typedef struct JobRunsScrollCfg JobRunsScrollCfg;
 typedef struct JobRunsRunCfg JobRunsRunCfg;
+typedef struct JobRunsTimeCfg JobRunsTimeCfg;
 
 // the ended runs of a job that the pane keeps. The oldest goes with its lines past them. Also the max bytes that the
 // filter or a field takes with its end
@@ -96,6 +97,20 @@ typedef struct
     unsigned int stream;
 } JobRunLine;
 
+// The displayed run on the clock: its number, and the milliseconds of the clock at its start and at its end. The end
+// is 0 while the run goes on. Then whether it goes on, and whether it ended with 0
+typedef struct
+{
+    unsigned long long run;
+    unsigned long long start_ms;
+    unsigned long long end_ms;
+    int live;
+    int ok;
+} JobRunTime;
+
+// the bit of a stream in the mark of a column
+#define JOB_RUN_MARK(stream_) (1u << (stream_))
+
 // the store begun. `woken` wakes the view's thread as a run's thread stores what it reports
 void job_runs_begin(const JobRunsWokenCfg *args);
 // what the runs' threads stored, taken into the runs and the rows on the view's thread. 1 where the rows changed
@@ -142,7 +157,8 @@ int job_runs_filter_focused(const JobRunsFieldCfg *args);
 // the keys moved to the filter
 void job_runs_filter_focus(const JobRunsFieldCfg *args);
 // the scroll top that brings the last row into view, for a pane `capacity` rows tall scrolled to `scroll_top`. It is
-// that only where the pane was at the last row before the rows last grew. Else it is `scroll_top`
+// that only where the pane was at the last row before the rows last grew. Else it is `scroll_top`. The pane was
+// `capacity_before` rows tall at that time, and 0 is the same as `capacity`
 unsigned int job_runs_follow(const JobRunsScrollCfg *args);
 // the chosen job started in the tree at `root` with the form's values. 1, or 0 with the refusal in place
 int job_runs_start(const JobRunsRunCfg *args);
@@ -154,6 +170,12 @@ const char *job_runs_refusal(const JobRunsRunCfg *args);
 int job_runs_live(const JobRunsRunCfg *args);
 // the id of the chosen job, empty where the user chose none
 const char *job_runs_chosen(const JobRunsRunCfg *args);
+// the displayed run on the clock, into `time_out`. 1, or 0 where the pane displays no run
+int job_runs_time_read(const JobRunsTimeCfg *args);
+// The lines of the displayed run on `columns` columns, which divide the `span_us` microseconds from `from_us` after
+// its start. Each byte of `marks_out` gets the bit JOB_RUN_MARK of each stream that has a line in that column. The
+// result is the count of the lines in the columns
+unsigned int job_runs_time_marks(const JobRunsTimeCfg *args);
 
 struct JobRunsReportCfg
 {
@@ -165,6 +187,8 @@ struct JobRunsReportCfg
     int has_code;
     long long code;
     int stopped;
+    // the milliseconds of the clock at the report, and 0 takes the clock
+    unsigned long long at_ms;
 };
 
 struct JobRunsWokenCfg
@@ -201,12 +225,22 @@ struct JobRunsScrollCfg
 {
     unsigned int scroll_top;
     unsigned int capacity;
+    unsigned int capacity_before;
 };
 
 struct JobRunsRunCfg
 {
     const char *root;
     unsigned long long *length_out;
+};
+
+struct JobRunsTimeCfg
+{
+    JobRunTime *time_out;
+    unsigned long long from_us;
+    unsigned long long span_us;
+    unsigned int columns;
+    unsigned char *marks_out;
 };
 
 typedef struct
@@ -300,6 +334,17 @@ EMBED_TABLE_STORAGE JobRunsRunNs job_runs_run EMBED_UNUSED = {
     .refusal = job_runs_refusal,
     .live = job_runs_live,
     .chosen = job_runs_chosen,
+};
+
+typedef struct
+{
+    int (*read)(const JobRunsTimeCfg *args);
+    unsigned int (*marks)(const JobRunsTimeCfg *args);
+} JobRunsTimeNs;
+EMBED_TABLE_LAYOUT(JobRunsTimeNs, read, marks);
+EMBED_TABLE_STORAGE JobRunsTimeNs job_runs_time EMBED_UNUSED = {
+    .read = job_runs_time_read,
+    .marks = job_runs_time_marks,
 };
 
 #endif

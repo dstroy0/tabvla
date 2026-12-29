@@ -8,12 +8,16 @@
 // The head's field takes the keys for the filter, and the CLI applies the filter. Start without a value that it needs
 // draws the refusal and starts no run. Stop with no run does nothing. A run's lines show in their spans' colors without
 // the escape bytes, and its end comes last. The pane follows its last row as lines arrive. The wheel scrolls only until
-// the last row fills the panel
+// the last row fills the panel.
+//
+// Under the rows are the fuse and the time ruler of the displayed run. The wheel, a drag, a double press and the keys
+// change the time that they show
 #include "../../../../../includes/develop/runner/job_runs.h"
-#include "window/block.h"
 #include "../../../../../ui/gui/src/gui_icons.h"
 #include "../../../../../ui/gui/src/run.h"
+#include "../../../../../ui/gui/src/run_ruler.h"
 #include "../cli/cli_check.h"
+#include "window/block.h"
 
 #define RUN_HEIGHT 260
 
@@ -122,6 +126,104 @@ static int rect_reddened(const Raster *raster, Rect rect)
         }
     }
     return 0;
+}
+
+// a report of the run `run` at `at_ms` milliseconds of the clock
+static void reported_at(unsigned int type, unsigned long long run, unsigned int stream, unsigned long long at_ms)
+{
+    EMBED_CALL(job_runs_report.store, JobRunsReportCfg, .type = type, .run = run, .job = "build/alpha",
+               .stream = stream, .text = "a line", .has_code = type == JOB_RUNS_ENDED, .at_ms = at_ms);
+}
+
+// The fuse and the time ruler of a run of eight seconds that ended two seconds ago. It has a step at its start, a line
+// at two seconds and a line of stderr at five
+static void ruler_checked(const GuiPaneTable *table, const WindowFrame *frame, Raster *raster, const Palette *palette)
+{
+    const unsigned long long start_ms = clock_milliseconds() - 10000ULL;
+    reported_at(JOB_RUNS_STARTED, 79ULL, JOB_RUN_STDOUT, start_ms);
+    reported_at(JOB_RUNS_LINE, 79ULL, JOB_RUN_COMMAND, start_ms);
+    reported_at(JOB_RUNS_LINE, 79ULL, JOB_RUN_STDOUT, start_ms + 2000ULL);
+    reported_at(JOB_RUNS_LINE, 79ULL, JOB_RUN_STDERR, start_ms + 5000ULL);
+    (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
+    cli_check(
+        EMBED_CALL(gui_run_ruler.step, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .displayed = 1) &&
+            !EMBED_CALL(gui_run_ruler.step, GuiRunRulerCfg, .now_ms = gui_run_ruler.state()->step_ms, .displayed = 1) &&
+            (EMBED_CALL(gui_run_ruler.deadline_ms, GuiRunRulerCfg, .now_ms = gui_run_ruler.state()->step_ms,
+                        .displayed = 1) == gui_run_ruler.state()->step_ms + GUI_RUN_FUSE_STEP_MS),
+        "the fuse of a run that goes on has a frame at each step");
+    cli_check(EMBED_CALL(gui_run_ruler.deadline_ms, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .displayed = 0) ==
+                  0ULL,
+              "the fuse has no frame while the pane is not in sight");
+    reported_at(JOB_RUNS_ENDED, 79ULL, JOB_RUN_STDOUT, start_ms + 8000ULL);
+    (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
+    cli_check(EMBED_CALL(gui_run_ruler.deadline_ms, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .displayed = 1) ==
+                  0ULL,
+              "the fuse of a run that ended before its flash was seen is dark");
+    const Rect tail = EMBED_CALL(gui_pane_tail.rect, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = frame);
+    const int middle_x = tail.x + (tail.width / 2);
+    const int middle_y = tail.y + (tail.height / 2);
+    unsigned int row = 0u;
+    cli_check((tail.height > 0) && (tail.y + tail.height == frame->terminal.y + frame->terminal.height) &&
+                  (EMBED_CALL(gui_pane.head_hit, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = frame,
+                              .x = middle_x, .y = middle_y) == GUI_PANE_TAIL) &&
+                  !EMBED_CALL(gui_pane.hit, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = frame,
+                              .x = middle_x, .y = middle_y, .row_pointer = &row),
+              "the fuse and the ruler are along the foot of the pane, and no row is under them");
+    GuiRunRulerView view = {0ULL, 0ULL, 0ULL};
+    cli_check(EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.from_us == 0ULL) && (view.span_us == 9000000ULL) && (view.latest_us == 8000000ULL),
+              "the ruler fits the whole run with an eighth more");
+    EMBED_CALL(gui_pane.draw, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = frame, .raster = raster,
+               .palette = palette, .title = "Run", .tree = "");
+    const int inner_x = tail.x + GUI_RUN_RULER_PAD;
+    const int inner_width = tail.width - (2 * GUI_RUN_RULER_PAD);
+    const int at_error = inner_x + ((inner_width * 5) / 9);
+    cli_check(rect_reddened(raster, (Rect){at_error - 1, middle_y, 3, tail.height / 4}) &&
+                  !rect_reddened(raster, (Rect){inner_x + ((inner_width * 2) / 9) - 1, middle_y, 3, tail.height / 4}),
+              "a line of stderr has a red mark at its time, and a line of stdout has not");
+    // the wheel changes the time across, and the moment under the pointer stays
+    cli_check(EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = frame, .rows = -3,
+                         .x = middle_x, .y = middle_y) &&
+                  EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.span_us == 6000000ULL) && (view.from_us > 1490000ULL) && (view.from_us < 1510000ULL),
+              "the wheel over the ruler shows less time about the pointer");
+    // a drag moves the view with the pointer until the release
+    EMBED_CALL(gui_pane.action, GuiPaneCfg, .table = table, .pane_number = 1u, .which = GUI_PANE_TAIL, .frame = frame,
+               .x = middle_x, .y = middle_y, .clicks = 1u);
+    const unsigned long long from_us = view.from_us;
+    cli_check(EMBED_CALL(gui_pane_tail.drag, GuiPaneCfg, .x = middle_x - (inner_width / 6), .y = middle_y) &&
+                  EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.from_us > from_us + 990000ULL) && (view.from_us < from_us + 1010000ULL) &&
+                  gui_pane_tail.release() && !EMBED_CALL(gui_pane_tail.drag, GuiPaneCfg, .x = middle_x, .y = middle_y),
+              "a drag of a sixth of the ruler moves it a sixth of its time, until the release");
+    // the press gave the ruler the keys
+    cli_check(EMBED_CALL(gui_pane.key, GuiPaneCfg, .table = table, .pane_number = 1u, .name = "Left") &&
+                  EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.from_us < from_us + 260000ULL) && (view.from_us > from_us + 240000ULL),
+              "Left moves the ruler an eighth of its time");
+    for (unsigned int at = 0u; at < 40u; at += 1u)
+    {
+        (void)EMBED_CALL(gui_pane.text, GuiPaneCfg, .table = table, .pane_number = 1u, .text = "+", .length = 1ULL);
+    }
+    cli_check(EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.span_us == GUI_RUN_RULER_LEAST_US),
+              "the key + goes to four milliseconds across and no less");
+    EMBED_CALL(gui_pane.draw, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = frame, .raster = raster,
+               .palette = palette, .title = "Run", .tree = "");
+    (void)EMBED_CALL(gui_pane.text, GuiPaneCfg, .table = table, .pane_number = 1u, .text = "0", .length = 1ULL);
+    cli_check(EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.span_us == 9000000ULL),
+              "the key 0 fits the whole run");
+    (void)EMBED_CALL(gui_pane.text, GuiPaneCfg, .table = table, .pane_number = 1u, .text = "+", .length = 1ULL);
+    EMBED_CALL(gui_pane.action, GuiPaneCfg, .table = table, .pane_number = 1u, .which = GUI_PANE_TAIL, .frame = frame,
+               .x = middle_x, .y = middle_y, .clicks = 2u);
+    (void)gui_pane_tail.release();
+    cli_check(EMBED_CALL(gui_run_ruler.view, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .view_out = &view) &&
+                  (view.span_us == 9000000ULL),
+              "a double press fits the whole run");
+    cli_check(EMBED_CALL(gui_pane.key, GuiPaneCfg, .table = table, .pane_number = 1u, .name = "Escape") &&
+                  !gui_run_ruler.state()->keys,
+              "Escape lets the keys of the ruler go");
 }
 
 int program_main(int word_count, char **words)
@@ -273,6 +375,8 @@ int program_main(int word_count, char **words)
                   (line.text_length == 9ULL) &&
                   (memor.chr(&(MemoriaCfg){.src = line.text, .bytes = line.text_length, .val = 0x1bu}) == EMBED_NULL),
               "the line is under its run without its escape bytes");
+    EMBED_CALL(gui_run_pane.follow, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = &frame);
+    cli_check(pane->scroll != 0u, "the pane that the ruler makes shorter follows the first line of the run");
     EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = &raster, .rect = (Rect){0, 0, 1440, 920},
                .color = ground);
     EMBED_CALL(gui_pane.draw, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = &frame, .raster = &raster,
@@ -289,7 +393,8 @@ int program_main(int word_count, char **words)
     (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
     const int row_height = EMBED_CALL(gui_pane.row_height, GuiPaneCfg, .table = table, .frame = &frame);
     // the panel's rows are a few, a positive count
-    const unsigned int displayed = (unsigned int)((region.y + region.height - rows_top) / row_height);
+    const int rows_bottom = EMBED_CALL(gui_pane.rows_bottom, GuiPaneCfg, .table = table, .frame = &frame);
+    const unsigned int displayed = (unsigned int)((rows_bottom - rows_top) / row_height);
     const unsigned int located = EMBED_CALL(job_runs_row.rows, JobRunsRowCfg, .row_at = 0u);
     EMBED_CALL(gui_pane_record.scroll_set, GuiPaneCfg, .pane_number = 1u,
                .scroll_rows = (located > displayed) ? located - displayed : 0u);
@@ -311,6 +416,8 @@ int program_main(int word_count, char **words)
     (void)EMBED_CALL(job_runs_woken.step, JobRunsWokenCfg, .woken = EMBED_NULL);
     EMBED_CALL(gui_run_pane.follow, GuiPaneCfg, .table = table, .pane_number = 1u, .frame = &frame);
     cli_check(pane->scroll == 0u, "a pane scrolled above its last row is where it is as a line arrives");
+
+    ruler_checked(table, &frame, &raster, palette);
 
     EMBED_CALL(job_runs_woken.end, JobRunsWokenCfg, .woken = EMBED_NULL);
     cli_check(mmgr_owner_in_use(g_job_runs_owner) == 0u, "the store lets every cell go as it ends");

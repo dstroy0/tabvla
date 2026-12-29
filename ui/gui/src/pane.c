@@ -38,6 +38,14 @@ static const GuiPaneTable *(*const s_tables[])(void) = {
 // the side_menu whose tools and docks give each pane its part, EMBED_NULL where the window gave none
 static const SideMenu *s_pane_side_menu;
 
+// the table whose tail a press drags, with its pane's number and the frame that it is in, EMBED_NULL for no drag
+static struct
+{
+    const GuiPaneTable *table;
+    unsigned int pane_number;
+    const WindowFrame *frame;
+} s_tail_dragged;
+
 void gui_pane_side_menu_set(const GuiPaneCfg *args)
 {
     s_pane_side_menu = args->side_menu_read;
@@ -234,6 +242,56 @@ int gui_pane_rows_top(const GuiPaneCfg *args)
     return head.y + head.height;
 }
 
+Rect gui_pane_tail_rect(const GuiPaneCfg *args)
+{
+    const GuiPaneTable *const table = args->table;
+    if (table->tail == EMBED_NULL)
+    {
+        return (Rect){0, 0, 0, 0};
+    }
+    const Rect region = EMBED_CALL(pane_region, PaneCtx, .table = table, .frame = args->frame);
+    const int height = EMBED_CALL(pane_scaled, PaneCtx, .frame = args->frame, .pixels = table->tail(args));
+    // a pane with no space for a row over the tail shows the rows alone
+    const int space = region.y + region.height - gui_pane.rows_top(args) - gui_pane.row_height(args);
+    return ((height <= 0) || (height > space))
+               ? (Rect){0, 0, 0, 0}
+               : (Rect){region.x, region.y + region.height - height,
+                        region.width - EMBED_CALL(pane_scaled, PaneCtx, .frame = args->frame, .pixels = 1), height};
+}
+
+int gui_pane_rows_bottom(const GuiPaneCfg *args)
+{
+    const Rect region = EMBED_CALL(pane_region, PaneCtx, .table = args->table, .frame = args->frame);
+    return region.y + region.height - gui_pane_tail.rect(args).height;
+}
+
+// the act `which` of the pointer passed to the table's tail with its rectangle: 1 where the tail changed
+EMBED_INLINE int pane_tail_pointer(const GuiPaneCfg *args)
+{
+    GuiPaneCfg tail = *args;
+    tail.rect = gui_pane_tail.rect(args);
+    return (args->table->tail_pointer != EMBED_NULL) && args->table->tail_pointer(&tail);
+}
+
+int gui_pane_tail_drag(const GuiPaneCfg *args)
+{
+    if (s_tail_dragged.table == EMBED_NULL)
+    {
+        return 0;
+    }
+    (void)EMBED_CALL(pane_tail_pointer, GuiPaneCfg, .table = s_tail_dragged.table,
+                     .pane_number = s_tail_dragged.pane_number, .frame = s_tail_dragged.frame,
+                     .which = GUI_PANE_TAIL_DRAG, .x = args->x, .y = args->y);
+    return 1;
+}
+
+int gui_pane_tail_release(void)
+{
+    const int dragged = s_tail_dragged.table != EMBED_NULL;
+    s_tail_dragged.table = EMBED_NULL;
+    return dragged;
+}
+
 int gui_pane_row_height(const GuiPaneCfg *args)
 {
     return EMBED_CALL(pane_scaled, PaneCtx, .frame = args->frame,
@@ -270,7 +328,7 @@ int gui_pane_hit(const GuiPaneCfg *args)
     if (!EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg,
                     .rect = EMBED_CALL(pane_region, PaneCtx, .table = args->table, .frame = args->frame), .x = args->x,
                     .y = args->y) ||
-        (args->y < top))
+        (args->y < top) || (args->y >= gui_pane.rows_bottom(args)))
     {
         return 0;
     }
@@ -304,6 +362,11 @@ int gui_pane_hit(const GuiPaneCfg *args)
 
 unsigned int gui_pane_head_hit(const GuiPaneCfg *args)
 {
+    if (EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = gui_pane_tail.rect(args), .x = args->x,
+                   .y = args->y))
+    {
+        return GUI_PANE_TAIL;
+    }
     if ((args->table->head == EMBED_NULL) || (args->table->head_hit == EMBED_NULL))
     {
         return 0u;
@@ -390,14 +453,22 @@ int gui_pane_move(const GuiPaneCfg *args)
     const int changed = (pointed != pane_record(args)->pointed) || (action != pane_record(args)->action);
     EMBED_CALL(gui_pane_record.pointed_set, GuiPaneCfg, .pane_number = args->pane_number, .pointed_row = pointed);
     EMBED_CALL(gui_pane_record.action_set, GuiPaneCfg, .pane_number = args->pane_number, .which = action);
-    return changed;
+    at.which = GUI_PANE_TAIL_MOVE;
+    const int tail = (args->table->tail_pointer != EMBED_NULL) && pane_tail_pointer(&at);
+    return changed || tail;
 }
 
 int gui_pane_wheel(const GuiPaneCfg *args)
 {
+    if (EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = gui_pane_tail.rect(args), .x = args->x,
+                   .y = args->y))
+    {
+        GuiPaneCfg tail = *args;
+        tail.which = GUI_PANE_TAIL_WHEEL;
+        return pane_tail_pointer(&tail);
+    }
     const int pixel_height = EMBED_CALL(pane_scaled, PaneCtx, .frame = args->frame, .pixels = TREE_ROW_HEIGHT);
-    const Rect region = EMBED_CALL(pane_region, PaneCtx, .table = args->table, .frame = args->frame);
-    const int capacity = region.y + region.height - gui_pane.rows_top(args);
+    const int capacity = gui_pane.rows_bottom(args) - gui_pane.rows_top(args);
     const int displayed = (pixel_height > 0) ? capacity / pixel_height : 0;
     // the rows are far fewer than an int counts
     const int count = (int)args->table->rows(args);
@@ -544,9 +615,21 @@ void gui_pane_draw(const GuiPaneCfg *args)
         table->head_draw(&under);
     }
     const int rows_top = head.y + head.height;
-    const Rect body =
-        EMBED_CALL(raster_one.rect_intersect, RasterOneCfg,
-                   .one = (Rect){side.x, rows_top, inside.width, side.y + side.height - rows_top}, .other = inside);
+    const Rect tail = gui_pane_tail.rect(args);
+    if (tail.height > 0)
+    {
+        EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = raster,
+                   .rect = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = tail, .other = inside),
+                   .color = FRAME_FADED(args->palette->editor_background,
+                                        EMBED_CALL(pane_share, PaneCtx, .table = table, .frame = frame)));
+        GuiPaneCfg under = *args;
+        under.rect = tail;
+        under.clip = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = tail, .other = inside);
+        table->tail_draw(&under);
+    }
+    const Rect body = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg,
+                                 .one = (Rect){side.x, rows_top, inside.width, gui_pane.rows_bottom(args) - rows_top},
+                                 .other = inside);
     if (EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = body))
     {
         return;
@@ -589,6 +672,16 @@ int gui_pane_press(const GuiPaneCfg *args)
 
 void gui_pane_action(const GuiPaneCfg *args)
 {
+    if (args->which == GUI_PANE_TAIL)
+    {
+        s_tail_dragged.table = args->table;
+        s_tail_dragged.pane_number = args->pane_number;
+        s_tail_dragged.frame = args->frame;
+        GuiPaneCfg tail = *args;
+        tail.which = GUI_PANE_TAIL_PRESS;
+        (void)pane_tail_pointer(&tail);
+        return;
+    }
     if (args->table->action != EMBED_NULL)
     {
         args->table->action(args);

@@ -78,6 +78,11 @@ static void window_floated_move(const InputHandlerCfg *args)
     {
         EMBED_CALL(window_floated_terminal_pointed, GuiWindowCtx, .x = args->input->x, .y = args->input->y, .on = 0);
     }
+    if (EMBED_CALL(gui_pane_tail.drag, GuiPaneCfg, .x = args->input->x, .y = args->input->y))
+    {
+        gui_floated.owe();
+        return;
+    }
     (void)EMBED_CALL(gui_pane.move, GuiPaneCfg, .table = window_floated_table(),
                      .pane_number = window_floated_pane_number(), .frame = &gui_floated.state()->frame,
                      .x = args->input->x, .y = args->input->y);
@@ -88,6 +93,10 @@ static void window_floated_move(const InputHandlerCfg *args)
 // the release of the left button that ends a drag in a terminal's screen
 static void window_floated_release(const InputHandlerCfg *args)
 {
+    if ((args->input->button != BUTTON_RIGHT) && gui_pane_tail.release())
+    {
+        gui_floated.owe();
+    }
     if ((gui_floated.state()->dragged != 0u) && (args->input->button != BUTTON_RIGHT))
     {
         EMBED_CALL(window_floated_terminal_pointed, GuiWindowCtx, .x = args->input->x, .y = args->input->y, .on = 1);
@@ -146,7 +155,9 @@ static void window_floated_press(const InputHandlerCfg *args)
     gui_redraw.owe();
     if (action != 0u)
     {
+        EMBED_CALL(gui_press.count, GuiPressCfg, .x = args->input->x, .y = args->input->y);
         EMBED_CALL(gui_pane.action, GuiPaneCfg, .table = table, .pane_number = pane_number, .which = action,
+                   .frame = frame, .x = args->input->x, .y = args->input->y, .clicks = gui_press.state()->clicks,
                    .root = command_line_root(), .save_all = window_own_save_all, .file_reread = window_file_reread,
                    .command_run = window_pane_command);
         return;
@@ -179,7 +190,7 @@ static void window_floated_wheel(const InputHandlerCfg *args)
     }
     if (EMBED_CALL(gui_pane.wheel, GuiPaneCfg, .table = window_floated_table(),
                    .pane_number = window_floated_pane_number(), .frame = &gui_floated.state()->frame,
-                   .rows = args->input->rows))
+                   .rows = args->input->rows, .x = args->input->x, .y = args->input->y))
     {
         gui_floated.owe();
     }

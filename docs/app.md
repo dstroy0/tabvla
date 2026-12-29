@@ -62,7 +62,7 @@ The panes at the sides collapse toward their edge a moment after the pointer lea
 2. Choose the job. The arrow keys move through the list, and a job's description is the opening comment of its own file.
 3. Set its values and press F5 to start it. Shift+F5 stops it.
 
-![A test job a minute into its run. Its output is above the fuse and the time ruler, and the pointer reads 34.09 s off the ruler.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/run.png)
+![A test job a minute into its run. Its output is above the fuse and the time ruler, and the pointer reads 34.55 s off the ruler.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/run.png)
 
 The output streams as it comes. The fuse along its foot burns on the time ruler under it, with its head at the latest moment of the run. It flashes when the run ends well, and sputters dark when the run fails or you stop it. The ruler marks where each step started and where the output came, in red where it went to stderr.
 

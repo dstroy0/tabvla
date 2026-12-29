@@ -6,7 +6,9 @@
 #include "gui_frames.h"
 #include "gui_given.h"
 #include "gui_work.h"
+#include "run_ruler.h"
 #include "window_file_opens.h"
+#include "window_floated.h"
 #include "window_frame.h"
 #include "window_item_states.h"
 #include "window_own.h"
@@ -304,6 +306,22 @@ void window_reports_step(const GuiWindowCtx *args)
                        .frame = &window->frame);
         }
         gui_redraw.owe();
+    }
+    // the next frame of the fuse, in the window that the Run pane is in
+    if (EMBED_CALL(gui_run_ruler.step, GuiRunRulerCfg, .now_ms = now_ms,
+                   .displayed = EMBED_CALL(window_run_on_screen, GuiWindowCtx, .window_read = window)))
+    {
+        if (window_floated_table() == gui_run_pane_table())
+        {
+            gui_floated.owe();
+        }
+        else
+        {
+            // the fuse and the ruler draw alone, as a change of the frame
+            EMBED_CALL(gui_redraw.damage_add, GuiRedrawCfg,
+                       .rect = EMBED_CALL(gui_pane_tail.rect, GuiPaneCfg, .table = gui_run_pane_table(),
+                                          .frame = &window->frame));
+        }
     }
     // the Profile pane's reports read as the profile run writes them
     EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg,

@@ -63,6 +63,15 @@ typedef struct GuiPaneFieldCfg GuiPaneFieldCfg;
 // the row number of the pane itself, off its rows, whose menu is the pane's own
 #define GUI_PANE_OFF_ROWS 0xFFFFFFFFu
 
+// the head's action that stands for the tail, the part under the rows of a table that has one
+#define GUI_PANE_TAIL 0xFFFFFFFFu
+
+// what the pointer does on a tail: it moves, it turns the wheel, it presses, or it moves in a drag
+#define GUI_PANE_TAIL_MOVE 0u
+#define GUI_PANE_TAIL_WHEEL 1u
+#define GUI_PANE_TAIL_PRESS 2u
+#define GUI_PANE_TAIL_DRAG 3u
+
 // The pane records, static state of pane.c. A pane number from 1 to GUI_PANE_RECORDS picks one, and 0 is no pane. A
 // side tool's number is its place among the tools plus 1. The Definitions pane's number is GUI_PANE_DEFINITIONS
 #define GUI_PANE_RECORDS (GUI_PANE_TOOLS + 1u)
@@ -108,7 +117,11 @@ typedef struct
 //
 // An action that runs the tree's code saves every view first through `save_all` with `context`. An action that takes
 // the keys sets them on the pane `pane_number`. An action that runs a command of the menus runs it through
-// `command_run` with `context`, with its `count` `words`, and that call gives 1 where the command ran
+// `command_run` with `context`, with its `count` `words`, and that call gives 1 where the command ran.
+//
+// Last, the page pixels of the tail under the rows, none where EMBED_NULL or 0. The call `tail_draw` draws it in
+// `rect`, cut to `clip`. The call `tail_pointer` takes the act `which` of the pointer at x, y, with the wheel's `rows`
+// or the presses in a row in `clicks`. It gives 1 where the tail changed
 struct GuiPaneTable
 {
     const char *tool;
@@ -132,6 +145,9 @@ struct GuiPaneTable
     // 1 where the group title's row shows the dot of the remote link after the title (dots.h)
     int remote_dot;
     int right;
+    int (*tail)(const GuiPaneCfg *args);
+    void (*tail_draw)(const GuiPaneCfg *args);
+    int (*tail_pointer)(const GuiPaneCfg *args);
 };
 
 // the side_menu `side_menu_read` gives each pane its part, as its tool docks. It lasts as long as the panes. With none,
@@ -156,6 +172,13 @@ Rect gui_pane_region(const GuiPaneCfg *args);
 // the top of the table's rows in its region, under the group's title, the pane's head, and what the table shows under
 // it
 int gui_pane_rows_top(const GuiPaneCfg *args);
+// the bottom of the table's rows in its region, over the tail of a table that has one
+int gui_pane_rows_bottom(const GuiPaneCfg *args);
+// The rectangle of the table's tail, empty where it has none. A press on the tail begins a drag of it. The drag takes
+// the pointer at x, y until the release, and gives 1 while there is one. The release gives 1 where it ended a drag
+Rect gui_pane_tail_rect(const GuiPaneCfg *args);
+int gui_pane_tail_drag(const GuiPaneCfg *args);
+int gui_pane_tail_release(void);
 // the height of the row `row` in pixels
 int gui_pane_row_height(const GuiPaneCfg *args);
 // the rectangle of the row `row` at the scroll of the pane `pane_number`
@@ -172,8 +195,8 @@ unsigned int gui_pane_action_named(const GuiPaneCfg *args);
 Rect gui_pane_action_rect(const GuiPaneCfg *args);
 // the pointer moved to x, y: the row and the action it is on marked: 1 where either changed
 int gui_pane_move(const GuiPaneCfg *args);
-// the wheel turned `rows` rows, down where positive: the rows scrolled, no further than the last fills the pane: 1
-// where the scroll changed
+// the wheel turned `rows` rows at x, y, down where positive: the rows scrolled, no further than the last fills the
+// pane. On the tail, the tail takes the wheel. 1 where the scroll or the tail changed
 int gui_pane_wheel(const GuiPaneCfg *args);
 // the side drawn: its edge, and `title`, the group's, at its head. Where `table` is not EMBED_NULL, also its pane. That
 // is the line, the pane's head with the arrow open and the table's title, and what the table shows under it. Then the
@@ -208,6 +231,7 @@ struct GuiPaneCfg
     int rows;
     int x;
     int y;
+    unsigned int clicks;
     unsigned int *row_pointer;
     Raster *raster;
     const Palette *palette;
@@ -337,6 +361,7 @@ typedef struct
     void (*init)(const GuiPaneCfg *args);
     const GuiPaneTable *(*table_of)(const GuiPaneCfg *args);
     int (*rows_top)(const GuiPaneCfg *args);
+    int (*rows_bottom)(const GuiPaneCfg *args);
     int (*row_height)(const GuiPaneCfg *args);
     Rect (*row_rect)(const GuiPaneCfg *args);
     int (*hit)(const GuiPaneCfg *args);
@@ -357,12 +382,14 @@ typedef struct
     Rect (*region)(const GuiPaneCfg *args);
     void (*side_menu_set)(const GuiPaneCfg *args);
 } GuiPaneNs;
-EMBED_TABLE_LAYOUT(GuiPaneNs, init, table_of, rows_top, row_height, row_rect, hit, head_hit, row_text, action_named,
-                   action_rect, move, wheel, draw, guides, press, action, read, text, key, menu, region, side_menu_set);
+EMBED_TABLE_LAYOUT(GuiPaneNs, init, table_of, rows_top, rows_bottom, row_height, row_rect, hit, head_hit, row_text,
+                   action_named, action_rect, move, wheel, draw, guides, press, action, read, text, key, menu, region,
+                   side_menu_set);
 EMBED_TABLE_STORAGE GuiPaneNs gui_pane EMBED_UNUSED = {
     .init = gui_pane_init,
     .table_of = gui_pane_table_of,
     .rows_top = gui_pane_rows_top,
+    .rows_bottom = gui_pane_rows_bottom,
     .row_height = gui_pane_row_height,
     .row_rect = gui_pane_row_rect,
     .hit = gui_pane_hit,
@@ -382,6 +409,19 @@ EMBED_TABLE_STORAGE GuiPaneNs gui_pane EMBED_UNUSED = {
     .menu = gui_pane_menu,
     .region = gui_pane_region,
     .side_menu_set = gui_pane_side_menu_set,
+};
+
+typedef struct
+{
+    Rect (*rect)(const GuiPaneCfg *args);
+    int (*drag)(const GuiPaneCfg *args);
+    int (*release)(void);
+} GuiPaneTailNs;
+EMBED_TABLE_LAYOUT(GuiPaneTailNs, rect, drag, release);
+EMBED_TABLE_STORAGE GuiPaneTailNs gui_pane_tail EMBED_UNUSED = {
+    .rect = gui_pane_tail_rect,
+    .drag = gui_pane_tail_drag,
+    .release = gui_pane_tail_release,
 };
 
 typedef struct

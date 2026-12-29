@@ -5,7 +5,9 @@
 #include "gui_chrome.h"
 #include "gui_preferences.h"
 #include "gui_tab_beads.h"
+#include "run_ruler.h"
 #include "window_frame.h"
+#include "window_panes.h"
 #include "wordmark.h"
 
 // the deadline that set the last wait, its place among gui_window_timeout_ms's deadlines, GUI_WINDOW_WAKES for none
@@ -68,6 +70,9 @@ unsigned long long window_timeout_ms_called(const GuiWindowInputCfg *args)
         EMBED_CALL(cli_db_grid_step.deadline_ms, CliDbGridStepCfg, .now_ms = now_ms),
         // a save that goes on, or the end of the rest of auto save
         cli_save_commands_due_ms(now_ms),
+        // the fuse of the Run pane burns while the run goes on and the pane shows
+        EMBED_CALL(gui_run_ruler.deadline_ms, GuiRunRulerCfg, .now_ms = now_ms,
+                   .displayed = EMBED_CALL(window_run_on_screen, GuiWindowCtx, .window_read = window)),
     };
     _Static_assert((EMBED_SIZEOF(deadlines) / EMBED_SIZEOF(deadlines[0])) == GUI_WINDOW_WAKES,
                    "each deadline of the window needs its name in gui_window_wake_names");

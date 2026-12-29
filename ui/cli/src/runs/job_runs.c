@@ -231,6 +231,7 @@ EMBED_INLINE void start_read(const JobRunsCtx *args)
     JobRunsRun run = {0};
     run.run = args->report->run;
     run.live = 1;
+    run.start_ms = args->report->at_ms;
     run.job_id = g_platform_guard->movable_buf_alloc(length + 1ULL, g_job_runs_owner);
     run.job_id_length = length;
     // the rings lie over the part of the pane in the block of rings, one set for each run of the pane. This run takes
@@ -259,6 +260,7 @@ EMBED_INLINE void start_read(const JobRunsCtx *args)
     JobRunsRings *const rings = run.rings;
     rings->text_put = 0u;
     rings->text_taken = 0u;
+    rings->last_ms = 0u;
     (void)anularis.init(&(AnularisCfg){
         .ring = &rings->text, .buf = rings->text_bytes, .capacity = JOB_RUNS_TEXT_MAX, .segment_count = 1u});
     (void)anularis.init(&(AnularisCfg){.ring = &rings->line,
@@ -326,8 +328,14 @@ EMBED_INLINE void line_read(const JobRunsCtx *args)
     }
     embed_word segment = 0u;
     (void)anularis.seg_next(&(AnularisCfg){.ring = &rings->line, .out_index = &segment});
+    // Two threads can put their reports in another order than their clocks. The time of a line is then the time of the
+    // line before it, and the lines stay in the order of their times. A run is far shorter than an unsigned int counts
+    const unsigned int at_ms =
+        (args->report->at_ms > run.start_ms) ? (unsigned int)(args->report->at_ms - run.start_ms) : 0u;
+    rings->last_ms = (at_ms > rings->last_ms) ? at_ms : rings->last_ms;
     // the span's segment is inside the spans ring's count, an unsigned int
-    const JobRunsLine line = {start, (unsigned int)plain_size, args->report->stream, (unsigned int)span_first, count};
+    const JobRunsLine line = {
+        start, (unsigned int)plain_size, args->report->stream, (unsigned int)span_first, count, rings->last_ms};
     memor.cpy(&(MemoriaCfg){.dst = anularis.seg_at(&(AnularisCfg){.ring = &rings->line, .index = segment}),
                             .src = &line,
                             .bytes = EMBED_SIZEOF(line)});
@@ -392,6 +400,7 @@ EMBED_INLINE void end_read(const JobRunsCtx *args)
     (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
         .cell = s_job_runs_store.run[args->at], .offset = 0ULL, .dst = &run, .bytes = EMBED_SIZEOF(run)});
     run.live = 0;
+    run.end_ms = args->report->at_ms;
     run.stopped = args->report->stopped;
     run.has_code = args->report->has_code;
     run.code = args->report->code;
@@ -422,8 +431,14 @@ void job_runs_reported(const JobRunsReportCfg *args)
                                                               : EMBED_NULL;
     const unsigned long long length =
         (text != EMBED_NULL) ? cellul.len(&(CatenaFinitaCfg){.src = text, .cap = LINES_TEXT}) : 0ULL;
-    const JobRunsReport report = {args->type, args->stream,   args->run,    length,
-                                  args->code, args->has_code, args->stopped};
+    const JobRunsReport report = {.type = args->type,
+                                  .stream = args->stream,
+                                  .run = args->run,
+                                  .length = length,
+                                  .code = args->code,
+                                  .has_code = args->has_code,
+                                  .stopped = args->stopped,
+                                  .at_ms = (args->at_ms != 0ULL) ? args->at_ms : clock_milliseconds()};
     // the report in a movable cell of its own, its text after its record. The call drops a report with no room
     const CarcerMovableEntry *const cell =
         (s_reports.slots != EMBED_NULL)
@@ -725,6 +740,81 @@ int job_runs_live(const JobRunsRunCfg *args)
                                                                  .dst = &live,
                                                                  .bytes = EMBED_SIZEOF(live)});
     return live;
+}
+
+int job_runs_time_read(const JobRunsTimeCfg *args)
+{
+    const JobRunsStore *const store = &s_job_runs_store;
+    const unsigned int place = EMBED_CALL(run_place, JobRunsCtx, .run = store->displayed);
+    if ((store->displayed == 0ULL) || (place >= store->runs))
+    {
+        return 0;
+    }
+    JobRunsRun run;
+    (void)g_platform_guard->movable_buf_read(
+        &(CarcerMovableCfg){.cell = store->run[place], .offset = 0ULL, .dst = &run, .bytes = EMBED_SIZEOF(run)});
+    *args->time_out = (JobRunTime){.run = run.run,
+                                   .start_ms = run.start_ms,
+                                   .end_ms = run.end_ms,
+                                   .live = run.live,
+                                   .ok = !run.live && !run.stopped && run.has_code && (run.code == 0LL)};
+    return 1;
+}
+
+// the line `item` of the rings, counted from the oldest line that they hold
+EMBED_INLINE const JobRunsLine *rings_line(const JobRunsCtx *args)
+{
+    embed_word front = 0u;
+    (void)anularis.seg_front(&(AnularisCfg){.ring = &args->rings->line, .out_index = &front});
+    // a segment of the line ring is one line record, positioned at the record's alignment
+    return (const JobRunsLine *)(const void *)anularis.seg_at(
+        &(AnularisCfg){.ring = &args->rings->line, .index = MMGR_RING_WRAP(front + args->at, LINES_MAX)});
+}
+
+unsigned int job_runs_time_marks(const JobRunsTimeCfg *args)
+{
+    const JobRunsStore *const store = &s_job_runs_store;
+    memor.set(&(MemoriaCfg){.dst = args->marks_out, .val = 0u, .bytes = args->columns});
+    const unsigned int place = EMBED_CALL(run_place, JobRunsCtx, .run = store->displayed);
+    if ((store->displayed == 0ULL) || (place >= store->runs) || (args->span_us == 0ULL))
+    {
+        return 0u;
+    }
+    JobRunsRun run;
+    (void)g_platform_guard->movable_buf_read(
+        &(CarcerMovableCfg){.cell = store->run[place], .offset = 0ULL, .dst = &run, .bytes = EMBED_SIZEOF(run)});
+    // the lines in flight are at max LINES_MAX, inside an unsigned int
+    const unsigned int lines = (unsigned int)anularis.seg_inflight(&(AnularisCfg){.ring = &run.rings->line});
+    // the first line of the columns, which a binary search over the times finds
+    unsigned int low = 0u;
+    unsigned int high = lines;
+    while (low < high)
+    {
+        const unsigned int middle = low + ((high - low) / 2u);
+        const JobRunsLine *const line = EMBED_CALL(rings_line, JobRunsCtx, .rings = run.rings, .at = middle);
+        if ((line->at_ms * 1000ULL) < args->from_us)
+        {
+            low = middle + 1u;
+        }
+        else
+        {
+            high = middle;
+        }
+    }
+    unsigned int marked = 0u;
+    for (unsigned int at = low; at < lines; at += 1u)
+    {
+        const JobRunsLine *const line = EMBED_CALL(rings_line, JobRunsCtx, .rings = run.rings, .at = at);
+        const unsigned long long after_us = (line->at_ms * 1000ULL) - args->from_us;
+        if (after_us >= args->span_us)
+        {
+            break;
+        }
+        // a stream's bit is one of the low three of the byte
+        args->marks_out[(after_us * args->columns) / args->span_us] |= (unsigned char)JOB_RUN_MARK(line->stream);
+        marked += 1u;
+    }
+    return marked;
 }
 
 const char *job_runs_chosen(const JobRunsRunCfg *args)
@@ -1413,7 +1503,8 @@ int job_runs_row_press(const JobRunsRowCfg *args)
 unsigned int job_runs_follow(const JobRunsScrollCfg *args)
 {
     const JobRunsStore *const store = &s_job_runs_store;
-    const int was_last = (args->scroll_top + args->capacity) >= store->rows_before;
+    const unsigned int capacity_before = (args->capacity_before != 0u) ? args->capacity_before : args->capacity;
+    const int was_last = (args->scroll_top + capacity_before) >= store->rows_before;
     return (was_last && (store->rows > args->capacity)) ? store->rows - args->capacity : args->scroll_top;
 }
 

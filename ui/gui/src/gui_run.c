@@ -3,8 +3,9 @@
 // gui_run.c: the Run pane's rows as the CLI's job runs answer them. The call draws each by its type from the row's
 // texts and flags, and a line in the pieces that its spans cut it into. Also its head: the filter's field, and Start
 // and Stop with the refusal under them. Last, every press, key and text passed to the CLI, which decides what each does
-#include "text/messages/messages.h"
 #include "run.h"
+#include "run_ruler.h"
+#include "text/messages/messages.h"
 
 #include "../../../includes/develop/runner/job_runs.h"
 
@@ -81,10 +82,25 @@ EMBED_INLINE Rect run_refusal_rect(const RunCtx *args)
                   EMBED_CALL(gui_pane_part.scaled, GuiPanePartCfg, .pane = args->pane, .x = GUI_RUN_REFUSAL)};
 }
 
+// The rows that the pane was tall at its last draw, 0 for none yet. The fuse and the ruler come with the first run of a
+// job, and they take rows from the pane. The pane follows its last row by the rows that it had before
+static unsigned int s_capacity_drawn;
+
+// how many rows the pane is tall
+EMBED_INLINE unsigned int run_capacity(const GuiPaneCfg *args)
+{
+    const int space = EMBED_CALL(gui_pane.rows_bottom, GuiPaneCfg, .table = args->table, .frame = args->frame) -
+                      EMBED_CALL(gui_pane.rows_top, GuiPaneCfg, .table = args->table, .frame = args->frame);
+    const int height = EMBED_CALL(gui_pane.row_height, GuiPaneCfg, .table = args->table, .frame = args->frame);
+    // the space and the height are positive counts of pixels
+    return ((space > 0) && (height > 0)) ? (unsigned int)(space / height) : 0u;
+}
+
 // the head drawn: the filter's field with the typed filter, and the caret while it takes the keys. Then Start, and
 // Stop, quieter while no displayed run goes. Last, the refusal of the last start under them, where it is
 static void run_head_draw(const GuiPaneCfg *args)
 {
+    s_capacity_drawn = run_capacity(args);
     const Palette *const palette = args->palette;
     const Rect field = EMBED_CALL(run_field_rect, RunCtx, .pane = args);
     // the filter copied out of the store's cell for the draw
@@ -93,6 +109,7 @@ static void run_head_draw(const GuiPaneCfg *args)
     EMBED_CALL(gui_pane_field.field_draw, GuiPaneFieldCfg, .pane = args, .rect = field, .right = field.x + field.width,
                .text = filter, .length = length, .placeholder = RUN_PLACEHOLDER,
                .keys = EMBED_CALL(gui_pane_record.state, GuiPaneCfg, .pane_number = args->pane_number)->keys &&
+                       !gui_run_ruler.state()->keys &&
                        EMBED_CALL(job_runs_field.focused, JobRunsFieldCfg, .length_out = EMBED_NULL));
     EMBED_CALL(gui_pane_field.choice_draw, GuiPaneFieldCfg, .pane = args,
                .rect = EMBED_CALL(run_start_rect, RunCtx, .pane = args), .text = RUN_START,
@@ -162,6 +179,7 @@ static void run_action(const GuiPaneCfg *args)
     switch (args->which)
     {
     case GUI_RUN_FIELD:
+        EMBED_CALL(gui_run_ruler.keys_set, GuiRunRulerCfg, .keys_on = 0);
         EMBED_CALL(job_runs_field.filter_focus, JobRunsFieldCfg, .length_out = EMBED_NULL);
         if (args->pane_number != 0u)
         {
@@ -328,7 +346,7 @@ static void run_row_draw(const GuiPaneCfg *args)
                            .length = row.second_length,
                            .color = ((row.flags & JOB_RUN_DEFAULTED) != 0u) ? palette->text_3 : palette->text,
                            .face = FACE_CODE);
-        if (((row.flags & JOB_RUN_FOCUSED) != 0u) &&
+        if (((row.flags & JOB_RUN_FOCUSED) != 0u) && !gui_run_ruler.state()->keys &&
             EMBED_CALL(gui_pane_record.state, GuiPaneCfg, .pane_number = args->pane_number)->keys)
         {
             // the caret after the value, at the row's middle half
@@ -365,6 +383,7 @@ static void run_row_draw(const GuiPaneCfg *args)
 static int run_press(const GuiPaneCfg *args)
 {
     const int keys = EMBED_CALL(job_runs_row.press, JobRunsRowCfg, .row_at = args->row);
+    EMBED_CALL(gui_run_ruler.keys_set, GuiRunRulerCfg, .keys_on = 0);
     if (keys && (args->pane_number != 0u))
     {
         EMBED_CALL(gui_pane_record.keys_set, GuiPaneCfg, .pane_number = args->pane_number, .keys_on = 1);
@@ -378,20 +397,30 @@ static int run_menu(const GuiPaneCfg *args)
     return EMBED_CALL(job_runs_row.menu, JobRunsRowCfg, .row_at = args->row);
 }
 
-// text typed goes to the field that takes the keys
+// text typed goes to the ruler while it has the keys, and else to the field that takes them
 static int run_text(const GuiPaneCfg *args)
 {
+    if (gui_run_ruler.state()->keys)
+    {
+        return EMBED_CALL(gui_run_ruler.text, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .text = args->text,
+                          .length = args->length);
+    }
     EMBED_CALL(job_runs_field.type, JobRunsFieldCfg, .bytes = args->text, .length = args->length);
     return 1;
 }
 
-// Escape lets the keys go; every other key goes to the CLI by its name
+// Escape lets the keys go. Every other key goes to the ruler while it has the keys, and else to the CLI by its name
 static int run_key(const GuiPaneCfg *args)
 {
     if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Escape", .cap = 16ULL}))
     {
         EMBED_CALL(gui_pane_record.keys_set, GuiPaneCfg, .pane_number = args->pane_number, .keys_on = 0);
+        EMBED_CALL(gui_run_ruler.keys_set, GuiRunRulerCfg, .keys_on = 0);
         return 1;
+    }
+    if (gui_run_ruler.state()->keys)
+    {
+        return EMBED_CALL(gui_run_ruler.key, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .name = args->name);
     }
     return EMBED_CALL(job_runs_field.key, JobRunsFieldCfg, .key_name = args->name);
 }
@@ -407,19 +436,15 @@ static void run_read(const GuiPaneCfg *args)
 
 void gui_run_follow(const GuiPaneCfg *args)
 {
-    const Rect region = EMBED_CALL(gui_pane.region, GuiPaneCfg, .table = args->table, .frame = args->frame);
-    const int top = EMBED_CALL(gui_pane.rows_top, GuiPaneCfg, .table = args->table, .frame = args->frame);
-    const int height = EMBED_CALL(gui_pane.row_height, GuiPaneCfg, .table = args->table, .frame = args->frame);
-    const int capacity = (height > 0) ? ((region.y + region.height - top) / height) : 0;
-    if (capacity <= 0)
+    const unsigned int capacity = run_capacity(args);
+    if (capacity == 0u)
     {
         return;
     }
-    // the capacity is positive, as checked above
     const unsigned int scroll_rows = EMBED_CALL(
         job_runs_scroll.follow, JobRunsScrollCfg,
         .scroll_top = EMBED_CALL(gui_pane_record.state, GuiPaneCfg, .pane_number = args->pane_number)->scroll,
-        .capacity = (unsigned int)capacity);
+        .capacity = capacity, .capacity_before = s_capacity_drawn);
     EMBED_CALL(gui_pane_record.scroll_set, GuiPaneCfg, .pane_number = args->pane_number, .scroll_rows = scroll_rows);
 }
 
@@ -454,6 +479,38 @@ static unsigned int run_action_named(const GuiPaneCfg *args)
     return 0u;
 }
 
+// the fuse and the time ruler are under the rows while the pane displays a run
+static int run_tail(const GuiPaneCfg *args)
+{
+    (void)args;
+    return gui_run_ruler.displayed() ? GUI_RUN_FUSE_HEIGHT + GUI_RUN_RULER_HEIGHT : 0;
+}
+
+static void run_tail_draw(const GuiPaneCfg *args)
+{
+    EMBED_CALL(gui_run_ruler.draw, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .raster = args->raster,
+               .palette = args->palette, .rect = args->rect, .clip = args->clip, .scale = args->frame->scale,
+               .share = EMBED_CALL(gui_pane_part.share, GuiPanePartCfg, .pane = args),
+               .keys_on = gui_run_ruler.state()->keys &&
+                          EMBED_CALL(gui_pane_record.state, GuiPaneCfg, .pane_number = args->pane_number)->keys);
+}
+
+// what the pointer does on the ruler passed to it. A press gives the ruler the keys of the pane
+static int run_tail_pointer(const GuiPaneCfg *args)
+{
+    static const unsigned int s_acts[] = {[GUI_PANE_TAIL_MOVE] = GUI_RUN_RULER_MOVE,
+                                          [GUI_PANE_TAIL_WHEEL] = GUI_RUN_RULER_WHEEL,
+                                          [GUI_PANE_TAIL_PRESS] = GUI_RUN_RULER_PRESS,
+                                          [GUI_PANE_TAIL_DRAG] = GUI_RUN_RULER_DRAG};
+    if ((args->which == GUI_PANE_TAIL_PRESS) && (args->pane_number != 0u))
+    {
+        EMBED_CALL(gui_pane_record.keys_set, GuiPaneCfg, .pane_number = args->pane_number, .keys_on = 1);
+    }
+    return EMBED_CALL(gui_run_ruler.pointer, GuiRunRulerCfg, .now_ms = clock_milliseconds(), .rect = args->rect,
+                      .scale = args->frame->scale, .act = s_acts[args->which], .x = args->x, .y = args->y,
+                      .rows = args->rows, .clicks = args->clicks);
+}
+
 static const GuiPaneTable s_pane_table = {
     .remote_dot = 1,
     .row_text = run_row_text,
@@ -472,6 +529,9 @@ static const GuiPaneTable s_pane_table = {
     .text = run_text,
     .key = run_key,
     .read = run_read,
+    .tail = run_tail,
+    .tail_draw = run_tail_draw,
+    .tail_pointer = run_tail_pointer,
 };
 
 const GuiPaneTable *gui_run_pane_table(void)
