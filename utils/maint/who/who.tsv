@@ -2382,3 +2382,16 @@ number	source
 0x094d	deps/export/utils/test/includes/text/json_tree/test_json_tree/unity_runner.c
 0x094e	utils/test/includes/program/test_program_names_own/test_program_names_own.c
 0x094f	utils/test/includes/program/test_program_names_own/unity_runner.c
+0x0950	deps/export/includes/codecs/lz4/lz4_block.h
+0x0951	deps/export/includes/codecs/lz4/lz4_decode.c
+0x0952	deps/export/includes/codecs/lz4/lz4_encode.c
+0x0953	deps/export/includes/codecs/lz4/lz4_internal.h
+0x0954	deps/export/includes/text/file_paging/file_paging_write.c
+0x0955	deps/export/utils/test/includes/codecs/lz4/test_lz4/test_lz4.c
+0x0956	deps/export/utils/test/includes/codecs/lz4/test_lz4/unity_runner.c
+0x0957	utils/test/ui/cli/src/code/test_symbols_find/test_symbols_find.c
+0x0958	utils/test/ui/cli/src/code/test_symbols_find/unity_runner.c
+0x0959	utils/test/ui/cli/src/code/test_symbols_long/test_symbols_long.c
+0x095a	utils/test/ui/cli/src/code/test_symbols_long/unity_runner.c
+0x095b	utils/test/ui/cli/src/code/test_symbols_stored/test_symbols_stored.c
+0x095c	utils/test/ui/cli/src/code/test_symbols_stored/unity_runner.c

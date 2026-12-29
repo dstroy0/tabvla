@@ -968,7 +968,10 @@ def cmd_source_messages(a):
         lines += ["twice\t%s\t%s" % (folder, ident) for ident in sorted(english) if ident in shared]
         # a literal that is an ID counts as a use, as a field of a call can carry the ID to its message
         literals |= set(named)
-        unused += ["unused\t%s\t%s" % (folder, ident) for ident in sorted(english) if ident not in literals]
+        # a literal that ends with a dot is the front of the IDs that the code builds
+        fronts = tuple(one for one in literals if one.endswith(".") and re.fullmatch(r"[a-z][a-z0-9-]*\.", one))
+        unused += ["unused\t%s\t%s" % (folder, ident) for ident in sorted(english)
+                   if ident not in literals and not ident.startswith(fronts)]
         used |= literals
         if folder:
             lines += messages_translated(folder, english)

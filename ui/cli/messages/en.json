@@ -1518,7 +1518,6 @@
     "profile.run-ended": "The run ended.",
     "profile.run-stopped": "The run stopped.",
     "profile.stop": "Stop",
-    "programs.not-on-path": "{program} was not found on the PATH",
     "qry-listed.panicked-blob": "{name} panicked at blob {panicked}",
     "qry.cannot-read-all-run": "{path}: cannot read all of the run",
     "qry.no-writer-runs-run": "no writer runs for this run: {path}",
