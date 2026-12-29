@@ -328,19 +328,29 @@ def file_opens(path):
         return False
 
 
+# the mode of a submodule in the index of git
+SUBMODULE_MODE = "160000"
+
+
 def tree_ids(root):
     """Every file under KEYED_TOPS by its path from the top of the tree, with its git object id. A file that the working
     tree leaves as the index holds it has the id of the index. A file that the working tree changed, or that git does not
     track, has the id that git hash-object gives it as it stands. The ids leave out a file that the working tree
-    removed, and a file that does not open."""
+    removed, and a file that does not open.
+
+    git gives a submodule one entry and none of its files. The ids of the files of each submodule that is there thus
+    come from a call for its own tree. A suite of a library has its source there."""
     def listed(*words):
         out = subprocess.run(["git", *words, "-z", "--", *KEYED_TOPS], cwd=root, capture_output=True, check=True).stdout
         return [path for path in out.decode("utf-8", "surrogateescape").split("\0") if path]
 
     ids = {}
+    submodules = []
     for entry in listed("ls-files", "-s"):
         described, path = entry.split("\t", 1)
-        ids[path] = described.split()[1]
+        mode, ids[path] = described.split()[:2]
+        if mode == SUBMODULE_MODE and os.path.exists(os.path.join(root, path, ".git")):
+            submodules.append(path)
     changed = sorted(set(listed("diff", "--name-only") + listed("ls-files", "--others", "--exclude-standard")))
     present = [path for path in changed if file_opens(os.path.join(root, path))]
     for path in changed:
@@ -349,6 +359,8 @@ def tree_ids(root):
         hashed = subprocess.run(["git", "hash-object", "--stdin-paths"], cwd=root, input="\n".join(present).encode("utf-8", "surrogateescape"),
                                 capture_output=True, check=True).stdout.decode().split()
         ids.update(zip(present, hashed))
+    for path in submodules:
+        ids.update(("%s/%s" % (path, name), one) for name, one in tree_ids(os.path.join(root, path)).items())
     return ids
 
 
