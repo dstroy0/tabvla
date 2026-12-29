@@ -32,15 +32,26 @@ static CliSaveSettings s_settings = {.autosave_ms = CLI_SAVE_REST_MS};
 static int s_saved;
 
 // The saves that go on, at most this many. Each has the key of its view, and the tree and the path that Local History
-// keeps the file under. The worker reads the two while the save goes on, and the place stays taken until its end
+// keeps the file under. The worker reads the two while the save goes on, and the place stays taken until its end.
+//
+// A second save of a view can begin while the worker still has the first. The ranges of the two thus take turns, and
+// the begin of the second waits for the end of the first
 #define SAVE_GOING_MAX 8u
+typedef struct SaveGoing SaveGoing;
 typedef struct
 {
+    const SaveGoing *going;
+    CliHistorySpill spill;
+} SaveRanges;
+struct SaveGoing
+{
     int taken;
+    unsigned int turn;
+    SaveRanges ranges[2];
     char key[NAME_MAX_LEN];
     char root[PATH_MAX_LEN];
     char relative[PATH_MAX_LEN];
-} SaveGoing;
+};
 static SaveGoing s_going[SAVE_GOING_MAX];
 
 static int save_is(const char *one, const char *other)
@@ -205,19 +216,27 @@ static void save_tidy(const char *key, const char *full)
     }
 }
 
-// Local History given the changes of the save of a long file, on the worker of the save. A history that cannot keep
-// them does not fail the save
-static void save_history_kept(const ViewWrittenCfg *args)
+// a range of the save for Local History, on the worker of the save
+static void save_history_taken(const FilePageTakenCfg *args)
 {
-    // Explicit cast reads the context as the save that goes on
-    const SaveGoing *const going = (const SaveGoing *)args->context;
-    (void)EMBED_CALL(cli_history_long_kept, CliHistoryLongFileCfg, .root = going->root, .path = going->relative,
-                     .save = args);
+    // Explicit cast reads the context as the ranges of the save
+    SaveRanges *const ranges = (SaveRanges *)args->context;
+    EMBED_CALL(cli_history_taken, CliHistoryFileCfg, .root = ranges->going->root, .path = ranges->going->relative,
+               .spill = &ranges->spill, .span = &args->span);
 }
 
-// The save of the view under `key` begun on a worker, where its text has such a save and a place is free. The answer is
-// VIEW_SAVE_NONE where the caller saves the view itself
-static ViewSaveState save_begun(const char *key, const char *relative, const char *root, VerbaLinea *err_msg)
+// the save for Local History, on the worker of the save, which has the file before the save and the one after it
+static void save_history_kept(const ViewWrittenCfg *args)
+{
+    // Explicit cast reads the context as the ranges of the save
+    SaveRanges *const ranges = (SaveRanges *)args->context;
+    (void)EMBED_CALL(cli_history_paged_kept, CliHistoryFileCfg, .root = ranges->going->root,
+                     .path = ranges->going->relative, .save = args, .spill = &ranges->spill);
+}
+
+// The place of the next save of the view under `key`, with no range in its turn. EMBED_NULL where each place has a save
+// that goes on
+static SaveGoing *save_going_of(const char *key, const char *relative, const char *root)
 {
     SaveGoing *going = EMBED_NULL;
     for (unsigned int at = 0u; at < SAVE_GOING_MAX; at += 1u)
@@ -233,7 +252,7 @@ static ViewSaveState save_begun(const char *key, const char *relative, const cha
     }
     if (going == EMBED_NULL)
     {
-        return VIEW_SAVE_NONE;
+        return EMBED_NULL;
     }
     if (!going->taken)
     {
@@ -241,8 +260,22 @@ static ViewSaveState save_begun(const char *key, const char *relative, const cha
         (void)cellul.copy(&(CatenaFinitaCfg){.dst = going->root, .src = root, .cap = PATH_MAX_LEN});
         (void)cellul.copy(&(CatenaFinitaCfg){.dst = going->relative, .src = relative, .cap = PATH_MAX_LEN});
     }
-    const ViewSaveState state = EMBED_CALL(view_save_table.begin, ViewSaveCfg, .key = going->key, .err_msg = err_msg,
-                                           .written = save_history_kept, .context = going);
+    going->turn = 1u - going->turn;
+    SaveRanges *const ranges = &going->ranges[going->turn];
+    ranges->going = going;
+    ranges->spill.used = 0u;
+    ranges->spill.begun = 0;
+    ranges->spill.failed = 0;
+    return going;
+}
+
+// The save of the view under `key` begun on a worker, where its text has such a save and a place is free. The answer is
+// VIEW_SAVE_NONE where the caller saves the view itself
+static ViewSaveState save_begun(SaveGoing *going, VerbaLinea *err_msg)
+{
+    const ViewSaveState state =
+        EMBED_CALL(view_save_table.begin, ViewSaveCfg, .key = going->key, .err_msg = err_msg,
+                   .written = save_history_kept, .taken = save_history_taken, .context = &going->ranges[going->turn]);
     going->taken = state == VIEW_SAVE_GOES_ON;
     return state;
 }
@@ -379,6 +412,8 @@ static void save_going_step(int waits)
             continue;
         }
         going->taken = 0;
+        // a save that the disk refused left its ranges there
+        cli_history_spill_ended(&going->ranges[going->turn].spill);
         s_saved = 1;
         // Git Blame reads the saved file again at the next step
         cli_line_history_stale();
@@ -459,35 +494,38 @@ static int save_view(unsigned int at, int rested, int waits)
     }
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    const ViewSaveState begun = waits ? VIEW_SAVE_NONE : save_begun(key, relative, root, &err_msg);
+    SaveGoing *const going = save_going_of(key, relative, root);
+    const ViewSaveState begun = (waits || (going == EMBED_NULL)) ? VIEW_SAVE_NONE : save_begun(going, &err_msg);
     if (begun != VIEW_SAVE_NONE)
     {
         return (begun != VIEW_SAVE_REFUSED) ||
                save_refused(&err_msg, why, command_line_message("window-notice.cannot-save-file"));
     }
-    unsigned long long before_size = 0ULL;
-    unsigned char *const before = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full,
-                                             .size_pointer = &before_size, .owner = g_view_owner);
-    const int written = EMBED_CALL(view_save_table.save, ViewSaveCfg, .key = key, .full = full, .err_msg = &err_msg);
+    // a paged text gives its ranges to Local History, and a short file has a copy on the disk until its save ends
+    DocumentMarks marks;
+    const int paged = document_marks(key, &marks) && marks.paged;
+    const CliHistoryFileCfg history = {.root = root, .path = relative, .before = &(CliHistoryBefore){.there = 0}};
+    if (!paged)
+    {
+        (void)cli_history_before_taken(&history);
+    }
+    SaveRanges *const ranges = (going != EMBED_NULL) ? &going->ranges[going->turn] : EMBED_NULL;
+    const int written =
+        EMBED_CALL(view_save_table.save, ViewSaveCfg, .key = key, .full = full, .err_msg = &err_msg,
+                   .written = (ranges != EMBED_NULL) ? save_history_kept : EMBED_NULL,
+                   .taken = (ranges != EMBED_NULL) ? save_history_taken : EMBED_NULL, .context = ranges);
     if (written)
     {
         save_marked(key, root, relative);
         command_line_notices_break();
-        unsigned long long size = 0ULL;
-        unsigned char *const after = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full,
-                                                .size_pointer = &size, .owner = g_view_owner);
-        if (after != EMBED_NULL)
-        {
-            // a history that cannot keep the file does not fail the save
-            char history_why[ERR_MSG_MAX_LEN];
-            VerbaLinea history_msg = {history_why, EMBED_SIZEOF(history_why), 0ULL};
-            (void)EMBED_CALL(cli_history_before.save, CliHistoryBeforeCfg, .root = root, .path = relative,
-                             .before = (const char *)before, .before_size = before_size, .text = (const char *)after,
-                             .size = size, .err_msg = &history_msg);
-        }
-        g_platform_guard->buf_release(after, g_view_owner);
+        // a history that cannot keep the save does not fail it
+        (void)cli_history_short_kept(&history);
     }
-    g_platform_guard->buf_release(before, g_view_owner);
+    cli_history_before_gone(history.before);
+    if (ranges != EMBED_NULL)
+    {
+        cli_history_spill_ended(&ranges->spill);
+    }
     return written || save_refused(&err_msg, why, command_line_message("window-notice.cannot-save-file"));
 }
 

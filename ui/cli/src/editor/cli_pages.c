@@ -1855,7 +1855,7 @@ static int cli_pages_save_begin_run(const CliPagesPathCfg *args)
         (one != EMBED_NULL) &&
         EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx,
                    .answer = EMBED_CALL(file_saving_begin, FileSavingCfg, .saving = &one->saving,
-                                        .written = args->written, .context = args->context),
+                                        .written = args->written, .taken = args->taken, .context = args->context),
                    .one = one, .err_msg = args->err_msg);
     if (begun)
     {

@@ -119,9 +119,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_file_of_a_commit_opens_from_a_file_of_its_own, "test_a_file_of_a_commit_opens_from_a_file_of_its_own", 281);
   run_test(test_a_save_compares_by_its_stamp, "test_a_save_compares_by_its_stamp", 302);
   run_test(test_a_save_of_a_long_file_opens_in_a_file_of_its_own, "test_a_save_of_a_long_file_opens_in_a_file_of_its_own", 314);
-  run_test(test_a_save_goes_over_the_view_as_one_step, "test_a_save_goes_over_the_view_as_one_step", 360);
-  run_test(test_the_saves_of_the_file_go_in_a_menu, "test_the_saves_of_the_file_go_in_a_menu", 386);
-  run_test(test_the_clipboard_compares_with_the_file, "test_the_clipboard_compares_with_the_file", 414);
+  run_test(test_a_save_goes_over_the_view_as_one_step, "test_a_save_goes_over_the_view_as_one_step", 370);
+  run_test(test_the_saves_of_the_file_go_in_a_menu, "test_the_saves_of_the_file_go_in_a_menu", 396);
+  run_test(test_the_clipboard_compares_with_the_file, "test_the_clipboard_compares_with_the_file", 424);
 
   return UNITY_END();
 }

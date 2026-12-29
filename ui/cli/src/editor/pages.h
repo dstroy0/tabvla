@@ -258,6 +258,7 @@ struct CliPagesPathCfg
     VerbaLinea *out;
     VerbaLinea *err_msg;
     void (*written)(const ViewWrittenCfg *args);
+    void (*taken)(const FilePageTakenCfg *args);
     void *context;
 };
 

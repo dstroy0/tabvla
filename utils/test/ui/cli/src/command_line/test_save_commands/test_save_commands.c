@@ -132,19 +132,6 @@ static int write_given(const ViewSaveCfg *args)
     return !s_write_refused && view_save(args);
 }
 
-// the file before the save and after it, as Local History gets them
-static char s_history[128];
-
-static int history_given(const CliHistoryBeforeCfg *args)
-{
-    VerbaLinea line = {s_history, EMBED_SIZEOF(s_history), 0ULL};
-    mmgr_line_put_n(&line, args->before, args->before_size);
-    mmgr_line_ch(&line, '|');
-    mmgr_line_put_n(&line, args->text, args->size);
-    (void)mmgr_line_finish(&line);
-    return 1;
-}
-
 static const struct
 {
     int (*language_get)(const CliFormatCfg *args);
@@ -168,10 +155,6 @@ static const struct
     ViewSaveState (*begin)(const ViewSaveCfg *args);
     ViewSaveState (*state)(const ViewSaveCfg *args);
 } s_test_write = {write_given, begin_given, state_given};
-static const struct
-{
-    int (*save)(const CliHistoryBeforeCfg *args);
-} s_test_history = {history_given};
 
 #define notice_post notice_given
 #define command_line_root root_given
@@ -180,7 +163,6 @@ static const struct
 #define cli_view_format_table s_test_view_format
 #define cli_notebook_cells_save s_test_notebook
 #define view_save_table s_test_write
-#define cli_history_before s_test_history
 #include "ui/cli/src/command_line/save_commands.c"
 #undef notice_post
 #undef command_line_root
@@ -189,7 +171,6 @@ static const struct
 #undef cli_view_format_table
 #undef cli_notebook_cells_save
 #undef view_save_table
-#undef cli_history_before
 
 // ---- the fixture ----
 
@@ -222,7 +203,11 @@ void setUp(void)
     s_writes = 0u;
     s_calls[0] = '\0';
     s_notice[0] = '\0';
-    s_history[0] = '\0';
+    // the saves go into a home of the cases, and not into that of the user
+    static char s_home[PATH_MAX_LEN];
+    cli_unity_folder("build/save_home", s_home);
+    TEST_ASSERT_TRUE(
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     cli_unity_folder("build/save_tree", s_tree);
     s_root = s_tree;
 }
@@ -511,10 +496,6 @@ void test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step(void)
 
 void test_the_worker_gives_local_history_the_changes_of_the_save(void)
 {
-    static char s_home[PATH_MAX_LEN];
-    cli_unity_folder("build/save_home", s_home);
-    TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     char file[PATH_MAX_LEN];
     char beside[PATH_MAX_LEN];
     edited("a.txt", "a\n");
@@ -525,26 +506,74 @@ void test_the_worker_gives_local_history_the_changes_of_the_save(void)
     TEST_ASSERT_EQUAL_INT(1, ran("save"));
     TEST_ASSERT_NOT_NULL(s_begun.written);
     // the save puts an "x" before the first byte of the file, and then the new file takes the place of the one before
-    const FilePageChange change = {0ULL, 0ULL, 0ULL, 1ULL};
+    s_begun.taken(&(FilePageTakenCfg){.span = {0ULL, 1ULL, 2ULL}, .context = s_begun.context});
     s_begun.written(&(ViewWrittenCfg){.file = file,
                                       .adjacent = beside,
-                                      .change = &change,
-                                      .changes = 1ULL,
                                       .before_size = 2ULL,
                                       .after_size = 3ULL,
-                                      .changed = 1,
+                                      .spanned = 1,
                                       .context = s_begun.context});
-    TEST_ASSERT_EQUAL_STRING("", s_history);
     TEST_ASSERT_TRUE(EMBED_CALL(query_from_internal.file_rename, QueryFromCtx, .from = beside, .to = file));
     unsigned long long stamps[4];
     TEST_ASSERT_EQUAL_UINT(2u, EMBED_CALL(cli_history_stamps_table.stamps, CliHistoryStampsCfg, .root = s_tree,
                                           .path = "a.txt", .stamps_out = stamps, .capacity = 4u));
-    TEST_ASSERT_TRUE(cli_history_long_text(
-        &(CliHistoryLongFileCfg){.root = s_tree, .path = "a.txt", .at = stamps[0], .to = beside}));
+    TEST_ASSERT_TRUE(
+        cli_history_text(&(CliHistoryFileCfg){.root = s_tree, .path = "a.txt", .at = stamps[0], .to = beside}));
     file_holds("beside.txt", "a\n");
-    TEST_ASSERT_TRUE(cli_history_long_text(
-        &(CliHistoryLongFileCfg){.root = s_tree, .path = "a.txt", .at = stamps[1], .to = beside}));
+    TEST_ASSERT_TRUE(
+        cli_history_text(&(CliHistoryFileCfg){.root = s_tree, .path = "a.txt", .at = stamps[1], .to = beside}));
     file_holds("beside.txt", "xa\n");
+}
+
+void test_the_save_of_a_long_file_as_the_window_closes_takes_no_copy_of_it_in_memory(void)
+{
+    static char s_part[1u << 20u];
+    const unsigned long long parts = 32ULL;
+    const unsigned long long bytes = parts * EMBED_SIZEOF(s_part);
+    char full[PATH_MAX_LEN];
+    char key[NAME_MAX_LEN];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    for (unsigned int at = 0u; at < EMBED_SIZEOF(s_part); at += 1u)
+    {
+        s_part[at] = ((at % 64u) == 63u) ? '\n' : 'a';
+    }
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "long.txt", .joined = full);
+    TEST_ASSERT_TRUE(platform_file_written(full, "", 0ULL));
+    for (unsigned long long at = 0ULL; at < parts; at += 1ULL)
+    {
+        TEST_ASSERT_TRUE(platform_file_appended(full, s_part, EMBED_SIZEOF(s_part)));
+    }
+    const int at = view_file_open(s_tree, "long.txt", 20u, 80u, EMBED_NULL, &err_msg);
+    TEST_ASSERT_TRUE(at >= 0);
+    TEST_ASSERT_TRUE(editor_view_key(&(ViewAtCfg){.at = (unsigned int)at, .key_out = key}));
+    // no save of a paged text begins before the read of its index ends
+    unsigned long long lines = 0ULL;
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = key, .lines = &lines));
+    TEST_ASSERT_TRUE(EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key,
+                                .input = &(ViewInput){.type = VIEW_REPLACE, .text = "x", .length = 1ULL},
+                                .err_msg = &err_msg));
+    TEST_ASSERT_TRUE(cli_save_commands_all(0));
+    TEST_ASSERT_EQUAL_UINT(1u, s_writes);
+    unsigned long long size = 0ULL;
+    TEST_ASSERT_TRUE(platform_file_size(full, &size));
+    TEST_ASSERT_EQUAL_UINT64(bytes + 1ULL, size);
+    // the records are there, and the most that an owner ever had is the same for a file of any size
+    unsigned long long stamps[4];
+    TEST_ASSERT_EQUAL_UINT(2u, EMBED_CALL(cli_history_stamps_table.stamps, CliHistoryStampsCfg, .root = s_tree,
+                                          .path = "long.txt", .stamps_out = stamps, .capacity = 4u));
+    TEST_ASSERT_LESS_THAN_UINT64(8ULL << 20u, mmgr_owner_high_water(g_view_owner));
+    TEST_ASSERT_LESS_THAN_UINT64(8ULL << 20u, mmgr_owner_high_water(g_editor_owner));
+    char made[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "made.txt", .joined = made);
+    TEST_ASSERT_TRUE(
+        cli_history_text(&(CliHistoryFileCfg){.root = s_tree, .path = "long.txt", .at = stamps[0], .to = made}));
+    TEST_ASSERT_TRUE(platform_file_size(made, &size));
+    TEST_ASSERT_EQUAL_UINT64(bytes, size);
+    char first[8];
+    unsigned long long got = 0ULL;
+    TEST_ASSERT_TRUE(platform_file_read_at(made, 0ULL, first, EMBED_SIZEOF(first), &got));
+    TEST_ASSERT_EQUAL_MEMORY("aaaaaaaa", first, 8u);
 }
 
 void test_a_save_on_a_worker_that_the_disk_refuses_gives_a_notice(void)
@@ -583,7 +612,20 @@ void test_save_writes_the_view_on_display_and_local_history_gets_both_texts(void
     TEST_ASSERT_EQUAL_INT(1, ran("save"));
     file_holds("b.txt", "xtwo\n");
     file_holds("a.txt", "one\n");
-    TEST_ASSERT_EQUAL_STRING("two\n|xtwo\n", s_history);
+    unsigned long long stamps[4];
+    char read[16];
+    TEST_ASSERT_EQUAL_UINT(2u, EMBED_CALL(cli_history_stamps_table.stamps, CliHistoryStampsCfg, .root = s_tree,
+                                          .path = "b.txt", .stamps_out = stamps, .capacity = 4u));
+    for (unsigned int at = 0u; at < 2u; at += 1u)
+    {
+        VerbaLinea out = {read, EMBED_SIZEOF(read), 0ULL};
+        char why[ERR_MSG_MAX_LEN];
+        VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+        TEST_ASSERT_TRUE(EMBED_CALL(cli_history.read, CliHistoryCfg, .root = s_tree, .path = "b.txt", .at = stamps[at],
+                                    .out = &out, .err_msg = &err_msg));
+        (void)mmgr_line_finish(&out);
+        TEST_ASSERT_EQUAL_STRING((at == 0u) ? "two\n" : "xtwo\n", read);
+    }
     TEST_ASSERT_TRUE(cli_save_commands_saved_taken());
     TEST_ASSERT_FALSE(cli_save_commands_saved_taken());
     TEST_ASSERT_EQUAL_INT(-1, ran("open-file"));

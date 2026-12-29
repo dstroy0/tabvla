@@ -496,12 +496,13 @@ void view_saved(const ViewCfg *args);
 void view_unsaved(const ViewCfg *args);
 int view_modified(const ViewCfg *args);
 // The text of the view under `key` written to its file, the whole path `full`, as the tree writes every file. A paged
-// text goes through its pages. Returns 1 with the view's save point where it is, or 0 with no save point and why
-// written into `err_msg`
+// text goes through its pages, and `written` and `taken` run for it as view_save_begin says. Returns 1 with the view's
+// save point where it is, or 0 with no save point and why written into `err_msg`
 int view_save(const ViewSaveCfg *args);
 // The save of the view under `key` begun on a worker, which writes the text as it is now. Only a paged text of this
 // machine has such a save, and any other gives VIEW_SAVE_NONE with nothing written. `written` runs on the worker
-// with the file as it is and the new file beside it, before the one takes the place of the other.
+// with the file as it is and the new file beside it, before the one takes the place of the other. `taken` runs there
+// before it, once for each range that the save takes from the file of the text.
 //
 // Then how the save under `key` stands. The first call after its work ends puts the save point where the save began.
 // The call gives an end or a refusal once, and it writes the reason of a refusal into `err_msg`
@@ -611,6 +612,7 @@ struct ViewSaveCfg
     const char *full;
     VerbaLinea *err_msg;
     void (*written)(const ViewWrittenCfg *args);
+    void (*taken)(const FilePageTakenCfg *args);
     void *context;
 };
 

@@ -3,12 +3,13 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "ui/cli/src/editor/history.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
 extern void tearDown(void);
-extern void test_a_files_snapshots_are_stored_with_the_text_before_the_first_and_read_back_oldest_first(void);
+extern void test_a_files_saves_are_stored_with_the_text_before_the_first_and_read_back_oldest_first(void);
+extern void test_a_whole_text_of_an_earlier_tabvla_reads_and_goes_as_newer_saves_come(void);
+extern void test_a_paged_save_with_no_ranges_has_its_change_from_the_two_files(void);
 extern void test_a_file_of_no_tree_has_no_history(void);
 extern void test_a_snapshot_no_file_has_is_refused_with_why(void);
 
@@ -80,7 +81,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
     {
       UnityPrint("utils/test/ui/cli/src/editor/test_history/test_history.");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_files_snapshots_are_stored_with_the_text_before_the_first_and_read_back_oldest_first");
+      UnityPrint("  test_a_files_saves_are_stored_with_the_text_before_the_first_and_read_back_oldest_first");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_whole_text_of_an_earlier_tabvla_reads_and_goes_as_newer_saves_come");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_paged_save_with_no_ranges_has_its_change_from_the_two_files");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_file_of_no_tree_has_no_history");
       UNITY_PRINT_EOL();
@@ -92,9 +97,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/editor/test_history/test_history.c");
-  run_test(test_a_files_snapshots_are_stored_with_the_text_before_the_first_and_read_back_oldest_first, "test_a_files_snapshots_are_stored_with_the_text_before_the_first_and_read_back_oldest_first", 55);
-  run_test(test_a_file_of_no_tree_has_no_history, "test_a_file_of_no_tree_has_no_history", 80);
-  run_test(test_a_snapshot_no_file_has_is_refused_with_why, "test_a_snapshot_no_file_has_is_refused_with_why", 94);
+  run_test(test_a_files_saves_are_stored_with_the_text_before_the_first_and_read_back_oldest_first, "test_a_files_saves_are_stored_with_the_text_before_the_first_and_read_back_oldest_first", 65);
+  run_test(test_a_whole_text_of_an_earlier_tabvla_reads_and_goes_as_newer_saves_come, "test_a_whole_text_of_an_earlier_tabvla_reads_and_goes_as_newer_saves_come", 88);
+  run_test(test_a_paged_save_with_no_ranges_has_its_change_from_the_two_files, "test_a_paged_save_with_no_ranges_has_its_change_from_the_two_files", 115);
+  run_test(test_a_file_of_no_tree_has_no_history, "test_a_file_of_no_tree_has_no_history", 139);
+  run_test(test_a_snapshot_no_file_has_is_refused_with_why, "test_a_snapshot_no_file_has_is_refused_with_why", 154);
 
   return UNITY_END();
 }

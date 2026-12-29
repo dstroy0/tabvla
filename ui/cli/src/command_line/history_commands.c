@@ -155,8 +155,8 @@ static void history_file_read(void *context)
     VerbaLinea err_msg = {file->why, EMBED_SIZEOF(file->why), 0ULL};
     if (file->ask.at != 0ULL)
     {
-        file->written = EMBED_CALL(cli_history_long_text, CliHistoryLongFileCfg, .root = file->ask.root,
-                                   .path = file->ask.file, .at = file->ask.at, .to = file->ask.path);
+        file->written = EMBED_CALL(cli_history_text, CliHistoryFileCfg, .root = file->ask.root, .path = file->ask.file,
+                                   .at = file->ask.at, .to = file->ask.path);
         mmgr_line_put(&err_msg, file->written ? "" : command_line_message("window-notice.cannot-read-snapshot"));
         file->why_length = mmgr_line_finish(&err_msg);
         return;
@@ -290,7 +290,7 @@ static int history_long_file(const char *path, unsigned long long stamp)
 // the save of `stamp` of the file `path` compared with the file, or open in a file of its own where the file is long
 static int history_save_shown(const char *path, unsigned long long stamp)
 {
-    if (EMBED_CALL(cli_history_long_is, CliHistoryLongFileCfg, .root = command_line_root(), .path = path, .at = stamp))
+    if (EMBED_CALL(cli_history_long, CliHistoryFileCfg, .root = command_line_root(), .path = path, .at = stamp))
     {
         return history_long_file(path, stamp);
     }

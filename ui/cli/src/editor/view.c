@@ -8457,7 +8457,8 @@ static int cli_view_save_run(const ViewSaveCfg *args)
         command_line_remote()
             ? cli_remote_view_save(args->key, args->err_msg)
             : (view->paged
-                   ? EMBED_CALL(cli_pages_path.save, CliPagesPathCfg, .key = args->key, .err_msg = args->err_msg)
+                   ? EMBED_CALL(cli_pages_path.save, CliPagesPathCfg, .key = args->key, .err_msg = args->err_msg,
+                                .written = args->written, .taken = args->taken, .context = args->context)
                    : EMBED_CALL(path_put_internal.file_put_write, PathPutCtx, .path = args->full, .put = view_text_put,
                                 .context = (void *)args));
     if (written)
@@ -8520,7 +8521,7 @@ static ViewSaveState cli_view_save_begin_run(const ViewSaveCfg *args)
         return VIEW_SAVE_NONE;
     }
     if (!EMBED_CALL(cli_pages_path.save_begin, CliPagesPathCfg, .key = args->key, .err_msg = args->err_msg,
-                    .written = args->written, .context = args->context))
+                    .written = args->written, .taken = args->taken, .context = args->context))
     {
         view->undo.save_point_lost = 1;
         view->saving = 0;
