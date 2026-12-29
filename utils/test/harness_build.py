@@ -881,7 +881,11 @@ def byte_loop_plain(text):
 MESSAGES_SHARED = "deps/export/includes/text/messages/catalogs"
 # the includes of tabvla and of each dep
 INCLUDES_TOPS = ("includes", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes")
-MESSAGES_PROGRAMS = (("ui/cli/messages", ("ui/cli", "ui/gui", "ui/query")),)
+# the files of the commands. LStar has a menu of its own, which joins the commands of the programs
+COMMANDS_FILES = ("commands.json", "protocol_menu.json")
+MESSAGES_PROGRAMS = (("ui/cli/messages", ("ui/cli", "ui/gui")),
+                     ("deps/LStar/includes/program/command_line/messages",
+                      ("deps/LStar/includes/program/command_line", "deps/LStar/includes/compute/learn", "deps/LStar/includes/develop")))
 # The ID of a command_line_message call, or the expression of the id of a MessageCfg. A choice between two IDs has each of
 # its literals read as an ID
 MESSAGE_NAMED = re.compile(r'command_line_message\(\s*"([^"]+)"|MessageCfg\)\{\s*\.id = ([^,]+),', re.S)
@@ -900,19 +904,19 @@ def message_catalog(path):
 
 
 def messages_named(tops):
-    """What the code and the commands.json under the folders `tops` name. That is each ID with the first file that names
+    """What the code and the files of the commands under the folders `tops` name. That is each ID with the first file that names
     it, and each string literal of the code."""
     named = {}
     literals = set()
     for top in tops:
         for folder, _, names in os.walk(os.path.join(ROOT, *top.split("/"))):
             for name in names:
-                if not (name.endswith((".c", ".h")) or name == "commands.json"):
+                if not (name.endswith((".c", ".h")) or name in COMMANDS_FILES):
                     continue
                 path = os.path.join(folder, name)
                 with open(path, encoding="utf-8", errors="replace") as source:
                     text = source.read()
-                if name == "commands.json":
+                if name in COMMANDS_FILES:
                     # each text member is an ID that the read of the commands takes the text of
                     for found in COMMANDS_TEXT.finditer(text):
                         named.setdefault(found.group(1), findroot.rel(path))
@@ -959,7 +963,8 @@ def cmd_source_messages(a):
     lines += messages_translated(MESSAGES_SHARED, shared)
     unused = []
     total = len(shared)
-    for folder, tops in MESSAGES_PROGRAMS:
+    # a checkout can leave LStar out
+    for folder, tops in [one for one in MESSAGES_PROGRAMS if os.path.isdir(os.path.join(ROOT, *one[0].split("/")))]:
         english = message_catalog(os.path.join(ROOT, *folder.split("/"), "en.json")) if folder else {}
         named, literals = messages_named(tops)
         count += len(named)

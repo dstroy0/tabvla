@@ -88,7 +88,7 @@ jobs:
         run: python utils/test/harness.py source messages
 
       - name: The command line's checks
-        run: python utils/test/harness.py cli test
+        run: python utils/test/harness.py cli test --own
 
       - name: The install bundle, installed and removed
         run: python utils/test/harness.py package --check
