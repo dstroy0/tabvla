@@ -693,7 +693,6 @@
     "highlight.rule-not-list": "a rule that is not a list",
     "highlight.state-not-list": "a state that is not a list",
     "highlight.token-neither-name-list": "a token that is neither a name, a list nor cases",
-    "history.cannot-write": "{snapshot}: cannot write it",
     "history.no-home-folder": "impero has no data folder on this machine",
     "history.no-snapshot": "no snapshot of {path} at {at}",
     "history.none": "Local History has no entries for this file.",
