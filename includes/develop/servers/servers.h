@@ -374,7 +374,8 @@ typedef struct
 // where it runs
 void servers_problems_begin(void (*woken)(void));
 // the problems: the sink and the check for the tree `root`; the row `at` into `row`, or pressed; and the span `at` of
-// the file at `path` into `span`
+// the file at `path` into `span`. Then the place in that file, its `line` and `col`, and the line that takes the
+// messages of the problems there
 typedef struct
 {
     const char *root;
@@ -382,6 +383,9 @@ typedef struct
     ProblemRow *row;
     const char *path;
     ProblemSpan *span;
+    unsigned long long line;
+    unsigned long long col;
+    VerbaLinea *out;
 } ServersProblemsCfg;
 ServersSink servers_problems_sink(const ServersProblemsCfg *args);
 int servers_problems_step(void);
@@ -390,6 +394,12 @@ ProblemsCounts servers_problems_counts(void);
 int servers_problems_checking(void);
 int servers_problems_row(const ServersProblemsCfg *args);
 int servers_problems_span(const ServersProblemsCfg *args);
+// The problems of the file `path` whose spans have the place `line`, `col`, or end there. Their messages go into `out`,
+// the worst first, a paragraph each. It takes SERVERS_PROBLEMS_AT of them at most, and cuts each to
+// SERVERS_PROBLEMS_AT_BYTES. EMBED_NULL for `out` counts them alone. The call gives how many there are
+#define SERVERS_PROBLEMS_AT 4u
+#define SERVERS_PROBLEMS_AT_BYTES 1024u
+unsigned int servers_problems_at(const ServersProblemsCfg *args);
 int servers_problems_press(const ServersProblemsCfg *args);
 void servers_problems_check(const ServersProblemsCfg *args);
 

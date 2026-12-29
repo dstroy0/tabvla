@@ -259,7 +259,7 @@ static void panels_hints_ended(void);
 static Panels s_cli_servers_panels;
 
 // A hover ask on its way to a worker: the ask it answers, the word, and the view's key. Then the file's tree path and
-// the word's place in the text.
+// the word's place in the text. Last, the column of the ask. The word is empty where the place has a problem alone
 typedef struct
 {
     unsigned long long ask;
@@ -269,6 +269,7 @@ typedef struct
     unsigned long long line;
     unsigned long long from;
     unsigned long long to;
+    unsigned long long col;
 } PanelsHoverJob;
 
 // A hover answer for the view thread: the ask it answers, the word's place, and the bytes of Markdown after this head.
@@ -699,9 +700,9 @@ static void panels_hover_tree_run(void *context)
     ask->length = out->at - begun;
 }
 
-// A worker reads the hover's declarations from the tree. The answer goes into a movable cell of its own. The worker
-// pushes the cell's entry on the answers' ring under a ticket of its own. A cell without a free ring entry waits for
-// one. The view thread takes it as it next steps.
+// A worker reads the problems at the hover's place, and its declarations from the tree. The answer goes into a movable
+// cell of its own. The worker pushes the cell's entry on the answers' ring under a ticket of its own. A cell without a
+// free ring entry waits for one. The view thread takes it as it next steps.
 static void panels_hover_job(const ServersJobCfg *args)
 {
     if (args->size < EMBED_SIZEOF(PanelsHoverJob))
@@ -713,12 +714,21 @@ static void panels_hover_job(const ServersJobCfg *args)
     // the Markdown goes into this call's own array, no larger than the hover the view thread shows
     char text[CLI_PANELS_HOVER_MAX];
     VerbaLinea written = mmgr_line_over(text, EMBED_SIZEOF(text));
+    // The problems at the place come first, and the declarations of the word go under them
+    const unsigned int problems = servers_problems_at(
+        &(ServersProblemsCfg){.path = job->path, .line = job->line, .col = job->col, .out = &written});
+    const embed_word told = written.at;
+    mmgr_line_put(&written, (problems != 0u) ? CLI_PANELS_HOVER_BETWEEN : "");
     PanelsHoverAsk asked = {
         job->ask, job->word, s_cli_servers_panels.root, job->line, job->from, job->to, &written, 0ULL, 0, job->key, ""};
     VerbaLinea path = {asked.path, EMBED_SIZEOF(asked.path), 0ULL};
     mmgr_line_put(&path, job->path);
     (void)mmgr_line_finish(&path);
-    panels_hover_tree_run(&asked);
+    if (job->word[0] != '\0')
+    {
+        panels_hover_tree_run(&asked);
+    }
+    asked.length = (asked.length != 0ULL) ? written.at : told;
     const PanelsHoverLanded head = {job->ask, job->line, job->from, job->to, asked.length, asked.reading};
     const CarcerMovableEntry *const landed =
         g_platform_guard->movable_buf_alloc(EMBED_SIZEOF(head) + asked.length, g_servers_owner);
@@ -854,8 +864,8 @@ int cli_references_definition(const CliReferencesPlaceCfg *args)
     return 1;
 }
 
-// The hover asked for at the column `from` of the line `line` of the view under `key`. A place with no word lets the
-// hover displayed go. The tree's read of the word goes to a worker, and the view thread goes on
+// The hover asked for at the column `from` of the line `line` of the view under `key`. A place with no word and no
+// problem lets the hover displayed go. The read of the two goes to a worker, and the view thread goes on
 EMBED_INLINE void panels_hover_ask_at(const PanelsCtx *args)
 {
     const char *const key = args->key;
@@ -863,24 +873,34 @@ EMBED_INLINE void panels_hover_ask_at(const PanelsCtx *args)
     unsigned long long from = 0ULL;
     unsigned long long to = 0ULL;
     char word_text[CLI_PANELS_WORD];
+    char path[PATH_MAX_LEN];
+    if (!EMBED_CALL(view_path_type.path, ViewPathTypeCfg, .key = key, .path_out = path))
+    {
+        path[0] = '\0';
+    }
+    const int worded =
+        EMBED_CALL(editor_view_line.word_at, ViewLineCfg, .key = key, .line_value = line, .col_value = args->from,
+                   .from = &from, .to = &to, .word_text = word_text, .capacity = EMBED_SIZEOF(word_text));
     if ((s_cli_servers_panels.root == EMBED_NULL) ||
-        !EMBED_CALL(editor_view_line.word_at, ViewLineCfg, .key = key, .line_value = line, .col_value = args->from,
-                    .from = &from, .to = &to, .word_text = word_text, .capacity = EMBED_SIZEOF(word_text)))
+        (!worded && (servers_problems_at(&(ServersProblemsCfg){.path = path, .line = line, .col = args->from}) == 0u)))
     {
         EMBED_CALL(panels_hover_hide, PanelsCtx, .at = 0u);
         return;
     }
-    PanelsHoverJob job = {s_cli_servers_panels.hover_ask, "", "", "", line, from, to};
+    if (!worded)
+    {
+        word_text[0] = '\0';
+        from = args->from;
+        to = args->from;
+    }
+    PanelsHoverJob job = {s_cli_servers_panels.hover_ask, "", "", "", line, from, to, args->from};
     VerbaLinea word = {job.word, EMBED_SIZEOF(job.word), 0ULL};
     mmgr_line_put(&word, word_text);
     (void)mmgr_line_finish(&word);
     VerbaLinea viewed = {job.key, EMBED_SIZEOF(job.key), 0ULL};
     mmgr_line_put(&viewed, key);
     (void)mmgr_line_finish(&viewed);
-    if (!EMBED_CALL(view_path_type.path, ViewPathTypeCfg, .key = key, .path_out = job.path))
-    {
-        job.path[0] = '\0';
-    }
+    memor.cpy(&(MemoriaCfg){.dst = job.path, .src = path, .bytes = EMBED_SIZEOF(path)});
     // The view thread comes back on its own deadline to take the answer. The worker pushes it on the ring and wakes
     // nothing
     const unsigned long long now_ms = clock_milliseconds();

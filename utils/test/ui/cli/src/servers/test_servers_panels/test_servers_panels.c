@@ -334,7 +334,22 @@ static const CarcerMovableEntry *movable_given(embed_word size, const CellOwner 
     return g_platform_guard->movable_buf_alloc(size, owner);
 }
 
-// the source compiled here, with the test's view, document, worker, languages, declarations and guard
+// the message of the one problem of the case, EMBED_NULL for none
+static const char *s_problem;
+
+static unsigned int problems_given(const ServersProblemsCfg *args)
+{
+    if ((s_problem == EMBED_NULL) || (args->out == EMBED_NULL))
+    {
+        return (s_problem != EMBED_NULL) ? 1u : 0u;
+    }
+    mmgr_line_put(args->out, s_problem);
+    return 1u;
+}
+
+// The source compiled here, with the view, the document, the worker, the languages, the problems and the guard of the
+// test
+#define servers_problems_at problems_given
 #define editor_view_displayed displayed_given
 #define editor_view_key key_given
 #define view_row s_test_row
@@ -363,6 +378,7 @@ static int unwalked_given(void)
 #define command_line_remote remote_given
 #define cli_remote_symbols_declarations remote_declarations_given
 #include "ui/cli/src/servers/servers_panels.c"
+#undef servers_problems_at
 #undef editor_view_displayed
 #undef editor_view_key
 #undef view_row
@@ -440,6 +456,7 @@ void setUp(void)
     s_place_line = 0ULL;
     s_place_col = 0ULL;
     s_word = EMBED_NULL;
+    s_problem = EMBED_NULL;
     s_path_found = 0;
     s_cursor_found = 0;
     s_jobs = 0u;
@@ -1159,4 +1176,30 @@ void test_in_the_remote_mode_the_far_imp_gives_the_hovers_declarations(void)
     hover_asked("area");
     TEST_ASSERT_EQUAL_UINT(1u, s_remote_asks);
     TEST_ASSERT_TRUE(s_cli_servers_panels.hover_displayed);
+}
+
+void test_a_hover_tells_the_problem_at_its_place_over_the_declaration(void)
+{
+    panels_given();
+    s_problem = "Use of undeclared identifier 'area'";
+    // a word that the tree does not declare
+    hover_asked("area");
+    TEST_ASSERT_TRUE(s_cli_servers_panels.hover_displayed);
+    TEST_ASSERT_EQUAL_STRING("Use of undeclared identifier 'area'", s_cli_servers_panels.hover_text);
+    // a word that it declares
+    found_put("area", "src/area.c", 1u, "int area(int n)");
+    hover_asked("area");
+    CLI_TEST_ASSERT_CONTAINS("Use of undeclared identifier 'area'" CLI_PANELS_HOVER_BETWEEN "```\nint area(int n)",
+                             s_cli_servers_panels.hover_text);
+    // a place with no word has the problem alone, and a place with neither lets the hover go
+    s_displayed = 0;
+    s_cursor_found = 1;
+    s_word = EMBED_NULL;
+    s_jobs = 0u;
+    servers_panels_caret_hover();
+    TEST_ASSERT_EQUAL_UINT(1u, s_jobs);
+    s_problem = EMBED_NULL;
+    servers_panels_caret_hover();
+    TEST_ASSERT_EQUAL_UINT(1u, s_jobs);
+    TEST_ASSERT_FALSE(s_cli_servers_panels.hover_displayed);
 }

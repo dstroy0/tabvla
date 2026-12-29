@@ -146,7 +146,7 @@ Ctrl+S saves the file displayed and File, Save All saves every one. File, Auto S
 
 ## Find your way
 
-![Go to File with fuse typed, fuse.js first and the characters each name matched marked](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/go_to_file.png)
+![Go to File with wordmark typed, wordmark.c first and the characters each name matched marked](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/go_to_file.png)
 
 | to go to | press |
 | --- | --- |
@@ -167,7 +167,7 @@ Ctrl+S saves the file displayed and File, Save All saves every one. File, Auto S
 
 Ctrl+F finds in the file and Ctrl+H replaces, with F3 and Shift+F3 for the next and the previous match. Ctrl+Shift+F opens Find in Files, the Search pane of the explorer. Case, whole words and regular expressions each turn on beside the field. The row of each file holds its count, and the row of a line opens the file at the match. `imp edit search <text>` searches the tree from the command line.
 
-![The Search pane with makeRuler found four times in three files, beside the file it opened](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/find_in_files.png)
+![The Search pane with wordmark_moving found four times in two files, beside the open file](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/find_in_files.png)
 
 ## Version control
 

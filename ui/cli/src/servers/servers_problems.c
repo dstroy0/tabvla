@@ -677,6 +677,73 @@ int servers_problems_span(const ServersProblemsCfg *args)
     return job.out;
 }
 
+// whether the span of `item` has the place `line`, `col`, or ends there
+static int problems_item_has(const ServerStoredDiagnostic *item, unsigned long long line, unsigned long long col)
+{
+    const int after = (line > item->from_line) || ((line == item->from_line) && (col >= item->from_col));
+    const int ahead = (line < item->to_line) || ((line == item->to_line) && (col <= item->to_col));
+    return after && ahead;
+}
+
+// the problems of the file at `path` at the place, in a job. The report has its diagnostics in the order on the screen
+static unsigned int problems_at_run(const ServersProblemsCfg *args)
+{
+    unsigned int found = 0u;
+    for (unsigned int place = 0u; (args->path != EMBED_NULL) && (place < s_problems.count); place += 1u)
+    {
+        const CarcerMovableEntry *const report = EMBED_CALL(problems_file_at, ProblemsCtx, .at = place).report;
+        if (!EMBED_CALL(problems_report_is, ProblemsCtx, .report = report, .path = args->path))
+        {
+            continue;
+        }
+        ServerReportHead head = {0};
+        (void)g_platform_guard->movable_buf_read(
+            &(CarcerMovableCfg){.cell = report, .offset = 0ULL, .dst = &head, .bytes = EMBED_SIZEOF(head)});
+        for (unsigned int at = 0u; (at < head.count) && (found < SERVERS_PROBLEMS_AT); at += 1u)
+        {
+            ServerStoredDiagnostic item = {0};
+            (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+                .cell = report, .offset = SERVER_REPORT_ITEM_AT(at), .dst = &item, .bytes = EMBED_SIZEOF(item)});
+            if (!problems_item_has(&item, args->line, args->col))
+            {
+                continue;
+            }
+            if (args->out != EMBED_NULL)
+            {
+                char message[SERVERS_PROBLEMS_AT_BYTES];
+                const unsigned long long length =
+                    EMBED_CALL(problems_message, ProblemsCtx, .report = report, .item = &item, .out = message,
+                               .capacity = EMBED_SIZEOF(message));
+                mmgr_line_put(args->out, (found != 0u) ? "\n\n" : "");
+                mmgr_line_put_n(args->out, message, length);
+            }
+            found += 1u;
+        }
+        return found;
+    }
+    return found;
+}
+
+// One servers_problems_at as a job: what the caller asks, and what the job gives back
+typedef struct
+{
+    const ServersProblemsCfg *args;
+    unsigned int out;
+} ProblemsAtJob;
+
+static void problems_at_job(void *context)
+{
+    ProblemsAtJob *const job = context;
+    job->out = problems_at_run(job->args);
+}
+
+unsigned int servers_problems_at(const ServersProblemsCfg *args)
+{
+    ProblemsAtJob job = {args, 0u};
+    job_ring_run(&s_problems_jobs, problems_at_job, &job);
+    return job.out;
+}
+
 // a press on the row `at`, in a job
 static int problems_press_run(const ServersProblemsCfg *args)
 {

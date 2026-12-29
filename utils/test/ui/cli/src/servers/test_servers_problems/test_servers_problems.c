@@ -4,12 +4,10 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/servers/servers_problems.c
 //
-// Its cases come from the first suites test_problems and test_ssh.
-//
-// test_problems.c: the problems read where the servers' reports are: a report published shows at the reading
-// thread's next step, worst first with each message's first line; a file's next report replaces it at the end; a report
-// with none takes the file out; a press closes a file's rows; and threads publishing while a reader steps and reads
-// every row leave the table with each file's last report
+// A report shows at the next step of the thread that reads, the worst first, with the first line of each message. The
+// next report of a file replaces it at the end, and a report with none takes the file out. A press closes the rows of
+// a file. Threads that publish while a reader steps and reads each row leave the table with the last report of each
+// file
 #include "embed_atomic.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
@@ -44,10 +42,9 @@ static void problems_tear_down(void)
     servers_problems_end();
 }
 
-// a report of `count` diagnostics for `path`, each with `message`, its severity 2 then 1 by turns and its line its
-// place, the path and the message positioned in the report's cell after its diagnostics, as the servers position a
-// report: EMBED_NULL where the cell could not be taken, which the counts then fail on, since a writer's thread cannot
-// fail a test itself
+// A report of `count` diagnostics for `path`, each with `message`. The severity is 2 and then 1 by turns, and the line of
+// each is its place. The path and the message come after the diagnostics in the cell of the report, as the servers put
+// them. EMBED_NULL where the pool has no cell. The counts then fail, because the thread of a writer cannot fail a test
 static const CarcerMovableEntry *report_positioned(const char *path, unsigned int count, const char *message)
 {
     const embed_word path_bytes = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = POOL_BYTES}) + 1u;
@@ -102,8 +99,8 @@ static void reported(const char *path, unsigned int count, const char *message)
 
 static embed_atomic_u32 s_writers_done;
 
-// a writer's reports for a path of its own, each with one more diagnostic than the last, up to TEST_REPORTS, the count
-// starting again from 1 past 8
+// The reports of a writer for a path of its own, up to TEST_REPORTS. Each has one more diagnostic than the last, and
+// the count starts again from 1 past 8
 static void writer_run(void *context)
 {
     const char *const path = (const char *)context;
@@ -365,6 +362,7 @@ static const char *const s_fixture_problems[] = {
     "test_a_files_next_report_replaces_it_at_the_end_and_one_with_none_takes_it_out",
     "test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place",
     "test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line",
+    "test_the_problems_at_a_place_are_told_the_worst_first",
     "test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report", EMBED_NULL};
 static const char *const s_fixture_ssh[] = {
     "test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems", EMBED_NULL};
@@ -404,4 +402,25 @@ void tearDown(void)
     {
         ssh_tear_down();
     }
+}
+
+void test_the_problems_at_a_place_are_told_the_worst_first(void)
+{
+    char text[256];
+    VerbaLinea out = {text, EMBED_SIZEOF(text), 0ULL};
+    // the span of each diagnostic goes from the start of its line to the column 4
+    reported("src/one.c", 3u, "first line\nsecond line");
+    (void)servers_problems_step();
+    TEST_ASSERT_EQUAL_UINT(
+        1u, servers_problems_at(&(ServersProblemsCfg){.path = "src/one.c", .line = 1ULL, .col = 2ULL, .out = &out}));
+    (void)mmgr_line_finish(&out);
+    TEST_ASSERT_EQUAL_STRING("first line", text);
+    TEST_ASSERT_EQUAL_UINT(1u,
+                           servers_problems_at(&(ServersProblemsCfg){.path = "src/one.c", .line = 2ULL, .col = 4ULL}));
+    // past the end of the span, on a line of none, in a file of none, and with no file
+    TEST_ASSERT_EQUAL_UINT(0u,
+                           servers_problems_at(&(ServersProblemsCfg){.path = "src/one.c", .line = 1ULL, .col = 5ULL}));
+    TEST_ASSERT_EQUAL_UINT(0u, servers_problems_at(&(ServersProblemsCfg){.path = "src/one.c", .line = 9ULL}));
+    TEST_ASSERT_EQUAL_UINT(0u, servers_problems_at(&(ServersProblemsCfg){.path = "src/two.c", .line = 1ULL}));
+    TEST_ASSERT_EQUAL_UINT(0u, servers_problems_at(&(ServersProblemsCfg){.path = EMBED_NULL}));
 }

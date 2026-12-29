@@ -218,7 +218,6 @@ utils/test/ui/cli/src/runs/test_run_file/test_run_file.c	3
 utils/test/ui/cli/src/runs/test_runner/test_runner.c	4
 utils/test/ui/cli/src/runs/test_runner_start/test_runner_start.c	3
 utils/test/ui/cli/src/servers/test_servers_plugins_program/test_servers_plugins_program.c	2
-utils/test/ui/cli/src/servers/test_servers_problems/test_servers_problems.c	6
 utils/test/ui/cli/src/servers/test_servers_shapes/test_servers_shapes.c	9
 utils/test/ui/cli/src/servers/test_servers_slice/test_servers_slice.c	9
 utils/test/ui/cli/src/terminal/test_keys/test_keys.c	4
