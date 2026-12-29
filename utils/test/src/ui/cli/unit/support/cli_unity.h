@@ -33,7 +33,7 @@ unsigned int cli_unity_finding(unsigned int found, const char *code, const char 
 int cli_unity_completes(const Completions *items, const char *label);
 // what completes the build file at `path` of the tree at `root` at the end of its text `text`
 const Completions *cli_unity_build_completed(const char *root, const char *path, const char *text);
-// the address of the server `name`: 127.0.0.1 and `port`, or the variable ORIOR_<name>_ADDRESS read as host:port where
+// the address of the server `name`: 127.0.0.1 and `port`, or the variable TABVLA_<name>_ADDRESS read as host:port where
 // it has a value; `host` NAME_MAX_LEN bytes
 void cli_unity_server(const char *name, unsigned int port, char *host, unsigned int *at);
 #endif

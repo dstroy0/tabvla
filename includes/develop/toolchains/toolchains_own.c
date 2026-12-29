@@ -30,7 +30,7 @@ int toolchains_own(const ToolchainsErrMsgFolderOnPathCfg *args)
                             .at = (unsigned long long)(cut - full), .set = "/\\");
     if (cut == full)
     {
-        mmgr_line_put(args->err_msg, command_line_message("toolchains-own.orior-s-program-no"));
+        mmgr_line_put(args->err_msg, command_line_message("toolchains-own.tabvla-s-program-no"));
         return 0;
     }
     cut[-1] = '\0';

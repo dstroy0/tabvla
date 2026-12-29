@@ -180,7 +180,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     char home[PATH_MAX_LEN];
     cli_check_folder("gui_sheet_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     cli_check(EMBED_CALL(window_block_size.init, BlockSizeCfg, .pages = window_block_pages(),
                          .width = CLI_CHECK_MONITOR_WIDTH, .height = CLI_CHECK_MONITOR_HEIGHT),
               "the block is reserved for the monitor");

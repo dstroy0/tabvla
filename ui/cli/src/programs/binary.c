@@ -88,8 +88,8 @@ typedef struct
     const CarcerMovableEntry *folders_cell;
     char *at;
     const char *path;
-    const CarcerMovableEntry *orior_path;
-    unsigned int orior_count;
+    const CarcerMovableEntry *tabvla_path;
+    unsigned int tabvla_count;
     CliBinaryReport *report;
     VerbaLinea *err_msg;
     CliBinaryCell *store;
@@ -494,10 +494,10 @@ EMBED_INLINE int cli_pe_read(const BinaryCtx *args)
         {
             library->found = CLI_FOUND_SYSTEM_PATH;
         }
-        else if (EMBED_CALL(cli_in_cell, BinaryCtx, .folders_cell = args->orior_path, .count = args->orior_count,
+        else if (EMBED_CALL(cli_in_cell, BinaryCtx, .folders_cell = args->tabvla_path, .count = args->tabvla_count,
                             .name = one.name, .at = library->at))
         {
-            library->found = CLI_FOUND_ORIOR_PATH;
+            library->found = CLI_FOUND_TABVLA_PATH;
         }
         else
         {
@@ -508,7 +508,7 @@ EMBED_INLINE int cli_pe_read(const BinaryCtx *args)
         }
         const int looked =
             library->has_at && ((library->found == CLI_FOUND_ADJACENT) || (library->found == CLI_FOUND_SYSTEM_PATH) ||
-                                (library->found == CLI_FOUND_ORIOR_PATH));
+                                (library->found == CLI_FOUND_TABVLA_PATH));
         unsigned long long more_size = 0ULL;
         const unsigned char *const more =
             looked ? EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = library->at,
@@ -540,10 +540,10 @@ EMBED_INLINE int cli_pe_read(const BinaryCtx *args)
     return 1;
 }
 
-int cli_binary_read(const CliBinaryPathOriorPathCfg *args)
+int cli_binary_read(const CliBinaryPathTabvlaPathCfg *args)
 {
     const char *path = args->path;
-    const CarcerMovableEntry *const orior_path = args->orior_path;
+    const CarcerMovableEntry *const tabvla_path = args->tabvla_path;
     CliBinaryReport *report = args->report;
     VerbaLinea *err_msg = args->err_msg;
     report->libraries = 0u;
@@ -575,8 +575,8 @@ int cli_binary_read(const CliBinaryPathOriorPathCfg *args)
     int read = 0;
     if ((size >= 2u) && (bytes[0] == 'M') && (bytes[1] == 'Z'))
     {
-        read = EMBED_CALL(cli_pe_read, BinaryCtx, .bytes = bytes, .size = size, .path = path, .orior_path = orior_path,
-                          .orior_count = args->count, .report = report, .err_msg = err_msg);
+        read = EMBED_CALL(cli_pe_read, BinaryCtx, .bytes = bytes, .size = size, .path = path, .tabvla_path = tabvla_path,
+                          .tabvla_count = args->count, .report = report, .err_msg = err_msg);
     }
     else if ((size >= 4u) && (memor.cmp(&(MemoriaCfg){.src = bytes,
                                                       .other = "\x7f"

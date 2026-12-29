@@ -212,7 +212,7 @@ void cli_check_server(const char *name, unsigned int port, char *host, unsigned 
 {
     char variable[64];
     VerbaLinea line = {variable, EMBED_SIZEOF(variable), 0ULL};
-    mmgr_line_put(&line, "ORIOR_");
+    mmgr_line_put(&line, "TABVLA_");
     mmgr_line_put(&line, name);
     mmgr_line_put(&line, "_ADDRESS");
     (void)mmgr_line_finish(&line);

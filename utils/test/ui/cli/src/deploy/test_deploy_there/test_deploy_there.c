@@ -6,7 +6,7 @@
 //
 // A place here is a folder of the case, hashed as it is. A place on another machine is a stand-in. It answers its
 // command with a listing of the case. The name of a place is a stand-in too. tabvla's own folder is a folder of the
-// case, which ORIOR_HOME names in this process
+// case, which TABVLA_HOME names in this process
 #if !defined(_WIN32)
 #include "platform/posix/posix_kernel.h"
 #endif
@@ -102,10 +102,10 @@ static void record_read(unsigned int index)
     cli_deploy_last_read(&(CliDeployErrMsgIndexCtx){.err_msg = &s_why, .index = index, .run = &s_run, .work = s_work});
 }
 
-// ORIOR_HOME set to `home`
+// TABVLA_HOME set to `home`
 static void home_set(const char *home)
 {
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
 }
 
 void setUp(void)
@@ -230,7 +230,7 @@ void test_a_record_path_past_its_room_or_of_a_key_past_its_room_is_none(void)
 
 void test_a_record_path_with_no_folder_of_tabvla_known_is_none(void)
 {
-    // ORIOR_HOME and each settings folder's variable read as unset where they are empty
+    // TABVLA_HOME and each settings folder's variable read as unset where they are empty
     static char s_saved[8][PATH_MAX_LEN];
     const unsigned int count = system_facts()->config_folder_count;
     TEST_ASSERT_TRUE(count <= 8u);

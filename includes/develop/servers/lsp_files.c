@@ -66,7 +66,7 @@ EMBED_INLINE void files_saved_path(const LspFilesCtx *args)
     char folder[PATH_MAX_LEN];
     char name[64];
     VerbaLinea name_line = {name, EMBED_SIZEOF(name), 0ULL};
-    mmgr_line_put(&name_line, "orior-lsp-");
+    mmgr_line_put(&name_line, "tabvla-lsp-");
     mmgr_line_decimal(&name_line, process_own(), 1u);
     mmgr_line_finish(&name_line);
     EMBED_CALL(folder_internal.temp_folder, FolderCtx, .folder_out = temporary);

@@ -43,7 +43,7 @@ int cli_check_completes(const Completions *items, const char *label);
 // what completes the end of `text`, an ASCII text of the build file at `path` of the tree at `root`
 const Completions *cli_check_build_completed(const char *root, const char *path, const char *text);
 // The server the tests of `name` reach, where one runs. Its host goes into `host`, NAME_MAX_LEN bytes, and its port
-// into `at`. They come from ORIOR_<name>_ADDRESS, `host:port`, else they are 127.0.0.1 and `port`
+// into `at`. They come from TABVLA_<name>_ADDRESS, `host:port`, else they are 127.0.0.1 and `port`
 void cli_check_server(const char *name, unsigned int port, char *host, unsigned int *at);
 // the checks' count and their failures printed: the code to exit with, 1 where one failed
 int cli_on_check(void);

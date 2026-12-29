@@ -48,13 +48,13 @@ static unsigned int manifest_given(const ToolchainsJsonNodesMoreCfg *args)
                       .text_more = args->text_more, .err_msg = &err_msg, .owner = g_toolchains_owner);
 }
 
-// The environment of the case, where it gives one: ORIOR_SH names the shell, and ORIOR_NOWHERE a program that is not
+// The environment of the case, where it gives one: TABVLA_SH names the shell, and TABVLA_NOWHERE a program that is not
 // there. Each other name is the tree's own
 static int s_environment_own;
 
 static int environment_read_given(const QueryNameValueCtx *args)
 {
-    static const char *const s_names[2][2] = {{"ORIOR_SH", "/bin/sh"}, {"ORIOR_NOWHERE", "/nonexistent/orior/tool"}};
+    static const char *const s_names[2][2] = {{"TABVLA_SH", "/bin/sh"}, {"TABVLA_NOWHERE", "/nonexistent/tabvla/tool"}};
     for (unsigned int at = 0u; s_environment_own && (at < 2u); at += 1u)
     {
         if (cellul.eq(&(CatenaFinitaCfg){
@@ -67,7 +67,7 @@ static int environment_read_given(const QueryNameValueCtx *args)
     return query_name_value_internal.environment_read(args);
 }
 
-// A case that runs a version command, or finds a tool by ORIOR_SH, needs /bin/sh, a POSIX shell. Windows has none,
+// A case that runs a version command, or finds a tool by TABVLA_SH, needs /bin/sh, a POSIX shell. Windows has none,
 // and the case ignores itself there
 static void shell_needed(void)
 {
@@ -262,7 +262,7 @@ void setUp(void)
     {
         s_home_set = 1;
         cli_unity_folder("toolchains_home", home);
-        (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+        (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     }
 }
 
@@ -324,14 +324,14 @@ void test_a_changed_path_searches_again(void)
 // names and one that lacks what it contains, and Python. Then a tool with no version, one with no id or name, one
 // with no id, one with a plain page, and a bare one
 static const char s_tools[] =
-    "[{\"id\":\"fake\",\"name\":\"Fake\",\"group\":\"g\",\"for\":\"f\",\"env\":\"ORIOR_SH\",\"programs\":[\"fake\"],"
+    "[{\"id\":\"fake\",\"name\":\"Fake\",\"group\":\"g\",\"for\":\"f\",\"env\":\"TABVLA_SH\",\"programs\":[\"fake\"],"
     "\"version\":[\"-c\",\"echo Fake tool; echo version 1.2.3\"],\"install\":{\"any\":\"https://fake.example/\"},"
     "\"setup\":{\"any\":\"echo set up\"},\"uses\":[7,\"*.fk\"],\"formats\":[\"fk\"]},"
     "{\"id\":\"pathy\",\"name\":\"Pathy\",\"programs\":[7,\"pathy\"],\"notIn\":[7,\"skipme\",\"zzzz\"],\"contains\":"
     "\"inner\","
     "\"version\":[\"-c\",\"true\"],\"needed\":true},"
     "{\"id\":\"python\",\"programs\":[\"python-none\"],\"uses\":[\"py\",\"*.py\"]},"
-    "{\"id\":\"quiet\",\"env\":\"ORIOR_SH\"},{\"env\":\"ORIOR_NOWHERE\",\"version\":[\"-v\"]},"
+    "{\"id\":\"quiet\",\"env\":\"TABVLA_SH\"},{\"env\":\"TABVLA_NOWHERE\",\"version\":[\"-v\"]},"
     "{\"name\":\"No id\",\"programs\":\"one\"},"
     "{\"id\":\"plain\",\"install\":{\"any\":\"http://plain.example/\"}},"
     "{\"id\":\"bare\",\"programs\":[\"bare-none\"]}]";
@@ -507,18 +507,18 @@ static void versions_own(void)
 {
     VerbaLinea line = {s_versions, EMBED_SIZEOF(s_versions), 0ULL};
     mmgr_line_put(
-        &line, "[{\"id\":\"dotted\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"echo Fake tool; echo version 1.2.3\"]},"
-               "{\"id\":\"first\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"echo; echo '  first line  '; echo 'ab12 "
+        &line, "[{\"id\":\"dotted\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"echo Fake tool; echo version 1.2.3\"]},"
+               "{\"id\":\"first\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"echo; echo '  first line  '; echo 'ab12 "
                "v1.x'\"]},"
-               "{\"id\":\"nul\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"printf abc; head -c 1 /dev/zero\"]},"
-               "{\"id\":\"empty\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"true\"]},"
-               "{\"id\":\"errors\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"echo 4.5.6 >&2\"]},"
-               "{\"id\":\"huge\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"yes a | head -c 300000\", 7]},"
-               "{\"id\":\"sleeps\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"sleep 30\"]},"
-               "{\"id\":\"absent\",\"env\":\"ORIOR_NOWHERE\",\"version\":[\"-v\"]},"
-               "{\"id\":\"unasked\",\"env\":\"ORIOR_SH\"},"
+               "{\"id\":\"nul\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"printf abc; head -c 1 /dev/zero\"]},"
+               "{\"id\":\"empty\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"true\"]},"
+               "{\"id\":\"errors\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"echo 4.5.6 >&2\"]},"
+               "{\"id\":\"huge\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"yes a | head -c 300000\", 7]},"
+               "{\"id\":\"sleeps\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"sleep 30\"]},"
+               "{\"id\":\"absent\",\"env\":\"TABVLA_NOWHERE\",\"version\":[\"-v\"]},"
+               "{\"id\":\"unasked\",\"env\":\"TABVLA_SH\"},"
                "{\"id\":\"lost\",\"programs\":[\"lost-none\"],\"version\":[\"-v\"]},"
-               "{\"id\":\"long\",\"env\":\"ORIOR_SH\",\"version\":[\"-c\",\"echo ");
+               "{\"id\":\"long\",\"env\":\"TABVLA_SH\",\"version\":[\"-c\",\"echo ");
     for (unsigned int at = 0u; at < 130u; at += 1u)
     {
         mmgr_line_put(&line, "\xc3\xa9");

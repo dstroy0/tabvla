@@ -34,7 +34,7 @@ function filled(value, fallback) {
 
 // The settings read, the defaults filled in.
 async function settingsRead() {
-  const retained = await orior.settings.read().catch(() => null);
+  const retained = await tabvla.settings.read().catch(() => null);
   sonar.settings = filled(retained ?? {}, DEFAULTS);
   return sonar.settings;
 }
@@ -43,9 +43,9 @@ async function settingsRead() {
 async function settingsChanged(change) {
   const settings = sonar.settings ?? (await settingsRead());
   change(settings);
-  await orior.settings.write(settings);
+  await tabvla.settings.write(settings);
   if (sonar.started) {
-    await orior.server.notify("workspace/didChangeConfiguration", { settings: {} });
+    await tabvla.server.notify("workspace/didChangeConfiguration", { settings: {} });
   }
 }
 
@@ -69,7 +69,7 @@ function configuration() {
   return Object.fromEntries(Object.entries(section).filter(([, value]) => value !== null && value !== undefined));
 }
 
-orior.server.on("workspace/configuration", async ({ items }) => {
+tabvla.server.on("workspace/configuration", async ({ items }) => {
   await (sonar.settings ? null : settingsRead());
   return (items ?? []).map((item) => {
     sonar.folder ??= item?.scopeUri ?? null;
@@ -95,8 +95,8 @@ function tokenKey(connection) {
   return region + connection.organizationKey;
 }
 
-orior.server.on("sonarlint/getTokenForServer", async (serverOrOrganization) =>
-  orior.secrets.read(String(serverOrOrganization)),
+tabvla.server.on("sonarlint/getTokenForServer", async (serverOrOrganization) =>
+  tabvla.secrets.read(String(serverOrOrganization)),
 );
 
 // The JVM's own arguments that the settings give, each as the server starts with it.

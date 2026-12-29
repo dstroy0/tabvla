@@ -360,7 +360,7 @@ void test_the_tree_s_files_are_checked_as_the_disk_stores_them(void)
     cli_unity_file(s_root, "empty.json", "{}");
     cli_unity_file(s_root, "had.json", "{}");
     cli_unity_file(s_root, "bad.json", "\xff\xfe");
-    checked_put(full_of("had.json"), "{\"orior\":[[\"x\"]]}");
+    checked_put(full_of("had.json"), "{\"tabvla\":[[\"x\"]]}");
     const char *const files[6] = {"a.json", "a.py", "empty.json", "had.json", "bad.json", "gone.json"};
     tree_checked(files, 6u);
     TEST_ASSERT_EQUAL_UINT(1u, s_jobs);
@@ -385,8 +385,8 @@ void test_a_file_had_findings_only_where_tabvla_s_were_a_list_of_some(void)
 {
     cli_unity_file(s_root, "had.json", "{}");
     const char *const files[1] = {"had.json"};
-    static const char *const s_records[5] = {"{\"orior\":[]}", "{\"orior\":[ ]}", "{\"orior\":\"x\"}",
-                                             "{\"other\":[1]}", "{\"orior\":  "};
+    static const char *const s_records[5] = {"{\"tabvla\":[]}", "{\"tabvla\":[ ]}", "{\"tabvla\":\"x\"}",
+                                             "{\"other\":[1]}", "{\"tabvla\":  "};
     for (unsigned int at = 0u; at < 5u; at += 1u)
     {
         checked_put(full_of("had.json"), s_records[at]);
@@ -409,7 +409,7 @@ void test_a_tree_with_no_file_tabvla_reads_or_whose_cells_the_pool_refuses_runs_
 void test_a_file_whose_record_cell_the_pool_refuses_had_no_findings(void)
 {
     cli_unity_file(s_root, "had.json", "{}");
-    checked_put(full_of("had.json"), "{\"orior\":[[\"x\"]]}");
+    checked_put(full_of("had.json"), "{\"tabvla\":[[\"x\"]]}");
     const char *const files[1] = {"had.json"};
     // the job's cell, then the cell of the record read
     s_cell_refused = 2u;
@@ -442,7 +442,7 @@ void test_a_record_of_no_bytes_or_whose_list_never_closes_had_no_findings(void)
 {
     cli_unity_file(s_root, "had.json", "{}");
     const char *const files[1] = {"had.json"};
-    static const char *const s_records[3] = {"", "{\"orior\":[", "{\"orior\":[   "};
+    static const char *const s_records[3] = {"", "{\"tabvla\":[", "{\"tabvla\":[   "};
     for (unsigned int at = 0u; at < 3u; at += 1u)
     {
         checked_put(full_of("had.json"), s_records[at]);

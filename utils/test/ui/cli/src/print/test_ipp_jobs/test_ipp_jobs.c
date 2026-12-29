@@ -7,7 +7,7 @@
 // Its cases come from the first suite test_ipp.
 //
 // test_ipp.c: IPP: a message reads back as written, an address gives its host, port and path, and a CUPS server lists
-// its printers, accepts a job and cancels one. The server tests run where ORIOR_CUPS names a server as host:port
+// its printers, accepts a job and cancels one. The server tests run where TABVLA_CUPS names a server as host:port
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
 #include "text/text.h"
@@ -34,14 +34,14 @@ static char s_host[NAME_MAX_LEN];
 
 static unsigned int s_port;
 
-// the CUPS server ORIOR_CUPS names in s_host and s_port, the test ignored where it names none
+// the CUPS server TABVLA_CUPS names in s_host and s_port, the test ignored where it names none
 static void server_required(void)
 {
     char named[NAME_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_CUPS",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_CUPS",
                     .value_out = named, .capacity = EMBED_SIZEOF(named)))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_CUPS names no server");
+        TEST_IGNORE_MESSAGE("TABVLA_CUPS names no server");
     }
     char *const colon =
         EMBED_CALL(text_byte.last, TextByteCfg, .text = named, .length_value = CLI_UNITY_LENGTH(named), .byte = ':');
@@ -55,7 +55,7 @@ static void server_required(void)
     }
     if ((colon == EMBED_NULL) || (s_port == 0u) || (s_port > 65535u))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_CUPS names no host:port");
+        TEST_IGNORE_MESSAGE("TABVLA_CUPS names no host:port");
     }
     colon[0] = '\0';
     memor.cpy(&(MemoriaCfg){.dst = s_host, .src = named, .bytes = CLI_UNITY_LENGTH(named) + 1ULL});
@@ -102,7 +102,7 @@ static void printer_found(void)
 static void document_created(void)
 {
     static const char s_listing[] = "{\"title\":\"ipp test\",\"lines\":[{\"number\":1,\"runs\":[{\"text\":\"printed by "
-                                    "orior\",\"color\":\"#000000\"}]}],\"tab\":4}";
+                                    "tabvla\",\"color\":\"#000000\"}]}],\"tab\":4}";
     unsigned int read = JSON_NONE;
     const Json *const json = cli_unity_parsed(s_listing, EMBED_SIZEOF(s_listing) - 1u, &read);
     CliPrintListing *listing = EMBED_NULL;
@@ -184,7 +184,7 @@ void test_a_canceled_job_ended(void)
 void test_a_format_the_printer_does_not_accept_is_refused(void)
 {
     printer_found();
-    CliIppJob job = {"impero format test", "application/x-orior-none", 1u, 0, 1, "iso_a4_210x297mm"};
+    CliIppJob job = {"impero format test", "application/x-tabvla-none", 1u, 0, 1, "iso_a4_210x297mm"};
     int id = 0;
     TEST_ASSERT_FALSE(EMBED_CALL(cli_ipp_size_err_msg.print, CliIppSizeErrMsgCfg, .uri = s_uri, .job = &job,
                                  .document = (const unsigned char *)"x", .size = 1ULL, .id_pointer = &id,

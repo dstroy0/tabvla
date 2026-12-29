@@ -248,7 +248,7 @@ void test_the_nearest_configuration_is_offered(void)
                    .array = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = s_json,
                                        .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                             .json_read = s_json, .object = typo, .name = "data"),
-                                       .name = "orior"),
+                                       .name = "tabvla"),
                    .index = 0u);
     TEST_ASSERT_EQUAL_STRING("Change to implementation", cli_unity_member_text(fix, "title"));
 }
@@ -261,7 +261,7 @@ void test_the_nearest_alias_replaces_the_wrong_one(void)
                    .array = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = s_json,
                                        .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                             .json_read = s_json, .object = cor, .name = "data"),
-                                       .name = "orior"),
+                                       .name = "tabvla"),
                    .index = 0u);
     TEST_ASSERT_EQUAL_STRING(
         "groovy.core",
@@ -394,7 +394,7 @@ static unsigned int first_fix(unsigned int finding)
                           EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = maven_s_json,
                                      .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                           .json_read = maven_s_json, .object = finding, .name = "data"),
-                                     .name = "orior"),
+                                     .name = "tabvla"),
                       .index = 0u);
 }
 
@@ -716,7 +716,7 @@ void test_the_nearest_version_is_offered(void)
         EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = version_catalog_s_json,
                    .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                         .json_read = version_catalog_s_json, .object = grovy, .name = "data"),
-                   .name = "orior");
+                   .name = "tabvla");
     TEST_ASSERT_EQUAL_STRING(
         "Change to groovy",
         cli_unity_member_text(EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg,
@@ -733,7 +733,7 @@ void test_a_snapshot_offers_the_command_that_refreshes_it(void)
                        json_tree_object.json_member, JsonTreeObjectCfg, .json_read = version_catalog_s_json,
                        .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                             .json_read = version_catalog_s_json, .object = snapshot, .name = "data"),
-                       .name = "orior"),
+                       .name = "tabvla"),
                    .index = 0u);
     TEST_ASSERT_EQUAL_STRING(
         "gradle --refresh-dependencies dependencies",

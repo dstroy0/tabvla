@@ -446,7 +446,7 @@ EMBED_INLINE int install_defaults(const InstallCtx *args)
     char home[PATH_MAX_LEN];
     if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home))
     {
-        mmgr_line_put(args->cfg->err_msg, command_line_message("install.orior-s-folder-could"));
+        mmgr_line_put(args->cfg->err_msg, command_line_message("install.tabvla-s-folder-could"));
         return 0;
     }
     if (!EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = home))

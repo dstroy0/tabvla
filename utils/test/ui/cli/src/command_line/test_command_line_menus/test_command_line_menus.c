@@ -430,7 +430,7 @@ void test_a_menu_that_splits_its_jobs_names_each_subject_once(void)
 void test_a_menu_of_jobs_with_no_tree_says_there_is_no_project(void)
 {
     TEST_ASSERT_EQUAL_INT(NO_CODE, lines_of(1u, EMBED_NULL));
-    const char *const why = command_line_message("command-line.no-orior-project-here");
+    const char *const why = command_line_message("command-line.no-tabvla-project-here");
     CLI_TEST_ASSERT_CONTAINS(why, s_said);
     CLI_TEST_ASSERT_NOT_CONTAINS("catalog:", s_said);
 }

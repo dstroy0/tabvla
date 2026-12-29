@@ -147,7 +147,7 @@ int cli_containers_act(const CliContainersCfg *args)
     const char *const arguments[2] = {args->act, args->name};
     RunResult *const run_result = run_result_alloc();
     const int acted = EMBED_CALL(cli_containers_variable_internal.tool, CliContainersVariableCtx,
-                                 .variable = "ORIOR_DOCKER", .program = "docker", .request = arguments, .count = 2u,
+                                 .variable = "TABVLA_DOCKER", .program = "docker", .request = arguments, .count = 2u,
                                  .run_result = run_result, .err_msg = args->err_msg);
     EMBED_CALL(words_internal.run_result_free, WordsCtx, .run_result = run_result);
     return acted;
@@ -161,7 +161,7 @@ int cli_containers_logs(const CliContainersOutLineCfg *args)
     mmgr_line_finish(&count);
     const char *const arguments[4] = {"logs", "--tail", lines, args->name};
     RunResult *const run_result = run_result_alloc();
-    if (!EMBED_CALL(cli_tool_run, ContainersCtx, .variable = "ORIOR_DOCKER", .program = "docker", .request = arguments,
+    if (!EMBED_CALL(cli_tool_run, ContainersCtx, .variable = "TABVLA_DOCKER", .program = "docker", .request = arguments,
                     .count = 4u, .run_result = run_result, .err_msg = args->err_msg))
     {
         EMBED_CALL(words_internal.run_result_free, WordsCtx, .run_result = run_result);
@@ -203,7 +203,7 @@ int cli_containers_run_in(const CliContainersOutLineCfg *args)
 {
     const char *const arguments[5] = {"exec", args->name, "sh", "-c", args->line};
     RunResult *const run_result = run_result_alloc();
-    if (!EMBED_CALL(cli_tool_run, ContainersCtx, .variable = "ORIOR_DOCKER", .program = "docker", .request = arguments,
+    if (!EMBED_CALL(cli_tool_run, ContainersCtx, .variable = "TABVLA_DOCKER", .program = "docker", .request = arguments,
                     .count = 5u, .run_result = run_result, .err_msg = args->err_msg))
     {
         EMBED_CALL(words_internal.run_result_free, WordsCtx, .run_result = run_result);

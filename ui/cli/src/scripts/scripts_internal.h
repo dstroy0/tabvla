@@ -29,8 +29,8 @@ typedef struct
 // the path of `name` in the folder `leaf` of tabvla's own folder into `path_out`, sized for PATH_MAX_LEN. The call
 // makes the folder where it is not there: 1, or 0 with why given
 int cli_scripts_path(const CliScriptsPathCtx *args);
-// the call `orior/call` of the host of the plugin `id`, `size` bytes of JSON `params` {name, args}, on the reading
-// thread of the server `lsp`. The call's result goes into `answer`, or `{"oriorError": why}`. A call that waits on the
+// the call `tabvla/call` of the host of the plugin `id`, `size` bytes of JSON `params` {name, args}, on the reading
+// thread of the server `lsp`. The call's result goes into `answer`, or `{"tabvlaError": why}`. A call that waits on the
 // reader's answer writes nothing, and its answer goes to `lsp` later (scripts_calls.c)
 void cli_scripts_call(const CliScriptsCallCtx *args);
 // One call of a plugin's programs. It holds the plugin `id`, its host `lsp`, and the tree's top `root`, EMBED_NULL

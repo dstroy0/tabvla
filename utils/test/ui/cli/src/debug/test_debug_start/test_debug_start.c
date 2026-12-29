@@ -620,7 +620,7 @@ void test_a_recording_replays_in_impero_with_the_tests_python(void)
     s_python = "/usr/bin/python3";
     TEST_ASSERT_TRUE(planned("{\"type\":\"record\",\"path\":\"run.rec\"}", "{}"));
     TEST_ASSERT_TRUE(s_plan.recording);
-    TEST_ASSERT_EQUAL_STRING(command_line_message("debug-start.orior-recorder"), s_plan.tool);
+    TEST_ASSERT_EQUAL_STRING(command_line_message("debug-start.tabvla-recorder"), s_plan.tool);
     TEST_ASSERT_EQUAL_STRING("", s_plan.program);
     TEST_ASSERT_EQUAL_STRING("run.rec", s_plan.name);
     TEST_ASSERT_EQUAL_STRING("launch", s_plan.request);

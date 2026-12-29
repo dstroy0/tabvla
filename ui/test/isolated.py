@@ -77,7 +77,7 @@ class Window:
         self.display = display or harness_window.display_numbered(1)
         self.log = open(run / "window.log", "ab")
         self.env = dict(os.environ)
-        self.env.update({"ORIOR_HOME": str(self.home), "ORIOR_ROOT": str(self.tree), "ORIOR_NO_REPORTS": "1"})
+        self.env.update({"TABVLA_HOME": str(self.home), "TABVLA_ROOT": str(self.tree), "TABVLA_NO_REPORTS": "1"})
         self.start()
 
     def start(self):

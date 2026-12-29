@@ -4,8 +4,8 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/databases/mysql.c
 //
-// The live cases run on the server that tabvla's tests sign in to, MySQL or MariaDB. ORIOR_<name>_ADDRESS gives its
-// address, else it is 127.0.0.1:3306. ORIOR_<name>_PASSWORD gives the password of root. With no such server, the
+// The live cases run on the server that tabvla's tests sign in to, MySQL or MariaDB. TABVLA_<name>_ADDRESS gives its
+// address, else it is 127.0.0.1:3306. TABVLA_<name>_PASSWORD gives the password of root. With no such server, the
 // suite ignores these cases
 #include "text/digest.h"
 #include "ui/cli/src/databases/mysql.h"

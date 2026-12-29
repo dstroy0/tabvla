@@ -9,17 +9,17 @@
 # bench, by its name. The compiler is CC where the caller sets it, else clang.
 set -u
 # The checks are guests of the machine: they run niced, below the window and the host's own work.
-if [ -z "${ORIOR_GUEST:-}" ]; then
-    ORIOR_GUEST=1 exec nice -n 9 "$0" "$@"
+if [ -z "${TABVLA_GUEST:-}" ]; then
+    TABVLA_GUEST=1 exec nice -n 9 "$0" "$@"
 fi
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOP="$(cd "$HERE/../../../../.." && pwd)"
 # The folder of the checks, and the folder under build/ that they run in. A caller such as vector_test.sh sets
-# ORIOR_CHECKS and ORIOR_CHECKS_RUN, and the script runs the checks of that folder in place of its own. The path of the
+# TABVLA_CHECKS and TABVLA_CHECKS_RUN, and the script runs the checks of that folder in place of its own. The path of the
 # folder takes the form that TOP has
-CHECKS="$(cd "${ORIOR_CHECKS:-$HERE}" && pwd)" || exit 1
-CHECKS_RUN="${ORIOR_CHECKS_RUN:-gui_test}"
+CHECKS="$(cd "${TABVLA_CHECKS:-$HERE}" && pwd)" || exit 1
+CHECKS_RUN="${TABVLA_CHECKS_RUN:-gui_test}"
 CLI_CHECKS="$TOP/utils/test/src/ui/cli"
 WINDOW="$TOP/ui/gui/src"
 VIEW=("$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/text/utf8" "$TOP/includes/develop/coverage" "$TOP/deps/base/includes/graphics/font" "$TOP/deps/export/includes/graphics/raster" "$TOP/deps/window/includes/graphics/frame_buffer" "$TOP/deps/window/includes/graphics/glass" "$TOP/deps/window/includes/window" "$TOP/deps/window/includes/graphics/compositor" "$TOP/deps/window/includes/graphics/vector")
@@ -65,13 +65,13 @@ WINDOW_WORDS=('-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)par
 source "$HERE/../sanitized.sh"
 source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
 source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
-# ORIOR_COVERAGE=1 builds the checks for the scan, as ui/cli/build.sh builds its own objects for it. Each module
+# TABVLA_COVERAGE=1 builds the checks for the scan, as ui/cli/build.sh builds its own objects for it. Each module
 # compiles with the counters of gcov, into build/gui_test-coverage. Each check links the library that build.sh
 # builds for coverage, which holds the runtime of the counters, linux_gcov.c, on Linux. No object is bitcode, as gcov
 # reads the objects as the compiler made them. A check that ends adds the counts of its modules to their .gcda
 COVERAGE_SUFFIX=""
 COVERAGE_WORDS=()
-if [ -n "${ORIOR_COVERAGE:-}" ]; then
+if [ -n "${TABVLA_COVERAGE:-}" ]; then
     COVERAGE_SUFFIX="-coverage"
     COVERAGE_WORDS=(--coverage -fprofile-update=atomic)
     LTO_WORDS=()
@@ -82,13 +82,13 @@ fi
 bash "$TOP/ui/cli/build.sh" "$HOST" || { echo "test exit 1"; exit 1; }
 CLI_NAME="$(awk -F'\t' '$1 == "cli" { print $2 }' "$TOP/bin_names.tsv")"
 LIBRARY="$TOP/build/cli/$HOST$SANITIZE_SUFFIX$COVERAGE_SUFFIX/lib$CLI_NAME.a"
-export ORIOR_IMP="$TOP/build/cli/$HOST$SANITIZE_SUFFIX$COVERAGE_SUFFIX/$CLI_NAME$SUFFIX"
+export TABVLA_IMP="$TOP/build/cli/$HOST$SANITIZE_SUFFIX$COVERAGE_SUFFIX/$CLI_NAME$SUFFIX"
 RUN="$TOP/build/$CHECKS_RUN$SANITIZE_SUFFIX$COVERAGE_SUFFIX"
 mkdir -p "$RUN"
 sanitized_checks_begin
 # Each check saves its state in a new folder of its own. No check reads or writes the reader's state, and no check
 # reads what another saved
-export ORIOR_HOME="$RUN/home"
+export TABVLA_HOME="$RUN/home"
 # Each git that a check starts signs no commit, whatever the reader's own git sets. A commit of a check is in a tree of
 # the check, and a key of the reader has no part in it. Git leaves the line ends of its files as the check wrote them
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
@@ -328,8 +328,8 @@ for test in "${TESTS[@]}"; do
         echo "test exit 1"
         continue
     fi
-    rm -rf "$ORIOR_HOME"
-    mkdir -p "$ORIOR_HOME"
+    rm -rf "$TABVLA_HOME"
+    mkdir -p "$TABVLA_HOME"
     (cd "$RUN" && "./$name$SUFFIX")
     sanitized_exit "$name" "$RUN" "$?"
     echo "test exit $?"

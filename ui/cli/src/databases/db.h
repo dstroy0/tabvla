@@ -9,7 +9,7 @@
 // goes to the system's keychain, and never to a file.
 //
 // A connection through ssh goes through the system's ssh with the reader's own config, keys and agent, or the ssh that
-// ORIOR_SSH names. A tree on another machine does the same. The code makes a link whose connection broke again,
+// TABVLA_SSH names. A tree on another machine does the same. The code makes a link whose connection broke again,
 // tunnel and all, at the next statement.
 //
 // The code buffers a statement's rows as it reads them, a page at a time as the grid asks for them. The rest wait in

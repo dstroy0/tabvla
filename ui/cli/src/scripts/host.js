@@ -1,14 +1,14 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // host.js: the host of one script plugin. The window starts it with Node's permission model, and the host reads no
-// file but itself. The plugin's code runs in a context of its own. That context holds `orior`, `console` and the
-// timers, and no `require`, `process` or `fetch`. The context and the host refuse code made from a string.
+// file but itself. The plugin's code runs in a context of its own. That context holds `tabvla`, `console` and the
+// timers, and no `require`, `process` or `fetch`. The name `orior` in it is the same object. The context and the host refuse code made from a string.
 //
 // The host and the window speak over the standard input and output, each message framed as the Language Server
 // Protocol frames it. The window sends `initialize` with the plugin's id, its code and its stored state. Then it sends
-// `orior/ask` for each ask, and `orior/saveState` for the state to store before `shutdown`. The host sends `orior/call` for
-// each `orior.*` call that the plugin makes. A call that the window refuses answers `{oriorError}`. The window sends
-// `orior/process` for each piece of a program's output and for its end (scripts.c, scripts_calls.c,
+// `tabvla/ask` for each ask, and `tabvla/saveState` for the state to store before `shutdown`. The host sends `tabvla/call` for
+// each `tabvla.*` call that the plugin makes. A call that the window refuses answers `{tabvlaError}`. The window sends
+// `tabvla/process` for each piece of a program's output and for its end (scripts.c, scripts_calls.c,
 // scripts_processes.c)
 "use strict";
 const vm = require("node:vm");
@@ -31,19 +31,19 @@ function written(message) {
   process.stdout.write(body);
 }
 
-// one `orior.*` call sent to the window: a promise of its result
+// one `tabvla.*` call sent to the window: a promise of its result
 function called(name, args) {
   const id = next;
   next += 1;
   return new Promise((resolve, reject) => {
     waiting.set(id, {
       resolve: (result) =>
-        result !== null && typeof result === "object" && "oriorError" in result
-          ? reject(new Error(String(result.oriorError)))
+        result !== null && typeof result === "object" && "tabvlaError" in result
+          ? reject(new Error(String(result.tabvlaError)))
           : resolve(result),
       reject,
     });
-    written({ jsonrpc: "2.0", id, method: "orior/call", params: { name, args } });
+    written({ jsonrpc: "2.0", id, method: "tabvla/call", params: { name, args } });
   });
 }
 
@@ -108,7 +108,7 @@ function spawned(command, words, options) {
   return dummy;
 }
 
-// one notification `orior/process` of the window: a piece of a program's output or errors, or its end
+// one notification `tabvla/process` of the window: a piece of a program's output or errors, or its end
 function processed(params) {
   const one = processes.get(Number(params?.key));
   if (one === undefined) {
@@ -135,7 +135,8 @@ function registered(source, name, fn) {
     handlers.event.set(name, list);
     return;
   }
-  handlers[source].set(String(name), fn);
+  // a server method that a plugin names under `orior/` goes in under `tabvla/`
+  handlers[source].set(String(name).replace(/^orior\//, "tabvla/"), fn);
 }
 
 // The families of calls that the window answers. Each call goes to the window under its dotted name
@@ -154,26 +155,26 @@ const FAMILIES = {
   net: ["request"],
 };
 
-// the `orior` that the plugin sees
-function oriorMade() {
-  const orior = {};
+// the `tabvla` that the plugin sees
+function tabvlaMade() {
+  const tabvla = {};
   for (const [family, names] of Object.entries(FAMILIES)) {
-    orior[family] = {};
+    tabvla[family] = {};
     for (const name of names) {
-      orior[family][name] = (...args) => called(`${family}.${name}`, args);
+      tabvla[family][name] = (...args) => called(`${family}.${name}`, args);
     }
   }
-  orior.open = (...args) => called("open", args);
-  orior.browse = (...args) => called("browse", args);
-  orior.on = (name, fn) => registered("event", name, fn);
-  orior.commands = { on: (id, fn) => registered("command", id, fn) };
-  orior.server.on = (method, fn) => registered("server", method, fn);
-  orior.process = Object.freeze({ spawn: spawned });
-  orior.saveState = (fn) => {
+  tabvla.open = (...args) => called("open", args);
+  tabvla.browse = (...args) => called("browse", args);
+  tabvla.on = (name, fn) => registered("event", name, fn);
+  tabvla.commands = { on: (id, fn) => registered("command", id, fn) };
+  tabvla.server.on = (method, fn) => registered("server", method, fn);
+  tabvla.process = Object.freeze({ spawn: spawned });
+  tabvla.saveState = (fn) => {
     stateSaver = typeof fn === "function" ? fn : null;
   };
-  Object.defineProperty(orior, "state", { get: () => stored, enumerable: true });
-  return Object.freeze(orior);
+  Object.defineProperty(tabvla, "state", { get: () => stored, enumerable: true });
+  return Object.freeze(tabvla);
 }
 
 // a line that the plugin logs, sent to the window as the protocol's log message
@@ -184,9 +185,11 @@ function logged(type, args) {
 
 // The plugin's code run as one script in the plugin's context
 function loaded(id, code) {
+  const made = tabvlaMade();
   const context = vm.createContext(
     {
-      orior: oriorMade(),
+      tabvla: made,
+      orior: made,
       console: {
         log: (...a) => logged(4, a),
         info: (...a) => logged(3, a),
@@ -236,7 +239,7 @@ async function answered(method, params) {
     loaded(String(options.id ?? "plugin"), String(options.code ?? ""));
     return {
       capabilities: {
-        orior: {
+        tabvla: {
           commands: [...handlers.command.keys()],
           events: [...handlers.event.keys()],
           server: [...handlers.server.keys()],
@@ -244,10 +247,10 @@ async function answered(method, params) {
       },
     };
   }
-  if (method === "orior/ask") {
+  if (method === "tabvla/ask") {
     return asked(params);
   }
-  if (method === "orior/saveState") {
+  if (method === "tabvla/saveState") {
     return stateSaver === null ? null : ((await stateSaver()) ?? null);
   }
   if (method === "shutdown") {
@@ -273,7 +276,7 @@ async function received(message) {
   if (message.method === "exit") {
     process.exit(0);
   }
-  if (message.method === "orior/process") {
+  if (message.method === "tabvla/process") {
     processed(message.params);
     return;
   }

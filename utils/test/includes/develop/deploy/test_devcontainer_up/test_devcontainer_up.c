@@ -249,7 +249,7 @@ void test_an_image_with_no_container_runs_one_with_its_mounts_and_runs_its_comma
     static const DockerRun s_made[4] = {{1, "", 1LL}, {1, "", 0LL}, {1, "", 0LL}, {1, "", 0LL}};
     scripted(s_made, 4u);
     TEST_ASSERT_TRUE(upped());
-    TEST_ASSERT_EQUAL_STRING("docker run -d --name box --label orior.tree=/tree --mount "
+    TEST_ASSERT_EQUAL_STRING("docker run -d --name box --label tabvla.tree=/tree --mount "
                              "type=bind,source=/tree,target=/work -e A=1 --mount type=volume,target=/v --init -u dev "
                              "--entrypoint /bin/sh img -c " CONTAINER_IDLE_SCRIPT,
                              s_ran[1]);

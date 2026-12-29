@@ -433,10 +433,10 @@ int cli_at_terminal_run(const CliAtTerminalCommandCfg *args)
 {
     int none = 0;
     const int ran = at_terminal_run_with(args, &none);
-    // The command's telemetry line to the error stream where ORIOR_TELEMETRY names a value, as the window writes its
+    // The command's telemetry line to the error stream where TABVLA_TELEMETRY names a value, as the window writes its
     // own: `command <chain> terminal <outcome>`. The outcome is ran, refused where it failed, or none
     char telemetry[8];
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TELEMETRY",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TELEMETRY",
                    .value_out = telemetry, .capacity = EMBED_SIZEOF(telemetry)) &&
         (telemetry[0] != '\0'))
     {

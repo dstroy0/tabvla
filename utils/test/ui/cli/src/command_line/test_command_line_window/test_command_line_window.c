@@ -13,17 +13,18 @@
 
 // ---- the stand-ins ----
 
-// the far tree that ORIOR_REMOTE names and the far imp that ORIOR_REMOTE_IMP names, each EMBED_NULL for none
+// the far tree that TABVLA_REMOTE names and the far imp that TABVLA_REMOTE_IMP names, each EMBED_NULL for none
 static const char *s_remote;
 static const char *s_imp;
 
 static int environment_read_given(const QueryNameValueCtx *args)
 {
-    const char *const value =
-        cellul.eq(&(CatenaFinitaCfg){
-            .src = args->name, .cap = NAME_MAX_LEN, .other = "ORIOR_REMOTE", .other_cap = EMBED_SIZEOF("ORIOR_REMOTE")})
-            ? s_remote
-            : s_imp;
+    const char *const value = cellul.eq(&(CatenaFinitaCfg){.src = args->name,
+                                                           .cap = NAME_MAX_LEN,
+                                                           .other = "TABVLA_REMOTE",
+                                                           .other_cap = EMBED_SIZEOF("TABVLA_REMOTE")})
+                                  ? s_remote
+                                  : s_imp;
     if (value != EMBED_NULL)
     {
         (void)cellul.copy(&(CatenaFinitaCfg){.dst = args->value_out, .src = value, .cap = args->capacity});
@@ -93,7 +94,7 @@ void tearDown(void)
 {
 }
 
-// the remote mode begun where ORIOR_REMOTE names `remote`, EMBED_NULL for none: what the call returns, with why in
+// the remote mode begun where TABVLA_REMOTE names `remote`, EMBED_NULL for none: what the call returns, with why in
 // s_why
 static int begun(const char *remote)
 {
@@ -129,11 +130,11 @@ void test_a_far_tree_in_a_container_or_a_distribution_begins_with_no_user(void)
     TEST_ASSERT_EQUAL_STRING("", s_user);
 }
 
-void test_the_far_imp_is_the_one_that_orior_remote_imp_names(void)
+void test_the_far_imp_is_the_one_that_tabvla_remote_imp_names(void)
 {
-    s_imp = "/opt/orior/imp";
+    s_imp = "/opt/tabvla/imp";
     TEST_ASSERT_TRUE(begun("me@host:/srv/tree"));
-    TEST_ASSERT_EQUAL_STRING("/opt/orior/imp sessions remote-serve '/srv/tree'", s_command);
+    TEST_ASSERT_EQUAL_STRING("/opt/tabvla/imp sessions remote-serve '/srv/tree'", s_command);
 }
 
 void test_no_far_tree_an_address_that_does_not_read_or_ssh_with_no_user_begins_nothing(void)
@@ -153,7 +154,7 @@ void test_a_command_past_its_room_says_so_and_a_mode_that_does_not_begin_says_wh
     static char s_far[PATH_MAX_LEN];
     VerbaLinea far = {s_far, EMBED_SIZEOF(s_far), 0ULL};
     mmgr_line_put(&far, "me@host:/");
-    // the longest address that ORIOR_REMOTE holds, whose quoted folder and the longest imp pass the command's room
+    // the longest address that TABVLA_REMOTE holds, whose quoted folder and the longest imp pass the command's room
     for (unsigned int at = 0u; at < (PATH_MAX_LEN - 10u); at += 1u)
     {
         mmgr_line_ch(&far, 'f');

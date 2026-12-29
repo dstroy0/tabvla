@@ -156,7 +156,7 @@ static int cli_menu_lines_with(const CommandLineWordCtx *args, CliMenuLinesCell 
     if (args->root == EMBED_NULL)
     {
         EMBED_CALL(command_line_internal.err, CommandLineCommandLineCtx,
-                   .text = command_line_message("command-line.no-orior-project-here"));
+                   .text = command_line_message("command-line.no-tabvla-project-here"));
         return NO_CODE;
     }
     const Catalog *const catalog = command_line_word_internal.catalog(args);

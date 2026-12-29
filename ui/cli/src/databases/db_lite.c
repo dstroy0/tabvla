@@ -251,8 +251,8 @@ EMBED_INLINE int lite_shim_run(const DbLiteCtx *args)
     char temporary[PATH_MAX_LEN];
     char folder[PATH_MAX_LEN];
     EMBED_CALL(folder_internal.temp_folder, FolderCtx, .folder_out = temporary);
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = temporary, .relative = "orior-sqlite", .joined = folder);
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "orior_sqlite.py", .joined = path);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = temporary, .relative = "tabvla-sqlite", .joined = folder);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "tabvla_sqlite.py", .joined = path);
     if (!s_shim_written)
     {
         s_shim_written =
@@ -303,7 +303,7 @@ CliDbLite *cli_db_lite_open(const CliDbFailureFileCtx *args)
     if (!EMBED_CALL(lite_shim, DbLiteCtx, .path = shim))
     {
         EMBED_CALL(cli_db_wire.db_failure_set, CliDbWireCfg, .failure = args->failure,
-                   .message = command_line_message("db-lite.orior-s-sqlite-shim"));
+                   .message = command_line_message("db-lite.tabvla-s-sqlite-shim"));
         return EMBED_NULL;
     }
     CliDbLite *lite = EMBED_NULL;

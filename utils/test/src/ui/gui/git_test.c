@@ -85,13 +85,13 @@ static void committed(const char *message)
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea out = {out_text, EMBED_SIZEOF(out_text), 0ULL};
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    const char *const added[7] = {"-c", "user.name=Check", "-c", "user.email=check@orior.test", "add", "-A", "."};
+    const char *const added[7] = {"-c", "user.name=Check", "-c", "user.email=check@tabvla.test", "add", "-A", "."};
     cli_check(EMBED_CALL(cli_git_root_out_count_err_msg.run, CliGitRootOutCountErrMsgCfg, .root = s_root, .out = &out,
                          .count = 7u, .err_msg = &err_msg, .request = added),
               "the files are added");
     out.at = 0ULL;
     const char *const commit[10] = {"-c",     "user.name=Check",
-                                    "-c",     "user.email=check@orior.test",
+                                    "-c",     "user.email=check@tabvla.test",
                                     "-c",     "commit.gpgsign=false",
                                     "commit", "-q",
                                     "-m",     message};

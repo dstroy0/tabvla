@@ -88,7 +88,7 @@ void test_git_in_an_untrusted_tree_runs_no_hook(void)
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_home, .relative = "bare_home", .joined = bare_home);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = bare_home));
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = bare_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = bare_home));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src", .joined = path);
     const char *words[2] = {EMBED_NULL, EMBED_NULL};
     TEST_ASSERT_EQUAL_UINT(

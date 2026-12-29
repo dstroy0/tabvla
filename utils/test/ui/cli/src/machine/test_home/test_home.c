@@ -40,7 +40,7 @@ void setUp(void)
     char home[PATH_MAX_LEN];
     cli_unity_folder("home_home", home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home));
 }
 
 void tearDown(void)

@@ -4,7 +4,7 @@
 // machine's compilers, SDKs and tools are there. Each program on the machine's PATH gets a stand-in of the same name in
 // a folder of tabvla's own. That folder goes first on the PATH of impero and of all that it starts. The stand-in is a
 // script that runs the program on the machine through `flatpak-spawn --host`, in the folder that it started in. It
-// passes the terminal's type, the language, and each variable that ORIOR_HOST_ENV names.
+// passes the terminal's type, the language, and each variable that TABVLA_HOST_ENV names.
 //
 // A job, a tool, a language server, git and the terminal's shell all reach the machine's own that way. Outside a
 // sandbox nothing changes
@@ -48,7 +48,7 @@ void cli_are_in(const CliHostCfg *args)
     mmgr_line_put(args->line, "set -- ");
     EMBED_CALL(cli_shell_word, HostCtx, .line = args->line, .text = args->name);
     mmgr_line_put(args->line, " \"$@\"\n");
-    mmgr_line_put(args->line, "for name in $ORIOR_HOST_ENV; do\n");
+    mmgr_line_put(args->line, "for name in $TABVLA_HOST_ENV $ORIOR_HOST_ENV; do\n");
     mmgr_line_put(args->line, "  eval \"value=\\${$name-}\"\n");
     mmgr_line_put(args->line, "  set -- \"--env=$name=$value\" \"$@\"\n");
     mmgr_line_put(args->line, "done\n");
@@ -73,7 +73,7 @@ EMBED_INLINE int cli_host_folder(const HostCtx *args)
     EMBED_CALL(folder_internal.temp_folder, FolderCtx, .folder_out = base);
     VerbaLinea line = {args->folder, PATH_MAX_LEN, 0ULL};
     mmgr_line_put(&line, base);
-    mmgr_line_put(&line, "/orior-host");
+    mmgr_line_put(&line, "/tabvla-host");
     return mmgr_line_finish(&line) != 0ULL;
 }
 

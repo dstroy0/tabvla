@@ -3,13 +3,13 @@
 // plugin_catalog.c: plugins others publish, found in a catalog and installed from File, Plugins. A catalog is a JSON
 // file at an address the reader names, on the web or on this machine:
 //
-//   { "orior": "plugin catalog", "plugins": [ { "id", "name", "version", "about", "package",
+//   { "tabvla": "plugin catalog", "plugins": [ { "id", "name", "version", "about", "package",
 //     "sha256", "reads", "writes", "reaches", "secrets", "starts" }, ... ] }
 //
 // and each plugin's package is a JSON file at `package`, an address of its own or one from the catalog's. It holds the
 // plugin's files by name:
 //
-//   { "orior": "plugin", "files": { "plugin.json": "...", "plugin.js": "..." } }
+//   { "tabvla": "plugin", "files": { "plugin.json": "...", "plugin.js": "..." } }
 //
 // The call installs a package whose catalog gives its `sha256` only where its bytes hash to it. It does not install one
 // whose plugin.json names another id or version than its catalog's entry. What a plugin reads, writes and reaches on

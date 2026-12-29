@@ -225,7 +225,7 @@ void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void)
 {
     char home[PATH_MAX_LEN];
     cli_unity_folder("plugins_font_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     file_written(home, "plugins/corner/plugin.json",
                  "{\"id\": \"corner\", \"name\": \"Corner\", \"version\": \"1.0.0\", \"type\": \"font\"}");
     file_written(home, "plugins/corner/font.pen", s_corner);
@@ -272,7 +272,7 @@ void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void)
     EMBED_CALL(plugins_font.load, PluginsFontCfg, .programs_out = programs, .count_out = &count);
     TEST_ASSERT_EQUAL_UINT_MESSAGE(4u, count, "a second load gives back the first and loads the same fonts");
     cli_unity_folder("plugins_font_empty_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     plugins_languages_changed();
     EMBED_CALL(plugins_font.load, PluginsFontCfg, .programs_out = programs, .count_out = &count);
     TEST_ASSERT_EQUAL_UINT_MESSAGE(2u, count, "with no font of the reader, the fonts that come with tabvla load alone");
@@ -295,7 +295,7 @@ void test_an_input_of_a_font_sends_the_macros_of_text_entry(void)
 {
     char home[PATH_MAX_LEN];
     cli_unity_folder("plugins_font_input_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     file_written(home, "plugins/letters/plugin.json",
                  "{\"id\": \"letters\", \"name\": \"Letters\", \"version\": \"1.0.0\", \"type\": \"font\"}");
     file_written(home, "plugins/letters/font.pen",

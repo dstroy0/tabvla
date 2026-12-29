@@ -168,7 +168,7 @@ void test_findings_and_their_fixes_are_written_as_the_protocols_diagnostics(void
     (void)mmgr_line_finish(&out);
     CLI_TEST_ASSERT_CONTAINS("[{\"range\":{\"start\":{\"line\":0,\"character\":4},\"end\":{\"line\":0,\"character\":5}}"
                              ",\"severity\":3,\"message\":{\"type\":\"markdown\",\"value\":\"snapshot "
-                             "here\"},\"source\":\"tabvla\",\"code\":\"snapshot\",\"data\":{\"orior\":[",
+                             "here\"},\"source\":\"tabvla\",\"code\":\"snapshot\",\"data\":{\"tabvla\":[",
                              s_written);
     CLI_TEST_ASSERT_CONTAINS(
         "{\"title\":\"Fix "

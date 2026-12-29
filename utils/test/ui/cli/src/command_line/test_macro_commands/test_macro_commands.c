@@ -65,7 +65,7 @@ void setUp(void)
     views_ended();
     cli_unity_folder("build/macro_tree", s_tree);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_tree));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_tree));
     cli_view_switches_begin();
     s_notice[0] = '\0';
     s_records = 0;

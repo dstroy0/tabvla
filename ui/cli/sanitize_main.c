@@ -3,7 +3,7 @@
 // sanitize_main.c: the entry of a program that a sanitizer builds on Linux, and of a suite that a sanitizer runs there.
 // The sanitizer's runtime needs the C library, and so the C library's start runs first. Its _start takes the place of
 // the platform's, which the link lets go. This main reads what the platform's _start reads, and then enters the
-// program as that _start does. Only a build under ORIOR_SANITIZE, or a suite under --sanitize, compiles it.
+// program as that _start does. Only a build under TABVLA_SANITIZE, or a suite under --sanitize, compiles it.
 //
 // The C library lays the storage of each thread, and the sanitizer follows only the threads that it starts. Thus a
 // thread starts here through pthread_create, in the place of the platform's own clone. The link keeps this file's

@@ -59,7 +59,7 @@ EMBED_INLINE int cli_file_send(const SettingsSyncExportCtx *args)
                                                .count = 1u});
         return 0;
     }
-    mmgr_line_put(&file, "{\n  \"orior\": \"" CLI_SETTINGS_SYNC_MARK "\",\n  \"files\": {");
+    mmgr_line_put(&file, "{\n  \"tabvla\": \"" CLI_SETTINGS_SYNC_MARK "\",\n  \"files\": {");
     for (unsigned int at = 0u; at < s_send.packed.count; at += 1u)
     {
         const char *const place = EMBED_CALL(cli_settings_sync_transferred_at_internal.transferred_position,
@@ -197,7 +197,7 @@ EMBED_INLINE int cli_commit(const SettingsSyncExportCtx *args)
     char message[NAME_MAX_LEN * 2u];
     VerbaLinea line = {message, EMBED_SIZEOF(message), 0ULL};
     command_line_message_put(&(MessageCfg){
-        .id = "settings-sync-export.orior-s-settings",
+        .id = "settings-sync-export.tabvla-s-settings",
         .out = &line,
         .names = (const char *const[]){"name"},
         .values = (const char *const[]){named ? name : command_line_message("settings-sync-export.machine")},

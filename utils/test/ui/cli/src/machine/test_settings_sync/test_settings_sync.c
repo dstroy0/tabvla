@@ -92,8 +92,8 @@ static int git_run_result(const char *const *words, unsigned int count, VerbaLin
 static void repository_created(void)
 {
     static const char *const s_init[2] = {"init", "-q"};
-    static const char *const s_email[3] = {"config", "user.email", "orior@example.com"};
-    static const char *const s_name[3] = {"config", "user.name", "orior"};
+    static const char *const s_email[3] = {"config", "user.email", "tabvla@example.com"};
+    static const char *const s_name[3] = {"config", "user.name", "tabvla"};
     cli_unity_folder("settings_sync_repo", s_root);
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "home", .joined = s_home);
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "repo", .joined = s_repo);
@@ -198,4 +198,15 @@ void test_the_repository_reads_back_what_was_sent(void)
     TEST_ASSERT_EQUAL_STRING("{\"name\": \"Day\"}",
                              EMBED_CALL(cli_settings_sync_transferred_at_internal.transferred_value,
                                         CliSettingsSyncTransferredAtCtx, .synced = &s_there, .at = day));
+}
+
+void test_a_file_with_the_mark_of_the_second_name_reads(void)
+{
+    cli_unity_folder("settings_sync", s_root);
+    file_written("other.json", "{\"" PROGRAM_NAME_ALSO "\": \"" PROGRAM_NAME_ALSO " settings\", "
+                               "\"files\": {\"settings.json\": \"{}\"}}");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "other.json", .joined = s_file);
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_settings_sync_from.read, CliSettingsSyncFromCfg, .from = s_file,
+                                .there_out = &s_there, .err_msg = &s_err_msg));
+    TEST_ASSERT_EQUAL_UINT(1u, s_there.count);
 }

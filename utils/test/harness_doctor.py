@@ -42,8 +42,8 @@ OTHER_SYSTEM = (
 
 # The fix of each reason, by the start of the reason that a suite prints
 FIXES = (
-    ("ORIOR_PG_PASSWORD", "harness.py services up"),
-    ("ORIOR_MYSQL_PASSWORD", "harness.py services up"),
+    ("TABVLA_PG_PASSWORD", "harness.py services up"),
+    ("TABVLA_MYSQL_PASSWORD", "harness.py services up"),
     ("no PostgreSQL answers", "harness.py services up"),
     ("no MySQL answers", "harness.py services up"),
     ("no MariaDB answers", "harness.py services up"),
@@ -61,18 +61,18 @@ FIXES = (
     ("the job shows no line, the machine having no bash", "install bash, and put it on the PATH"),
     ("no bash on this machine", "install bash, and put it on the PATH"),
     ("the system has no monospace", "install a monospace font, such as DejaVu Sans Mono (package fonts-dejavu-core)"),
-    ("no tree is found", "run the suites inside a clone of tabvla, or set ORIOR_ROOT to one"),
+    ("no tree is found", "run the suites inside a clone of tabvla, or set TABVLA_ROOT to one"),
     ("no impero is named for the tests", "build impero first: harness.py cli build"),
-    ("ORIOR_CUPS", "harness.py services up, or set ORIOR_CUPS to host:port of a CUPS server with a shared printer "
+    ("TABVLA_CUPS", "harness.py services up, or set TABVLA_CUPS to host:port of a CUPS server with a shared printer "
                    "that takes PDF"),
-    ("ORIOR_REMOTE_TEST_HOST", "name the far host in build/harness/remote_tests.json: \"host\" is user@host of an "
+    ("TABVLA_REMOTE_TEST_HOST", "name the far host in build/harness/remote_tests.json: \"host\" is user@host of an "
                                "ssh server on port 22 that takes the key ~/.ssh/id_ed25519, \"imp\" is imp's path "
                                "there, and \"tree\" is a tree there; ~/.ssh/known_hosts must know the host"),
-    ("ORIOR_REMOTE_TEST_DOCKER", "harness.py services up imp, or name a container in build/harness/remote_tests.json "
+    ("TABVLA_REMOTE_TEST_DOCKER", "harness.py services up imp, or name a container in build/harness/remote_tests.json "
                                  "as \"docker\" and imp's path in it as \"docker_imp\""),
-    ("ORIOR_REMOTE_TEST_WSL", "name a WSL distribution in build/harness/remote_tests.json as \"wsl\" and imp's path "
+    ("TABVLA_REMOTE_TEST_WSL", "name a WSL distribution in build/harness/remote_tests.json as \"wsl\" and imp's path "
                               "in it as \"wsl_imp\""),
-    ("ORIOR_DISASM_LOOP", "set ORIOR_DISASM_LOOP to a C source file; the loop needs LLVM's clang, llvm-nm and "
+    ("TABVLA_DISASM_LOOP", "set TABVLA_DISASM_LOOP to a C source file; the loop needs LLVM's clang, llvm-nm and "
                           "llvm-objdump, and Ghidra"),
     ("the build's tool is not on this machine", "install the build tool that the case names, and put it on the PATH"),
 )

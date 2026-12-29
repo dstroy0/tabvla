@@ -48,7 +48,7 @@ void setUp(void)
     // each setting goes in a folder of the suite
     cli_unity_folder("view_layout_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     cli_view_layout_begin();
     EMBED_CALL(cli_view_commands.person, CliViewCommandsCfg, .on = 0);
     TEST_ASSERT_EQUAL_INT(1, commanded("status-reset", EMBED_NULL, EMBED_NULL));

@@ -74,7 +74,7 @@ void setUp(void)
     {
         s_home_set = 1;
         cli_unity_folder("requests_home", home);
-        (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+        (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     }
 }
 

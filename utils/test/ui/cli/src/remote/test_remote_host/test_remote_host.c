@@ -659,7 +659,7 @@ void test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can
     // with no folder of tabvla's, no path
     s_home = EMBED_NULL;
     TEST_ASSERT_FALSE(host_pathed(path));
-    TEST_ASSERT_EQUAL_STRING(command_line_message("remote-host.cannot-find-orior-folder"), s_host_why);
+    TEST_ASSERT_EQUAL_STRING(command_line_message("remote-host.cannot-find-tabvla-folder"), s_host_why);
     // a folder whose socket's path passes a path's room
     static char s_long_home[PATH_MAX_LEN - 20u];
     memor.set(&(MemoriaCfg){.dst = s_long_home, .val = 'h', .bytes = EMBED_SIZEOF(s_long_home) - 1u});
@@ -669,7 +669,7 @@ void test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can
     TEST_ASSERT_EQUAL_STRING(command_line_message("remote-host.socket-path-host-too"), s_host_why);
 #if !defined(_WIN32)
     // a folder that the call cannot make
-    s_home = "/proc/orior-no-such-folder";
+    s_home = "/proc/tabvla-no-such-folder";
     TEST_ASSERT_FALSE(host_pathed(path));
     TEST_ASSERT_EQUAL_STRING(command_line_message("remote-host.cannot-make-folder-socket"), s_host_why);
 #endif

@@ -417,7 +417,7 @@ static void pane_run_job(void *context)
     RunResult *const run_result = run_result_alloc();
     report->read =
         acted && EMBED_CALL(cli_containers_variable_internal.tool, CliContainersVariableCtx,
-                            .variable = docker ? "ORIOR_DOCKER" : "ORIOR_KUBECTL",
+                            .variable = docker ? "TABVLA_DOCKER" : "TABVLA_KUBECTL",
                             .program = docker ? "docker" : "kubectl", .request = docker ? s_docker_words : s_pods_words,
                             .count = docker ? 4u : 6u, .run_result = run_result, .err_msg = &err_msg);
     report->why_length = err_msg.at;
@@ -699,7 +699,7 @@ int cli_containers_pane_line(const CliContainersPaneCfg *args)
     s_words.used = 0u;
     s_words.full = 0;
     if (!EMBED_CALL(runner_variable.program_words, RunnerVariableCfg,
-                    .variable = docker ? "ORIOR_DOCKER" : "ORIOR_KUBECTL", .words = &s_words))
+                    .variable = docker ? "TABVLA_DOCKER" : "TABVLA_KUBECTL", .words = &s_words))
     {
         s_words.count = 0u;
         s_words.used = 0u;

@@ -111,7 +111,7 @@ int cli_project_commands_window(const CliProjectCfg *args)
 {
     // the start takes out a setting with no value, and the new window does not get the setting of this one
     const PlatformSetting settings[3] = {
-        {"ORIOR_ROOT", args->folder}, {"ORIOR_WORKSPACE", args->workspace}, {"ORIOR_FILE", args->file}};
+        {"TABVLA_ROOT", args->folder}, {"TABVLA_WORKSPACE", args->workspace}, {"TABVLA_FILE", args->file}};
     return project_started(args->folder, settings, 3u);
 }
 
@@ -127,7 +127,7 @@ int cli_project_commands_remote(const CliProjectCfg *args)
     {
         return project_refused("remote.address-needed");
     }
-    const PlatformSetting settings[1] = {{"ORIOR_REMOTE", args->address}};
+    const PlatformSetting settings[1] = {{"TABVLA_REMOTE", args->address}};
     return project_started(EMBED_NULL, settings, 1u);
 }
 
@@ -177,7 +177,7 @@ static int project_folder(const char *workspace, unsigned int at, char folder[PA
 void cli_project_commands_mounted(void)
 {
     char workspace[PATH_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_WORKSPACE",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_WORKSPACE",
                     .value_out = workspace, .capacity = EMBED_SIZEOF(workspace)) ||
         (workspace[0] == '\0'))
     {

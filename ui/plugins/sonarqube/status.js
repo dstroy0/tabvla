@@ -44,7 +44,7 @@ async function issueResolving(folder, issueKey, fileUri, isTaintIssue) {
   if (!(await started())) {
     return;
   }
-  const allowed = await orior.server
+  const allowed = await tabvla.server
     .request("sonarlint/checkIssueStatusChangePermitted", { folderUri: folder, issueKey })
     .catch(() => null);
   if (!allowed?.permitted) {
@@ -62,7 +62,7 @@ async function issueResolving(folder, issueKey, fileUri, isTaintIssue) {
 
 // A hotspot's status changed: the statuses the server allows for it chosen from.
 async function hotspotChanging(hotspotKey, fileUri) {
-  const allowed = await orior.server
+  const allowed = await tabvla.server
     .request("sonarlint/getAllowedHotspotStatuses", { hotspotKey, folderUri: sonar.folder, fileUri })
     .catch(() => null);
   if (!allowed) {
@@ -86,7 +86,7 @@ async function hotspotChanging(hotspotKey, fileUri) {
 
 // A dependency risk's status changed: the transitions the server allows chosen from, and a reason.
 async function riskChanging(folder, riskKey) {
-  const answer = await orior.server
+  const answer = await tabvla.server
     .request("sonarlint/getDependencyRiskTransitions", { dependencyRiskId: riskKey })
     .catch(() => null);
   const transitions = answer?.transitions ?? [];
@@ -131,7 +131,7 @@ onConfirmed("status-changed", async () => {
     return;
   }
   if (one.type === "issue") {
-    await orior.server.notify("sonarlint/changeIssueStatus", {
+    await tabvla.server.notify("sonarlint/changeIssueStatus", {
       configurationScopeId: one.folder,
       issueId: one.key,
       newStatus: one.status,
@@ -140,20 +140,20 @@ onConfirmed("status-changed", async () => {
       isTaintIssue: one.isTaintIssue,
     });
   } else if (one.type === "hotspot") {
-    await orior.server.notify("sonarlint/changeHotspotStatus", {
+    await tabvla.server.notify("sonarlint/changeHotspotStatus", {
       hotspotKey: one.key,
       newStatus: one.status,
       fileUri: one.fileUri,
     });
   } else {
-    await orior.server.notify("sonarlint/changeDependencyRiskStatus", {
+    await tabvla.server.notify("sonarlint/changeDependencyRiskStatus", {
       configurationScopeId: one.folder,
       dependencyRiskKey: one.key,
       transition: one.status,
       comment: one.text,
     });
   }
-  await orior.panels.hide("status");
+  await tabvla.panels.hide("status");
 });
 
 onPressed("finding-resolve", async (value) => {
@@ -179,7 +179,7 @@ onPressed("risk-status", async (value) => {
 
 // The file the editor shows, with its URI, or null where it shows none.
 async function activeFile() {
-  const path = await orior.editor.active().catch(() => null);
+  const path = await tabvla.editor.active().catch(() => null);
   return path ? { path, uri: uriInTree(path) } : null;
 }
 
@@ -189,9 +189,9 @@ async function analysedNow() {
   if (!file || !(await started())) {
     return;
   }
-  const text = await orior.editor.text(file.path).catch(() => null);
+  const text = await tabvla.editor.text(file.path).catch(() => null);
   if (text !== null) {
-    await orior.server.notify("sonarlint/analyseOpenFileIgnoringExcludes", {
+    await tabvla.server.notify("sonarlint/analyseOpenFileIgnoringExcludes", {
       triggeredByUser: true,
       textDocument: { uri: file.uri, languageId: "", version: 1, text },
     });
@@ -201,7 +201,7 @@ async function analysedNow() {
 // The files git sees changed analyzed.
 async function changedAnalysed() {
   if ((await started()) && sonar.folder) {
-    await orior.server.notify("sonarlint/analyzeVCSChangedFiles", { configScopeIds: [sonar.folder] });
+    await tabvla.server.notify("sonarlint/analyzeVCSChangedFiles", { configScopeIds: [sonar.folder] });
   }
 }
 
@@ -209,7 +209,7 @@ async function changedAnalysed() {
 async function reopened() {
   const file = await activeFile();
   if (file && (await started())) {
-    await orior.server.notify("sonarlint/reopenResolvedLocalIssues", {
+    await tabvla.server.notify("sonarlint/reopenResolvedLocalIssues", {
       configurationScopeId: sonar.folder,
       relativePath: file.path,
       fileUri: file.uri,
@@ -223,7 +223,7 @@ async function hotspotsScanned() {
   if (!(await started()) || !sonar.folder) {
     return;
   }
-  const supported = await orior.server
+  const supported = await tabvla.server
     .request("sonarlint/checkLocalDetectionSupported", { uri: sonar.folder })
     .catch(() => null);
   if (!supported?.isSupported) {
@@ -231,7 +231,7 @@ async function hotspotsScanned() {
     return;
   }
   const patterns =
-    (await orior.server.request("sonarlint/listSupportedFilePatterns", { uri: sonar.folder }).catch(() => null))
+    (await tabvla.server.request("sonarlint/listSupportedFilePatterns", { uri: sonar.folder }).catch(() => null))
       ?.patterns ?? [];
   const paths = await scannedFiles(patterns);
   if (paths.length > SCAN_FILES_MAX) {
@@ -247,7 +247,7 @@ async function hotspotsScanned() {
 
 // The files of `paths` sent to the server to scan for hotspots, and the findings drawn.
 async function hotspotsSent(paths) {
-  await orior.server.notify("sonarlint/scanFolderForHotspots", {
+  await tabvla.server.notify("sonarlint/scanFolderForHotspots", {
     folderUri: sonar.folder,
     documents: await scannedDocuments(paths),
   });
@@ -264,7 +264,7 @@ onConfirmed("hotspots-scanned", async () => {
 
 // The compilation database chosen: from those of the tree, or none.
 async function drawCompile(message) {
-  const found = (await orior.tree.files().catch(() => [])).filter(
+  const found = (await tabvla.tree.files().catch(() => [])).filter(
     (path) => path.split("/").pop() === "compile_commands.json",
   );
   const rows = found.map((path) => item({ name: path, command: "compile-choose", value: path }));
@@ -280,7 +280,7 @@ async function drawCompile(message) {
   });
 }
 
-orior.server.on("sonarlint/needCompilationDatabase", () =>
+tabvla.server.on("sonarlint/needCompilationDatabase", () =>
   sonar.settings?.quietCompile
     ? null
     : drawCompile(
@@ -299,13 +299,13 @@ onPressed("compile-quiet", async () => {
   await settingsChanged((settings) => {
     settings.quietCompile = true;
   });
-  await orior.panels.hide("compile");
+  await tabvla.panels.hide("compile");
 });
 
 // The analyzers the server holds, each with its language, how it is and where it came from.
 async function drawLanguages() {
   if (await started()) {
-    const answer = await orior.server
+    const answer = await tabvla.server
       .request("sonarlint/getPluginStatuses", { configurationScopeId: sonar.folder })
       .catch(() => null);
     sonar.statuses = answer?.pluginStatuses ?? sonar.statuses;

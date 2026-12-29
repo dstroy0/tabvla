@@ -111,15 +111,15 @@ static void compared(const char *id, const char *file)
 }
 
 // the folder of the last build of the job, under the commit
-#define TEST_KEPT "build/orior/builds/executable_Cargo.toml_app/0123456789abcdef"
+#define TEST_KEPT "build/tabvla/builds/executable_Cargo.toml_app/0123456789abcdef"
 
 // the folders of the last build made
 static void kept_folders_made(void)
 {
     folder_made("build");
-    folder_made("build/orior");
-    folder_made("build/orior/builds");
-    folder_made("build/orior/builds/executable_Cargo.toml_app");
+    folder_made("build/tabvla");
+    folder_made("build/tabvla/builds");
+    folder_made("build/tabvla/builds/executable_Cargo.toml_app");
     folder_made(TEST_KEPT);
 }
 
@@ -447,11 +447,11 @@ void test_a_short_commit_is_named_whole_and_bytes_in_a_row_are_one_range(void)
     char file[PATH_MAX_LEN];
     s_commit = "abc";
     folder_made("build");
-    folder_made("build/orior");
-    folder_made("build/orior/builds");
-    folder_made("build/orior/builds/executable_Cargo.toml_app");
-    folder_made("build/orior/builds/executable_Cargo.toml_app/abc");
-    cli_unity_file(s_dir, "build/orior/builds/executable_Cargo.toml_app/abc/app", "aaaa");
+    folder_made("build/tabvla");
+    folder_made("build/tabvla/builds");
+    folder_made("build/tabvla/builds/executable_Cargo.toml_app");
+    folder_made("build/tabvla/builds/executable_Cargo.toml_app/abc");
+    cli_unity_file(s_dir, "build/tabvla/builds/executable_Cargo.toml_app/abc/app", "aaaa");
     cli_unity_file(s_dir, "app", "aXXa");
     path_of("app", file);
     compared("executable/Cargo.toml:app", file);

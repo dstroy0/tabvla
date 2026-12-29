@@ -275,7 +275,7 @@ static void recorded(const char *lines, const char *code)
     static char s_message[2u * PATH_MAX_LEN];
     VerbaLinea line = {s_message, EMBED_SIZEOF(s_message), 0ULL};
     // the path as JSON quotes it, a backslash of a Windows path written twice
-    mmgr_line_put(&line, "{\"type\":\"orior\",\"event\":\"recorded\",\"out\":");
+    mmgr_line_put(&line, "{\"type\":\"tabvla\",\"event\":\"recorded\",\"out\":");
     EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &line,
                .text_bytes = (const unsigned char *)path, .length = CLI_UNITY_LENGTH(path));
     mmgr_line_put(&line, ",\"code\":");
@@ -369,7 +369,7 @@ void test_a_run_sends_its_output_a_line_at_a_time_then_its_recording_and_code(vo
     CLI_TEST_ASSERT_CONTAINS("|shim|input-closed|ref|", s_sent);
     CLI_TEST_ASSERT_CONTAINS("\"category\":\"stdout\",\"output\":\"one\\n\"", s_sent);
     CLI_TEST_ASSERT_CONTAINS("\"category\":\"stdout\",\"output\":\"two\"", s_sent);
-    CLI_TEST_ASSERT_CONTAINS("|waited|closed|itself|{\"type\":\"orior\",\"event\":\"recorded\",\"out\":", s_sent);
+    CLI_TEST_ASSERT_CONTAINS("|waited|closed|itself|{\"type\":\"tabvla\",\"event\":\"recorded\",\"out\":", s_sent);
     CLI_TEST_ASSERT_CONTAINS(".jsonl\",\"code\":3}|unref", s_sent);
     TEST_ASSERT_EQUAL_UINT32(0u, EMBED_ATOMIC_LOAD(&s_going));
 }
@@ -578,7 +578,7 @@ void test_a_raise_on_a_breakpoints_line_stops_there_as_the_breakpoint(void)
 
 void test_a_message_that_names_no_recording_says_nothing_ran(void)
 {
-    static const char s_message[] = "{\"type\":\"orior\",\"event\":\"recorded\",\"code\":0}";
+    static const char s_message[] = "{\"type\":\"tabvla\",\"event\":\"recorded\",\"code\":0}";
     unsigned int root = JSON_NONE;
     const Json *const json = cli_unity_parsed(s_message, EMBED_SIZEOF(s_message) - 1u, &root);
     cli_recording_on_record(&(CliRecordingDapJsonCtx){.dap = s_no_dap, .json = json, .message = root});

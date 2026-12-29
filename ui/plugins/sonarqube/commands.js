@@ -50,7 +50,7 @@ const PALETTE = {
 };
 
 for (const [id, run] of Object.entries(PALETTE)) {
-  orior.commands.on(id, async () => {
+  tabvla.commands.on(id, async () => {
     try {
       await run();
     } catch (error) {
@@ -75,7 +75,7 @@ const ACTIONS = {
   "SonarLint.OpenRuleByKey": (key) => drawRules(null, key),
 };
 
-orior.server.on("orior/command", async ({ command, arguments: args }) => {
+tabvla.server.on("tabvla/command", async ({ command, arguments: args }) => {
   const run = ACTIONS[command];
   if (run) {
     await run(...(args ?? []));

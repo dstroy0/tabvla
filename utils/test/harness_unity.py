@@ -52,7 +52,7 @@ TREE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SUITE_DEPS = ("export", "base", "window", "LStar")
 # the support of the suites of the command line, over the support of export that each suite links
 SUPPORT = os.path.join(SUITES, "support", "cli_unity.c")
-# The suffix of a coverage build's folders, as ORIOR_COVERAGE names them in ui/cli/build.sh.
+# The suffix of a coverage build's folders, as TABVLA_COVERAGE names them in ui/cli/build.sh.
 COVERAGE = "-coverage"
 # The folder of the suites of the window's sources. Such a suite links the window's archive ahead of the library, as
 # `ui/cli/build.sh window-library` builds it
@@ -278,7 +278,7 @@ def plain_words(root):
 
 
 def sanitize_words(root, sanitize):
-    """The compile and link flags of a suite built under a sanitizer, as ORIOR_SANITIZE has them in ui/cli/build.sh. On
+    """The compile and link flags of a suite built under a sanitizer, as TABVLA_SANITIZE has them in ui/cli/build.sh. On
     Windows they take the C runtime's DLL and no bitcode."""
     words = ["-fsanitize=" + sanitize, "-fsanitize-recover=" + sanitize, "-fno-omit-frame-pointer"]
     if sys.platform == "win32":
@@ -303,7 +303,7 @@ def sanitize_env(sanitize, report_path, env):
 
 
 def coverage_words():
-    """The compile and link flags of a suite built for coverage, matching ORIOR_COVERAGE in ui/cli/build.sh."""
+    """The compile and link flags of a suite built for coverage, matching TABVLA_COVERAGE in ui/cli/build.sh."""
     words = ["-O0", "-g", "--coverage", "-fprofile-update=atomic"]
     return words + ["-fuse-ld=lld"] if sys.platform == "win32" else words
 
@@ -561,7 +561,7 @@ def run_suites(root, names, library_built, sanitize=""):
     # impero as built beside the library, which the sessions suite starts as a session's far end
     imp = os.path.join(root, "build", "cli", target + (("-" + sanitize) if sanitize else ""), "imp" + suffix)
     if os.path.isfile(imp):
-        env = dict(env, ORIOR_IMP=imp)
+        env = dict(env, TABVLA_IMP=imp)
     tests = 0
     failures = 0
     failing = []
@@ -639,7 +639,7 @@ def coverage_ran(root, names):
     # plain build's. Its own counts then land beside the suites'
     imp = os.path.join(root, "build", "cli", target + COVERAGE, "imp" + suffix)
     if os.path.isfile(imp):
-        env = dict(env, ORIOR_IMP=imp)
+        env = dict(env, TABVLA_IMP=imp)
     tests = 0
     failures = 0
     failing = []

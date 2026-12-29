@@ -274,7 +274,7 @@ int program_main(int word_count, char **words)
     cli_check(EMBED_CALL(cli_git_out.init, CliGitOutCfg, .folder_read = s_root, .out = &out, .err_msg = &why),
               "a repository is in the check's folder");
     const char *const name_set[3] = {"config", "user.name", "Check"};
-    const char *const email_set[3] = {"config", "user.email", "check@orior.test"};
+    const char *const email_set[3] = {"config", "user.email", "check@tabvla.test"};
     const char *const added[3] = {"add", "-A", "."};
     const char *const committed[6] = {"-c", "commit.gpgsign=false", "commit", "-q", "-m", "first"};
     char text[DIFFVIEW_TEXT];

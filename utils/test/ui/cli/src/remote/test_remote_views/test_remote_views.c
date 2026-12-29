@@ -914,17 +914,17 @@ static void ssh_tear_down(void)
 {
 }
 
-// The far host of the live cases, `user@host`, from ORIOR_REMOTE_TEST_HOST: its user into `user` and its host into
+// The far host of the live cases, `user@host`, from TABVLA_REMOTE_TEST_HOST: its user into `user` and its host into
 // `host`, each sized for 256. 1, or 0 where the variable names none
 static int far_host_named(char *user, char *host)
 {
     char named[512];
-    if (platform_environment("ORIOR_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
+    if (platform_environment("TABVLA_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
     {
         return 0;
     }
     const char *const at = cellul.chr(&(CatenaFinitaCfg){.src = named, .cap = EMBED_SIZEOF(named), .byte = '@'});
-    TEST_ASSERT_NOT_NULL_MESSAGE(at, "ORIOR_REMOTE_TEST_HOST names user@host");
+    TEST_ASSERT_NOT_NULL_MESSAGE(at, "TABVLA_REMOTE_TEST_HOST names user@host");
     // the user lies before the @, within the name
     const unsigned long long user_size = (unsigned long long)(at - named);
     memor.cpy(&(MemoriaCfg){.dst = user, .src = named, .bytes = user_size});
@@ -984,11 +984,11 @@ void test_in_the_remote_mode_a_far_file_opens_here_and_each_keystroke_and_the_sa
     char imp[PATH_MAX_LEN];
     char tree[PATH_MAX_LEN];
     if (!far_host_named(user, host) ||
-        (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
-        (platform_environment("ORIOR_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
+        (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
+        (platform_environment("TABVLA_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
     {
         TEST_IGNORE_MESSAGE(
-            "ORIOR_REMOTE_TEST_HOST, ORIOR_REMOTE_TEST_IMP and ORIOR_REMOTE_TEST_TREE name no far tree");
+            "TABVLA_REMOTE_TEST_HOST, TABVLA_REMOTE_TEST_IMP and TABVLA_REMOTE_TEST_TREE name no far tree");
     }
     char command[(PATH_MAX_LEN * 2u) + 32u];
     VerbaLinea line = {command, EMBED_SIZEOF(command), 0ULL};

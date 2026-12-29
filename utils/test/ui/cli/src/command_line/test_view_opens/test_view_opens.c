@@ -19,7 +19,7 @@ void setUp(void)
     cli_unity_begun();
     cli_unity_folder("view_opens_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     (void)cli_view_opens_taken();
 }
 
@@ -58,7 +58,7 @@ void test_the_settings_of_the_tree_are_a_file_to_open_once(void)
     TEST_ASSERT_EQUAL_INT(1, ran);
     const CliViewOpen *const open = cli_view_opens_taken();
     TEST_ASSERT_NOT_NULL(open);
-    TEST_ASSERT_TRUE(path_ends(open, "/.orior/settings.json"));
+    TEST_ASSERT_TRUE(path_ends(open, "/.tabvla/settings.json"));
     TEST_ASSERT_FALSE(open->placed);
     TEST_ASSERT_NULL(cli_view_opens_taken());
 }

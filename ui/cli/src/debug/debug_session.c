@@ -229,7 +229,7 @@ static const char s_cli_debug_lldb_script[] =
     "\n"
     "import lldb\n"
     "\n"
-    "NAME = \"orior_watch\"\n"
+    "NAME = \"tabvla_watch\"\n"
     "BRANCHES = (\"b\", \"bl\", \"br\", \"blr\", \"cbz\", \"cbnz\", \"tbz\", \"tbnz\")\n"
     "\n"
     "\n"
@@ -265,7 +265,7 @@ static const char s_cli_debug_lldb_script[] =
     "        breakpoint = target.BreakpointCreateByAddress(at)\n"
     "        breakpoint.SetOneShot(True)\n"
     "        breakpoint.AddName(NAME)\n"
-    "        breakpoint.SetScriptCallbackFunction(\"orior_lldb.reached\")\n"
+    "        breakpoint.SetScriptCallbackFunction(\"tabvla_lldb.reached\")\n"
     "    return False\n"
     "\n"
     "\n"
@@ -1196,12 +1196,12 @@ EMBED_INLINE int start_adapter(const DebugStartCtx *args)
         EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = to, .object = args->plan->spec,
                    .name = "program",
                    .value = EMBED_CALL(json_tree_text_length_type.json_string_init, JsonTreeTextLengthTypeCfg,
-                                       .json = to, .text = "orior", .length = 5ULL));
+                                       .json = to, .text = "tabvla", .length = 6ULL));
         EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = to, .object = args->plan->spec,
                    .name = "launch",
                    .value = EMBED_CALL(json_tree_type.json_init, JsonTreeTypeCfg, .json = to, .type = CFG_JSON_OBJECT));
         (void)cellul.copy(&(CatenaFinitaCfg){.dst = args->plan->tool,
-                                             .src = command_line_message("debug-start.orior-recorder"),
+                                             .src = command_line_message("debug-start.tabvla-recorder"),
                                              .cap = EMBED_SIZEOF(args->plan->tool)});
         args->plan->tool_id[0] = '\0';
         args->plan->program[0] = '\0';
@@ -2508,7 +2508,7 @@ int debug_history(const DebugOutErrMsgIdCfg *args)
                .text_bytes = (const unsigned char *)args->name,
                .length = cellul.len(&(CatenaFinitaCfg){.src = args->name, .cap = POOL_BYTES}));
     mmgr_line_ch(&answer->args.line, '}');
-    if (!EMBED_CALL(requests_send, DebugRequestsCtx, .session = session, .command = "orior/history", .answer = answer,
+    if (!EMBED_CALL(requests_send, DebugRequestsCtx, .session = session, .command = "tabvla/history", .answer = answer,
                     .err_msg = args->err_msg))
     {
         return 0;
@@ -2567,7 +2567,7 @@ int debug_debug_goto(const DebugOutErrMsgIdStepCfg *args)
     mmgr_line_put(&answer->args.line, "{\"step\":");
     mmgr_line_decimal(&answer->args.line, args->step, 1u);
     mmgr_line_ch(&answer->args.line, '}');
-    if (!EMBED_CALL(requests_send, DebugRequestsCtx, .session = session, .command = "orior/goto", .answer = answer,
+    if (!EMBED_CALL(requests_send, DebugRequestsCtx, .session = session, .command = "tabvla/goto", .answer = answer,
                     .err_msg = args->err_msg))
     {
         return 0;
@@ -3543,8 +3543,8 @@ static int cli_debug_lldb_script(const CliDebugSessionErrMsgCtx *args)
     char folder[PATH_MAX_LEN];
     char script[PATH_MAX_LEN];
     EMBED_CALL(folder_internal.temp_folder, FolderCtx, .folder_out = temporary);
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = temporary, .relative = "orior-lldb", .joined = folder);
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "orior_lldb.py", .joined = script);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = temporary, .relative = "tabvla-lldb", .joined = folder);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "tabvla_lldb.py", .joined = script);
     if (!EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = folder) ||
         !EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx, .path = script,
                     .bytes = s_cli_debug_lldb_script,
@@ -3753,7 +3753,7 @@ int debug_step_across(const DebugRootOutErrMsgCfg *args)
     VerbaLinea slashed_line = {slashed, EMBED_SIZEOF(slashed), 0ULL};
     (void)EMBED_CALL(command_line_text_from.append_swap, TextFromCfg, .out = &slashed_line, .text = args->root,
                      .from = '\\', .to = '/');
-    mmgr_line_put(&line, "script print(orior_lldb.across(lldb.debugger.GetSelectedTarget(), ");
+    mmgr_line_put(&line, "script print(tabvla_lldb.across(lldb.debugger.GetSelectedTarget(), ");
     EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &line,
                .text_bytes = (const unsigned char *)slashed_line.out, .length = slashed_line.at);
     mmgr_line_put(&line, ", \"" CLI_DEBUG_ACROSS "\"))");
@@ -3866,7 +3866,7 @@ EMBED_INLINE int watch_by_lldb(const DebugWatchCtx *args)
         return 0;
     }
     line.at = 0ULL;
-    mmgr_line_put(&line, "watchpoint command add -F orior_lldb.changed ");
+    mmgr_line_put(&line, "watchpoint command add -F tabvla_lldb.changed ");
     mmgr_line_decimal(&line, number, 1u);
     mmgr_line_finish(&line);
     answer.at = 0ULL;

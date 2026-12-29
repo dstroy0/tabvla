@@ -604,7 +604,7 @@ static unsigned int inked(unsigned int left, unsigned int right)
 void test_a_font_that_the_file_does_not_hold_draws_with_a_face_of_the_caller(void)
 {
     // the suite runs in build/cli_unit, two folders under the tree's top
-    TEST_ASSERT_TRUE(platform_file_read("../../ui/fonts/orior_math.ttf", s_face, EMBED_SIZEOF(s_face), &s_face_size));
+    TEST_ASSERT_TRUE(platform_file_read("../../ui/fonts/tabvla_math.ttf", s_face, EMBED_SIZEOF(s_face), &s_face_size));
     file_made("/Font << /H 5 0 R /S 6 0 R /N 7 0 R >>",
               "BT /H 40 Tf 5 30 Td (A) Tj ET BT /S 40 Tf 40 30 Td (a) Tj ET BT /N 40 Tf 75 30 Td (M) Tj ET",
               "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Times-BoldItalic >> endobj\n"

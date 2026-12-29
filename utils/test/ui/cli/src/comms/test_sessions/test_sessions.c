@@ -307,18 +307,18 @@ static int stepped(int *done)
     return 0;
 }
 
-// Impero as ORIOR_IMP names it. The test ignores itself where ORIOR_IMP names none. Tabvla's home is a folder of this
+// Impero as TABVLA_IMP names it. The test ignores itself where TABVLA_IMP names none. Tabvla's home is a folder of this
 // test's own, where the far end finds no window
 static void imp_needed(void)
 {
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_IMP",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_IMP",
                     .value_out = s_imp, .capacity = EMBED_SIZEOF(s_imp)))
     {
         TEST_IGNORE_MESSAGE("no impero is named for the tests");
     }
     cli_unity_folder("sessions_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
 }
 
 // a far end of impero's started as the session `address`, its join answered
@@ -354,7 +354,7 @@ static void home_own(void)
 {
     cli_unity_folder("sessions_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
 }
 
 // a session on this machine joined as `local:<folder>`, on a folder of this test's own, its join answered. It starts
@@ -669,7 +669,7 @@ void test_each_join_or_leave_that_cannot_go_says_why(void)
     TEST_ASSERT_EQUAL_STRING("the address does not fit the relay's line", s_error);
     // a far end whose start the system refuses
     s_spawn_refused = 1;
-    static const char *const s_nowhere[2] = {"orior-far-end", EMBED_NULL};
+    static const char *const s_nowhere[2] = {"tabvla-far-end", EMBED_NULL};
     TEST_ASSERT_FALSE(asked(cli_sessions_join_words, (CliSessionsCfg){.address = "nowhere", .words = s_nowhere}));
     TEST_ASSERT_EQUAL_STRING("no process", s_error);
     s_spawn_refused = 0;
@@ -944,7 +944,7 @@ void test_a_relay_clones_the_served_tree_then_pulls_its_states(void)
     VerbaLinea gone = {s_gone, EMBED_SIZEOF(s_gone), CLI_UNITY_LENGTH(s_gone)};
     mmgr_line_put(&gone, "/clone");
     (void)mmgr_line_finish(&gone);
-    TEST_ASSERT_FALSE(relayed("/nonexistent/orior-tree", s_gone));
+    TEST_ASSERT_FALSE(relayed("/nonexistent/tabvla-tree", s_gone));
 }
 
 void test_a_window_serves_one_tree_at_a_time_and_names_a_containers_host(void)
@@ -1311,7 +1311,7 @@ void test_a_session_that_takes_the_tree_says_why_it_cannot(void)
     char taken[PATH_MAX_LEN];
     VerbaLinea named = {taken, EMBED_SIZEOF(taken), 0ULL};
     mmgr_line_put(&named, temporary);
-    mmgr_line_put(&named, "/orior-sessions-taken");
+    mmgr_line_put(&named, "/tabvla-sessions-taken");
     (void)mmgr_line_finish(&named);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = taken));
     cli_unity_file(taken, "kept.txt", "kept\n");

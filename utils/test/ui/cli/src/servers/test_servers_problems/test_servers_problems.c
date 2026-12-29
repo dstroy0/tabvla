@@ -42,8 +42,8 @@ static void problems_tear_down(void)
     servers_problems_end();
 }
 
-// A report of `count` diagnostics for `path`, each with `message`. The severity is 2 and then 1 by turns, and the line of
-// each is its place. The path and the message come after the diagnostics in the cell of the report, as the servers put
+// A report of `count` diagnostics for `path`, each with `message`. The severity is 2 and then 1 by turns, and the line
+// of each is its place. The path and the message come after the diagnostics in the cell of the report, as the servers put
 // them. EMBED_NULL where the pool has no cell. The counts then fail, because the thread of a writer cannot fail a test
 static const CarcerMovableEntry *report_positioned(const char *path, unsigned int count, const char *message)
 {
@@ -224,17 +224,17 @@ static void ssh_tear_down(void)
 {
 }
 
-// The far host of the live cases, `user@host`, from ORIOR_REMOTE_TEST_HOST: its user into `user` and its host into
+// The far host of the live cases, `user@host`, from TABVLA_REMOTE_TEST_HOST: its user into `user` and its host into
 // `host`, each sized for 256. 1, or 0 where the variable names none
 static int far_host_named(char *user, char *host)
 {
     char named[512];
-    if (platform_environment("ORIOR_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
+    if (platform_environment("TABVLA_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
     {
         return 0;
     }
     const char *const at = cellul.chr(&(CatenaFinitaCfg){.src = named, .cap = EMBED_SIZEOF(named), .byte = '@'});
-    TEST_ASSERT_NOT_NULL_MESSAGE(at, "ORIOR_REMOTE_TEST_HOST names user@host");
+    TEST_ASSERT_NOT_NULL_MESSAGE(at, "TABVLA_REMOTE_TEST_HOST names user@host");
     // the user lies before the @, within the name
     const unsigned long long user_size = (unsigned long long)(at - named);
     memor.cpy(&(MemoriaCfg){.dst = user, .src = named, .bytes = user_size});
@@ -294,11 +294,11 @@ void test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_
     char imp[PATH_MAX_LEN];
     char tree[PATH_MAX_LEN];
     if (!far_host_named(user, host) ||
-        (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
-        (platform_environment("ORIOR_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
+        (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
+        (platform_environment("TABVLA_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
     {
         TEST_IGNORE_MESSAGE(
-            "ORIOR_REMOTE_TEST_HOST, ORIOR_REMOTE_TEST_IMP and ORIOR_REMOTE_TEST_TREE name no far tree");
+            "TABVLA_REMOTE_TEST_HOST, TABVLA_REMOTE_TEST_IMP and TABVLA_REMOTE_TEST_TREE name no far tree");
     }
     servers_problems_begin(EMBED_NULL);
     char command[(PATH_MAX_LEN * 2u) + 32u];

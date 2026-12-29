@@ -19,7 +19,7 @@
 #define LATEX_FILES 14u
 
 // the math face's file, from the tree's top, where the plugin names none
-#define LATEX_MATH_FACE_PATH "ui/fonts/orior_math.ttf"
+#define LATEX_MATH_FACE_PATH "ui/fonts/tabvla_math.ttf"
 
 // The files that a text names for its families, as fontspec builds them from a name and its options. The kinds are the
 // sans, the monospace and the serif. Each has its regular, bold, italic and bold italic, empty where the text names

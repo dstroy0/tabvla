@@ -346,8 +346,8 @@ static int cli_find_init(const RunnerRunCtx *args)
     {
         // the folders of the PATH every step runs with, in the cell the process holds them in
         const ToolchainsFolders folders = toolchains_run_folders();
-        EMBED_CALL(cli_binary_path_orior_path_count.print, CliBinaryPathOriorPathCountCfg, .path = args->made->file,
-                   .orior_path = folders.cell, .count = folders.count, .sink = sink);
+        EMBED_CALL(cli_binary_path_tabvla_path_count.print, CliBinaryPathTabvlaPathCountCfg, .path = args->made->file,
+                   .tabvla_path = folders.cell, .count = folders.count, .sink = sink);
         EMBED_CALL(executables_root.built_advice, ExecutablesRootCfg, .root = args->run->root, .id = id,
                    .lines = args->run->lines, .sink = sink);
         EMBED_CALL(executables_table.compare_build, ExecutablesCfg, .root = args->run->root, .id = id,

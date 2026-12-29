@@ -101,12 +101,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/toolchains/test_checkers_read/test_checkers_read.c");
-  run_test(test_findings_written_a_line_each_are_read, "test_findings_written_a_line_each_are_read", 91);
-  run_test(test_ruffs_findings_are_read, "test_ruffs_findings_are_read", 103);
-  run_test(test_ruffs_fix_title_is_read, "test_ruffs_fix_title_is_read", 109);
-  run_test(test_ruffs_fix_edits_are_read, "test_ruffs_fix_edits_are_read", 124);
-  run_test(test_eslints_findings_are_read, "test_eslints_findings_are_read", 148);
-  run_test(test_shellchecks_findings_are_read, "test_shellchecks_findings_are_read", 158);
+  run_test(test_findings_written_a_line_each_are_read, "test_findings_written_a_line_each_are_read", 89);
+  run_test(test_ruffs_findings_are_read, "test_ruffs_findings_are_read", 101);
+  run_test(test_ruffs_fix_title_is_read, "test_ruffs_fix_title_is_read", 107);
+  run_test(test_ruffs_fix_edits_are_read, "test_ruffs_fix_edits_are_read", 122);
+  run_test(test_eslints_findings_are_read, "test_eslints_findings_are_read", 146);
+  run_test(test_shellchecks_findings_are_read, "test_shellchecks_findings_are_read", 156);
 
   return UNITY_END();
 }

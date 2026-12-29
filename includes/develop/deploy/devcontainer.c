@@ -126,7 +126,7 @@ void devcontainer_name(const DevcontainerRootNameCfg *args)
         hash = (hash ^ (unsigned char)at[0]) * 0x100000001b3ULL;
     }
     VerbaLinea line = {args->name, PATH_MAX_LEN, 0ULL};
-    mmgr_line_put(&line, "orior-");
+    mmgr_line_put(&line, "tabvla-");
     mmgr_line_put_n(&line, docker_name + from, length - from);
     mmgr_line_ch(&line, '-');
     mmgr_line_hex(&line, hash & 0xffffffffULL, 8u);

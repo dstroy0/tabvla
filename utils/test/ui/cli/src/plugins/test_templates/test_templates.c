@@ -106,7 +106,7 @@ void setUp(void)
     char path[PATH_MAX_LEN];
     cli_unity_folder("templates_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_home, .relative = "templates/script/{{name}}",
                .joined = path);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = path));

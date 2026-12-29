@@ -311,7 +311,7 @@ void test_a_switch_line_turns_current_to_the_release(void)
     CLI_TEST_ASSERT_CONTAINS("/srv/app", line);
     CLI_TEST_ASSERT_CONTAINS(" && ln -sfn ", line);
     CLI_TEST_ASSERT_CONTAINS("releases/r2", line);
-    CLI_TEST_ASSERT_CONTAINS("mv -fT current.orior current", line);
+    CLI_TEST_ASSERT_CONTAINS("mv -fT current.tabvla current", line);
 }
 
 // the folder `name` of the case's tree made

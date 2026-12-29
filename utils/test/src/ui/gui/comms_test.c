@@ -222,7 +222,7 @@ int program_main(int word_count, char **words)
                          .bytes = s_calls, .size = EMBED_SIZEOF(s_calls) - 1ULL),
               "the file of requests is written");
     // the commands read the tree that the window has open, and the check's folder is that tree
-    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_ROOT", .value = s_root),
+    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_ROOT", .value = s_root),
               "the check's folder is named the tree");
     command_line_tree_begin(tree_woken);
     cli_check((command_line_root() != EMBED_NULL) &&

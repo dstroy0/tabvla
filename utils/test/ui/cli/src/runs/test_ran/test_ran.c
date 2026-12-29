@@ -35,13 +35,13 @@ static void runner_tear_down(void)
 {
 }
 
-// the Python of ORIOR_TEST_PYTHON into `python`, the test ignored where it names none
+// the Python of TABVLA_TEST_PYTHON into `python`, the test ignored where it names none
 static void test_python_read(char *python, unsigned long long capacity)
 {
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TEST_PYTHON",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TEST_PYTHON",
                     .value_out = python, .capacity = capacity))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_TEST_PYTHON names no Python");
+        TEST_IGNORE_MESSAGE("TABVLA_TEST_PYTHON names no Python");
     }
 }
 

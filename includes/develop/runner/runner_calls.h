@@ -121,13 +121,13 @@ void runner_command_set(const RunnerCommandNameCfg *args);
 int runner_command_sets(const RunnerNameCommandCfg *args);
 void runner_command_folder(const RunnerCommandFolderCfg *args);
 
-// the bash that runs the tree's scripts, into `path`, sized for PATH_MAX_LEN. It is ORIOR_BASH, else the one that
+// the bash that runs the tree's scripts, into `path`, sized for PATH_MAX_LEN. It is TABVLA_BASH, else the one that
 // Toolchains names, else bash off Windows and Git's on it. 1, or 0 with why
 int runner_bash(const RunnerNameCfg *args);
-// the Python that runs them: ORIOR_PYTHON, else the one that Toolchains names, else python on Windows and python3
+// the Python that runs them: TABVLA_PYTHON, else the one that Toolchains names, else python on Windows and python3
 // elsewhere
 void runner_python(const RunnerNameCfg *args);
-// the bash this system offers, where neither ORIOR_BASH nor Toolchains names one: 1, or 0 with why given
+// the bash this system offers, where neither TABVLA_BASH nor Toolchains names one: 1, or 0 with why given
 // (platform/windows_runner.c, platform/posix_runner.c)
 int runner_system_bash(const RunnerNameCfg *args);
 // a built program under build/ into `path`: 1, or 0 with why given

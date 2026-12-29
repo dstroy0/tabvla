@@ -107,11 +107,11 @@ void window_pane_opened(const GuiWindowCtx *args)
                .place = open->placed ? &open->place : EMBED_NULL);
 }
 
-// The file that ORIOR_FILE names, opened in `window` as it starts. Open in New Window starts the window with it
+// The file that TABVLA_FILE names, opened in `window` as it starts. Open in New Window starts the window with it
 void window_file_started(const GuiWindowCtx *args)
 {
     char file[PATH_MAX_LEN];
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_FILE",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_FILE",
                    .value_out = file, .capacity = EMBED_SIZEOF(file)) &&
         (file[0] != '\0'))
     {

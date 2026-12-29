@@ -121,7 +121,7 @@ int cli_remote_host_path(const CliRemoteCfg *args)
     char home[PATH_MAX_LEN];
     if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home))
     {
-        mmgr_line_put(args->err_msg, command_line_message("remote-host.cannot-find-orior-folder"));
+        mmgr_line_put(args->err_msg, command_line_message("remote-host.cannot-find-tabvla-folder"));
         return 0;
     }
     VerbaLinea path = {args->path_out, PATH_MAX_LEN, 0ULL};

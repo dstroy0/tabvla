@@ -884,10 +884,10 @@ int command_line_console(const CommandLineWordsCountCtx *args)
     // the cell starts zero, as the statics did
     memor.set(&(MemoriaCfg){.dst = scratch, .val = 0, .bytes = EMBED_SIZEOF(*scratch)});
     const int done = cli_console_with(args, scratch);
-    // The command's telemetry line to the error stream where ORIOR_TELEMETRY names a value, as the window writes its
+    // The command's telemetry line to the error stream where TABVLA_TELEMETRY names a value, as the window writes its
     // own: `command <chain> console <outcome>`. The outcome is ran, refused where it ended with an error, or none
     char telemetry[8];
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TELEMETRY",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TELEMETRY",
                    .value_out = telemetry, .capacity = EMBED_SIZEOF(telemetry)) &&
         (telemetry[0] != '\0'))
     {

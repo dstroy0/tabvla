@@ -164,8 +164,8 @@ void test_python_reads_what_tabvla_saved_back(void)
         "'/py.tar.gz').extractfile('pkg/a.txt').read().decode())\n";
     char out[1024];
     python_archives_created();
-    TEST_ASSERT_TRUE_MESSAGE(text_saved("py.zip/notes.txt", "written by orior"), s_error);
-    TEST_ASSERT_TRUE_MESSAGE(text_saved("py.tar.gz/pkg/a.txt", "tar text, written by orior"), s_error);
+    TEST_ASSERT_TRUE_MESSAGE(text_saved("py.zip/notes.txt", "written by tabvla"), s_error);
+    TEST_ASSERT_TRUE_MESSAGE(text_saved("py.tar.gz/pkg/a.txt", "tar text, written by tabvla"), s_error);
     TEST_ASSERT_TRUE(python_run_result(s_check, out, EMBED_SIZEOF(out)));
-    TEST_ASSERT_EQUAL_STRING("written by orior|3000|tar text, written by orior", out);
+    TEST_ASSERT_EQUAL_STRING("written by tabvla|3000|tar text, written by tabvla", out);
 }

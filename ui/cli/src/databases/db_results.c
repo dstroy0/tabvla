@@ -225,7 +225,7 @@ int cli_db_results_begin(const CliDbLinkFailureDoneCtx *args)
         char temporary[PATH_MAX_LEN];
         char name[64];
         VerbaLinea named = {name, EMBED_SIZEOF(name), 0ULL};
-        mmgr_line_put(&named, "orior-db-");
+        mmgr_line_put(&named, "tabvla-db-");
         mmgr_line_decimal(&named, process_own(), 1u);
         mmgr_line_ch(&named, '-');
         mmgr_line_decimal(&named, (unsigned long long)(embed_word)args->open % 100000ULL, 1u);

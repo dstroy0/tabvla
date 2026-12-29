@@ -20,22 +20,22 @@ const FILTERS = {
 // The impact severities the protocol numbers, by number.
 const IMPACTS = ["Info", "Low", "Medium", "High", "Blocker"];
 
-orior.server.on("textDocument/publishDiagnostics", ({ uri, diagnostics }) => {
+tabvla.server.on("textDocument/publishDiagnostics", ({ uri, diagnostics }) => {
   sonar.issues.set(uri, diagnostics ?? []);
   if (!(diagnostics ?? []).length) {
     sonar.issues.delete(uri);
   }
 });
 
-orior.server.on("sonarlint/publishSecurityHotspots", ({ uri, diagnostics }) => {
+tabvla.server.on("sonarlint/publishSecurityHotspots", ({ uri, diagnostics }) => {
   sonar.hotspots.set(uri, diagnostics ?? []);
 });
 
-orior.server.on("sonarlint/publishTaintVulnerabilities", ({ uri, diagnostics }) => {
+tabvla.server.on("sonarlint/publishTaintVulnerabilities", ({ uri, diagnostics }) => {
   sonar.taints.set(uri, diagnostics ?? []);
 });
 
-orior.server.on("sonarlint/publishDependencyRisks", ({ uri, diagnostics }) => {
+tabvla.server.on("sonarlint/publishDependencyRisks", ({ uri, diagnostics }) => {
   sonar.risks.set(uri, diagnostics ?? []);
 });
 
@@ -126,7 +126,7 @@ function findingActions() {
 // the new code's findings stand apart from the older. The finding that the reader chose heads the rows, and its
 // actions the head.
 async function drawFindings() {
-  const active = await orior.editor.active().catch(() => null);
+  const active = await tabvla.editor.active().catch(() => null);
   const every = everyFinding();
   const passed = await Promise.all(every.map((one) => filtered(one, active)));
   const all = every.filter((one, at) => passed[at]);
@@ -183,7 +183,7 @@ function listedFinding(value) {
 
 // A command of the server's run, its failure logged.
 async function serverCommand(command, ...args) {
-  await orior.server
+  await tabvla.server
     .request("workspace/executeCommand", { command, arguments: args })
     .catch((error) => logged(`${command}: ${error.message}`));
 }
@@ -204,21 +204,21 @@ onPressed("finding-show", async (value) => {
     await drawFindings();
   }
   if (path !== null && type !== "risk") {
-    await orior.open(path, place.line, place.character);
+    await tabvla.open(path, place.line, place.character);
   }
   if (type === "hotspot") {
-    await orior.server
+    await tabvla.server
       .request("sonarlint/showHotspotLocations", { hotspotKey: data.entryKey, fileUri: uri })
       .catch(() => {});
     if (finding.source === "Remote_Hotspot" || data.serverIssueKey) {
-      const details = await orior.server
+      const details = await tabvla.server
         .request("sonarlint/getHotspotDetails", { hotspotId: data.entryKey, fileUri: uri })
         .catch(() => null);
       if (details) {
         await ruleShown({ ...details, isHotspot: true });
       }
     } else {
-      await orior.server.notify("sonarlint/showHotspotRuleDescription", { hotspotId: data.entryKey, fileUri: uri });
+      await tabvla.server.notify("sonarlint/showHotspotRuleDescription", { hotspotId: data.entryKey, fileUri: uri });
     }
   } else if (type === "taint") {
     await serverCommand("SonarLint.ShowTaintVulnerabilityFlows", data.serverIssueKey, connectionOfTree());
@@ -227,7 +227,7 @@ onPressed("finding-show", async (value) => {
     await serverCommand("SonarLint.ShowIssueFlows", data.entryKey, uri);
     await serverCommand("SonarLint.ShowIssueDetailsCodeAction", data.entryKey, uri);
   } else {
-    await orior.server.notify("sonarlint/openDependencyRiskInBrowser", { folderUri: uri, issueId: data.entryKey });
+    await tabvla.server.notify("sonarlint/openDependencyRiskInBrowser", { folderUri: uri, issueId: data.entryKey });
   }
 });
 
@@ -237,7 +237,7 @@ onPressed("finding-actions", async (value) => {
   const path = one ? await treePathOf(one.uri) : null;
   if (path !== null) {
     const place = one.finding.range?.start ?? { line: 0, character: 0 };
-    await orior.open(path, place.line, place.character);
+    await tabvla.open(path, place.line, place.character);
     await told(`${path} is open at the finding: Quick Fix there lists what SonarQube offers for it.`);
   }
 });
@@ -252,7 +252,7 @@ onPressed("finding-browse", async (value) => {
 onPressed("hotspot-browse", async (value) => {
   const one = listedFinding(value);
   if (one) {
-    await orior.server.notify("sonarlint/openHotspotInBrowser", {
+    await tabvla.server.notify("sonarlint/openHotspotInBrowser", {
       hotspotId: one.finding.data?.entryKey,
       fileUri: one.uri,
     });
@@ -266,7 +266,7 @@ function connectionOfTree() {
 
 // The path in the tree of a location, or null where it is outside the tree.
 function locationPath(location) {
-  return location.uri ? treePathOf(location.uri) : orior.tree.relative(location.filePath).catch(() => null);
+  return location.uri ? treePathOf(location.uri) : tabvla.tree.relative(location.filePath).catch(() => null);
 }
 
 // The places of an issue or hotspot: the file and line of each location, by flow, a press on each opening it. Also
@@ -319,7 +319,7 @@ async function drawLocations(issue) {
     });
     return [heading(flows.length > 1 ? "Flow " + (at + 1) : "Locations"), ...items];
   });
-  await Promise.all([...marks].map(([path, list]) => orior.marks.set(path, list)));
+  await Promise.all([...marks].map(([path, list]) => tabvla.marks.set(path, list)));
   sonar.markedPaths = [...marks.keys()];
   const created = issue.creationDate ? " | " + issue.creationDate : "";
   await displayed("locations", {
@@ -331,23 +331,23 @@ async function drawLocations(issue) {
   }
 }
 
-orior.server.on("sonarlint/showIssueOrHotspot", (issue) => drawLocations(issue));
+tabvla.server.on("sonarlint/showIssueOrHotspot", (issue) => drawLocations(issue));
 
-orior.server.on("sonarlint/showIssue", async (issue) => {
+tabvla.server.on("sonarlint/showIssue", async (issue) => {
   const path = await treePathOf(issue.fileUri);
   if (path !== null) {
-    await orior.open(path, Math.max(0, (issue.textRange?.startLine ?? 1) - 1), issue.textRange?.startLineOffset ?? 0);
+    await tabvla.open(path, Math.max(0, (issue.textRange?.startLine ?? 1) - 1), issue.textRange?.startLineOffset ?? 0);
   }
   await drawLocations(issue);
 });
 
 // A hotspot that the server opens: its file opened at it, and its rule's risk, its exposure and its fix in the rule's
 // panel.
-orior.server.on("sonarlint/showHotspot", async (hotspot) => {
-  const path = await orior.tree.relative(hotspot.ideFilePath).catch(() => null);
+tabvla.server.on("sonarlint/showHotspot", async (hotspot) => {
+  const path = await tabvla.tree.relative(hotspot.ideFilePath).catch(() => null);
   const line = Math.max(0, (hotspot.textRange?.startLine ?? 1) - 1);
   if (path !== null) {
-    await orior.open(path, line, hotspot.textRange?.startLineOffset ?? 0);
+    await tabvla.open(path, line, hotspot.textRange?.startLineOffset ?? 0);
   }
   const rule = hotspot.rule ?? {};
   const probability = ["High", "Medium", "Low"][rule.vulnerabilityProbability] ?? rule.vulnerabilityProbability;
@@ -369,16 +369,16 @@ orior.server.on("sonarlint/showHotspot", async (hotspot) => {
 
 onPressed("location-open", async (value) => {
   if (value?.path) {
-    await orior.open(String(value.path), Number(value.line) || 0, Number(value.column) || 0);
+    await tabvla.open(String(value.path), Number(value.line) || 0, Number(value.column) || 0);
   }
 });
 
 // The locations displayed cleared, and their marks taken off.
 async function locationsCleared() {
-  await Promise.all((sonar.markedPaths ?? []).map((path) => orior.marks.set(path, [])));
+  await Promise.all((sonar.markedPaths ?? []).map((path) => tabvla.marks.set(path, [])));
   sonar.markedPaths = [];
   sonar.located = null;
-  await orior.panels.hide("locations");
+  await tabvla.panels.hide("locations");
 }
 
 onPressed("locations-clear", () => locationsCleared());

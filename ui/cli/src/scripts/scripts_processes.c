@@ -6,7 +6,7 @@
 // starts the program at the tree's top.
 //
 // Each byte to and from the program goes through tabvla. Its output and its errors go to the host as the notification
-// `orior/process` {key, stream, data} in base64, and its end as {key, exit}. `process.write` writes to its input,
+// `tabvla/process` {key, stream, data} in base64, and its end as {key, exit}. `process.write` writes to its input,
 // `process.close` closes its input, and `process.kill` ends its group. A program of a host that ends ends with it.
 //
 // Each program starts confined in its box (box_made), and each child of it runs in the same box
@@ -187,7 +187,7 @@ typedef struct
 // an answer of the error `text`, as the host rejects a call's promise with it
 EMBED_INLINE void processes_refused(const ScriptsProcessesCtx *args)
 {
-    mmgr_line_put(args->answer, "{\"oriorError\":");
+    mmgr_line_put(args->answer, "{\"tabvlaError\":");
     EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = args->answer,
                .text_bytes = (const unsigned char *)args->text,
                .length = cellul.len(&(CatenaFinitaCfg){.src = args->text, .cap = ERR_MSG_MAX_LEN}));
@@ -270,13 +270,13 @@ static void processes_drained(ScriptsProcess *process)
     }
 }
 
-// one notification `orior/process` to the program's host, `text` its params
+// one notification `tabvla/process` to the program's host, `text` its params
 EMBED_INLINE void processes_notify(const ScriptsProcessesCtx *args)
 {
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea unsent = {why, EMBED_SIZEOF(why), 0ULL};
     (void)EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = args->process->host,
-                     .method = "orior/process", .params = args->text,
+                     .method = "tabvla/process", .params = args->text,
                      .length = cellul.len(&(CatenaFinitaCfg){.src = args->text, .cap = POOL_BYTES}),
                      .err_msg = &unsent);
 }

@@ -65,7 +65,7 @@ static unsigned int first_fix(unsigned int finding)
                       .array = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = s_json,
                                           .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                                .json_read = s_json, .object = finding, .name = "data"),
-                                          .name = "orior"),
+                                          .name = "tabvla"),
                       .index = 0u);
 }
 

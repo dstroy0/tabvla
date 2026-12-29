@@ -347,7 +347,7 @@ EMBED_INLINE int jupyter_process_start_with(const JupyterCtx *args, JupyterProce
     char temporary[PATH_MAX_LEN];
     char name[96];
     VerbaLinea name_line = {name, EMBED_SIZEOF(name), 0ULL};
-    mmgr_line_put(&name_line, "orior-kernel-");
+    mmgr_line_put(&name_line, "tabvla-kernel-");
     mmgr_line_decimal(&name_line, process_own(), 1u);
     mmgr_line_ch(&name_line, '-');
     mmgr_line_decimal(&name_line, kernel_next(), 1u);

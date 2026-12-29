@@ -109,7 +109,7 @@ typedef struct ServersRootTypeCtx ServersRootTypeCtx;
 #define SERVERS_LARGEST (2ULL << 20u)
 
 // the name that stores the findings of the files that the program reads itself, beside those of the checkers
-#define SERVERS_OWN "orior"
+#define SERVERS_OWN "tabvla"
 
 // the max bytes of a text written from the answer of one server or the findings of one file (SERVERS_ANSWER). Then
 // the max bytes of what a check of the whole tree finds (SERVERS_FINDINGS), and the max nodes that a tree holds

@@ -65,7 +65,7 @@ Checks:
    `python utils/test/harness.py window test` sweeps each command and option of the command line over a window of its own.
 5. Commit and push the feature once all of it passes.
 
-Each program that the tree builds has the name orior_<thing>. Only `bin_names.tsv` at the top of the tree keeps the names. Each row is an id, its name, what it is, where its sources are, and where the build puts it. A build script, the harness and the window's scripts read a name from there by its id and write none of their own.
+Each program that the tree builds has the name tabvla_<thing>. Only `bin_names.tsv` at the top of the tree keeps the names. Each row is an id, its name, what it is, where its sources are, and where the build puts it. A build script, the harness and the window's scripts read a name from there by its id and write none of their own.
 
 ## Testing it
 
@@ -79,7 +79,7 @@ The window's checks build the window's C into one program with the checks. They 
 display: here, on a Linux host over ssh, or in the harness's own Docker image from `test/docker/`.
 
 The sweep starts the released window on a tree and a home of its own. It uses the harness's display, or
-the one that `--monitor` or `ORIOR_TEST_MONITOR` numbers. It sends it each command and option of the
+the one that `--monitor` or `TABVLA_TEST_MONITOR` numbers. It sends it each command and option of the
 command line, with a picture of each that acts in the window. Its report is in
 `build/ui_test/cli_sweep/<time>/cli_sweep.md`. The command line's Unity suites run under `cli test`.
 
@@ -113,7 +113,7 @@ the install bundle of a target with the license texts, and `package --check` ins
 tabvla files the errors it meets as issues on dstroy0/tabvla on its own, and asks once whether to,
 yes the answer given by default. The installer asks as it installs; every other install asks on its
 first run, in the window or at the terminal. Help, Automatic Error Reports turns it on or off later,
-and `ORIOR_NO_REPORTS` turns it off for a run.
+and `TABVLA_NO_REPORTS` turns it off for a run.
 
 | platform | also needs |
 | --- | --- |
@@ -121,14 +121,14 @@ and `ORIOR_NO_REPORTS` turns it off for a run.
 | macOS | the Xcode command line tools |
 | Linux | `libssl`, by its name in the distribution |
 
-The app works on the tree where it starts, or the one that `ORIOR_ROOT` names. `ORIOR_BASH` and
-`ORIOR_PYTHON` name the bash and the Python for the jobs, where the ones on the path are the wrong
+The app works on the tree where it starts, or the one that `TABVLA_ROOT` names. `TABVLA_BASH` and
+`TABVLA_PYTHON` name the bash and the Python for the jobs, where the ones on the path are the wrong
 ones.
 
 ## tabvla's own folder
 
 tabvla keeps what it carries from one run to the next in a folder of its own. That is `tabvla` in
-`%APPDATA%` on Windows, in `$XDG_CONFIG_HOME` or `~/.config` elsewhere, or the folder that `ORIOR_HOME`
+`%APPDATA%` on Windows, in `$XDG_CONFIG_HOME` or `~/.config` elsewhere, or the folder that `TABVLA_HOME`
 names.
 
 | what | where in it |
@@ -152,7 +152,7 @@ names.
 as it starts, and that takes in an edit from the time it was not open. A key taken out goes back to its
 default.
 
-A tree's own settings are in `.orior/settings.json` at its top folder. They are over the reader's as
+A tree's own settings are in `.tabvla/settings.json` at its top folder. They are over the reader's as
 the tree opens, and each time the file changes. Preferences, Settings in force, shows each setting
 that a file sets, its value, and the file it comes from.
 
@@ -245,7 +245,7 @@ The window drops each other message of the server and logs it in confinement.jso
 method outside the list gets Method not found.
 
 ```json
-{ "orior": "plugin catalog", "plugins": [{ "id": "word-count", "name": "Word Count", "version": "1.2.0", "about": "Counts a file's words.", "package": "word-count-1.2.0.json", "sha256": "…", "reads": ["**/*.md"], "writes": [], "reaches": [] }] }
+{ "tabvla": "plugin catalog", "plugins": [{ "id": "word-count", "name": "Word Count", "version": "1.2.0", "about": "Counts a file's words.", "package": "word-count-1.2.0.json", "sha256": "…", "reads": ["**/*.md"], "writes": [], "reaches": [] }] }
 ```
 
 A tree names its deployments in `deploy.json` at its top folder. Each is a job of Build. It holds
@@ -264,7 +264,7 @@ last sent to each place. They tell when a file changed at a place since.
 
 A tree's builds sign the programs they make where `settings.json` names how:
 - `signing.windows`, a certificate's thumbprint in the reader's store or the path of a `.pfx` file;
-  its password comes from `ORIOR_SIGN_PASSWORD`, and from no file;
+  its password comes from `TABVLA_SIGN_PASSWORD`, and from no file;
 - `signing.timestamp`, the address of a timestamp server;
 - `signing.macos`, the identity that `codesign` signs with;
 - `signing.notarize`, the keychain profile that `notarytool` sends the program with.

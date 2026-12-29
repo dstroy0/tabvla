@@ -114,7 +114,7 @@ void test_ruffs_fix_title_is_read(void)
                    .array = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = json,
                                        .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                             .json_read = json, .object = item, .name = "data"),
-                                       .name = "orior"),
+                                       .name = "tabvla"),
                    .index = 0u);
     TEST_ASSERT_EQUAL_STRING("Remove unused import: `os`", cli_unity_member_text(fix, "title"));
 }
@@ -129,7 +129,7 @@ void test_ruffs_fix_edits_are_read(void)
                    .array = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = json,
                                        .object = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                             .json_read = json, .object = item, .name = "data"),
-                                       .name = "orior"),
+                                       .name = "tabvla"),
                    .index = 0u);
     char edit[256];
     VerbaLinea line = {edit, EMBED_SIZEOF(edit), 0ULL};

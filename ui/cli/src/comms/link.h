@@ -6,7 +6,7 @@
 // container over docker exec, and `wsl:distribution:folder` in a WSL distribution. `local:folder` is this machine,
 // where a program runs with no link program before it.
 //
-// ssh runs with BatchMode, its keys and agent its only way in: a password has no terminal to type it at. ORIOR_SSH
+// ssh runs with BatchMode, its keys and agent its only way in: a password has no terminal to type it at. TABVLA_SSH
 // names another ssh, with words of its own before ssh's (link_address.c)
 #ifndef LINK_H
 #define LINK_H

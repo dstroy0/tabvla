@@ -555,7 +555,7 @@ static const char *children_of(const char *const *path, unsigned int count)
     return db_servers_s_text;
 }
 
-// the connection `name` of `type` at the host and port ORIOR_<server>_ADDRESS names, into s_connection
+// the connection `name` of `type` at the host and port TABVLA_<server>_ADDRESS names, into s_connection
 static void connection_named(const char *name, const char *type, const char *server, unsigned int port,
                              const char *user, const char *database)
 {
@@ -571,10 +571,10 @@ static void connection_named(const char *name, const char *type, const char *ser
 // no server answers
 static void postgres_connected(void)
 {
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_PG_PASSWORD",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_PG_PASSWORD",
                     .value_out = s_password, .capacity = EMBED_SIZEOF(s_password)))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_PG_PASSWORD names no password");
+        TEST_IGNORE_MESSAGE("TABVLA_PG_PASSWORD names no password");
     }
     cli_unity_folder("db_pg", s_root);
     connection_named("pg", "postgres", "PG", 5432u, "postgres", "postgres");
@@ -606,10 +606,10 @@ static void postgres_guarded(const char *guard)
 // no server answers
 static void mysql_connected(void)
 {
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_MYSQL_PASSWORD",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_MYSQL_PASSWORD",
                     .value_out = s_password, .capacity = EMBED_SIZEOF(s_password)))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_MYSQL_PASSWORD names no password");
+        TEST_IGNORE_MESSAGE("TABVLA_MYSQL_PASSWORD names no password");
     }
     cli_unity_folder("db_mysql", s_root);
     connection_named("my", "mysql", "MYSQL", 3306u, "root", "");

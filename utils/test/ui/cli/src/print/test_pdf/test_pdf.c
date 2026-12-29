@@ -26,7 +26,7 @@ static void pdf_written(const char *layout_text)
 {
     static char s_listing[1u << 16u];
     VerbaLinea text = {s_listing, EMBED_SIZEOF(s_listing), 0ULL};
-    mmgr_line_put(&text, "{\"title\":\"main.py \xe2\x80\x94 orior\",\"lines\":[");
+    mmgr_line_put(&text, "{\"title\":\"main.py \xe2\x80\x94 tabvla\",\"lines\":[");
     for (unsigned int number = 1u; number <= 120u; number += 1u)
     {
         mmgr_line_put(&text, (number > 1u) ? ",{\"number\":" : "{\"number\":");

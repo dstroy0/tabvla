@@ -189,7 +189,7 @@ void test_mode_reads_its_word_turns_off_where_it_is_and_is_saved(void)
     char home[PATH_MAX_LEN];
     cli_unity_folder("preview_home", home);
     TEST_ASSERT_EQUAL_INT(
-        1, EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home));
+        1, EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home));
     EMBED_CALL(cli_preview.mode_set, CliPreviewCfg, .mode_word = "alone");
     TEST_ASSERT_EQUAL_UINT(CLI_PREVIEW_ALONE, EMBED_CALL(cli_preview.mode_get, CliPreviewCfg, .now_ms = 0ULL));
     EMBED_CALL(cli_preview.mode_set, CliPreviewCfg, .mode = CLI_PREVIEW_BESIDE);

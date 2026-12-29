@@ -201,25 +201,25 @@ void test_a_names_history_lists_its_changes_before_and_after_the_step(void)
 {
     // the two values of n in the first grow, both before the step
     s_cli_replay->at = 3u;
-    TEST_ASSERT_TRUE(answered("orior/history", "{\"name\":\"n\",\"frameId\":2}"));
+    TEST_ASSERT_TRUE(answered("tabvla/history", "{\"name\":\"n\",\"frameId\":2}"));
     CLI_TEST_ASSERT_CONTAINS("\"value\":\"1\",\"before\":true}", s_body);
     CLI_TEST_ASSERT_CONTAINS("\"value\":\"2\",\"before\":true}", s_body);
     CLI_TEST_ASSERT_CONTAINS("],\"at\":3}", s_body);
     // a of the module, set before the step and deleted after it
     s_cli_replay->at = 7u;
-    TEST_ASSERT_TRUE(answered("orior/history", "{\"name\":\"a\",\"frameId\":1}"));
+    TEST_ASSERT_TRUE(answered("tabvla/history", "{\"name\":\"a\",\"frameId\":1}"));
     CLI_TEST_ASSERT_CONTAINS("\"value\":\"2\",\"before\":true}", s_body);
     CLI_TEST_ASSERT_CONTAINS("\"value\":null,\"before\":false}", s_body);
 }
 
 void test_a_step_gone_to_stops_there_and_one_past_the_run_says_so(void)
 {
-    TEST_ASSERT_TRUE(answered("orior/goto", "{\"step\":5}"));
+    TEST_ASSERT_TRUE(answered("tabvla/goto", "{\"step\":5}"));
     TEST_ASSERT_EQUAL_UINT(5u, s_cli_replay->at);
     TEST_ASSERT_EQUAL_STRING("|goto", s_sent);
-    TEST_ASSERT_FALSE(answered("orior/goto", "{\"step\":99}"));
+    TEST_ASSERT_FALSE(answered("tabvla/goto", "{\"step\":99}"));
     TEST_ASSERT_EQUAL_STRING(command_line_message("recording-answer.no-such-step"), s_why);
-    TEST_ASSERT_FALSE(answered("orior/goto", "{}"));
+    TEST_ASSERT_FALSE(answered("tabvla/goto", "{}"));
     TEST_ASSERT_FALSE(answered("attach", "{}"));
     CLI_TEST_ASSERT_CONTAINS("attach", s_why);
 }

@@ -59,7 +59,7 @@ static int comment_of(const char *id, CliComment *comment)
 static void begun_from_saved(void)
 {
     char folder[PATH_MAX_LEN];
-    cli_check(EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = folder), "orior has a folder");
+    cli_check(EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = folder), "tabvla has a folder");
     StateEntries entries = state_entries_alloc(&(StateEntriesCfg){.folder = folder, .owner = g_checks_owner});
     EMBED_CALL(cli_comments.begin, CliCommentsCfg, .root = s_root, .entries = &entries);
     state_entries_release(&(StateEntriesCfg){.entries = &entries});

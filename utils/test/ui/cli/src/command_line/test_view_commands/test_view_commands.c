@@ -30,7 +30,7 @@ void setUp(void)
     // each setting goes in a folder of the suite
     cli_unity_folder("view_commands_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     char key[NAME_MAX_LEN];
     char value[PATH_MAX_LEN];
     (void)EMBED_CALL(saved_setting.taken, SavedSettingCfg, .key_out = key, .value_out = value);

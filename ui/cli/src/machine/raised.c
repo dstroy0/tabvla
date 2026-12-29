@@ -60,7 +60,7 @@ int cli_raised_write(const CliRaisedErrMsgCfg *args)
     EMBED_CALL(folder_internal.temp_folder, FolderCtx, .folder_out = base);
     VerbaLinea folder_line = {folder, EMBED_SIZEOF(folder), 0ULL};
     mmgr_line_put(&folder_line, base);
-    mmgr_line_put(&folder_line, "/orior-raised");
+    mmgr_line_put(&folder_line, "/tabvla-raised");
     // the folder ends before the call writes the path of the staged file from it
     const unsigned long long ended = mmgr_line_finish(&folder_line);
     VerbaLinea staged_line = {staged, EMBED_SIZEOF(staged), 0ULL};

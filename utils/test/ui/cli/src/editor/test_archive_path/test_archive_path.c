@@ -592,7 +592,7 @@ static const char s_charmap[] = "<code_set_name> TESTMAP\n"
 static const ArchiveEntry s_page_entries[2] = {{"\x82\xa0.txt", "a", 1ULL, 0, 0},
                                                {"\x8f\xa2\xaf.txt", "b", 1ULL, 0, 0}};
 
-// A home and a folder of pages of the suite's own, set as ORIOR_HOME and ORIOR_CODE_PAGES. The folder holds the
+// A home and a folder of pages of the suite's own, set as TABVLA_HOME and TABVLA_CODE_PAGES. The folder holds the
 // charmap TESTMAP.gz and the Windows page file C_999.NLS. Then the zip names.zip, its names in neither UTF-8 nor DOS
 static void pages_written(void)
 {
@@ -600,8 +600,8 @@ static void pages_written(void)
     char pages[PATH_MAX_LEN];
     cli_unity_folder("archive_names_home", home);
     cli_unity_folder("archive_names_pages", pages);
-    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("ORIOR_HOME", home));
-    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("ORIOR_CODE_PAGES", pages));
+    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("TABVLA_HOME", home));
+    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("TABVLA_CODE_PAGES", pages));
     const unsigned long long packed =
         EMBED_CALL(cli_archive_size.gzip, CliArchiveSizeCfg, .data = (const unsigned char *)s_charmap,
                    .size = EMBED_SIZEOF(s_charmap) - 1ULL, .out = s_packed, .capacity = EMBED_SIZEOF(s_packed));

@@ -188,7 +188,7 @@ void test_a_tool_not_found_says_so_by_its_name_cut_to_its_room(void)
 {
     static char s_json[NAME_MAX_LEN * 3u];
     VerbaLinea json = {s_json, EMBED_SIZEOF(s_json), 0ULL};
-    mmgr_line_put(&json, "[{\"id\":\"pipenv\",\"programs\":[\"orior-no-such-pipenv\"],\"name\":\"");
+    mmgr_line_put(&json, "[{\"id\":\"pipenv\",\"programs\":[\"tabvla-no-such-pipenv\"],\"name\":\"");
     for (unsigned int at = 0u; at < NAME_MAX_LEN + 10u; at += 1u)
     {
         mmgr_line_ch(&json, 'N');
@@ -218,7 +218,7 @@ void test_a_place_past_the_room_of_a_path_is_refused(void)
 
 void test_a_tool_with_no_name_says_so_by_its_id(void)
 {
-    s_manifest = "[{\"id\":\"pipenv\",\"programs\":[\"orior-no-such-pipenv\"]}]";
+    s_manifest = "[{\"id\":\"pipenv\",\"programs\":[\"tabvla-no-such-pipenv\"]}]";
     TEST_ASSERT_FALSE(resolved("pipenv"));
     CLI_TEST_ASSERT_CONTAINS("pipenv: not found.", s_error);
 }

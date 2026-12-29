@@ -196,13 +196,8 @@ static int opens_tree_settings(const CliViewCommandsCfg *args)
     char path[PATH_MAX_LEN];
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    VerbaLinea line = {path, EMBED_SIZEOF(path), 0ULL};
-    if (args->root != EMBED_NULL)
-    {
-        mmgr_line_put(&line, args->root);
-        mmgr_line_put(&line, "/" SETTINGS_TREE);
-    }
-    if ((mmgr_line_finish(&line) == 0ULL) || !EMBED_CALL(path_err_msg_type_internal.settings_ensure, PathErrMsgTypeCtx,
+    if ((args->root == EMBED_NULL) || !settings_tree_file(&(SettingsPathCfg){.root = args->root, .path_out = path}) ||
+        !EMBED_CALL(path_err_msg_type_internal.settings_ensure, PathErrMsgTypeCtx,
                                                          .path_out = path, .err_msg = &err_msg))
     {
         return opens_failed(&err_msg, "window-notice.cannot-open-settings");

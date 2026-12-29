@@ -136,16 +136,16 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_nothing_else_is_found, "test_nothing_else_is_found", 183);
   run_test(test_a_key_the_schema_defines_completes, "test_a_key_the_schema_defines_completes", 189);
   run_test(test_a_key_the_object_has_is_not_offered, "test_a_key_the_object_has_is_not_offered", 195);
-  run_test(test_a_key_begun_in_its_quotes_completes_inside_them, "test_a_key_begun_in_its_quotes_completes_inside_them", 200);
-  run_test(test_an_inner_objects_keys_complete, "test_an_inner_objects_keys_complete", 205);
-  run_test(test_a_value_completes_from_its_enum, "test_a_value_completes_from_its_enum", 210);
-  run_test(test_a_value_after_a_comment_completes_as_though_the_comment_were_not_there, "test_a_value_after_a_comment_completes_as_though_the_comment_were_not_there", 215);
-  run_test(test_an_items_value_completes_from_the_schema_at_its_place, "test_an_items_value_completes_from_the_schema_at_its_place", 221);
-  run_test(test_a_value_completes_from_the_pattern_its_key_matches, "test_a_value_completes_from_the_pattern_its_key_matches", 227);
-  run_test(test_a_boolean_completes, "test_a_boolean_completes", 232);
-  run_test(test_a_schema_completes_from_its_own_schema, "test_a_schema_completes_from_its_own_schema", 237);
-  run_test(test_every_schemas_text_and_tokens_are_released, "test_every_schemas_text_and_tokens_are_released", 243);
-  run_test(test_a_files_findings_and_indexed_lines_are_released, "test_a_files_findings_and_indexed_lines_are_released", 250);
+  run_test(test_a_key_begun_in_its_quotes_completes_inside_them, "test_a_key_begun_in_its_quotes_completes_inside_them", 201);
+  run_test(test_an_inner_objects_keys_complete, "test_an_inner_objects_keys_complete", 206);
+  run_test(test_a_value_completes_from_its_enum, "test_a_value_completes_from_its_enum", 211);
+  run_test(test_a_value_after_a_comment_completes_as_though_the_comment_were_not_there, "test_a_value_after_a_comment_completes_as_though_the_comment_were_not_there", 216);
+  run_test(test_an_items_value_completes_from_the_schema_at_its_place, "test_an_items_value_completes_from_the_schema_at_its_place", 222);
+  run_test(test_a_value_completes_from_the_pattern_its_key_matches, "test_a_value_completes_from_the_pattern_its_key_matches", 228);
+  run_test(test_a_boolean_completes, "test_a_boolean_completes", 233);
+  run_test(test_a_schema_completes_from_its_own_schema, "test_a_schema_completes_from_its_own_schema", 238);
+  run_test(test_every_schemas_text_and_tokens_are_released, "test_every_schemas_text_and_tokens_are_released", 244);
+  run_test(test_a_files_findings_and_indexed_lines_are_released, "test_a_files_findings_and_indexed_lines_are_released", 251);
 
   return UNITY_END();
 }

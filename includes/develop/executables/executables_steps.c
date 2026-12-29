@@ -378,7 +378,7 @@ EMBED_INLINE void npm_steps(const ExecutablesStepsCtx *args)
     mmgr_line_put(&line, "build/exe/");
     mmgr_line_put(&line, args->exe->name);
     mmgr_line_finish(&line);
-    EMBED_CALL(catalog_text_program.step, CatalogTextProgramCfg, .catalog = catalog, .program = PROGRAM_ORIOR,
+    EMBED_CALL(catalog_text_program.step, CatalogTextProgramCfg, .catalog = catalog, .program = PROGRAM_IMPERO,
                .text = EMBED_NULL, .tool_program = EMBED_NULL, .system = 0);
     EMBED_CALL(command_line_catalog_type.arg, CatalogTypeCfg, .catalog = catalog, .type_u32 = ARG_ONLY, .a = "with",
                .b = "node", .c = EMBED_NULL, .d = EMBED_NULL, .separated = 0);

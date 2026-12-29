@@ -181,7 +181,7 @@ int program_main(int word_count, char **words)
     static Transferred transferred;
     const WindowPosition place = {20, 20, 320, 200, 0};
     System *const system =
-        EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place, .title = "orior check",
+        EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place, .title = "tabvla check",
                    .events = &s_events, .context = &transferred, .err_msg = &why);
     cli_check(system != EMBED_NULL, "a window opens on the system");
     if (system == EMBED_NULL)
@@ -350,7 +350,7 @@ int program_main(int word_count, char **words)
     const WindowPosition owner_position = {60, 60, 200, 120, 0};
     System *const owner =
         EMBED_CALL(system_position_title.owner_open, SystemPositionTitleCfg, .owner = system, .place = &owner_position,
-                   .title = "orior owned", .events = &s_events, .context = &owner_transferred, .err_msg = &why);
+                   .title = "tabvla owned", .events = &s_events, .context = &owner_transferred, .err_msg = &why);
     cli_check(owner != EMBED_NULL, "a window owned by it opens");
     if (owner != EMBED_NULL)
     {
@@ -487,7 +487,7 @@ int program_main(int word_count, char **words)
     static Transferred transferred;
     const WindowPosition place = {20, 20, 320, 200, 0};
     System *const system =
-        EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place, .title = "orior check",
+        EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place, .title = "tabvla check",
                    .events = &s_events, .context = &transferred, .err_msg = &why);
     cli_check(system != EMBED_NULL, "a window opens on the display");
     if (system == EMBED_NULL)

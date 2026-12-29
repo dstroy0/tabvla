@@ -43,7 +43,7 @@ async function drawBinding(connectionId, message) {
   );
   let projects = [];
   if (await started()) {
-    const found = await orior.server
+    const found = await tabvla.server
       .request("sonarlint/getRemoteProjectsForConnection", { connectionId: chosenId })
       .catch((error) => {
         message = error.message;
@@ -75,7 +75,7 @@ onPressed("binding-connection", (id) => drawBinding(id));
 async function projectBound(value, panel) {
   if (value?.connectionId && value?.projectKey) {
     await boundTo(String(value.connectionId), String(value.projectKey));
-    await orior.panels.hide(panel);
+    await tabvla.panels.hide(panel);
   }
 }
 
@@ -121,7 +121,7 @@ async function suggestionsOffered(suggestions) {
   });
 }
 
-orior.server.on("sonarlint/suggestBinding", ({ suggestions }) => {
+tabvla.server.on("sonarlint/suggestBinding", ({ suggestions }) => {
   if (!bound()) {
     return suggestionsOffered(suggestions);
   }
@@ -138,7 +138,7 @@ async function bindingsSuggested() {
   // The server answers each connection on its own, and the requests go together for that reason.
   const answers = await Promise.all(
     connections().map((one) =>
-      orior.server
+      tabvla.server
         .request("sonarlint/getBindingSuggestion", { configScopeId: folder, connectionId: one.connectionId })
         .catch(() => null),
     ),
@@ -155,7 +155,7 @@ onPressed("binding-auto", () => bindingsSuggested());
 
 // The connections that the shared configuration of the tree suggests, each shown in the question's panel. A press on
 // one makes it where the reader takes it, and then the binding that it names.
-orior.server.on("sonarlint/suggestConnection", async ({ suggestionsByConfigScopeId }) => {
+tabvla.server.on("sonarlint/suggestConnection", async ({ suggestionsByConfigScopeId }) => {
   sonar.suggestions = Object.values(suggestionsByConfigScopeId ?? {})
     .flat()
     .map(({ connectionSuggestion }) => connectionSuggestion);
@@ -202,7 +202,7 @@ onConfirmed("connection-suggested", async (at) => {
 // A binding that the server asks for, as SonarQube opens an issue of a project in the editor. The answer goes at once:
 // the tree's folder where the tree is bound to the project, or a refusal. A refusal shows the question, and its action
 // binds the tree for the next request.
-orior.server.on("sonarlint/assistBinding", async ({ connectionId, projectKey }) => {
+tabvla.server.on("sonarlint/assistBinding", async ({ connectionId, projectKey }) => {
   await (sonar.settings ? null : settingsRead());
   const project = sonar.settings.connectedMode.project ?? {};
   if (project.connectionId === connectionId && project.projectKey === projectKey) {
@@ -222,7 +222,7 @@ async function configurationShared() {
     return;
   }
   const folder = await folderUri();
-  const answer = await orior.server
+  const answer = await tabvla.server
     .request("sonarlint/getSharedConnectedModeFileContent", { configScopeId: folder })
     .catch((error) => {
       logged(`Sharing Connected Mode configuration failed: ${error.message}`);
@@ -232,7 +232,7 @@ async function configurationShared() {
     await told("Failed to create SonarQube for IDE Connected Mode configuration file.", true);
     return;
   }
-  const solutions = (await orior.tree.files().catch(() => []))
+  const solutions = (await tabvla.tree.files().catch(() => []))
     .filter((path) => path.endsWith(".sln"))
     .map((path) =>
       path
@@ -253,15 +253,15 @@ onConfirmed("binding-shared", async () => {
   const share = sonar.share;
   sonar.share = null;
   if (share) {
-    await orior.files.write(`.sonarlint/${share.name}`, share.content);
+    await tabvla.files.write(`.sonarlint/${share.name}`, share.content);
     await told("SonarQube for IDE Connected Mode configuration file was created.");
   }
 });
 
-orior.server.on("sonarlint/submitNewCodeDefinition", (definition) => {
+tabvla.server.on("sonarlint/submitNewCodeDefinition", (definition) => {
   sonar.newCode.set(definition.folderUri, definition);
 });
 
-orior.server.on("sonarlint/setReferenceBranchNameForFolder", ({ folderUri: folder, branchName }) => {
+tabvla.server.on("sonarlint/setReferenceBranchNameForFolder", ({ folderUri: folder, branchName }) => {
   sonar.branches.set(folder, branchName ?? null);
 });

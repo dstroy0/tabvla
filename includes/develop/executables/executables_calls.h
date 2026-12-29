@@ -215,7 +215,7 @@ void executables_names_append(const ExecutablesNameNamesCtx *args);
 // has no value for the key, or an empty one. Then the line `text` printed through `sink` (executables_sign.c).
 //
 // `windows` is a certificate's thumbprint in the reader's store or the path of a .pfx file. The .pfx file's password
-// comes from ORIOR_SIGN_PASSWORD and from no file. `timestamp` is the address of the time stamp server for a Windows
+// comes from TABVLA_SIGN_PASSWORD and from no file. `timestamp` is the address of the time stamp server for a Windows
 // signature. `macos` is the identity that codesign signs with, and `notarize` the keychain profile that notarytool
 // sends the program with
 int executables_signing(const ExecutablesSignCtx *args);

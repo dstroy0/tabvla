@@ -77,13 +77,13 @@ int executables_sign_steps(const ExecutablesErrMsgCfg *args)
         EMBED_CALL(sign_both, WindowsSignCtx, .command = command, .displayed = &line, .word = certificate,
                    .displayed_word = certificate);
         char password[PATH_MAX_LEN];
-        if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_SIGN_PASSWORD",
+        if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_SIGN_PASSWORD",
                        .value_out = password, .capacity = EMBED_SIZEOF(password)))
         {
             EMBED_CALL(sign_both, WindowsSignCtx, .command = command, .displayed = &line, .word = "/p",
                        .displayed_word = "/p");
             EMBED_CALL(sign_both, WindowsSignCtx, .command = command, .displayed = &line, .word = password,
-                       .displayed_word = "<ORIOR_SIGN_PASSWORD>");
+                       .displayed_word = "<TABVLA_SIGN_PASSWORD>");
         }
     }
     else

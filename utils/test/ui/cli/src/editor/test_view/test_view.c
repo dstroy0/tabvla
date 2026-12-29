@@ -798,7 +798,7 @@ void test_the_session_saves_the_open_views_paths_and_restores_them_from_the_fold
     paged_view();
     cli_unity_folder("view_session_home", home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home));
     view_session_save(&(ViewAtCfg){.root = s_folder});
     paged_closed();
     const unsigned int before = editor_view_count();

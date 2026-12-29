@@ -15,7 +15,7 @@ void setUp(void)
     cli_unity_begun();
     char home[PATH_MAX_LEN];
     cli_unity_folder("plugins_off_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     (void)EMBED_CALL(plugins_off_table.set, PluginsOffCfg, .id = "matlab", .off = 0);
     (void)EMBED_CALL(plugins_off_table.set, PluginsOffCfg, .id = "octave", .off = 0);
 }

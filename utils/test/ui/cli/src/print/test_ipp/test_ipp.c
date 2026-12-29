@@ -7,7 +7,7 @@
 // Its cases come from the first suite test_ipp.
 //
 // test_ipp.c: IPP: a message reads back as written, an address gives its host, port and path, and a CUPS server lists
-// its printers, accepts a job and cancels one. The server tests run where ORIOR_CUPS names a server as host:port
+// its printers, accepts a job and cancels one. The server tests run where TABVLA_CUPS names a server as host:port
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
 #include "text/text.h"

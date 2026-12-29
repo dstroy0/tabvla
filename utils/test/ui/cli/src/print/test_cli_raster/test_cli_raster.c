@@ -105,7 +105,7 @@ static unsigned long long big_endian_32(const char *bytes, unsigned long long at
 // print job open until the process ends; the test ignored where the system has no monospace face
 static void listing_drawn(void)
 {
-    static const char s_text[] = "{\"title\":\"t\",\"lines\":[{\"number\":1,\"runs\":[{\"text\":\"Hello, orior\","
+    static const char s_text[] = "{\"title\":\"t\",\"lines\":[{\"number\":1,\"runs\":[{\"text\":\"Hello, tabvla\","
                                  "\"color\":\"#000000\"},{\"text\":\" bold\",\"color\":\"#c4314b\",\"bold\":true,"
                                  "\"italic\":true}]}],\"tab\":4}";
     static int s_drawn_once = 0;

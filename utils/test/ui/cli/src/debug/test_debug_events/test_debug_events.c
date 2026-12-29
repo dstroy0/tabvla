@@ -228,7 +228,7 @@ void test_a_stop_ends_a_step_across_and_takes_its_breakpoints_away(void)
     s_session.across = 9ULL;
     received("stopped", "{\"reason\":\"step\"}");
     TEST_ASSERT_EQUAL_STRING(
-        "|thread|take:9|request:evaluate|{\"expression\":\"`breakpoint delete --force orior_across\","
+        "|thread|take:9|request:evaluate|{\"expression\":\"`breakpoint delete --force tabvla_across\","
         "\"context\":\"repl\"}|let-go",
         s_said);
     TEST_ASSERT_FALSE(s_session.has_across);

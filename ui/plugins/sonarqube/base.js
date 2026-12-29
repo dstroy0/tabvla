@@ -7,7 +7,7 @@
 // This one holds what they all keep, and the helpers that they share.
 //
 // A panel is the window's own form: a title, tabs, actions and rows. A press on a row, a tab or an action sends its
-// command to the handler of `orior.commands.on`, with the value and the panel's fields. No handler waits on the reader.
+// command to the handler of `tabvla.commands.on`, with the value and the panel's fields. No handler waits on the reader.
 // A question is a panel whose actions do what the answer asks for.
 
 // What the plugin holds while it runs. The host stops after a quiet, and the plugin keeps each member through the stop
@@ -320,7 +320,7 @@ function uriOfPath(path) {
 
 // The tree's path of the file a URI names, null outside the tree.
 async function treePathOf(uri) {
-  return orior.tree.relative(pathOfUri(uri));
+  return tabvla.tree.relative(pathOfUri(uri));
 }
 
 // The URI of a file of the tree, by its path in the tree.
@@ -339,7 +339,7 @@ function logged(text) {
 
 // A panel of this plugin displayed, by its id: its tabs, its actions and its rows, each kept to the form's bounds.
 async function displayed(id, { tabs = [], actions = [], rows = [] } = {}) {
-  await orior.panels.show(id, {
+  await tabvla.panels.show(id, {
     title: line(PANELS[id] ?? id, PANEL.title),
     tabs: tabs.slice(0, PANEL.parts),
     actions: actions.slice(0, PANEL.parts),
@@ -349,13 +349,13 @@ async function displayed(id, { tabs = [], actions = [], rows = [] } = {}) {
 
 // What a command pressed in a panel runs, by the command's name. The run gets the press's value and the panel's fields.
 function onPressed(command, run) {
-  orior.commands.on(command, (value, fields) => run(value, fields ?? {}));
+  tabvla.commands.on(command, (value, fields) => run(value, fields ?? {}));
 }
 
 // What a command pressed in the question's panel runs. The question goes first, and then the run.
 function onConfirmed(command, run) {
   onPressed(command, async (value, fields) => {
-    await orior.panels.hide("ask");
+    await tabvla.panels.hide("ask");
     await run(value, fields);
   });
 }
@@ -374,7 +374,7 @@ async function confirmed(text, answers, rows = []) {
   });
 }
 
-onPressed("ask-dismiss", () => orior.panels.hide("ask"));
+onPressed("ask-dismiss", () => tabvla.panels.hide("ask"));
 
 // The bytes of JSON that the window reads back as the state, less a margin for the text that it writes round the
 // state. CLI_SCRIPTS_STATE_MAX of scripts.c gives the bytes.
@@ -385,7 +385,7 @@ const STATE_BYTES = (1 << 20) - 4096;
 const STATE_DROPPED = ["log", "rule", "duplications", "listed", "located", "issues", "hotspots", "taints", "risks"];
 
 // The members of `sonar` that the host keeps through a stop, as JSON: each map as its entries, each set as its items.
-orior.saveState(() => {
+tabvla.saveState(() => {
   const kept = Object.fromEntries(
     Object.entries(sonar)
       .filter(([name]) => !UNKEPT.has(name))
@@ -406,7 +406,7 @@ orior.saveState(() => {
 });
 
 // The members that the last stop kept, back in `sonar` as they were.
-for (const [name, value] of Object.entries(orior.state ?? {})) {
+for (const [name, value] of Object.entries(tabvla.state ?? {})) {
   if (!(name in sonar) || UNKEPT.has(name)) {
     continue;
   }

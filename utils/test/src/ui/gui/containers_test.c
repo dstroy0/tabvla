@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// containers_test.c: the Containers pane's check through its table's hooks, with ORIOR_DOCKER set to a program that
+// containers_test.c: the Containers pane's check through its table's hooks, with TABVLA_DOCKER set to a program that
 // is not there.
 //
 // - The Containers tool has a foot table, in the panel at the work's foot.
@@ -57,9 +57,9 @@ int program_main(int word_count, char **words)
     Raster raster;
     cli_check(EMBED_CALL(block_raster.init, BlockRasterCfg, .raster = &raster, .width = 1440u, .height = 920u),
               "the raster is taken");
-    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_DOCKER",
+    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_DOCKER",
                          .value = "/check/no-docker-here"),
-              "ORIOR_DOCKER names a program that is not there");
+              "TABVLA_DOCKER names a program that is not there");
     EMBED_CALL(cli_containers_pane.begin, CliContainersPaneCfg, .woken = EMBED_NULL);
 
     const GuiPaneTable *const table = gui_containers_pane_table();

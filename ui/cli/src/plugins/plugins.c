@@ -889,7 +889,7 @@ int plugins_code_get(const PluginsIdCfg *args)
     else
     {
         command_line_message_put(
-            &(MessageCfg){.id = (code.user) ? "plugins-code.plugin-json-does-not" : "plugins.comes-orior-runs-no",
+            &(MessageCfg){.id = (code.user) ? "plugins-code.plugin-json-does-not" : "plugins.comes-tabvla-runs-no",
                           .out = args->err_msg,
                           .names = (const char *const[]){"id"},
                           .values = (const char *const[]){id},

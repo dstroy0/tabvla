@@ -311,7 +311,7 @@ void test_every_command_of_the_query_is_a_protocol_job_run_by_impero(void)
                                                        .catalog_read = &query_jobs_s_catalog, .text_u32 = job->id));
         TEST_ASSERT_EQUAL_STRING("protocol", job->group);
         TEST_ASSERT_GREATER_THAN_UINT(0u, job->steps);
-        TEST_ASSERT_EQUAL_INT(PROGRAM_ORIOR, query_jobs_s_catalog.step[job->step_first].program);
+        TEST_ASSERT_EQUAL_INT(PROGRAM_IMPERO, query_jobs_s_catalog.step[job->step_first].program);
     }
 }
 

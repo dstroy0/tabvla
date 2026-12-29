@@ -60,7 +60,7 @@ typedef struct
 
 // the shell started in `folder`, or in the folder of this process where it is EMBED_NULL, with its pseudo-terminal the
 // size of `xterm`. It runs `words`, the program first and EMBED_NULL after the last. Where `words` is EMBED_NULL, it
-// runs the reader's shell: ORIOR_SHELL, else on Windows Git's bash as a login shell, and cmd where there is none. Else
+// runs the reader's shell: TABVLA_SHELL, else on Windows Git's bash as a login shell, and cmd where there is none. Else
 // it runs SHELL as a login shell, and bash where SHELL names none.
 //
 // Its environment is this process's, with TERM xterm-256color and COLORTERM truecolor. Also the PATH that a run takes,
@@ -80,7 +80,7 @@ void terminal_shell_end(const TerminalShellCfg *args);
 int terminal_shell_drain(const TerminalShellCfg *args);
 // the clock's reading for the next drain of the shell: `now_ms` and TERMINAL_LOOK_MS on, while it runs. 0 for none
 unsigned long long terminal_shell_next_ms(const TerminalShellCfg *args);
-// The shell that this system offers, where ORIOR_SHELL names none (platform/windows/windows_shells.c,
+// The shell that this system offers, where TABVLA_SHELL names none (platform/windows/windows_shells.c,
 // platform/posix/posix_shells.c). Its program goes into `program`, sized for PATH_MAX_LEN, and `words[0]` already
 // names that buffer. The words after the program go into `words` from 1. Any setting that it starts with goes after the
 // `*setting_count` settings

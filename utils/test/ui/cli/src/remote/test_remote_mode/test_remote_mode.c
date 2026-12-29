@@ -823,17 +823,17 @@ static void ssh_tear_down(void)
 {
 }
 
-// The far host of the live cases, `user@host`, from ORIOR_REMOTE_TEST_HOST: its user into `user` and its host into
+// The far host of the live cases, `user@host`, from TABVLA_REMOTE_TEST_HOST: its user into `user` and its host into
 // `host`, each sized for 256. 1, or 0 where the variable names none
 static int far_host_named(char *user, char *host)
 {
     char named[512];
-    if (platform_environment("ORIOR_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
+    if (platform_environment("TABVLA_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
     {
         return 0;
     }
     const char *const at = cellul.chr(&(CatenaFinitaCfg){.src = named, .cap = EMBED_SIZEOF(named), .byte = '@'});
-    TEST_ASSERT_NOT_NULL_MESSAGE(at, "ORIOR_REMOTE_TEST_HOST names user@host");
+    TEST_ASSERT_NOT_NULL_MESSAGE(at, "TABVLA_REMOTE_TEST_HOST names user@host");
     // the user lies before the @, within the name
     const unsigned long long user_size = (unsigned long long)(at - named);
     memor.cpy(&(MemoriaCfg){.dst = user, .src = named, .bytes = user_size});
@@ -940,10 +940,10 @@ void test_in_the_remote_mode_over_docker_a_program_runs_in_the_container_and_its
 {
     char container[256];
     char imp[PATH_MAX_LEN];
-    if ((platform_environment("ORIOR_REMOTE_TEST_DOCKER", container, EMBED_SIZEOF(container)) == 0ULL) ||
-        (platform_environment("ORIOR_REMOTE_TEST_DOCKER_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
+    if ((platform_environment("TABVLA_REMOTE_TEST_DOCKER", container, EMBED_SIZEOF(container)) == 0ULL) ||
+        (platform_environment("TABVLA_REMOTE_TEST_DOCKER_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_REMOTE_TEST_DOCKER and ORIOR_REMOTE_TEST_DOCKER_IMP name no container and its imp");
+        TEST_IGNORE_MESSAGE("TABVLA_REMOTE_TEST_DOCKER and TABVLA_REMOTE_TEST_DOCKER_IMP name no container and its imp");
     }
     way_program_crossed(CLI_LINK_DOCKER, container, imp, "/tmp/remote_docker_tree");
 }
@@ -956,10 +956,10 @@ void test_in_the_remote_mode_over_wsl_a_program_runs_in_the_distribution_and_its
 #endif
     char distribution[256];
     char imp[PATH_MAX_LEN];
-    if ((platform_environment("ORIOR_REMOTE_TEST_WSL", distribution, EMBED_SIZEOF(distribution)) == 0ULL) ||
-        (platform_environment("ORIOR_REMOTE_TEST_WSL_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
+    if ((platform_environment("TABVLA_REMOTE_TEST_WSL", distribution, EMBED_SIZEOF(distribution)) == 0ULL) ||
+        (platform_environment("TABVLA_REMOTE_TEST_WSL_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_REMOTE_TEST_WSL and ORIOR_REMOTE_TEST_WSL_IMP name no distribution and its imp");
+        TEST_IGNORE_MESSAGE("TABVLA_REMOTE_TEST_WSL and TABVLA_REMOTE_TEST_WSL_IMP name no distribution and its imp");
     }
     way_program_crossed(CLI_LINK_WSL, distribution, imp, "/tmp/remote_wsl_tree");
 }
@@ -971,11 +971,11 @@ void test_in_the_remote_mode_the_far_tree_comes_whole_and_lists_each_folder(void
     char imp[PATH_MAX_LEN];
     char tree[PATH_MAX_LEN];
     if (!far_host_named(user, host) ||
-        (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
-        (platform_environment("ORIOR_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
+        (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
+        (platform_environment("TABVLA_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
     {
         TEST_IGNORE_MESSAGE(
-            "ORIOR_REMOTE_TEST_HOST, ORIOR_REMOTE_TEST_IMP and ORIOR_REMOTE_TEST_TREE name no far tree");
+            "TABVLA_REMOTE_TEST_HOST, TABVLA_REMOTE_TEST_IMP and TABVLA_REMOTE_TEST_TREE name no far tree");
     }
     char command[(PATH_MAX_LEN * 2u) + 32u];
     VerbaLinea line = {command, EMBED_SIZEOF(command), 0ULL};
@@ -1018,11 +1018,11 @@ void test_in_the_remote_mode_the_far_tree_answers_an_ask_of_its_declarations(voi
     char imp[PATH_MAX_LEN];
     char tree[PATH_MAX_LEN];
     if (!far_host_named(user, host) ||
-        (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
-        (platform_environment("ORIOR_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
+        (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL) ||
+        (platform_environment("TABVLA_REMOTE_TEST_TREE", tree, EMBED_SIZEOF(tree)) == 0ULL))
     {
         TEST_IGNORE_MESSAGE(
-            "ORIOR_REMOTE_TEST_HOST, ORIOR_REMOTE_TEST_IMP and ORIOR_REMOTE_TEST_TREE name no far tree");
+            "TABVLA_REMOTE_TEST_HOST, TABVLA_REMOTE_TEST_IMP and TABVLA_REMOTE_TEST_TREE name no far tree");
     }
     char command[(PATH_MAX_LEN * 2u) + 32u];
     VerbaLinea line = {command, EMBED_SIZEOF(command), 0ULL};

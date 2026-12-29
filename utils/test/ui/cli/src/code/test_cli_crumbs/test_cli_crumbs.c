@@ -153,7 +153,7 @@ void test_the_setting_off_lists_none_and_is_across_the_save_and_read(void)
 {
     char home[PATH_MAX_LEN];
     cli_unity_folder("crumbs_home", home);
-    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("ORIOR_HOME", home));
+    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("TABVLA_HOME", home));
     EMBED_CALL(cli_crumbs.read, CliCrumbsCfg, .key = s_key, .path = s_path, .line = 4ULL);
     TEST_ASSERT_TRUE(EMBED_CALL(cli_crumbs.displayed, CliCrumbsCfg, .at = 0u));
     EMBED_CALL(cli_crumbs.displayed_set, CliCrumbsCfg, .on = 0);

@@ -789,7 +789,7 @@ void test_the_menu_of_no_item_offers_the_read_and_the_kind(void)
 // ---- the cases of the first suite of containers_pane.c ----
 //
 // The pane's list read on its thread from a fake docker and a fake kubectl, one Python file that the case
-// writes. ORIOR_DOCKER and ORIOR_KUBECTL name it with its kind, and the stand-ins call the tree's own parts
+// writes. TABVLA_DOCKER and TABVLA_KUBECTL name it with its kind, and the stand-ins call the tree's own parts
 
 static char s_root[PATH_MAX_LEN];
 
@@ -821,15 +821,15 @@ static const char s_fake[] =
     "\"job-1\",\"namespace\":\"batch\"},\"spec\":{\"containers\":[{\"name\":\"run\"}]},\"status\":{\"phase\":"
     "\"Succeeded\"}}]}')\n";
 
-// The variable's text that runs the fake as `kind`: the Python of ORIOR_TEST_PYTHON, then the fake and the kind, each
-// path in single quotes. Unity ignores the test where ORIOR_TEST_PYTHON names no Python
+// The variable's text that runs the fake as `kind`: the Python of TABVLA_TEST_PYTHON, then the fake and the kind, each
+// path in single quotes. Unity ignores the test where TABVLA_TEST_PYTHON names no Python
 static void fake_line(char *text, unsigned long long capacity, const char *kind)
 {
     char python[PATH_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TEST_PYTHON",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TEST_PYTHON",
                     .value_out = python, .capacity = EMBED_SIZEOF(python)))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_TEST_PYTHON names no Python to run the fake tool");
+        TEST_IGNORE_MESSAGE("TABVLA_TEST_PYTHON names no Python to run the fake tool");
     }
     VerbaLinea line = {text, capacity, 0ULL};
     mmgr_line_ch(&line, '\'');
@@ -841,7 +841,7 @@ static void fake_line(char *text, unsigned long long capacity, const char *kind)
     TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&line));
 }
 
-// the fake written, and ORIOR_DOCKER and ORIOR_KUBECTL set to run it with its kind
+// the fake written, and TABVLA_DOCKER and TABVLA_KUBECTL set to run it with its kind
 static void fake_named(void)
 {
     s_tree_own = 1;
@@ -852,9 +852,9 @@ static void fake_named(void)
     fake_line(s_docker, EMBED_SIZEOF(s_docker), "docker");
     fake_line(s_kubectl, EMBED_SIZEOF(s_kubectl), "kubectl");
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_DOCKER", .value = s_docker));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_DOCKER", .value = s_docker));
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_KUBECTL", .value = s_kubectl));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_KUBECTL", .value = s_kubectl));
 }
 
 // 1 where the menu's own rows hold the command `command` with the args `words`

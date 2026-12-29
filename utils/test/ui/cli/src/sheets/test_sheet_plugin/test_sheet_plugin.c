@@ -28,7 +28,7 @@ void setUp(void)
 {
     cli_unity_begun();
     cli_unity_folder("sheet_plugin_home", s_home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home);
     memor.set(&(MemoriaCfg){.dst = &s_form, .val = 0, .bytes = EMBED_SIZEOF(s_form)});
     s_why_line.at = 0ULL;
     s_why[0] = '\0';

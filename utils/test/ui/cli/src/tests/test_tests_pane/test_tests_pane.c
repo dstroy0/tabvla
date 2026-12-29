@@ -227,7 +227,7 @@ void test_a_runs_spread_over_the_cores_is_set_and_saved(void)
     char home[PATH_MAX_LEN];
     cli_unity_folder("testing_home", home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home));
     EMBED_CALL(cli_tests_pane.parallel_set, CliTestsPaneCfg, .on = 1);
     TEST_ASSERT_TRUE(EMBED_CALL(cli_tests_pane.parallel, CliTestsPaneCfg, .on = 0));
     EMBED_CALL(cli_tests_pane.parallel_set, CliTestsPaneCfg, .on = 0);

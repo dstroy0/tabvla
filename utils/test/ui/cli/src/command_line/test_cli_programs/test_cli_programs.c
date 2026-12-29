@@ -221,7 +221,7 @@ static void heads_run_result(void)
     }
     s_heads_run_result = 1;
     unsigned int ids[2] = {0u, 0u};
-    s_container_ids = head_run_result("ORIOR_CONTAINER_HEAD", ids);
+    s_container_ids = head_run_result("TABVLA_CONTAINER_HEAD", ids);
     s_member_still = (s_container_ids == 2u) && process_still(ids[0]);
     s_outside_alive = (s_container_ids == 2u) && process_alive(ids[1]);
     if (s_container_ids == 2u)
@@ -234,7 +234,7 @@ static void container_set_up(void)
 {
     char head[8];
     cli_unity_begun();
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_CONTAINER_HEAD",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_CONTAINER_HEAD",
                    .value_out = head, .capacity = EMBED_SIZEOF(head)))
     {
         platform_process_ended(head_code());
@@ -563,17 +563,17 @@ static void ssh_tear_down(void)
 {
 }
 
-// The far host of the live cases, `user@host`, from ORIOR_REMOTE_TEST_HOST: its user into `user` and its host into
+// The far host of the live cases, `user@host`, from TABVLA_REMOTE_TEST_HOST: its user into `user` and its host into
 // `host`, each sized for 256. 1, or 0 where the variable names none
 static int far_host_named(char *user, char *host)
 {
     char named[512];
-    if (platform_environment("ORIOR_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
+    if (platform_environment("TABVLA_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
     {
         return 0;
     }
     const char *const at = cellul.chr(&(CatenaFinitaCfg){.src = named, .cap = EMBED_SIZEOF(named), .byte = '@'});
-    TEST_ASSERT_NOT_NULL_MESSAGE(at, "ORIOR_REMOTE_TEST_HOST names user@host");
+    TEST_ASSERT_NOT_NULL_MESSAGE(at, "TABVLA_REMOTE_TEST_HOST names user@host");
     // the user lies before the @, within the name
     const unsigned long long user_size = (unsigned long long)(at - named);
     memor.cpy(&(MemoriaCfg){.dst = user, .src = named, .bytes = user_size});
@@ -606,9 +606,9 @@ void test_in_the_remote_mode_a_program_runs_on_the_far_host_and_its_output_input
     char user[256];
     char host[256];
     char imp[PATH_MAX_LEN];
-    if (!far_host_named(user, host) || (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
+    if (!far_host_named(user, host) || (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_REMOTE_TEST_HOST and ORIOR_REMOTE_TEST_IMP name no far host and its imp");
+        TEST_IGNORE_MESSAGE("TABVLA_REMOTE_TEST_HOST and TABVLA_REMOTE_TEST_IMP name no far host and its imp");
     }
     char command[PATH_MAX_LEN + 32u];
     VerbaLinea line = {command, EMBED_SIZEOF(command), 0ULL};

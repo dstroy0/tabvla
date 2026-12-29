@@ -919,7 +919,7 @@
         ["times.ttf", "timesbd.ttf", "timesi.ttf", "timesbi.ttf"]
       ],
       "math": [
-        ["ui/fonts/orior_math.ttf"]
+        ["ui/fonts/tabvla_math.ttf"]
       ]
     },
     "kernel": [

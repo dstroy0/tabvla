@@ -98,10 +98,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 #endif
   UnityBegin("utils/test/ui/cli/src/code/test_schema/test_schema.c");
   run_test(test_a_type_no_schema_knows_is_found, "test_a_type_no_schema_knows_is_found", 65);
-  run_test(test_a_bound_below_its_min_is_found, "test_a_bound_below_its_min_is_found", 70);
-  run_test(test_a_name_required_twice_is_found, "test_a_name_required_twice_is_found", 76);
-  run_test(test_a_2020_12_schema_is_checked_against_its_draft, "test_a_2020_12_schema_is_checked_against_its_draft", 82);
-  run_test(test_a_schema_not_stored_offers_its_fetch, "test_a_schema_not_stored_offers_its_fetch", 92);
+  run_test(test_a_bound_below_its_min_is_found, "test_a_bound_below_its_min_is_found", 71);
+  run_test(test_a_name_required_twice_is_found, "test_a_name_required_twice_is_found", 77);
+  run_test(test_a_2020_12_schema_is_checked_against_its_draft, "test_a_2020_12_schema_is_checked_against_its_draft", 83);
+  run_test(test_a_schema_not_stored_offers_its_fetch, "test_a_schema_not_stored_offers_its_fetch", 93);
 
   return UNITY_END();
 }

@@ -353,12 +353,12 @@ void tearDown(void)
 void test_the_options_read_each_flag_the_folder_and_the_host_of_the_checks(void)
 {
     static const char *const words[] = {"--accept", "--yes",         "--aliases", "--no-imp",  "--no-tab",
-                                        "--files",  "--checks-host", "u@box",     "/opt/orior"};
+                                        "--files",  "--checks-host", "u@box",     "/opt/tabvla"};
     TEST_ASSERT_TRUE(options_read(words, 9u));
     TEST_ASSERT_TRUE(s_options.accepted && s_options.yes && s_options.aliases && s_options.files);
     TEST_ASSERT_TRUE(s_options.skipped[0] && s_options.skipped[1]);
     TEST_ASSERT_EQUAL_STRING("u@box", s_options.checks_host);
-    TEST_ASSERT_EQUAL_STRING("/opt/orior", s_options.folder);
+    TEST_ASSERT_EQUAL_STRING("/opt/tabvla", s_options.folder);
 }
 
 void test_an_option_that_breaks_its_form_says_why(void)
@@ -554,7 +554,7 @@ void test_an_install_with_no_tabvla_folder_says_so(void)
 {
     s_home_named = 0;
     TEST_ASSERT_FALSE(installed());
-    TEST_ASSERT_EQUAL_STRING(command_line_message("install.orior-s-folder-could"), why_read());
+    TEST_ASSERT_EQUAL_STRING(command_line_message("install.tabvla-s-folder-could"), why_read());
     s_home_named = 1;
     (void)cellul.copy(
         &(CatenaFinitaCfg){.dst = s_home, .src = path_of(s_own, program_named("imp", "/home")), .cap = PATH_MAX_LEN});
@@ -704,7 +704,7 @@ void test_an_uninstall_whose_files_stay_says_why(void)
 
 void test_the_words_fill_the_options(void)
 {
-    const char *const words[] = {"--accept", "--no-tab", "D:/somewhere/orior", "--checks-host", "me@box", "--yes"};
+    const char *const words[] = {"--accept", "--no-tab", "D:/somewhere/tabvla", "--checks-host", "me@box", "--yes"};
     InstallOptions options;
     TEST_ASSERT_TRUE(EMBED_CALL(install_install.options, InstallCfg, PROGRAMS, .words = words, .count = 6u,
                                 .options = &options, .err_msg = &s_err));
@@ -712,7 +712,7 @@ void test_the_words_fill_the_options(void)
     TEST_ASSERT_EQUAL_INT(1, options.yes);
     TEST_ASSERT_EQUAL_INT(0, options.skipped[0]);
     TEST_ASSERT_EQUAL_INT(1, options.skipped[1]);
-    TEST_ASSERT_EQUAL_STRING("D:/somewhere/orior", options.folder);
+    TEST_ASSERT_EQUAL_STRING("D:/somewhere/tabvla", options.folder);
     TEST_ASSERT_EQUAL_STRING("me@box", options.checks_host);
     TEST_ASSERT_EQUAL_INT(0, options.aliases);
     TEST_ASSERT_EQUAL_INT(0, options.files);

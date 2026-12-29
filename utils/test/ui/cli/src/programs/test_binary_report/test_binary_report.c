@@ -132,8 +132,8 @@ static void program_read(void)
     TEST_ASSERT_NOT_NULL(folders);
     (void)g_platform_guard->movable_buf_write(
         &(CarcerMovableCfg){.cell = folders, .offset = 0u, .src = s_tools[0], .bytes = PATH_MAX_LEN});
-    const int read = EMBED_CALL(cli_binary_path_orior_path.read, CliBinaryPathOriorPathCfg, .path = s_program,
-                                .orior_path = folders, .count = 1u, .report = &s_report, .err_msg = &s_err_msg);
+    const int read = EMBED_CALL(cli_binary_path_tabvla_path.read, CliBinaryPathTabvlaPathCfg, .path = s_program,
+                                .tabvla_path = folders, .count = 1u, .report = &s_report, .err_msg = &s_err_msg);
     (void)g_platform_guard->movable_buf_release(folders, g_text_owner);
     TEST_ASSERT_TRUE(read);
 }

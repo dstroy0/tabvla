@@ -107,7 +107,7 @@ EMBED_INLINE int programs_deploy(const CommandLineProgramsCtx *args)
 EMBED_INLINE int programs_libraries(const CommandLineProgramsCtx *args)
 {
     static const char *const s_found[] = {"beside",      "system",     "redistributable", "debug_runtime",
-                                          "system_path", "orior_path", "build_path",      "missing"};
+                                          "system_path", "tabvla_path", "build_path",      "missing"};
     if (args->count < 2u)
     {
         EMBED_CALL(command_line_internal.err, CommandLineCommandLineCtx,
@@ -127,8 +127,8 @@ EMBED_INLINE int programs_libraries(const CommandLineProgramsCtx *args)
     // the PATH's folders in the cell the process holds them in
     const ToolchainsFolders folders = toolchains_run_folders();
     VerbaLinea err_msg = {args->scratch->err_buf, EMBED_SIZEOF(args->scratch->err_buf), 0ULL};
-    const int read = EMBED_CALL(cli_binary_path_orior_path.read, CliBinaryPathOriorPathCfg, .path = args->words[1],
-                                .orior_path = folders.cell, .count = folders.count, .report = &read_state->report,
+    const int read = EMBED_CALL(cli_binary_path_tabvla_path.read, CliBinaryPathTabvlaPathCfg, .path = args->words[1],
+                                .tabvla_path = folders.cell, .count = folders.count, .report = &read_state->report,
                                 .err_msg = &err_msg);
     if (!read)
     {

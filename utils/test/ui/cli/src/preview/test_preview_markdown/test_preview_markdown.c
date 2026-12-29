@@ -253,7 +253,7 @@ void test_a_bare_address_is_a_link_to_its_last_punctuation(void)
 void test_an_address_that_runs_script_is_no_link(void)
 {
     static const char s_text[] = "[x](javascript:alert) [y]( JavaScript:alert) [z](vbscript:do) [w](data:text/html,a) "
-                                 "[safe](https://orior.test)\n";
+                                 "[safe](https://tabvla.test)\n";
     CliPreviewItems items;
     positioned(s_text, &items);
     unsigned int links = 0u;

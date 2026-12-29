@@ -4,8 +4,8 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/databases/mysql_rsa.c
 //
-// The live cases run on the server that tabvla's tests sign in to, MySQL or MariaDB. ORIOR_<name>_ADDRESS gives its
-// address, else it is 127.0.0.1:3306. ORIOR_<name>_PASSWORD gives the password of root. With no such server, the
+// The live cases run on the server that tabvla's tests sign in to, MySQL or MariaDB. TABVLA_<name>_ADDRESS gives its
+// address, else it is 127.0.0.1:3306. TABVLA_<name>_PASSWORD gives the password of root. With no such server, the
 // suite ignores these cases
 #include "text/digest.h"
 #include "ui/cli/src/databases/mysql.h"
@@ -213,12 +213,12 @@ static CliMysql *server_connected(const char *name, const char *user, const char
                       .password = password, .database = "", .wait = 5000ULL, .failure = &s_failure);
 }
 
-// the password ORIOR_<name>_PASSWORD names into `password`, sized for 256: 1, or 0 where it names none
+// the password TABVLA_<name>_PASSWORD names into `password`, sized for 256: 1, or 0 where it names none
 static int password_read(const char *name, char *password)
 {
     char variable[64];
     VerbaLinea line = {variable, EMBED_SIZEOF(variable), 0ULL};
-    mmgr_line_put(&line, "ORIOR_");
+    mmgr_line_put(&line, "TABVLA_");
     mmgr_line_put(&line, name);
     mmgr_line_put(&line, "_PASSWORD");
     (void)mmgr_line_finish(&line);

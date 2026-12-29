@@ -334,9 +334,9 @@ static int mode_calls(X11Wire *wire)
     const X11Screen *const screen = x11_wire_screen(wire);
     int failed = 0;
     // an atom interned twice is one atom, and an atom of no name that only-if-exists asks for is none
-    const X11Id first = x11_intern_atom(wire, "ORIOR_TEST_ATOM", 0);
-    const X11Id again = x11_intern_atom(wire, "ORIOR_TEST_ATOM", 0);
-    const X11Id none = x11_intern_atom(wire, "ORIOR_TEST_ATOM_NOT_THERE_31337", 1);
+    const X11Id first = x11_intern_atom(wire, "TABVLA_TEST_ATOM", 0);
+    const X11Id again = x11_intern_atom(wire, "TABVLA_TEST_ATOM", 0);
+    const X11Id none = x11_intern_atom(wire, "TABVLA_TEST_ATOM_NOT_THERE_31337", 1);
     put("atom ");
     decimal(first);
     put(" ");

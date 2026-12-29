@@ -114,11 +114,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_pages_rows_come_in_order, "test_a_pages_rows_come_in_order", 141);
   run_test(test_a_null_is_read_as_null, "test_a_null_is_read_as_null", 148);
   run_test(test_a_time_with_a_zone_has_its_offset, "test_a_time_with_a_zone_has_its_offset", 155);
-  run_test(test_the_next_page_follows_on, "test_the_next_page_follows_on", 164);
-  run_test(test_the_last_page_ends_with_the_statements_tag, "test_the_last_page_ends_with_the_statements_tag", 172);
-  run_test(test_a_failure_releases_the_servers_code, "test_a_failure_releases_the_servers_code", 182);
-  run_test(test_a_closed_transaction_is_reported, "test_a_closed_transaction_is_reported", 190);
-  run_test(test_a_cancel_stops_a_statement_and_the_connection_answers_after_it, "test_a_cancel_stops_a_statement_and_the_connection_answers_after_it", 200);
+  run_test(test_the_next_page_follows_on, "test_the_next_page_follows_on", 165);
+  run_test(test_the_last_page_ends_with_the_statements_tag, "test_the_last_page_ends_with_the_statements_tag", 173);
+  run_test(test_a_failure_releases_the_servers_code, "test_a_failure_releases_the_servers_code", 183);
+  run_test(test_a_closed_transaction_is_reported, "test_a_closed_transaction_is_reported", 191);
+  run_test(test_a_cancel_stops_a_statement_and_the_connection_answers_after_it, "test_a_cancel_stops_a_statement_and_the_connection_answers_after_it", 201);
 
   return UNITY_END();
 }

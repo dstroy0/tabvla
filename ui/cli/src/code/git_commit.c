@@ -219,7 +219,7 @@ EMBED_INLINE int cli_commit_parts_in(const GitCommitCtx *args)
             return 0;
         }
     }
-    static const char *const s_where[3] = {"rev-parse", "--git-path", "orior-commit-index"};
+    static const char *const s_where[3] = {"rev-parse", "--git-path", "tabvla-commit-index"};
     char named[PATH_MAX_LEN];
     VerbaLinea where = {named, EMBED_SIZEOF(named), 0ULL};
     if (!EMBED_CALL(cli_git_root_out_count_err_msg.run, CliGitRootOutCountErrMsgCfg, .root = args->folder,

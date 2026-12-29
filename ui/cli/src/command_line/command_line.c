@@ -451,7 +451,7 @@ int command_line_tree(const CommandLineNamedCfg *args)
                                                   : EMBED_CALL(tree_internal.tree_find, TreeCtx, .tree = root);
     if (!found && (args->named == EMBED_NULL))
     {
-        mmgr_line_put(err_msg, command_line_message("command-line.no-orior-project-here"));
+        mmgr_line_put(err_msg, command_line_message("command-line.no-tabvla-project-here"));
     }
     if (found)
     {

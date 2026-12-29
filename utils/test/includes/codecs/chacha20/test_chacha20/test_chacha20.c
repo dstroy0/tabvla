@@ -9,11 +9,11 @@
 // test_ssh.c: the ssh of the remote link. X25519 gives the vectors of RFC 7748, and two ends of an exchange share one
 // secret. ChaCha20 gives the block and the text of RFC 8439, and Poly1305 gives its tag and the tag of a long message.
 //
-// On the far host that ORIOR_REMOTE_TEST_HOST names, the client signs in and reads what its command writes. The link
+// On the far host that TABVLA_REMOTE_TEST_HOST names, the client signs in and reads what its command writes. The link
 // runs over it to the far imp, and it goes on over a new connection with each body once. The client starts new
 // exchanges of keys, and the link goes on through each. In the remote mode a program runs on the far host, and its
-// output, its input and its code cross the link. In a container that ORIOR_REMOTE_TEST_DOCKER names, and in a WSL
-// distribution that ORIOR_REMOTE_TEST_WSL names, the program of the way carries the link. A program's output and code
+// output, its input and its code cross the link. In a container that TABVLA_REMOTE_TEST_DOCKER names, and in a WSL
+// distribution that TABVLA_REMOTE_TEST_WSL names, the program of the way carries the link. A program's output and code
 // cross it
 #include "codecs/chacha20/chacha20.h"
 #include "codecs/ed25519/x25519.h"

@@ -25,7 +25,7 @@ static void debug_ready_run(void (*run)(void *context), void *context)
 // gives a cell. A breakpoint set in the file stops it. A run of other code keeps the kernel's own name. The first run
 // of that code puts the kernel's own name back
 static const char s_debug_next[] =
-    "def _orior_named(raw_code, transformed_code, number, _shell=get_ipython(), _file={file}, "
+    "def _tabvla_named(raw_code, transformed_code, number, _shell=get_ipython(), _file={file}, "
     "_named=type(get_ipython().compile).get_code_name):\n"
     "    with open(_file, encoding=\"utf-8\") as source:\n"
     "        meant = source.read()\n"
@@ -33,8 +33,8 @@ static const char s_debug_next[] =
     "        return _named(_shell.compile, raw_code, transformed_code, number)\n"
     "    del _shell.compile.get_code_name\n"
     "    return _file\n"
-    "get_ipython().compile.get_code_name = _orior_named\n"
-    "del _orior_named\n";
+    "get_ipython().compile.get_code_name = _tabvla_named\n"
+    "del _tabvla_named\n";
 
 typedef struct
 {

@@ -195,7 +195,7 @@ def window_started(stdout=None, stderr=None, home=None):
     windows_ended()
     env = dict(os.environ)
     if home:
-        env["ORIOR_HOME"] = home
+        env["TABVLA_HOME"] = home
     errors = stderr or open(WINDOW_ERRORS, "wb")
     # on POSIX the window may write its core as it faults, up to the hard limit, for harness.py window dump
     lifted = None if os.name == "nt" else core_limit_lifted
@@ -364,7 +364,7 @@ def cmd_wordmark(a):
     home = os.path.join(HARNESS_BUILD, "wordmark_home")
     shutil.rmtree(home, ignore_errors=True)
     os.makedirs(home)
-    os.environ["ORIOR_HOME"] = home
+    os.environ["TABVLA_HOME"] = home
     process = window_started(home=home)
     if not window_placed(process.pid, a.display):
         return 1
@@ -846,7 +846,7 @@ def cmd_check(a):
     seen = []
     env = harness_cli.checks_env(a)
     if a.only:
-        env["ORIOR_WINDOW_CHECKS"] = a.only
+        env["TABVLA_WINDOW_CHECKS"] = a.only
     code = harness_cli.streamed([harness_cli.bash(), GUI_CHECKS, *a.names], seen=seen, env=env)
     failed, failing, _ = harness_cli.checks_summed("window check", "".join(seen), code)
     return code or (1 if (failed or failing) else 0)
@@ -879,10 +879,10 @@ def cmd_icon(a):
 
 
 def settings_folder(name):
-    """The folder `name` as home.c finds it. That is ORIOR_HOME where set. Else it is `name` in the user's APPDATA
+    """The folder `name` as home.c finds it. That is TABVLA_HOME where set. Else it is `name` in the user's APPDATA
     folder on Windows, and in $XDG_CONFIG_HOME or ~/.config elsewhere."""
-    if os.environ.get("ORIOR_HOME"):
-        return os.environ["ORIOR_HOME"]
+    if os.environ.get("TABVLA_HOME"):
+        return os.environ["TABVLA_HOME"]
     if os.name == "nt":
         return os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), name)
     return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), name)
@@ -1037,7 +1037,7 @@ def frames_window_started():
     suite.copy_tree(os.path.join(suite.SUITE, "fixtures", "tree"), tree)
     os.makedirs(os.path.join(run, "home"), exist_ok=True)
     env = dict(os.environ)
-    env.update({"ORIOR_HOME": os.path.join(run, "home"), "ORIOR_ROOT": tree, "ORIOR_NO_REPORTS": "1"})
+    env.update({"TABVLA_HOME": os.path.join(run, "home"), "TABVLA_ROOT": tree, "TABVLA_NO_REPORTS": "1"})
     program = suite.window_program(gui_name())
     process = subprocess.Popen([program], cwd=tree, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     until = time.monotonic() + 60

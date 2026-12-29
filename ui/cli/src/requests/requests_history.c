@@ -95,7 +95,7 @@ EMBED_INLINE int history_folder(const RequestsHistoryCtx *args)
     }
     if (!known || (mmgr_line_finish(&line) == 0ULL))
     {
-        mmgr_line_put(err_msg, command_line_message("requests-history.cannot-find-orior-folder"));
+        mmgr_line_put(err_msg, command_line_message("requests-history.cannot-find-tabvla-folder"));
         return 0;
     }
     return 1;

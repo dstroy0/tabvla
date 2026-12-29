@@ -1,11 +1,11 @@
 # tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-# sanitized.sh: sourced by gui_test.sh. ORIOR_SANITIZE=address or thread compiles and links each check
+# sanitized.sh: sourced by gui_test.sh. TABVLA_SANITIZE=address or thread compiles and links each check
 # under that sanitizer against the library ui/cli/build.sh builds under it, in a run folder of that sanitizer's own.
 # A report does not halt its check: each is written to sanitizer.<pid> in the run folder, its summary lines said, and
 # a check with a report exits 1. MMgr's cells are carved from one region, and a sanitizer sees that region as one
 # allocation: a write past a cell inside it is not a report.
-SANITIZE="${ORIOR_SANITIZE:-}"
+SANITIZE="${TABVLA_SANITIZE:-}"
 SANITIZE_WORDS=()
 SANITIZE_SUFFIX=""
 if [ -n "$SANITIZE" ]; then

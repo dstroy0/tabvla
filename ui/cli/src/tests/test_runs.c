@@ -235,7 +235,7 @@ static const char s_cli_test_shim[] =
     "if hasattr(sys, \"monitoring\"):\n"
     "    watch = sys.monitoring\n"
     "    tool = watch.COVERAGE_ID\n"
-    "    watch.use_tool_id(tool, \"orior\")\n"
+    "    watch.use_tool_id(tool, \"tabvla\")\n"
     "    def seen(code, line):\n"
     "        if ours(code.co_filename):\n"
     "            ran.setdefault(code.co_filename, set()).add(line)\n"
@@ -1218,7 +1218,7 @@ int cli_test_runs_start(const CliTestRunsRootCfg *args)
     char temporary[PATH_MAX_LEN];
     char name[96];
     VerbaLinea name_line = {name, EMBED_SIZEOF(name), 0ULL};
-    mmgr_line_put(&name_line, "orior-tests-");
+    mmgr_line_put(&name_line, "tabvla-tests-");
     mmgr_line_decimal(&name_line, process_own(), 1u);
     mmgr_line_ch(&name_line, '-');
     mmgr_line_decimal(&name_line, EMBED_ATOMIC_ADD_64(&s_scratch, 1ULL), 1u);

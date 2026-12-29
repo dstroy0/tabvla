@@ -3,8 +3,8 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "includes/develop/toolchains/toolchains_internal.h"
 #include "base/system_calls/command_line_base.h"
+#include "includes/develop/toolchains/toolchains_internal.h"
 #include "text/text.h"
 
 /*=======External Functions This Runner Calls=====*/
@@ -92,7 +92,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 #endif
   UnityBegin("utils/test/ui/cli/src/toolchains/test_toolchains_chosen/test_toolchains_chosen.c");
   run_test(test_a_chosen_folder_past_the_room_of_a_path_names_none, "test_a_chosen_folder_past_the_room_of_a_path_names_none", 45);
-  run_test(test_a_read_the_cells_refuse_reports_no_chosen_folder, "test_a_read_the_cells_refuse_reports_no_chosen_folder", 85);
+  run_test(test_a_read_the_cells_refuse_reports_no_chosen_folder, "test_a_read_the_cells_refuse_reports_no_chosen_folder", 83);
 
   return UNITY_END();
 }

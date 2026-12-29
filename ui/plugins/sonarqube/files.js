@@ -75,13 +75,13 @@ function bound() {
   return Boolean(sonar.settings?.connectedMode?.project?.projectKey);
 }
 
-orior.on("open", ({ path }) => {
+tabvla.on("open", ({ path }) => {
   if (path) {
     sonar.open.add(path);
   }
 });
 
-orior.on("close", ({ path }) => {
+tabvla.on("close", ({ path }) => {
   sonar.open.delete(path);
 });
 
@@ -91,14 +91,14 @@ async function openInEditor(uri) {
   return path !== null && sonar.open.has(path);
 }
 
-orior.server.on("sonarlint/isOpenInEditor", (uri) => openInEditor(uri));
+tabvla.server.on("sonarlint/isOpenInEditor", (uri) => openInEditor(uri));
 
-orior.server.on("sonarlint/isIgnoredByScm", async (uri) => {
+tabvla.server.on("sonarlint/isIgnoredByScm", async (uri) => {
   const path = await treePathOf(uri);
-  return path === null ? false : orior.git.ignored(path);
+  return path === null ? false : tabvla.git.ignored(path);
 });
 
-orior.server.on("sonarlint/shouldAnalyseFile", async ({ uri }) => {
+tabvla.server.on("sonarlint/shouldAnalyseFile", async ({ uri }) => {
   if (!(await openInEditor(uri))) {
     return { shouldBeAnalysed: false, reason: "Skipping analysis for the file preview: " };
   }
@@ -108,20 +108,20 @@ orior.server.on("sonarlint/shouldAnalyseFile", async ({ uri }) => {
   return { shouldBeAnalysed: !globbed(uri, excludedGlobs()), reason: "Skipping analysis for the excluded file: " };
 });
 
-orior.server.on("sonarlint/filterOutExcludedFiles", ({ fileUris }) => ({
+tabvla.server.on("sonarlint/filterOutExcludedFiles", ({ fileUris }) => ({
   fileUris: (fileUris ?? []).filter((uri) => !globbed(uri, excludedGlobs())),
 }));
 
 // A file of the tree, its name, its whole path and, where `read`, what it holds.
 async function foundFile(path, read) {
   const name = path.split("/").pop();
-  const content = read ? await orior.files.read(path).catch(() => null) : null;
+  const content = read ? await tabvla.files.read(path).catch(() => null) : null;
   return { fileName: name, filePath: pathOfUri(uriInTree(path)), content };
 }
 
-orior.server.on("sonarlint/listFilesInFolder", async ({ folderUri }) => {
+tabvla.server.on("sonarlint/listFilesInFolder", async ({ folderUri }) => {
   sonar.folder ??= folderUri;
-  const files = await orior.tree.files().catch(() => []);
+  const files = await tabvla.tree.files().catch(() => []);
   const wanted = files.filter((path) => {
     const name = path.split("/").pop();
     return name === SCANNER_PROPERTIES || name === AUTOSCAN_PROPERTIES || /^\.sonarlint\/[^/]+\.json$/.test(path);
@@ -133,13 +133,13 @@ orior.server.on("sonarlint/listFilesInFolder", async ({ folderUri }) => {
 // The files of the tree that a scan for hotspots analyzes, as the plugin passes them to the server. That is those that
 // the server reads by the patterns that it gives, that git does not ignore, and that the settings do not exclude.
 async function scannedFiles(patterns) {
-  const files = await orior.tree.files().catch(() => []);
+  const files = await tabvla.tree.files().catch(() => []);
   const excluded = excludedGlobs();
   const read = files.filter((path) => {
     const uri = uriInTree(path);
     return globbed(uri, patterns) && !globbed(uri, excluded);
   });
-  const ignored = await Promise.all(read.map((path) => orior.git.ignored(path).catch(() => false)));
+  const ignored = await Promise.all(read.map((path) => tabvla.git.ignored(path).catch(() => false)));
   return read.filter((path, at) => !ignored[at]);
 }
 
@@ -147,7 +147,7 @@ async function scannedFiles(patterns) {
 // scan leaves out a file past the largest size.
 async function scannedDocuments(paths) {
   const texts = await Promise.all(
-    paths.map((path) => (sonar.open.has(path) ? orior.editor.text(path) : orior.files.read(path)).catch(() => null)),
+    paths.map((path) => (sonar.open.has(path) ? tabvla.editor.text(path) : tabvla.files.read(path)).catch(() => null)),
   );
   const documents = [];
   for (const [at, path] of paths.entries()) {

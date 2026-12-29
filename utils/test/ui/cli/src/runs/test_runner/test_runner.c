@@ -248,19 +248,19 @@ void test_run_lines_are_put_after_each_other_counted_measured_read_and_cleared(v
 void test_a_variables_program_and_words_are_read_as_a_shell_splits_them(void)
 {
     static Words s_words;
-    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_RUNNER_WORDS",
+    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_RUNNER_WORDS",
                                 .value = "python -u -m x"));
     s_words.count = 0u;
     s_words.used = 0u;
-    TEST_ASSERT_TRUE(EMBED_CALL(runner_variable.program_words, RunnerVariableCfg, .variable = "ORIOR_RUNNER_WORDS",
+    TEST_ASSERT_TRUE(EMBED_CALL(runner_variable.program_words, RunnerVariableCfg, .variable = "TABVLA_RUNNER_WORDS",
                                 .words = &s_words));
     TEST_ASSERT_EQUAL_UINT(4u, s_words.count);
     TEST_ASSERT_EQUAL_STRING("python", s_words.word_text[0]);
     TEST_ASSERT_EQUAL_STRING("x", s_words.word_text[3]);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_RUNNER_WORDS", .value = ""));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_RUNNER_WORDS", .value = ""));
     s_words.count = 0u;
     s_words.used = 0u;
-    TEST_ASSERT_FALSE(EMBED_CALL(runner_variable.program_words, RunnerVariableCfg, .variable = "ORIOR_RUNNER_WORDS",
+    TEST_ASSERT_FALSE(EMBED_CALL(runner_variable.program_words, RunnerVariableCfg, .variable = "TABVLA_RUNNER_WORDS",
                                  .words = &s_words));
 }

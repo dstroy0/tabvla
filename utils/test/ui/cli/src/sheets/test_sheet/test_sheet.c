@@ -110,7 +110,7 @@ void setUp(void)
     cli_unity_begun();
     char home[PATH_MAX_LEN];
     cli_unity_folder("sheet_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     (void)EMBED_CALL(plugins_off_table.set, PluginsOffCfg, .id = "matlab", .off = 0);
     s_root = "/trees/base";
     s_notice[0] = '\0';

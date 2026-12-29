@@ -117,7 +117,7 @@ void executables_compare_build(const ExecutablesCfg *args)
     char allowed[PATH_MAX_LEN];
     VerbaLinea line = {folder, EMBED_SIZEOF(folder), 0ULL};
     mmgr_line_put(&line, args->root);
-    mmgr_line_put(&line, "/build/orior/builds/");
+    mmgr_line_put(&line, "/build/tabvla/builds/");
     mmgr_line_put(&line, slug);
     const char *name;
     if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,

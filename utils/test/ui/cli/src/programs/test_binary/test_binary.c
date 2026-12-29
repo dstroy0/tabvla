@@ -178,8 +178,8 @@ static void pe_written(const char *folder, const char *name, const PeShape *shap
 static char s_program[PATH_MAX_LEN];
 static char s_win[PATH_MAX_LEN];
 static char s_path_folder[PATH_MAX_LEN];
-static char s_orior_folder[PATH_MAX_LEN];
-static const CarcerMovableEntry *s_orior_cell;
+static char s_tabvla_folder[PATH_MAX_LEN];
+static const CarcerMovableEntry *s_tabvla_cell;
 
 // a movable cell of one folder, `folder`
 static const CarcerMovableEntry *folder_cell(const char *folder)
@@ -203,8 +203,8 @@ static int read_of(const char *name)
     char path[PATH_MAX_LEN];
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_program, .relative = name, .joined = path);
     s_err.at = 0ULL;
-    const int read = cli_binary_read(&(CliBinaryPathOriorPathCfg){
-        .path = path, .orior_path = s_orior_cell, .count = 1u, .report = &s_report, .err_msg = &s_err});
+    const int read = cli_binary_read(&(CliBinaryPathTabvlaPathCfg){
+        .path = path, .tabvla_path = s_tabvla_cell, .count = 1u, .report = &s_report, .err_msg = &s_err});
     (void)mmgr_line_finish(&s_err);
     return read;
 }
@@ -346,8 +346,8 @@ static void program_read(void)
     TEST_ASSERT_NOT_NULL(folders);
     (void)g_platform_guard->movable_buf_write(
         &(CarcerMovableCfg){.cell = folders, .offset = 0u, .src = s_tools[0], .bytes = PATH_MAX_LEN});
-    const int read = EMBED_CALL(cli_binary_path_orior_path.read, CliBinaryPathOriorPathCfg, .path = s_main_program,
-                                .orior_path = folders, .count = 1u, .report = &s_report, .err_msg = &s_err_msg);
+    const int read = EMBED_CALL(cli_binary_path_tabvla_path.read, CliBinaryPathTabvlaPathCfg, .path = s_main_program,
+                                .tabvla_path = folders, .count = 1u, .report = &s_report, .err_msg = &s_err_msg);
     (void)g_platform_guard->movable_buf_release(folders, g_text_owner);
     TEST_ASSERT_TRUE(read);
 }
@@ -367,7 +367,7 @@ void setUp(void)
     cli_unity_folder("binary_program", s_program);
     cli_unity_folder("binary_windows", s_win);
     cli_unity_folder("binary_path", s_path_folder);
-    cli_unity_folder("binary_orior", s_orior_folder);
+    cli_unity_folder("binary_tabvla", s_tabvla_folder);
     // the Windows folders beside the case's folder, made empty
     char system32[PATH_MAX_LEN];
     char wow[PATH_MAX_LEN];
@@ -378,7 +378,7 @@ void setUp(void)
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = system32));
     s_windows = s_win;
     s_system_folders = (ToolchainsFolders){folder_cell(s_path_folder), 1u};
-    s_orior_cell = folder_cell(s_orior_folder);
+    s_tabvla_cell = folder_cell(s_tabvla_folder);
     memor.set(&(MemoriaCfg){.dst = &s_report, .val = 0, .bytes = EMBED_SIZEOF(s_report)});
     s_err.at = 0ULL;
     s_why[0] = '\0';
@@ -387,7 +387,7 @@ void setUp(void)
 void tearDown(void)
 {
     (void)pool_guard()->movable_buf_release(s_system_folders.cell, g_programs_owner);
-    (void)pool_guard()->movable_buf_release(s_orior_cell, g_programs_owner);
+    (void)pool_guard()->movable_buf_release(s_tabvla_cell, g_programs_owner);
     cli_unity_pool_emptied();
 }
 
@@ -465,8 +465,8 @@ void test_a_program_whose_path_passes_the_room_of_a_path_is_refused(void)
     }
     s_long[PATH_MAX_LEN] = '\0';
     s_err.at = 0ULL;
-    TEST_ASSERT_FALSE(cli_binary_read(&(CliBinaryPathOriorPathCfg){
-        .path = s_long, .orior_path = s_orior_cell, .count = 1u, .report = &s_report, .err_msg = &s_err}));
+    TEST_ASSERT_FALSE(cli_binary_read(&(CliBinaryPathTabvlaPathCfg){
+        .path = s_long, .tabvla_path = s_tabvla_cell, .count = 1u, .report = &s_report, .err_msg = &s_err}));
     (void)mmgr_line_finish(&s_err);
     CLI_TEST_ASSERT_CONTAINS(": its path is longer than impero reads a program at", s_why);
 }
@@ -560,7 +560,7 @@ void test_each_library_is_looked_for_where_windows_looks_and_read_in_turn(void)
                                             "msvcp140d.dll",
                                             "ucrtbased.dll",
                                             "path.dll",
-                                            "orior.dll",
+                                            "tabvla.dll",
                                             "gone.dll",
                                             "A.DLL",
                                             EMBED_NULL};
@@ -575,7 +575,7 @@ void test_each_library_is_looked_for_where_windows_looks_and_read_in_turn(void)
     file_put(system32, "vcruntime140.dll", "v");
     file_put(system32, "msvcp140d.dll", "m");
     file_put(s_path_folder, "path.dll", "p");
-    file_put(s_orior_folder, "orior.dll", "o");
+    file_put(s_tabvla_folder, "tabvla.dll", "o");
     TEST_ASSERT_TRUE(read_of("app.exe"));
     static const struct
     {
@@ -587,7 +587,7 @@ void test_each_library_is_looked_for_where_windows_looks_and_read_in_turn(void)
                     {"msvcp140d.dll", CLI_FOUND_DEBUG_RUNTIME},
                     {"ucrtbased.dll", CLI_FOUND_DEBUG_RUNTIME},
                     {"path.dll", CLI_FOUND_SYSTEM_PATH},
-                    {"orior.dll", CLI_FOUND_ORIOR_PATH},
+                    {"tabvla.dll", CLI_FOUND_TABVLA_PATH},
                     {"gone.dll", CLI_FOUND_MISSING},
                     {"b.dll", CLI_FOUND_MISSING}};
     for (unsigned int at = 0u; at < 9u; at += 1u)
@@ -682,8 +682,8 @@ void test_a_report_that_holds_its_most_libraries_takes_no_more(void)
     TEST_ASSERT_TRUE(cli_pe_read(&(BinaryCtx){.bytes = bytes,
                                               .size = size,
                                               .path = "app.exe",
-                                              .orior_path = EMBED_NULL,
-                                              .orior_count = 0u,
+                                              .tabvla_path = EMBED_NULL,
+                                              .tabvla_count = 0u,
                                               .report = &s_report,
                                               .err_msg = &s_err}));
     TEST_ASSERT_EQUAL_UINT(CLI_BINARY_LIBRARIES, s_report.libraries);
@@ -698,8 +698,8 @@ void test_a_program_named_with_no_folder_or_past_the_room_of_a_path_finds_nothin
     TEST_ASSERT_TRUE(cli_pe_read(&(BinaryCtx){.bytes = bytes,
                                               .size = size,
                                               .path = "app.exe",
-                                              .orior_path = EMBED_NULL,
-                                              .orior_count = 0u,
+                                              .tabvla_path = EMBED_NULL,
+                                              .tabvla_count = 0u,
                                               .report = &s_report,
                                               .err_msg = &s_err}));
     TEST_ASSERT_EQUAL_UINT(CLI_FOUND_MISSING, library_of("gone.dll")->found);
@@ -707,16 +707,16 @@ void test_a_program_named_with_no_folder_or_past_the_room_of_a_path_finds_nothin
     static char long_path[PATH_MAX_LEN];
     memor.set(&(MemoriaCfg){.dst = long_path, .val = 'f', .bytes = PATH_MAX_LEN - 9u});
     memor.cpy(&(MemoriaCfg){.dst = &long_path[PATH_MAX_LEN - 9u], .src = "/app.exe", .bytes = 9u});
-    (void)pool_guard()->movable_buf_release(s_orior_cell, g_programs_owner);
+    (void)pool_guard()->movable_buf_release(s_tabvla_cell, g_programs_owner);
     long_path[PATH_MAX_LEN - 9u] = '\0';
-    s_orior_cell = folder_cell(long_path);
+    s_tabvla_cell = folder_cell(long_path);
     long_path[PATH_MAX_LEN - 9u] = '/';
     s_report.libraries = 0u;
     TEST_ASSERT_TRUE(cli_pe_read(&(BinaryCtx){.bytes = bytes,
                                               .size = size,
                                               .path = long_path,
-                                              .orior_path = s_orior_cell,
-                                              .orior_count = 1u,
+                                              .tabvla_path = s_tabvla_cell,
+                                              .tabvla_count = 1u,
                                               .report = &s_report,
                                               .err_msg = &s_err}));
     TEST_ASSERT_EQUAL_UINT(CLI_FOUND_MISSING, library_of("gone.dll")->found);
@@ -789,7 +789,7 @@ void test_windows_a_library_in_tabvlas_folders_is_found_through_them(void)
 {
 #if defined(_WIN32)
     program_read();
-    assert_found("helper.dll", CLI_FOUND_ORIOR_PATH, "main.exe");
+    assert_found("helper.dll", CLI_FOUND_TABVLA_PATH, "main.exe");
 #else
     TEST_IGNORE_MESSAGE("the Windows loader's search");
 #endif

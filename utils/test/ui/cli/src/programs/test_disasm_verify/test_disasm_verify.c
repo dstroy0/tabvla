@@ -669,9 +669,9 @@ void test_a_reading_that_fails_or_finds_no_room_says_why(void)
 void test_the_loop_over_a_module_finds_every_function_the_same(void)
 {
     static char module[PLATFORM_ENVIRONMENT_PATH_BYTES];
-    if (platform_environment("ORIOR_DISASM_LOOP", module, EMBED_SIZEOF(module)) == 0ULL)
+    if (platform_environment("TABVLA_DISASM_LOOP", module, EMBED_SIZEOF(module)) == 0ULL)
     {
-        TEST_IGNORE_MESSAGE("ORIOR_DISASM_LOOP names no module");
+        TEST_IGNORE_MESSAGE("TABVLA_DISASM_LOOP names no module");
     }
     // the tree's own parts run the loop over the module
     s_tree_own = 1;

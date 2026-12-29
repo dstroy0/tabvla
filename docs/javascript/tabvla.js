@@ -23,10 +23,10 @@ const TABVLA_BEAM_MS = 650;
 const TABVLA_PART_MS = 520;
 const TABVLA_SVG = "http://www.w3.org/2000/svg";
 
-function oriorFluidFilter() {
+function tabvlaFluidFilter() {
   const found = document.getElementById("tabvla-fluid");
   if (found) {
-    return found.oriorParts;
+    return found.tabvlaParts;
   }
   const make = (name, attrs, parent) => {
     const node = document.createElementNS(TABVLA_SVG, name);
@@ -85,12 +85,12 @@ function oriorFluidFilter() {
       filter,
     ),
   };
-  filter.oriorParts = parts;
+  filter.tabvlaParts = parts;
   return parts;
 }
 
-function oriorPour(name, done) {
-  const parts = oriorFluidFilter();
+function tabvlaPour(name, done) {
+  const parts = tabvlaFluidFilter();
   parts.noise.setAttribute("seed", String(Math.floor(Math.random() * 1000)));
   name.style.filter = "url(#tabvla-fluid)";
   name.style.opacity = "0";
@@ -132,7 +132,7 @@ function oriorPour(name, done) {
 // each turned at random. The characters of a word sit together in one unbreaking run, so the line
 // wraps where the plain text wraps, between words. The place of a character in the line is where its
 // box sits, and the pile is an offset from it: taking the offset away puts the character home.
-function oriorPile(line) {
+function tabvlaPile(line) {
   const text = line.textContent;
   line.setAttribute("aria-label", text);
   line.textContent = "";
@@ -174,14 +174,14 @@ function oriorPile(line) {
     }
     const box = characters[i];
     const home = box.getBoundingClientRect();
-    box.oriorHomeX = home.left + home.width / 2;
+    box.tabvlaHomeX = home.left + home.width / 2;
     const x = heapX + (seat - (width - 1) / 2) * em * 0.42 + (Math.random() - 0.5) * em * 0.2;
     const y = lineBox.top + lineBox.height * 0.5 - row * em * 0.48;
     const dx = x - (home.left + home.width / 2);
     const dy = y - (home.top + home.height / 2);
     const turn = (Math.random() - 0.5) * 140;
-    box.oriorHeap = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
-    box.style.transform = box.oriorHeap;
+    box.tabvlaHeap = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
+    box.style.transform = box.tabvlaHeap;
     box.style.opacity = "0.55";
     seat += 1;
   }
@@ -191,7 +191,7 @@ function oriorPile(line) {
 // The beam starts at the right edge of the name, or at the start of the line where the line has
 // wrapped under the name, and runs at a constant speed to the end of the line. A character leaves the
 // pile at the moment the head of the beam crosses the middle of its place.
-function oriorAssemble(name, pile) {
+function tabvlaAssemble(name, pile) {
   const { line, text, characters } = pile;
   const title = line.parentElement;
   const titleBox = title.getBoundingClientRect();
@@ -217,12 +217,12 @@ function oriorAssemble(name, pile) {
   const ink = getComputedStyle(line).color;
   let last = 0;
   for (const box of characters) {
-    const across = (box.oriorHomeX - from) / (to - from);
+    const across = (box.tabvlaHomeX - from) / (to - from);
     const delay = Math.max(0, Math.min(1, across)) * TABVLA_BEAM_MS;
     last = Math.max(last, delay);
     box.animate(
       [
-        { transform: box.oriorHeap, opacity: 0.55, color: ink, textShadow: "0 0 0 rgba(111, 220, 180, 0)" },
+        { transform: box.tabvlaHeap, opacity: 0.55, color: ink, textShadow: "0 0 0 rgba(111, 220, 180, 0)" },
         { color: "#6fdcb4", textShadow: "0 0 0.6em rgba(111, 220, 180, 0.8)", opacity: 1, offset: 0.2 },
         {
           transform: "translate(0, 0) rotate(0deg)",
@@ -258,7 +258,7 @@ const TABVLA_LATTICE_STOPS = [
   [180, 156, 255],
 ];
 
-function oriorShade(loose) {
+function tabvlaShade(loose) {
   const along = loose * (TABVLA_LATTICE_STOPS.length - 1);
   const low = Math.min(Math.floor(along), TABVLA_LATTICE_STOPS.length - 2);
   const part = along - low;
@@ -267,7 +267,7 @@ function oriorShade(loose) {
   );
 }
 
-function oriorRandom(seed) {
+function tabvlaRandom(seed) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -278,7 +278,7 @@ function oriorRandom(seed) {
   };
 }
 
-function oriorLattice(hero) {
+function tabvlaLattice(hero) {
   let canvas = hero.querySelector(":scope > .tabvla-lattice");
   if (!canvas) {
     canvas = document.createElement("canvas");
@@ -293,7 +293,7 @@ function oriorLattice(hero) {
   const pen = canvas.getContext("2d");
   pen.setTransform(scale, 0, 0, scale, 0, 0);
   pen.clearRect(0, 0, box.width, box.height);
-  const draw = oriorRandom(TABVLA_LATTICE_SEED);
+  const draw = tabvlaRandom(TABVLA_LATTICE_SEED);
   const step = TABVLA_LATTICE_STEP;
   for (let y = step / 2; y < box.height; y += step) {
     for (let x = step / 2; x < box.width; x += step) {
@@ -305,7 +305,7 @@ function oriorLattice(hero) {
       const px = x + Math.cos(turn) * shift * reach;
       const py = y + Math.sin(turn) * shift * reach;
       const retained = 1 - loose;
-      const [red, green, blue] = oriorShade(loose);
+      const [red, green, blue] = tabvlaShade(loose);
       const alpha = 0.36 + 0.16 * retained;
       pen.fillStyle = `rgba(${red}, ${green}, ${blue}, ${alpha.toFixed(3)})`;
       pen.beginPath();
@@ -320,7 +320,7 @@ function oriorLattice(hero) {
 // is set right again when it is set back to plain text.
 const TABVLA_FONT_WAIT_MS = 700;
 
-function oriorFontsReady(node) {
+function tabvlaFontsReady(node) {
   const style = getComputedStyle(node);
   const wanted = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const loaded = document.fonts ? document.fonts.load(wanted).catch(() => null) : Promise.resolve();
@@ -328,13 +328,13 @@ function oriorFontsReady(node) {
   return Promise.race([loaded, waited]);
 }
 
-let oriorLatticeWait = 0;
+let tabvlaLatticeWait = 0;
 window.addEventListener("resize", () => {
-  window.clearTimeout(oriorLatticeWait);
-  oriorLatticeWait = window.setTimeout(() => {
+  window.clearTimeout(tabvlaLatticeWait);
+  tabvlaLatticeWait = window.setTimeout(() => {
     const hero = document.querySelector(".tabvla-hero");
     if (hero) {
-      oriorLattice(hero);
+      tabvlaLattice(hero);
     }
   }, 150);
 });
@@ -342,7 +342,7 @@ window.addEventListener("resize", () => {
 document$.subscribe(() => {
   const hero = document.querySelector(".tabvla-hero");
   if (hero) {
-    oriorLattice(hero);
+    tabvlaLattice(hero);
   }
   const name = document.querySelector(".tabvla-title h1");
   if (!name) {
@@ -359,11 +359,11 @@ document$.subscribe(() => {
     release();
     return;
   }
-  oriorFontsReady(line || name).then(() => {
-    const pile = line ? oriorPile(line) : null;
-    oriorPour(name, () => {
+  tabvlaFontsReady(line || name).then(() => {
+    const pile = line ? tabvlaPile(line) : null;
+    tabvlaPour(name, () => {
       if (pile) {
-        oriorAssemble(name, pile);
+        tabvlaAssemble(name, pile);
       }
     });
     release();

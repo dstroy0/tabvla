@@ -30,11 +30,11 @@ with no sign-in. CUPS on the reader's own machine trusts the owner's name the sa
 
 The first `up` makes the services' passwords and the hop's key, and keeps them under build/services, which only the
 user reads. No command prints them. `harness.py cli test` reads them from there for each service that runs, and
-gives each suite the ORIOR_* settings that name it. A setting that the caller gives already wins.
+gives each suite the TABVLA_* settings that name it. A setting that the caller gives already wins.
 
 PostgreSQL asks orior_md5 for an md5 password and orior_plain for a cleartext one, as test_pg.c checks, and SCRAM of
 every other user. Its port inside its container is its port outside it. The tunnel's check reaches it through the hop
-at the port that ORIOR_PG_ADDRESS names. MySQL allows mysql_native_password, which test_mysql.c signs in with."""
+at the port that TABVLA_PG_ADDRESS names. MySQL allows mysql_native_password, which test_mysql.c signs in with."""
 
 import json
 import os
@@ -64,13 +64,13 @@ IMP_INSIDE = "/opt/imp"
 
 # Each key of the remote file and the setting of the suites that it gives
 REMOTE_KEYS = {
-    "host": "ORIOR_REMOTE_TEST_HOST",
-    "imp": "ORIOR_REMOTE_TEST_IMP",
-    "tree": "ORIOR_REMOTE_TEST_TREE",
-    "wsl": "ORIOR_REMOTE_TEST_WSL",
-    "wsl_imp": "ORIOR_REMOTE_TEST_WSL_IMP",
-    "docker": "ORIOR_REMOTE_TEST_DOCKER",
-    "docker_imp": "ORIOR_REMOTE_TEST_DOCKER_IMP",
+    "host": "TABVLA_REMOTE_TEST_HOST",
+    "imp": "TABVLA_REMOTE_TEST_IMP",
+    "tree": "TABVLA_REMOTE_TEST_TREE",
+    "wsl": "TABVLA_REMOTE_TEST_WSL",
+    "wsl_imp": "TABVLA_REMOTE_TEST_WSL_IMP",
+    "docker": "TABVLA_REMOTE_TEST_DOCKER",
+    "docker_imp": "TABVLA_REMOTE_TEST_DOCKER_IMP",
 }
 
 # Each service: its container, its image, and its port on 127.0.0.1 and inside the container, or None for none
@@ -355,7 +355,7 @@ def cmd_services_down(a):
 
 
 def remote_settings():
-    """The ORIOR_REMOTE_TEST_* settings that build/harness/remote_tests.json names, none where there is no file. A
+    """The TABVLA_REMOTE_TEST_* settings that build/harness/remote_tests.json names, none where there is no file. A
     file that the harness cannot read stops the run with why, as a fault there would else ignore the cases in
     silence."""
     if not os.path.isfile(REMOTE_FILE):
@@ -377,7 +377,7 @@ def remote_settings():
 
 
 def settings():
-    """The ORIOR_* settings that name each service that runs and the far host of the remote file, for a suite's
+    """The TABVLA_* settings that name each service that runs and the far host of the remote file, for a suite's
     environment. The suites ignore the cases of a service or a host that has none. The file's container wins over
     the imp service, as the reader named it."""
     if not os.path.isfile(STATE) or docker_program() is None:
@@ -386,23 +386,23 @@ def settings():
         state = json.load(retained)
     named = {}
     if container_state(SERVICES["imp"]["container"]) == "running":
-        named["ORIOR_REMOTE_TEST_DOCKER"] = SERVICES["imp"]["container"]
-        named["ORIOR_REMOTE_TEST_DOCKER_IMP"] = IMP_INSIDE + "/imp"
+        named["TABVLA_REMOTE_TEST_DOCKER"] = SERVICES["imp"]["container"]
+        named["TABVLA_REMOTE_TEST_DOCKER_IMP"] = IMP_INSIDE + "/imp"
     if container_state(SERVICES["pg"]["container"]) == "running":
-        named["ORIOR_PG_ADDRESS"] = "127.0.0.1:%d" % SERVICES["pg"]["port"]
-        named["ORIOR_PG_PASSWORD"] = state["pg"]
+        named["TABVLA_PG_ADDRESS"] = "127.0.0.1:%d" % SERVICES["pg"]["port"]
+        named["TABVLA_PG_PASSWORD"] = state["pg"]
         if container_state(SERVICES["ssh"]["container"]) == "running":
-            named["ORIOR_TEST_SSH"] = " ".join(ssh_words(state))
-            named["ORIOR_TEST_SSH_HOST"] = SSH_USER + "@127.0.0.1"
-            named["ORIOR_TEST_SSH_TO"] = SERVICES["pg"]["container"]
+            named["TABVLA_TEST_SSH"] = " ".join(ssh_words(state))
+            named["TABVLA_TEST_SSH_HOST"] = SSH_USER + "@127.0.0.1"
+            named["TABVLA_TEST_SSH_TO"] = SERVICES["pg"]["container"]
     if container_state(SERVICES["mysql"]["container"]) == "running":
-        named["ORIOR_MYSQL_ADDRESS"] = "127.0.0.1:%d" % SERVICES["mysql"]["port"]
-        named["ORIOR_MYSQL_PASSWORD"] = state["mysql"]
+        named["TABVLA_MYSQL_ADDRESS"] = "127.0.0.1:%d" % SERVICES["mysql"]["port"]
+        named["TABVLA_MYSQL_PASSWORD"] = state["mysql"]
     if container_state(SERVICES["mariadb"]["container"]) == "running":
-        named["ORIOR_MARIADB_ADDRESS"] = "127.0.0.1:%d" % SERVICES["mariadb"]["port"]
-        named["ORIOR_MARIADB_PASSWORD"] = state["mariadb"]
+        named["TABVLA_MARIADB_ADDRESS"] = "127.0.0.1:%d" % SERVICES["mariadb"]["port"]
+        named["TABVLA_MARIADB_PASSWORD"] = state["mariadb"]
     if container_state(SERVICES["cups"]["container"]) == "running":
-        named["ORIOR_CUPS"] = "127.0.0.1:%d" % SERVICES["cups"]["port"]
+        named["TABVLA_CUPS"] = "127.0.0.1:%d" % SERVICES["cups"]["port"]
     return dict(named, **remote_settings())
 
 

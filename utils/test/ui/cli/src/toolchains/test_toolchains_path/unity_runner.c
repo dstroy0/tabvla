@@ -3,8 +3,8 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "includes/develop/toolchains/toolchains_internal.h"
 #include "base/system_calls/command_line_base.h"
+#include "includes/develop/toolchains/toolchains_internal.h"
 #include "text/text.h"
 
 /*=======External Functions This Runner Calls=====*/
@@ -132,7 +132,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_an_empty_path_contains_the_folder_added, "test_an_empty_path_contains_the_folder_added", 253);
   run_test(test_windows_a_path_folder_matches_regardless_of_case_and_trailing_separator, "test_windows_a_path_folder_matches_regardless_of_case_and_trailing_separator", 261);
   run_test(test_the_path_a_step_runs_with_begins_with_the_folders_append_ahead_each_once, "test_the_path_a_step_runs_with_begins_with_the_folders_append_ahead_each_once", 272);
-  run_test(test_a_path_list_grows_in_its_cell_and_is_given_back_and_the_paths_folders_are_counted, "test_a_path_list_grows_in_its_cell_and_is_given_back_and_the_paths_folders_are_counted", 293);
+  run_test(test_a_path_list_grows_in_its_cell_and_is_given_back_and_the_paths_folders_are_counted, "test_a_path_list_grows_in_its_cell_and_is_given_back_and_the_paths_folders_are_counted", 294);
 
   return UNITY_END();
 }

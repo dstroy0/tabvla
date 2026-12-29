@@ -94,10 +94,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/requests/test_requests_history/test_requests_history.c");
-  run_test(test_a_request_stores_its_last_answers_the_last_first, "test_a_request_stores_its_last_answers_the_last_first", 122);
-  run_test(test_each_request_stores_its_own_answers, "test_each_request_stores_its_own_answers", 144);
-  run_test(test_a_request_with_no_answers_stored_lists_none, "test_a_request_with_no_answers_stored_lists_none", 151);
-  run_test(test_a_large_answers_body_is_stored_cut, "test_a_large_answers_body_is_stored_cut", 158);
+  run_test(test_a_request_stores_its_last_answers_the_last_first, "test_a_request_stores_its_last_answers_the_last_first", 123);
+  run_test(test_each_request_stores_its_own_answers, "test_each_request_stores_its_own_answers", 145);
+  run_test(test_a_request_with_no_answers_stored_lists_none, "test_a_request_with_no_answers_stored_lists_none", 152);
+  run_test(test_a_large_answers_body_is_stored_cut, "test_a_large_answers_body_is_stored_cut", 159);
 
   return UNITY_END();
 }

@@ -22,7 +22,7 @@
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 // A language server in Python that answers initialize, writes on its errors each file that comes to it, and ends at
-// orior/end
+// tabvla/end
 static const char s_are_in[] =
     "import json, sys\n"
     "def read():\n"
@@ -52,19 +52,19 @@ static const char s_are_in[] =
     "    elif method == \"textDocument/didOpen\":\n"
     "        sys.stderr.write(\"given \" + message[\"params\"][\"textDocument\"][\"uri\"] + \"\\n\")\n"
     "        sys.stderr.flush()\n"
-    "    elif method == \"orior/query\":\n"
-    "        send({\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"orior/question\", \"params\": {}})\n"
-    "        send({\"jsonrpc\": \"2.0\", \"method\": \"orior/meanwhile\", \"params\": {}})\n"
+    "    elif method == \"tabvla/query\":\n"
+    "        send({\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tabvla/question\", \"params\": {}})\n"
+    "        send({\"jsonrpc\": \"2.0\", \"method\": \"tabvla/meanwhile\", \"params\": {}})\n"
     "    elif method is None and message.get(\"id\") == 7:\n"
     "        sys.stderr.write(\"answered \" + json.dumps(message.get(\"result\")) + \"\\n\")\n"
     "        sys.stderr.flush()\n"
-    "    elif method == \"orior/stray\":\n"
-    "        send({\"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"orior/unlisted\", \"params\": {}})\n"
-    "        send({\"jsonrpc\": \"2.0\", \"method\": \"orior/listed\", \"params\": {}})\n"
+    "    elif method == \"tabvla/stray\":\n"
+    "        send({\"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"tabvla/unlisted\", \"params\": {}})\n"
+    "        send({\"jsonrpc\": \"2.0\", \"method\": \"tabvla/listed\", \"params\": {}})\n"
     "    elif method is None and message.get(\"id\") == 9:\n"
     "        sys.stderr.write(\"refused \" + str(message.get(\"error\", {}).get(\"code\")) + \"\\n\")\n"
     "        sys.stderr.flush()\n"
-    "    elif method == \"orior/box\":\n"
+    "    elif method == \"tabvla/box\":\n"
     "        import socket, subprocess\n"
     "        done = []\n"
     "        try:\n"
@@ -85,12 +85,12 @@ static const char s_are_in[] =
     "            done.append(\"network refused\")\n"
     "        sys.stderr.write(\"box: \" + \", \".join(done) + \"\\n\")\n"
     "        sys.stderr.flush()\n"
-    "    elif method == \"orior/echo\":\n"
+    "    elif method == \"tabvla/echo\":\n"
     "        send({\"jsonrpc\": \"2.0\", \"id\": message[\"id\"], \"result\": message[\"params\"]})\n"
-    "    elif method == \"orior/refuse\":\n"
+    "    elif method == \"tabvla/refuse\":\n"
     "        send({\"jsonrpc\": \"2.0\", \"id\": message[\"id\"], \"error\": {\"code\": 1, \"message\": "
     "\"refused\"}})\n"
-    "    elif method == \"orior/end\":\n"
+    "    elif method == \"tabvla/end\":\n"
     "        sys.stderr.write(\"ending as requested\\n\")\n"
     "        sys.stderr.flush()\n"
     "        sys.exit(3)\n";
@@ -136,7 +136,7 @@ static void open_recorded(const EachPathTextLengthCfg *args)
 }
 
 // the methods that the stand-in server's receiver takes
-static const char *const s_taken[1] = {"orior/listed"};
+static const char *const s_taken[1] = {"tabvla/listed"};
 
 // the methods that the receiver of the stray case received, each with "|" after it
 static char s_received[256];
@@ -212,7 +212,7 @@ static void ended_run_result(void)
     (void)EMBED_CALL(lsp_err_msg_text.open, LspErrMsgTextCfg, .lsp = server, .path = file, .language_id = "plaintext",
                      .text = "one\n", .length = 4ULL, .err_msg = &err_msg);
     s_in_use_open = mmgr_owner_in_use(g_lsp_files_owner);
-    (void)EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = server, .method = "orior/end",
+    (void)EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = server, .method = "tabvla/end",
                      .params = "null", .length = 4ULL, .err_msg = &err_msg);
     const unsigned long long until = clock_milliseconds() + 5000ULL;
     while (EMBED_CALL(lsp_context.alive, LspContextCfg, .lsp = server) && (clock_milliseconds() < until))
@@ -267,7 +267,7 @@ static void box_complaint_read(const char *name, const char *outside_name, int l
     EMBED_CALL(json_tree_text_length.json_quote, JsonTreeTextLengthCfg, .out = &params_line, .text = outside_file,
                .length = CLI_UNITY_LENGTH(outside_file));
     mmgr_line_put(&params_line, "}");
-    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = server, .method = "orior/box",
+    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = server, .method = "tabvla/box",
                                 .params = params, .length = params_line.at, .err_msg = &err_msg));
     VerbaLinea complaint = {complaint_text, capacity, 0ULL};
     const unsigned long long until = clock_milliseconds() + 10000ULL;
@@ -338,7 +338,7 @@ void test_a_requests_answer_is_the_message_returned_its_result_ended_by_a_0(void
     Lsp *const server = server_started("lsp_passed", request_answered_null, EMBED_NULL, dir);
     TEST_ASSERT_NOT_NULL(server);
     LspAnswer answer;
-    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = server, .method = "orior/echo",
+    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = server, .method = "tabvla/echo",
                                 .params = "[1,2]", .length = 5ULL, .wait = 5000ULL, .answer = &answer,
                                 .err_msg = &err_msg));
     TEST_ASSERT_NOT_NULL(answer.message);
@@ -359,7 +359,7 @@ void test_an_answers_cell_stays_allocated_until_the_caller_releases_it(void)
     TEST_ASSERT_NOT_NULL(server);
     const unsigned long long before = mmgr_owner_in_use(g_servers_owner);
     LspAnswer answer;
-    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = server, .method = "orior/echo",
+    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = server, .method = "tabvla/echo",
                                 .params = "[1,2]", .length = 5ULL, .wait = 5000ULL, .answer = &answer,
                                 .err_msg = &err_msg));
     TEST_ASSERT_GREATER_THAN_UINT64(before, mmgr_owner_in_use(g_servers_owner));
@@ -379,7 +379,7 @@ void test_a_request_the_server_refuses_returns_nothing_and_records_its_reason(vo
     const unsigned long long before = mmgr_owner_in_use(g_servers_owner);
     LspAnswer answer;
     TEST_ASSERT_FALSE(EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = server,
-                                 .method = "orior/refuse", .params = "null", .length = 4ULL, .wait = 5000ULL,
+                                 .method = "tabvla/refuse", .params = "null", .length = 4ULL, .wait = 5000ULL,
                                  .answer = &answer, .err_msg = &err_msg));
     TEST_ASSERT_NULL(answer.message);
     TEST_ASSERT_FALSE(answer.timed_out);
@@ -405,7 +405,7 @@ void test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_tim
     TEST_ASSERT_NOT_NULL(server);
     LspAnswer answer;
     TEST_ASSERT_FALSE(EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = server,
-                                 .method = "orior/unanswered", .params = "null", .length = 4ULL, .wait = 300ULL,
+                                 .method = "tabvla/unanswered", .params = "null", .length = 4ULL, .wait = 300ULL,
                                  .answer = &answer, .err_msg = &err_msg));
     TEST_ASSERT_NULL(answer.message);
     TEST_ASSERT_TRUE(answer.timed_out);
@@ -423,11 +423,11 @@ void test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_me
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     cli_unity_folder("lsp_stray_home", home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home));
     EMBED_CALL(embed_atomic_usize_table.store, EmbedAtomicUsizeStoreCfg, .word = &s_received_size, .value = 0u);
     Lsp *const server = server_started("lsp_stray", method_recorded, EMBED_NULL, dir);
     TEST_ASSERT_NOT_NULL(server);
-    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = server, .method = "orior/stray",
+    TEST_ASSERT_TRUE(EMBED_CALL(lsp_err_msg_length.notify, LspErrMsgLengthCfg, .lsp = server, .method = "tabvla/stray",
                                 .params = "null", .length = 4ULL, .err_msg = &err_msg));
     char complaint_text[LSP_COMPLAINT * 2u];
     VerbaLinea complaint = {complaint_text, EMBED_SIZEOF(complaint_text), 0ULL};
@@ -448,7 +448,7 @@ void test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_me
     EMBED_CALL(lsp_context.stop, LspContextCfg, .lsp = server);
     EMBED_CALL(lsp_context.unref, LspContextCfg, .lsp = server);
     CLI_TEST_ASSERT_CONTAINS("refused -32601", complaint_text);
-    CLI_TEST_ASSERT_TEXT("orior/listed|", s_received,
+    CLI_TEST_ASSERT_TEXT("tabvla/listed|", s_received,
                          EMBED_CALL(embed_atomic_usize_table.load, EmbedAtomicUsizeLoadCfg, .word = &s_received_size));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = home, .relative = "confinement.jsonl", .joined = log_path);
     char logged[1024];
@@ -457,7 +457,7 @@ void test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_me
     TEST_ASSERT_TRUE(size != PLATFORM_UNREAD);
     logged[size] = '\0';
     CLI_TEST_ASSERT_CONTAINS("\"event\":\"dropped\"", logged);
-    CLI_TEST_ASSERT_CONTAINS("\"detail\":\"orior/unlisted\"", logged);
+    CLI_TEST_ASSERT_CONTAINS("\"detail\":\"tabvla/unlisted\"", logged);
 }
 
 void test_a_server_and_its_child_run_in_its_box_with_no_write_outside_it_and_no_network(void)

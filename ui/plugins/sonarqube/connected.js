@@ -132,7 +132,7 @@ async function connectionFormed(cloud, id, values) {
     region: one?.region ?? "EU",
     notifications: !one?.disableNotifications,
   };
-  const token = one ? ((await orior.secrets.read(tokenKey(one)).catch(() => null)) ?? "") : "";
+  const token = one ? ((await tabvla.secrets.read(tokenKey(one)).catch(() => null)) ?? "") : "";
   const fields = {
     serverUrl: one?.serverUrl ?? "http://localhost:9000",
     organizationKey: one?.organizationKey ?? "",
@@ -224,13 +224,13 @@ async function connectionSaved(one, token, previous) {
   const params = cloud
     ? { token, organization: one.organizationKey, region: one.region }
     : { token, serverUrl: one.serverUrl };
-  const check = await orior.server
+  const check = await tabvla.server
     .request("sonarlint/checkConnection", params)
     .catch((error) => ({ success: false, reason: error.message }));
   if (!check?.success) {
     return check?.reason ?? "The connection could not be checked";
   }
-  await orior.secrets.write(tokenKey(one), token);
+  await tabvla.secrets.write(tokenKey(one), token);
   await settingsChanged((settings) => {
     const retained = settings.connectedMode.connections;
     retained.sonarqube = (retained.sonarqube ?? []).filter(
@@ -241,7 +241,7 @@ async function connectionSaved(one, token, previous) {
     );
     (cloud ? retained.sonarcloud : retained.sonarqube).push(one);
   });
-  await orior.server.notify("sonarlint/onTokenUpdate", { connectionId: one.connectionId, token });
+  await tabvla.server.notify("sonarlint/onTokenUpdate", { connectionId: one.connectionId, token });
   sonar.checks.set(one.connectionId, { connectionId: one.connectionId, success: true });
   return null;
 }
@@ -266,7 +266,7 @@ onPressed("connection-save", async (value, fields) => {
     return;
   }
   sonar.form = null;
-  await orior.panels.hide("connection");
+  await tabvla.panels.hide("connection");
   // a connection the shared configuration suggested binds the tree to the project it names
   const suggested = sonar.suggested;
   if (suggested && (suggested.serverUrl === one.serverUrl || suggested.organization === one.organizationKey)) {
@@ -283,7 +283,7 @@ onPressed("connection-token", async (value, fields) => {
   }
   const form = sonar.form ?? { cloud: false, region: "EU" };
   const base = form.cloud ? cloudBase(form.region) : withoutTrailingSlashes(String(fields.serverUrl ?? "").trim());
-  const answer = await orior.server.request("sonarlint/generateToken", { baseServerUrl: base }).catch((error) => {
+  const answer = await tabvla.server.request("sonarlint/generateToken", { baseServerUrl: base }).catch((error) => {
     logged(`Token: ${error.message}`);
     return null;
   });
@@ -295,7 +295,7 @@ onPressed("connection-token", async (value, fields) => {
 onPressed("connection-organizations", async (value, fields) => {
   const token = String(fields.token ?? "");
   const found = token
-    ? await orior.server
+    ? await tabvla.server
         .request("sonarlint/listUserOrganizations", { token, region: sonar.form?.region ?? "EU" })
         .catch(() => [])
     : [];
@@ -307,7 +307,7 @@ onPressed("connection-organizations", async (value, fields) => {
 
 onPressed("connection-check", async (id) => {
   if (await started()) {
-    const check = await orior.server
+    const check = await tabvla.server
       .request("sonarlint/checkConnection", { connectionId: id })
       .catch((error) => ({ connectionId: id, success: false, reason: error.message }));
     sonar.checks.set(id, check ?? { connectionId: id, success: false });
@@ -327,7 +327,7 @@ onConfirmed("connection-removed", async (id) => {
   if (!one) {
     return;
   }
-  await orior.secrets.write(tokenKey(one), null);
+  await tabvla.secrets.write(tokenKey(one), null);
   await settingsChanged((settings) => {
     const retained = settings.connectedMode.connections;
     retained.sonarqube = (retained.sonarqube ?? []).filter((other) => other.connectionId !== id);
@@ -340,11 +340,11 @@ onConfirmed("connection-removed", async (id) => {
   await drawConnections();
 });
 
-orior.server.on("sonarlint/reportConnectionCheckResult", (check) => {
+tabvla.server.on("sonarlint/reportConnectionCheckResult", (check) => {
   sonar.checks.set(check.connectionId, check);
 });
 
-orior.server.on("sonarlint/notifyInvalidToken", async ({ connectionId }) => {
+tabvla.server.on("sonarlint/notifyInvalidToken", async ({ connectionId }) => {
   sonar.checks.set(connectionId, { connectionId, success: false, reason: "The token is invalid" });
   await confirmed(`Connection to '${connectionId}' failed: Please verify your token.`, [
     action("Edit Connection", "connection-repaired", connectionId),
@@ -356,7 +356,7 @@ onConfirmed("connection-repaired", async (id) => {
   await connectionFormed(one?.cloud ?? false, one ? id : null);
 });
 
-orior.server.on("sonarlint/removeBindingsForDeletedConnections", (ids) =>
+tabvla.server.on("sonarlint/removeBindingsForDeletedConnections", (ids) =>
   settingsChanged((settings) => {
     if ((Array.isArray(ids) ? ids : []).includes(settings.connectedMode.project?.connectionId)) {
       settings.connectedMode.project = {};
@@ -364,7 +364,7 @@ orior.server.on("sonarlint/removeBindingsForDeletedConnections", (ids) =>
   }),
 );
 
-orior.server.on("sonarlint/openConnectionSettings", (cloud) => connectionFormed(Boolean(cloud), null));
+tabvla.server.on("sonarlint/openConnectionSettings", (cloud) => connectionFormed(Boolean(cloud), null));
 
 // The connection that a request of the server names, as the settings would retain it.
 function assistedConnection({ isSonarCloud, serverUrlOrOrganisationKey, region }) {
@@ -385,7 +385,7 @@ function assistedConnection({ isSonarCloud, serverUrlOrOrganisationKey, region }
 // A connection that the server asks for, as SonarQube opens an issue in the editor. The answer goes at once: the id
 // of a connection that the settings hold to the same server or organization, or a refusal. A refusal shows the
 // question, and its action adds the connection for the next request.
-orior.server.on("sonarlint/assistCreatingConnection", async (request) => {
+tabvla.server.on("sonarlint/assistCreatingConnection", async (request) => {
   await settingsRead();
   const { isSonarCloud, serverUrlOrOrganisationKey, token } = request;
   const held = connections().find((one) =>
@@ -415,7 +415,7 @@ onConfirmed("connection-assisted", async () => {
     return;
   }
   const one = assistedConnection(assisted);
-  const token = sonar.assistedToken || (await orior.secrets.read(tokenKey(one)).catch(() => null));
+  const token = sonar.assistedToken || (await tabvla.secrets.read(tokenKey(one)).catch(() => null));
   sonar.assisted = null;
   sonar.assistedToken = null;
   if (!token) {

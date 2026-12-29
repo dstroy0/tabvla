@@ -5,6 +5,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/editor/view.h"
+#include "program/program_names.h"
 #include "program/command_line/command_line.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/notebook_commands.h"
@@ -117,15 +118,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_notebook_commands/test_notebook_commands.c");
-  run_test(test_open_as_opens_the_file_and_turns_its_tab, "test_open_as_opens_the_file_and_turns_its_tab", 268);
-  run_test(test_open_as_refuses_what_it_cannot_open, "test_open_as_refuses_what_it_cannot_open", 294);
-  run_test(test_a_skeleton_with_no_reddo_on_the_machine_gives_the_notice, "test_a_skeleton_with_no_reddo_on_the_machine_gives_the_notice", 332);
-  run_test(test_a_skeleton_opens_in_reddo_and_its_tab_stays_text, "test_a_skeleton_opens_in_reddo_and_its_tab_stays_text", 340);
-  run_test(test_the_kernel_goes_to_the_notebook_on_display, "test_the_kernel_goes_to_the_notebook_on_display", 361);
-  run_test(test_a_row_of_the_menu_of_a_cell_goes_to_its_notebook, "test_a_row_of_the_menu_of_a_cell_goes_to_its_notebook", 380);
-  run_test(test_a_cell_and_its_output_are_the_words_after_the_notebook, "test_a_cell_and_its_output_are_the_words_after_the_notebook", 396);
-  run_test(test_each_command_of_the_kernel_goes_to_the_notebook, "test_each_command_of_the_kernel_goes_to_the_notebook", 415);
-  run_test(test_a_refusal_of_the_kernel_gives_one_notice, "test_a_refusal_of_the_kernel_gives_one_notice", 446);
+  run_test(test_open_as_opens_the_file_and_turns_its_tab, "test_open_as_opens_the_file_and_turns_its_tab", 293);
+  run_test(test_open_as_refuses_what_it_cannot_open, "test_open_as_refuses_what_it_cannot_open", 319);
+  run_test(test_a_skeleton_with_no_reddo_on_the_machine_gives_the_notice, "test_a_skeleton_with_no_reddo_on_the_machine_gives_the_notice", 357);
+  run_test(test_a_skeleton_opens_in_reddo_and_its_tab_stays_text, "test_a_skeleton_opens_in_reddo_and_its_tab_stays_text", 365);
+  run_test(test_the_kernel_goes_to_the_notebook_on_display, "test_the_kernel_goes_to_the_notebook_on_display", 393);
+  run_test(test_a_row_of_the_menu_of_a_cell_goes_to_its_notebook, "test_a_row_of_the_menu_of_a_cell_goes_to_its_notebook", 412);
+  run_test(test_a_cell_and_its_output_are_the_words_after_the_notebook, "test_a_cell_and_its_output_are_the_words_after_the_notebook", 428);
+  run_test(test_each_command_of_the_kernel_goes_to_the_notebook, "test_each_command_of_the_kernel_goes_to_the_notebook", 447);
+  run_test(test_a_refusal_of_the_kernel_gives_one_notice, "test_a_refusal_of_the_kernel_gives_one_notice", 478);
 
   return UNITY_END();
 }

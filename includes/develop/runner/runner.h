@@ -24,7 +24,7 @@
 
 // the variable that a job's step finds the run's number in. Every step that a run starts has it set, and a command that
 // would otherwise reach a window open on the tree reads it
-#define RUN_VARIABLE "ORIOR_RUN"
+#define RUN_VARIABLE "TABVLA_RUN"
 
 // the ring positions its byte stream and its segments only over counts of two's powers
 EMBED_STATIC_ASSERT(MMGR_RING_POW2(LINES_TEXT), "the lines' text ring's bytes are a power of two");

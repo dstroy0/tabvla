@@ -52,7 +52,7 @@ void test_a_name_hides_itself_and_what_is_in_it_at_any_depth(void)
     TEST_ASSERT_TRUE(
         EMBED_CALL(cli_patterns_path.hides, CliPatternsPathCfg, .patterns = patterns, .path = "target", .dir = 1));
     TEST_ASSERT_TRUE(EMBED_CALL(cli_patterns_path.hides, CliPatternsPathCfg, .patterns = patterns,
-                                .path = "src/ui/target/debug/orior.exe", .dir = 0));
+                                .path = "src/ui/target/debug/tabvla.exe", .dir = 0));
 }
 
 void test_a_glob_hides_the_names_it_matches(void)

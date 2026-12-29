@@ -15,13 +15,13 @@
 # build/cli/<target>/lib$CLI_NAME.a, for the checks to link. For an MSVC target, it also writes $CLI_NAME.lib beside it.
 # `build.sh window [target]` builds the window, ui/gui/src, with the same objects into build/cli/<target>/$GUI_NAME.
 # `build.sh window-library [target]` archives the window's objects, without its entry, into
-# build/cli/<target>/lib$GUI_NAME.a. A suite of ui/gui links it ahead of the library. The CMake of orior builds MMgr for
+# build/cli/<target>/lib$GUI_NAME.a. A suite of ui/gui links it ahead of the library. The CMake of tabvla builds MMgr for
 # each target into build/mmgr/<target>, and the objects of its modules join the CLI's.
 set -u
 # A build is a guest of the machine: it runs niced, below the window and the host's own work. Those take the processor
 # back from it the moment they want it.
-if [[ -z "${ORIOR_GUEST:-}" ]]; then
-    ORIOR_GUEST=1 exec nice -n 9 "$0" "$@"
+if [[ -z "${TABVLA_GUEST:-}" ]]; then
+    TABVLA_GUEST=1 exec nice -n 9 "$0" "$@"
 fi
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,12 +45,12 @@ source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
 source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
 # the folder a build's objects and programs go in, beside the target's name
 BUILD_SUFFIX=""
-# ORIOR_SANITIZE=address, thread, undefined, memory, leak or hwaddress builds every object and link under that
+# TABVLA_SANITIZE=address, thread, undefined, memory, leak or hwaddress builds every object and link under that
 # sanitizer, into build/cli/<target>-<sanitizer> beside the plain build. It keeps frame pointers for its stacks, and builds
 # position-independent code. That is because the sanitizer's constructors keep every object's sections in the window's
 # shared library. The window's build links the same. Every report is recoverable: a program run with halting off tells
 # each one and goes on, and the bundler here runs with halting off
-SANITIZE="${ORIOR_SANITIZE:-}"
+SANITIZE="${TABVLA_SANITIZE:-}"
 SANITIZE_WORDS=()
 if [[ -n "$SANITIZE" ]]; then
     BUILD_SUFFIX="-$SANITIZE"
@@ -81,13 +81,13 @@ if [[ -n "$SANITIZE" ]]; then
     export HWASAN_OPTIONS="halt_on_error=0${HWASAN_OPTIONS:+:$HWASAN_OPTIONS}"
     export UBSAN_OPTIONS="halt_on_error=0:print_stacktrace=1${UBSAN_OPTIONS:+:$UBSAN_OPTIONS}"
 fi
-# ORIOR_COVERAGE=1 builds the tree's own objects at -O0 with gcov's counters, updated atomically across threads, into
+# TABVLA_COVERAGE=1 builds the tree's own objects at -O0 with gcov's counters, updated atomically across threads, into
 # build/cli/<target>-coverage beside the plain build. The compiler writes each object's .gcno beside it, and a program
 # that links it writes its .gcda when it ends. The gcovr program reads both. Nothing is bitcode, because gcov reads the
 # objects as the compiler made them. MMgr's objects carry no counters: MMgr's own suites and scan measure it
 OPTIMIZE_WORD=-O2
 COVERAGE_WORDS=()
-if [[ -n "${ORIOR_COVERAGE:-}" ]]; then
+if [[ -n "${TABVLA_COVERAGE:-}" ]]; then
     BUILD_SUFFIX="-coverage"
     OPTIMIZE_WORD=-O0
     COVERAGE_WORDS=(--coverage -fprofile-update=atomic)
@@ -194,7 +194,7 @@ GCOV_OBJECTS=()
 gcov_built() {
     local target="$1"
     GCOV_OBJECTS=()
-    if [[ -z "${ORIOR_COVERAGE:-}" ]]; then
+    if [[ -z "${TABVLA_COVERAGE:-}" ]]; then
         return
     fi
     case "$target" in

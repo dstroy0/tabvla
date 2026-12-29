@@ -106,7 +106,7 @@ static void each_given(const PluginsEachCfg *args)
 
 static int home_plugins_given(const FolderCtx *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = args->folder_out, .src = "/home/u/.orior/plugins", .bytes = 23u});
+    memor.cpy(&(MemoriaCfg){.dst = args->folder_out, .src = "/home/u/.tabvla/plugins", .bytes = 24u});
     return s_home_found;
 }
 
@@ -131,7 +131,7 @@ static int create_given(const PluginsErrMsgCfg *args)
         }
         return 0;
     }
-    memor.cpy(&(MemoriaCfg){.dst = args->folder, .src = "/home/u/.orior/plugins/mine", .bytes = 28u});
+    memor.cpy(&(MemoriaCfg){.dst = args->folder, .src = "/home/u/.tabvla/plugins/mine", .bytes = 29u});
     return args->replace + 1;
 }
 
@@ -278,7 +278,7 @@ void test_the_plugins_list_each_with_its_columns_padded_and_the_readers_folder(v
     CLI_TEST_ASSERT_CONTAINS("python  user     My Python ", s_out_text);
     CLI_TEST_ASSERT_CONTAINS("go      bundled  go ", s_out_text);
     CLI_TEST_ASSERT_CONTAINS(command_line_message("command-line-tools.does-not-read"), s_out_text);
-    CLI_TEST_ASSERT_CONTAINS("/home/u/.orior/plugins", s_out_text);
+    CLI_TEST_ASSERT_CONTAINS("/home/u/.tabvla/plugins", s_out_text);
 }
 
 void test_the_plugins_list_without_a_readers_folder_names_none(void)
@@ -360,7 +360,7 @@ void test_a_new_plugin_takes_its_name_and_each_flag(void)
                                    "x",
                                    "y"};
     TEST_ASSERT_EQUAL_INT(0, command_line_new_plugin(&(CommandLineWordsCountCtx){.words = words, .count = 24u}));
-    TEST_ASSERT_EQUAL_STRING("/home/u/.orior/plugins/mine\n", s_out_text);
+    TEST_ASSERT_EQUAL_STRING("/home/u/.tabvla/plugins/mine\n", s_out_text);
     CLI_TEST_ASSERT_CONTAINS("\"blockComment\":[\"/*\",\"*/\"]", s_made);
     CLI_TEST_ASSERT_CONTAINS("\"extensions\":[\"a\",\"b\",\"c\"]", s_made);
     CLI_TEST_ASSERT_CONTAINS("\"from\":\"bundled\"", s_made);

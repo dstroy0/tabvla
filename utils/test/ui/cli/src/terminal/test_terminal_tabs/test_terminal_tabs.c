@@ -487,9 +487,9 @@ void setUp(void)
     memor.set(&(MemoriaCfg){.dst = s_tab_taken, .val = 0, .bytes = EMBED_SIZEOF(s_tab_taken)});
     cli_unity_folder("terminal_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_SHELL", .value = s_shell));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_SHELL", .value = s_shell));
 }
 
 // the terminal ended as the window ends it, every shell of the case's own ended at its next drain

@@ -19,7 +19,7 @@ void window_file_reread(void *context, const char *path);
 // place it left and the place it came to, for Back and Forward, but where they open it
 void window_file_open(const GuiWindowCtx *args);
 
-// The file that ORIOR_FILE names, opened in `window` as it starts. Open in New Window starts the window with it
+// The file that TABVLA_FILE names, opened in `window` as it starts. Open in New Window starts the window with it
 void window_file_started(const GuiWindowCtx *args);
 
 // A script plugin's open, taken where one waits: the file opened in the editor at the place that the plugin named

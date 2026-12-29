@@ -98,8 +98,8 @@ def install_checked(bundle, cli_name, gui_name, suffix, windows):
     shutil.rmtree(into, ignore_errors=True)
     program = os.path.join(bundle, cli_name + suffix)
     env = dict(os.environ)
-    env["ORIOR_HOME"] = os.path.join(ROOT, "build", "package", "check_home")
-    shutil.rmtree(env["ORIOR_HOME"], ignore_errors=True)
+    env["TABVLA_HOME"] = os.path.join(ROOT, "build", "package", "check_home")
+    shutil.rmtree(env["TABVLA_HOME"], ignore_errors=True)
     words = [program, "file", "install", into, "--accept", "--yes"]
     installed = subprocess.run(words, cwd=ROOT, env=env, capture_output=True, text=True)
     print(installed.stdout, end="", flush=True)
@@ -117,8 +117,8 @@ def install_checked(bundle, cli_name, gui_name, suffix, windows):
         return 1
     if not windows and not libraries_resolved(into, (cli_name, gui_name)):
         return 1
-    if not os.path.isdir(env["ORIOR_HOME"]):
-        print("the install made no %s" % env["ORIOR_HOME"], flush=True)
+    if not os.path.isdir(env["TABVLA_HOME"]):
+        print("the install made no %s" % env["TABVLA_HOME"], flush=True)
         return 1
     removed = subprocess.run([os.path.join(into, cli_name + suffix), "file", "uninstall", "--yes"], cwd=ROOT, env=env, capture_output=True, text=True)
     print(removed.stdout, end="", flush=True)
@@ -133,7 +133,7 @@ def install_checked(bundle, cli_name, gui_name, suffix, windows):
     if os.path.isdir(into):
         print("the uninstall left %s" % into, flush=True)
         return 1
-    shutil.rmtree(env["ORIOR_HOME"], ignore_errors=True)
+    shutil.rmtree(env["TABVLA_HOME"], ignore_errors=True)
     print("installed into and removed from %s" % into, flush=True)
     return 0
 

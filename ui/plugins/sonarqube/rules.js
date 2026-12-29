@@ -126,7 +126,7 @@ async function ruleShown(rule) {
   await drawRule();
 }
 
-orior.server.on("sonarlint/showRuleDescription", (rule) => ruleShown(rule));
+tabvla.server.on("sonarlint/showRuleDescription", (rule) => ruleShown(rule));
 
 onPressed("rule-tab", async (at) => {
   sonar.ruleTab = Number(at) || 0;
@@ -192,7 +192,7 @@ async function drawRules(filter, key) {
   }
   sonar.ruleFilter = filter;
   sonar.ruleKey = key ?? null;
-  sonar.rules = await orior.server.request("sonarlint/listAllRules", null).catch(() => sonar.rules ?? {});
+  sonar.rules = await tabvla.server.request("sonarlint/listAllRules", null).catch(() => sonar.rules ?? {});
   const wanted = key ? String(key).toUpperCase() : null;
   const sections = Object.keys(sonar.rules)
     .sort((one, other) => one.localeCompare(other))
@@ -261,7 +261,7 @@ onPressed("rule-reset", async (key) => {
 
 // A rule of the list described: the plugin asks the server for its description through its command.
 onPressed("rule-describe", async (key) => {
-  await orior.server
+  await tabvla.server
     .request("workspace/executeCommand", { command: "SonarLint.OpenStandaloneRuleDesc", arguments: [key] })
     .catch((error) => logged(error.message));
 });

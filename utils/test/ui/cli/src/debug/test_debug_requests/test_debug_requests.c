@@ -334,7 +334,7 @@ void test_a_names_history_writes_each_change_with_its_step_place_and_value(void)
     s_reply = "{\"changes\":[{\"step\":4,\"line\":2,\"path\":\"/a.c\",\"value\":\"1\",\"before\":true},{\"step\":5}]}";
     TEST_ASSERT_TRUE(EMBED_CALL(debug_history, DebugOutErrMsgIdCfg, .out = &s_out, .err_msg = &s_err, .id = 1ULL,
                                 .frame = 3LL, .name = "x"));
-    TEST_ASSERT_EQUAL_STRING("orior/history", s_command);
+    TEST_ASSERT_EQUAL_STRING("tabvla/history", s_command);
     TEST_ASSERT_EQUAL_STRING("{\"frameId\":3,\"name\":\"x\"}", s_args);
     TEST_ASSERT_EQUAL_STRING("[{\"step\":4,\"line\":1,\"path\":\"/a.c\",\"value\":\"1\",\"before\":true},"
                              "{\"step\":5,\"line\":0,\"path\":\"\",\"value\":null,\"before\":false}]",
@@ -354,7 +354,7 @@ void test_a_step_gone_to_is_sent_by_its_number(void)
 {
     TEST_ASSERT_TRUE(EMBED_CALL(debug_debug_goto, DebugOutErrMsgIdStepCfg, .out = &s_out, .err_msg = &s_err, .id = 1ULL,
                                 .step = 7ULL));
-    TEST_ASSERT_EQUAL_STRING("orior/goto", s_command);
+    TEST_ASSERT_EQUAL_STRING("tabvla/goto", s_command);
     TEST_ASSERT_EQUAL_STRING("{\"step\":7}", s_args);
     TEST_ASSERT_EQUAL_STRING("null", text_of(&s_out));
 }

@@ -373,7 +373,7 @@ void test_white_space_set_aside_positions_lines_level_and_saves_its_setting(void
 {
     cli_unity_folder("diff_view_home", s_home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
     EMBED_CALL(cli_diff_view_option_on.begin, CliDiffViewOptionOnCfg, .entries = EMBED_NULL);
     repository_created("diff_view_space", "a b\nc\n");
     cli_unity_file(s_root, "a.txt", "a   b \nc\n");

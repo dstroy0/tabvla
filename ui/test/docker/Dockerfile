@@ -29,7 +29,7 @@ RUN apt-get update \
       cmake ninja-build clangd clang clang-tidy lld libclang-rt-${LLVM}-dev llvm-${LLVM} cppcheck lldb gdb python-is-python3 python3-debugpy python3-pytest \
       ruby \
  && rm -rf /var/lib/apt/lists/*
-# lldb's debugger for editors goes by its version's name, and before LLVM 18 by lldb-vscode; orior looks for lldb-dap.
+# lldb's debugger for editors goes by its version's name, and before LLVM 18 by lldb-vscode; tabvla looks for lldb-dap.
 RUN found="$(ls /usr/bin/lldb-dap* /usr/lib/llvm-*/bin/lldb-dap /usr/bin/lldb-vscode* /usr/lib/llvm-*/bin/lldb-vscode 2>/dev/null | head -1)" && test -n "$found" && ln -sf "$found" /usr/local/bin/lldb-dap
 # The name git gives the commits a test makes in the run's tree.
 RUN git config --global user.name "orior harness" && git config --global user.email harness@localhost

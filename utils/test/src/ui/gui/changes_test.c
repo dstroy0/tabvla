@@ -329,7 +329,7 @@ int program_main(int word_count, char **words)
     out.at = 0ULL;
     why.at = 0ULL;
     const char *const name_set[3] = {"config", "user.name", "Check"};
-    const char *const email_set[3] = {"config", "user.email", "check@orior.test"};
+    const char *const email_set[3] = {"config", "user.email", "check@tabvla.test"};
     cli_check(EMBED_CALL(cli_git_root_out_count_err_msg.run, CliGitRootOutCountErrMsgCfg, .root = s_root, .out = &out,
                          .count = 3u, .err_msg = &why, .request = name_set) &&
                   EMBED_CALL(cli_git_root_out_count_err_msg.run, CliGitRootOutCountErrMsgCfg, .root = s_root,
@@ -427,9 +427,9 @@ int program_main(int word_count, char **words)
     static char s_other[PATH_MAX_LEN];
     cli_check_folder("changes_other", s_other);
     const char *const cloned[4] = {"clone", "-q", s_remote, "."};
-    const char *const added[7] = {"-c", "user.name=Check", "-c", "user.email=check@orior.test", "add", "-A", "."};
+    const char *const added[7] = {"-c", "user.name=Check", "-c", "user.email=check@tabvla.test", "add", "-A", "."};
     const char *const elsewhere[10] = {
-        "-c", "user.name=Check", "-c", "user.email=check@orior.test", "-c", "commit.gpgsign=false", "commit", "-q",
+        "-c", "user.name=Check", "-c", "user.email=check@tabvla.test", "-c", "commit.gpgsign=false", "commit", "-q",
         "-m", "elsewhere"};
     const char *const sent[2] = {"push", "-q"};
     (void)git_ran(s_other, cloned, 4u, "the remote is cloned elsewhere");

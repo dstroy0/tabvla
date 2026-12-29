@@ -264,7 +264,7 @@ void setUp(void)
     {
         s_home_set = 1;
         cli_unity_folder("toolchains_home", home);
-        (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+        (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     }
 }
 
@@ -305,7 +305,7 @@ void test_a_line_put_in_the_readers_profile_stands_there_once_and_is_taken_out_a
     char why[256];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     profile_home_set("toolchains_profile", home, before);
-    static const char s_line[] = "export ORIOR_PROFILE_CHECK=1";
+    static const char s_line[] = "export TABVLA_PROFILE_CHECK=1";
     TEST_ASSERT_TRUE(EMBED_CALL(toolchains_err_msg_folder.profile_line_add, ToolchainsErrMsgFolderCfg,
                                 .err_msg = &err_msg, .what = s_line));
     TEST_ASSERT_EQUAL_UINT(1u, profile_lines(home, s_line));
@@ -376,7 +376,7 @@ void test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_na
     TEST_ASSERT_FALSE(
         toolchains_own(&(ToolchainsErrMsgFolderOnPathCfg){.folder = folder, .on_path = &on_path, .err_msg = &why}));
     TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, why.at);
-    s_program = "orior";
+    s_program = "tabvla";
     why = own_why();
     TEST_ASSERT_FALSE(
         toolchains_own(&(ToolchainsErrMsgFolderOnPathCfg){.folder = folder, .on_path = &on_path, .err_msg = &why}));
@@ -387,7 +387,7 @@ void test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_na
     char program[PATH_MAX_LEN];
     VerbaLinea named = {program, EMBED_SIZEOF(program), 0ULL};
     mmgr_line_put(&named, first);
-    mmgr_line_put(&named, "/orior");
+    mmgr_line_put(&named, "/tabvla");
     (void)mmgr_line_finish(&named);
     s_program = program;
     s_full_found = 1;
@@ -396,7 +396,7 @@ void test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_na
     TEST_ASSERT_EQUAL_STRING(first, folder);
     TEST_ASSERT_TRUE(on_path);
     // a program in a folder that the PATH does not name is not on it
-    s_program = "/no/such/folder/of/the/path/orior";
+    s_program = "/no/such/folder/of/the/path/tabvla";
     TEST_ASSERT_TRUE(
         toolchains_own(&(ToolchainsErrMsgFolderOnPathCfg){.folder = folder, .on_path = &on_path, .err_msg = &why}));
     TEST_ASSERT_EQUAL_STRING("/no/such/folder/of/the/path", folder);
@@ -566,7 +566,7 @@ void test_tabvla_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void)
     TEST_ASSERT_FALSE(put_on_path("no-such-toolchain", folder));
     TEST_ASSERT_NOT_EQUAL_UINT8('\0', s_own_why[0]);
     // tabvla's own folder goes on it
-    s_program = "/o/bin/orior";
+    s_program = "/o/bin/tabvla";
     s_full_found = 1;
     TEST_ASSERT_TRUE(put_on_path("imp", folder));
     TEST_ASSERT_EQUAL_STRING("/o/bin", folder);

@@ -139,7 +139,7 @@ def split_pp(text):
     """Separate the preprocessor directives from the code, with each directive whole.
 
     A directive is not a statement, and its parenthesis is not a call. A walk back from a `{` over
-    `#define ORIOR_PROBED_N(count_) ...` finds the name of a macro, and reads the struct behind it as
+    `#define TABVLA_PROBED_N(count_) ...` finds the name of a macro, and reads the struct behind it as
     the body of that macro. Thus the directive lines come out first. The rest is code with the
     directives blanked to spaces, and neither the offsets nor any line moves.
 

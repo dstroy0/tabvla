@@ -589,7 +589,7 @@ def script_command(name, e, tessera, root=ROOT, script_build=SCRIPT_BUILD, place
     the run's place, --host or --device. It is empty where the script makes its own choice."""
     # A coverage run builds into a folder apart from the plain run's. A plain build there would put a .gcno of other
     # shapes beside the .gcda of the coverage run
-    out = os.path.join(script_build, name + ("-coverage" if os.environ.get("ORIOR_COVERAGE") else ""))
+    out = os.path.join(script_build, name + ("-coverage" if os.environ.get("TABVLA_COVERAGE") else ""))
     os.makedirs(out, exist_ok=True)
     env = dict(os.environ)
     env.update(e.get("env", {}))
@@ -805,12 +805,12 @@ def cmd_run(a):
         os.environ["HARNESS_BUILD_ONLY"] = "1"
     os.makedirs(script_build, exist_ok=True)
     # A coverage run builds each suite with gcov's counters (deps/export/includes/platform/platform.sh). Each program writes a
-    # stream of its counts into the folder that ORIOR_GCOV_STREAMS names, and tessera_run gives each job this
+    # stream of its counts into the folder that TABVLA_GCOV_STREAMS names, and tessera_run gives each job this
     # environment. The counts of an earlier run go first, and the streams merge into the .gcda once every suite ends
     if a.coverage:
         streams = harness_unity.gcc_coverage_cleared(root)
-        os.environ["ORIOR_COVERAGE"] = "1"
-        os.environ["ORIOR_GCOV_STREAMS"] = streams.replace("\\", "/")
+        os.environ["TABVLA_COVERAGE"] = "1"
+        os.environ["TABVLA_GCOV_STREAMS"] = streams.replace("\\", "/")
     # the suites that run under WSL run on the ext4 volume where WSL has it, and the harness copies the tree there first
     if (root == ROOT) and any(under_wsl(table[n]) for n in names) and harness_wsl.mounted():
         print("wsl suites run on %s" % harness_wsl.TREE)

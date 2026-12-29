@@ -308,7 +308,7 @@ void test_a_report_whose_error_is_an_open_issue_files_as_nothing(void)
     TEST_ASSERT_EQUAL_UINT(FILED_KNOWN, s_filed_out.type);
     TEST_ASSERT_EQUAL_STRING(TEST_HOME "/issues/7", s_filed_out.url);
     CLI_TEST_ASSERT_CONTAINS("gh auth status\n", s_requests_text);
-    CLI_TEST_ASSERT_CONTAINS("gh issue list --repo " REPORT_REPOSITORY " --state open --search \"orior-report ",
+    CLI_TEST_ASSERT_CONTAINS("gh issue list --repo " REPORT_REPOSITORY " --state open --search \"tabvla-report ",
                              s_requests_text);
     CLI_TEST_ASSERT_NOT_CONTAINS("create", s_requests_text);
 }

@@ -72,8 +72,8 @@ void cli_deploy_switch_line(const CliDeployOutCtx *args)
     mmgr_line_put(args->out, " && ln -sfn ");
     EMBED_CALL(send_quote, DeploySendCtx, .work = args->work, .run = args->run, .out = args->out, .text = "releases/",
                .path = args->release);
-    mmgr_line_put(args->out, " current.orior && { mv -fT current.orior current 2>/dev/null || { rm -f current && mv "
-                             "current.orior current; }; }");
+    mmgr_line_put(args->out, " current.tabvla && { mv -fT current.tabvla current 2>/dev/null || { rm -f current && mv "
+                             "current.tabvla current; }; }");
 }
 
 // the files kept at the place at `index`, those changed there where `replace` is 0, in sorted order
@@ -211,7 +211,7 @@ int cli_deploy_send_to(const CliDeployErrMsgCtx *args)
     VerbaLinea tar_line = {tar, EMBED_SIZEOF(tar), 0ULL};
     EMBED_CALL(folder_internal.temp_folder, FolderCtx, .folder_out = tar);
     tar_line.at = cellul.len(&(CatenaFinitaCfg){.src = tar, .cap = EMBED_SIZEOF(tar)});
-    mmgr_line_put(&tar_line, "/orior-deploy-");
+    mmgr_line_put(&tar_line, "/tabvla-deploy-");
     mmgr_line_decimal(&tar_line, process_own(), 1u);
     mmgr_line_ch(&tar_line, '-');
     mmgr_line_decimal(&tar_line, args->index, 1u);

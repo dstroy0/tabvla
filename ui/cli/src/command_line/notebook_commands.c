@@ -106,7 +106,9 @@ static int reddo_program(char path[PATH_MAX_LEN])
     return found;
 }
 
-// reddo started on the file `path` of the tree, at the width of the window of tab. 1, or 0 with a notice
+// reddo started on the file `path` of the tree, at the width of the window of tab. Each setting goes to it under both
+// fronts, because reddo reads the second. The folder of the windows goes with them where a setting names one. 1, or 0
+// with a notice
 static int reddo_started(const char *path)
 {
     const char *const root = command_line_root();
@@ -115,14 +117,27 @@ static int reddo_started(const char *path)
     VerbaLinea wide = mmgr_line_over(pixels, EMBED_SIZEOF(pixels));
     mmgr_line_decimal(&wide, s_width, 1u);
     (void)mmgr_line_finish(&wide);
-    const PlatformSetting settings[2u] = {{PROGRAM_SHARED_SETTING "_ROOT", root},
-                                          {PROGRAM_SHARED_SETTING "_REDDO_WIDTH", pixels}};
+    char home[PATH_MAX_LEN];
+    PlatformSetting settings[5u] = {{PROGRAM_SHARED_SETTING "_ROOT", root}, {PROGRAM_SETTING_ALSO "_ROOT", root}};
+    unsigned int count = 2u;
+    if (s_width != 0u)
+    {
+        settings[count] = (PlatformSetting){PROGRAM_SHARED_SETTING "_REDDO_WIDTH", pixels};
+        settings[count + 1u] = (PlatformSetting){PROGRAM_SETTING_ALSO "_REDDO_WIDTH", pixels};
+        count += 2u;
+    }
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx,
+                   .name = PROGRAM_SHARED_SETTING "_HOME", .value_out = home, .capacity = EMBED_SIZEOF(home)))
+    {
+        settings[count] = (PlatformSetting){PROGRAM_SETTING_ALSO "_HOME", home};
+        count += 1u;
+    }
     const char *const words[3u] = {program, path, EMBED_NULL};
     unsigned int id = 0u;
     // reddo starts outside the job of tab, which ends each process in it. Thus reddo runs on after tab lets it go
     const int started = (root != EMBED_NULL) && reddo_program(program) &&
                         EMBED_CALL(words_id_internal.started_outside, WordsIdCtx, .words = words, .id = &id,
-                                   .settings = settings, .count = (s_width != 0u) ? 2u : 1u);
+                                   .settings = settings, .count = count);
     return started || notebook_not_opened();
 }
 

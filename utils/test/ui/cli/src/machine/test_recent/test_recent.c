@@ -19,7 +19,7 @@ void setUp(void)
     {
         cli_unity_folder("build/harness/recent_home", s_home);
         TEST_ASSERT_TRUE(
-            EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = s_home));
+            EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = s_home));
         s_home_set = 1;
     }
 }

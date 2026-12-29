@@ -134,7 +134,7 @@ def built(targets):
         if compiler is None:
             print("cu: no MSVC cl.exe for nvcc's host compiler")
             return 1
-        configure += ["-DORIOR_CU_HOST=" + compiler.replace("\\", "/")]
+        configure += ["-DTABVLA_CU_HOST=" + compiler.replace("\\", "/")]
         env = msvc_env(compiler)
     code = subprocess.run(configure, cwd=ROOT, env=env, check=False).returncode
     if code != 0:

@@ -261,10 +261,10 @@ void test_a_users_plugin_takes_an_extension_from_the_plugin_before_it(void)
     Json first;
     Json mine;
     Json late;
-    Plugin plugins[4] = {{"first", "orior", "", "", 0ULL, &first, 0u},
-                         {"bare", "orior", "", "", 0ULL, EMBED_NULL, 0u},
+    Plugin plugins[4] = {{"first", "tabvla", "", "", 0ULL, &first, 0u},
+                         {"bare", "tabvla", "", "", 0ULL, EMBED_NULL, 0u},
                          {"mine", "user", "", "", 0ULL, &mine, 0u},
-                         {"late", "orior", "", "", 0ULL, &late, 0u}};
+                         {"late", "tabvla", "", "", 0ULL, &late, 0u}};
     // a number among the extensions names none
     plugin_tree("{\"extensions\":[5,\"abc\",\"xy\"]}", &first, &plugins[0].root);
     plugin_tree("{\"extensions\":[\"XY\"]}", &mine, &plugins[2].root);

@@ -246,7 +246,7 @@ def main():
         draw(drawing)
         glyphs.append(ttf.Glyph("variant-%04X" % code, [code], advance, drawing.contours))
     info = math_info(glyphs)
-    ttf.written(out, glyphs, "Orior Math", "Regular", 900, 250, letters.X, letters.CAP, {b"MATH": info["table"]})
+    ttf.written(out, glyphs, "Tabvla Math", "Regular", 900, 250, letters.X, letters.CAP, {b"MATH": info["table"]})
     print("%s: %d glyphs" % (out, len(glyphs)))
     if len(sys.argv) > 2:
         folder = sys.argv[2]

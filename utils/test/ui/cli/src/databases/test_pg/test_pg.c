@@ -8,7 +8,7 @@
 //
 // test_pg.c: PostgreSQL: SCRAM gives RFC 7677's proof and signature, a query's rows come a page at a time, a cancel
 // stops a statement, and md5 and cleartext passwords sign in where the server requests them. The server tests run where
-// PostgreSQL answers at ORIOR_PG_ADDRESS, else on 127.0.0.1:5432, with the password ORIOR_PG_PASSWORD names for the
+// PostgreSQL answers at TABVLA_PG_ADDRESS, else on 127.0.0.1:5432, with the password TABVLA_PG_PASSWORD names for the
 // user postgres
 #include "ui/cli/src/databases/pg.h"
 #include "ui/cli/src/databases/pg_internal.h"
@@ -59,10 +59,10 @@ static int row_recorded(const CliDbRowCfg *args)
 // no server answers
 static void server_required(void)
 {
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_PG_PASSWORD",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_PG_PASSWORD",
                     .value_out = s_password, .capacity = EMBED_SIZEOF(s_password)))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_PG_PASSWORD names no password");
+        TEST_IGNORE_MESSAGE("TABVLA_PG_PASSWORD names no password");
     }
     cli_unity_server("PG", 5432u, s_host, &s_port);
     s_pg = EMBED_CALL(cli_pg_host.connect, CliPgHostCfg, .host = s_host, .port = s_port, .user = "postgres",

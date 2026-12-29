@@ -4,7 +4,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
 ## Set up for work
 
-1. **One compiler for the build, the code help and the debugger.** A tree that holds its own compilation database keeps it. Otherwise tabvla writes build/orior/compile_commands.json from the builds that it configured:
+1. **One compiler for the build, the code help and the debugger.** A tree that holds its own compilation database keeps it. Otherwise tabvla writes build/tabvla/compile_commands.json from the builds that it configured:
    - the targets of each CMake project, from CMake's file API, for each generator, Visual Studio's among them;
    - each Meson build's own database.
 
@@ -149,7 +149,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    An edit goes to the Rust side at once. A save writes the file through a file beside it. A file of 300 MB opens in sight in under a second and a half. The page takes less than 64 MB more for it.
 
-   The app works out its colors and outline in the window about the view. A plugin reads a part of it through orior.editor.lines, and the app refuses it the whole text. A file dropped on the window from outside copies behind it, with a bar on the status bar, and does not open. The status bar shows the window's memory. The Rust side lets go of a closed tab's text.
+   The app works out its colors and outline in the window about the view. A plugin reads a part of it through tabvla.editor.lines, and the app refuses it the whole text. A file dropped on the window from outside copies behind it, with a bar on the status bar, and does not open. The status bar shows the window's memory. The Rust side lets go of a closed tab's text.
 
 21. **A start that no plugin can slow.** The window waits on no plugin or shell profile before it takes keys. Script plugins start once the current frame is complete, each on its own. None waits for the read of another's code. On Linux and macOS, a thread of its own reads the login shell's PATH, with ten seconds to do it. Its folders join the toolchains' once the read ends.
 
@@ -285,7 +285,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - The app speaks PostgreSQL's and MySQL's protocols itself. For PostgreSQL that is SCRAM, md5 and the clear sign-in. For MySQL it is the native and SHA-2 sign-ins.
    - It reads SQLite through the sqlite3 of the tree's Python, with no driver and nothing fetched.
    - A password goes to the system's keychain only on the reader's request, and never to a file.
-   - A connection through ssh goes through the system's ssh, or the one that ORIOR_SSH names, with the reader's config, keys and agent. A tunnel that drops comes back at the next statement.
+   - A connection through ssh goes through the system's ssh, or the one that TABVLA_SSH names, with the reader's config, keys and agent. A tunnel that drops comes back at the next statement.
    - The app reads the schema a level at a time, as the reader opens each level. The reader can stop a read from the bar. A statement that makes, changes or drops an object reads again the level that holds it.
    - Run Statement, Ctrl+Enter in an SQL file, runs the statement that holds the cursor, or the selected text. It runs nothing where the cursor is in no statement. Run SQL File runs each statement in turn, and stops at the first that fails.
    - A statement that the server finds wrong puts the cursor where the server says. A character past the basic plane before it counts as one.
@@ -420,7 +420,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
 ## Plugins
 
-1. **Plugins that draw.** A plugin of type `script` runs code of its own, and draws through tabvla's calls, `orior` in its worker. It can:
+1. **Plugins that draw.** A plugin of type `script` runs code of its own, and draws through tabvla's calls, `tabvla` in its worker. It can:
    - put marks on a file's lines, each a dot in the gutter in the color of its type, with a word after the line's end;
    - put an overlay of text under a line;
    - show panels of its own down the window's right side, each its HTML in a frame that runs none of its scripts;
@@ -449,7 +449,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    Keys from chooses tabvla's own keys or JetBrains'. The mouse's back and forward buttons go back and forward, as Alt+Left and Alt+Right do. A command's keys show where the reader reaches it: in the menus, the palette and the toolbar. They change there as they change in Preferences.
    - Keys that do the wrong thing on AZERTY, QWERTZ and the like, as an Undo that closes a tab. Here, the reader sets how a character or a digit binds: by the character that it types, or by its place on the board. On a layout that types none of the Latin alphabet, as a Greek or a Cyrillic one, it binds by its place.
    - Two commands on one key, found only when one of them fails. Here, Preferences lists each key that more than one command holds, with those commands. Each set of keys holds no key twice, except where the commands act in different places.
-3. **Settings by tree and by system.** A tree's `.orior/settings.json` is over the reader's own settings as the tree opens, and each time the file changes. A setting that the reader changes, where the file sets it, keeps the file's value. The status bar names the file. A settings file is JSON with comments:
+3. **Settings by tree and by system.** A tree's `.tabvla/settings.json` is over the reader's own settings as the tree opens, and each time the file changes. A setting that the reader changes, where the file sets it, keeps the file's value. The status bar names the file. A settings file is JSON with comments:
    - `takes` names another settings file, whose settings it changes;
    - `windows`, `linux` and `macos` hold settings for that system alone;
    - `[type]` gives the files of a language the theme of each scheme;
@@ -475,7 +475,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
      - Nothing goes to disk until the reader takes the chosen part.
      - `carried/` keeps each file that an intake writes over, and Preferences undoes the intake.
      - Some things stay on the machine that set them: `machine` in settings.json, the signing, the trees' environments, the memory budget, and the carried file or folder.
-   - Plugins' own settings that do not travel. Here, a script plugin of the calls' second form keeps settings of its own in `plugin_settings/`, which travels with the plugins. The calls are `orior.settings.read()` and `orior.settings.write(values)`.
+   - Plugins' own settings that do not travel. Here, a script plugin of the calls' second form keeps settings of its own in `plugin_settings/`, which travels with the plugins. The calls are `tabvla.settings.read()` and `tabvla.settings.write(values)`.
 6. **Nothing from the network unasked.** The app reaches an address off this machine only for what the reader asked of it. Each reach needs an ask in one place first:
    - a request sent, or a database connected;
    - a debug adapter joined, or a command run over ssh;

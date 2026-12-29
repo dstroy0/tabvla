@@ -185,7 +185,7 @@ void cli_link_runs(const CliLinkAddressCfg *args)
     memor.set(&(MemoriaCfg){.dst = words, .val = 0, .bytes = EMBED_SIZEOF(*words)});
     if (args->address->way == CLI_LINK_SSH)
     {
-        if (!EMBED_CALL(runner_variable.program_words, RunnerVariableCfg, .variable = "ORIOR_SSH", .words = words))
+        if (!EMBED_CALL(runner_variable.program_words, RunnerVariableCfg, .variable = "TABVLA_SSH", .words = words))
         {
             memor.set(&(MemoriaCfg){.dst = words, .val = 0, .bytes = EMBED_SIZEOF(*words)});
             EMBED_CALL(words_words_internal.words_append, WordsWordsCtx, .words_words_pointer = words,

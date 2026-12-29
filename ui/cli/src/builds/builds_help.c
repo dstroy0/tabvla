@@ -348,7 +348,7 @@ void cli_build_findings_write(const CliBuildsCfg *args)
         mmgr_line_put(args->out, "},\"source\":\"tabvla\",\"code\":");
         EMBED_CALL(json_tree_text_length.json_quote, JsonTreeTextLengthCfg, .out = args->out, .text = one->code,
                    .length = cellul.len(&(CatenaFinitaCfg){.src = one->code, .cap = POOL_BYTES}));
-        mmgr_line_put(args->out, ",\"data\":{\"orior\":[");
+        mmgr_line_put(args->out, ",\"data\":{\"tabvla\":[");
         int first = 1;
         for (unsigned int fix = 0u; fix < args->found_read->fixes; fix += 1u)
         {

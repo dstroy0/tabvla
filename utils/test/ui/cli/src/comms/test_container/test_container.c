@@ -114,7 +114,7 @@ void setUp(void)
 {
     char head[8];
     cli_unity_begun();
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_CONTAINER_HEAD",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_CONTAINER_HEAD",
                    .value_out = head, .capacity = EMBED_SIZEOF(head)))
     {
         platform_process_ended(head_code());

@@ -88,7 +88,7 @@ static void folders_read(void)
     VerbaLinea tree_copy = {s_folders_tree, EMBED_SIZEOF(s_folders_tree), 0ULL};
     mmgr_line_put(&tree_copy, tree);
     (void)mmgr_line_finish(&tree_copy);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     file_written(home, "plugins/folders/plugin.json",
                  "{\"id\": \"folders\", \"name\": \"Folders\", \"version\": \"1.0.0\", \"type\": \"language\", "
                  "\"each\": {\"folder\": \"defs\", \"table\": \"{name}/{name}.table.tsv\", \"unless\": {\"column\": "

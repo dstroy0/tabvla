@@ -216,7 +216,7 @@ int program_main(int word_count, char **words)
     file_written(plugin, "plugin.json",
                  "{\"id\": \"west\", \"name\": \"West\", \"version\": \"1.0.0\", \"type\": \"font\"}");
     file_written(plugin, "font.pen", "font west\nstep w s\ncategory letter U+05D0..U+05EA\nend\n");
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     plugins_languages_changed();
     const FontProgram *programs[PLUGINS_FONTS];
     unsigned int loaded = 0u;

@@ -128,7 +128,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_curl_line_of_the_request, "test_the_curl_line_of_the_request", 278);
   run_test(test_no_view_displayed_leaves_nothing_to_copy, "test_no_view_displayed_leaves_nothing_to_copy", 289);
   run_test(test_a_send_runs_on_its_worker_send_reading_sending_until_its_answers_come, "test_a_send_runs_on_its_worker_send_reading_sending_until_its_answers_come", 297);
-  run_test(test_a_binary_answer_a_cut_body_a_redirect_and_the_sent_request_each_show_their_rows, "test_a_binary_answer_a_cut_body_a_redirect_and_the_sent_request_each_show_their_rows", 397);
+  run_test(test_a_binary_answer_a_cut_body_a_redirect_and_the_sent_request_each_show_their_rows, "test_a_binary_answer_a_cut_body_a_redirect_and_the_sent_request_each_show_their_rows", 398);
 
   return UNITY_END();
 }

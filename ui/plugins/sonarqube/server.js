@@ -47,7 +47,7 @@ async function started() {
   sonar.starting ??= (async () => {
     await settingsRead();
     try {
-      await orior.server.start(initializationOptions(), machineArguments());
+      await tabvla.server.start(initializationOptions(), machineArguments());
       sonar.started = true;
       logged("SonarQube for IDE started");
     } catch (error) {
@@ -63,12 +63,12 @@ async function started() {
 
 // The server stopped and started again, to take the Java arguments the settings give.
 async function restarted() {
-  await orior.server.stop().catch(() => {});
+  await tabvla.server.stop().catch(() => {});
   sonar.started = false;
   return started();
 }
 
-orior.on("open", ({ path }) => {
+tabvla.on("open", ({ path }) => {
   if (path) {
     void started();
   }
@@ -77,12 +77,12 @@ orior.on("open", ({ path }) => {
 // The types of message the protocol numbers, by number.
 const MESSAGE_TYPES = { 1: "Error", 2: "Warning", 3: "Info", 4: "Log", 5: "Debug" };
 
-orior.server.on("window/logMessage", ({ type, message }) => logged(`${MESSAGE_TYPES[type] ?? "Log"}: ${message}`));
+tabvla.server.on("window/logMessage", ({ type, message }) => logged(`${MESSAGE_TYPES[type] ?? "Log"}: ${message}`));
 
 // A message that the server shows goes to the log, and an error opens the panel as well. The server
 // tells of its connections and its status as it starts. That text is the log's to hold, not the
 // reader's to dismiss.
-orior.server.on("window/showMessage", async ({ type, message }) => {
+tabvla.server.on("window/showMessage", async ({ type, message }) => {
   logged(`${MESSAGE_TYPES[type] ?? "Info"}: ${message}`);
   if (type === 1) {
     await told(message, true);
@@ -91,54 +91,54 @@ orior.server.on("window/showMessage", async ({ type, message }) => {
 
 // A message that asks the reader to choose an action. The window has one worker for the server's messages, and so the
 // plugin answers at once: it shows the message and chooses no action.
-orior.server.on("window/showMessageRequest", async ({ message }) => {
+tabvla.server.on("window/showMessageRequest", async ({ message }) => {
   logged(`Info: ${message}`);
   await told(message);
   return null;
 });
 
-orior.server.on("window/workDoneProgress/create", () => null);
+tabvla.server.on("window/workDoneProgress/create", () => null);
 
-orior.server.on("sonarlint/startProgressNotification", async ({ taskId, message }) => {
+tabvla.server.on("sonarlint/startProgressNotification", async ({ taskId, message }) => {
   sonar.progress.set(taskId, message);
-  await orior.chrome.set({ badge: `SonarQube: ${message}` });
+  await tabvla.chrome.set({ badge: `SonarQube: ${message}` });
 });
 
-orior.server.on("sonarlint/endProgressNotification", async ({ taskId }) => {
+tabvla.server.on("sonarlint/endProgressNotification", async ({ taskId }) => {
   sonar.progress.delete(taskId);
   const left = [...sonar.progress.values()].pop();
-  await orior.chrome.set({ badge: left ? `SonarQube: ${left}` : "" });
+  await tabvla.chrome.set({ badge: left ? `SonarQube: ${left}` : "" });
 });
 
-orior.server.on("sonarlint/browseTo", (address) => orior.browse(String(address)));
+tabvla.server.on("sonarlint/browseTo", (address) => tabvla.browse(String(address)));
 
-orior.server.on("sonarlint/showSonarLintOutput", () => drawOutput());
+tabvla.server.on("sonarlint/showSonarLintOutput", () => drawOutput());
 
-orior.server.on("sonarlint/openJavaHomeSettings", () =>
+tabvla.server.on("sonarlint/openJavaHomeSettings", () =>
   told(
     "SonarQube for IDE runs on the Java its toolchain carries: File, Toolchains, SonarQube for IDE, names the folder it is found in.",
   ),
 );
 
-orior.server.on("sonarlint/openPathToNodeSettings", () => drawSettings());
+tabvla.server.on("sonarlint/openPathToNodeSettings", () => drawSettings());
 
-orior.server.on("sonarlint/canShowMissingRequirementsNotification", () =>
+tabvla.server.on("sonarlint/canShowMissingRequirementsNotification", () =>
   sonar.settings?.quietRequirements ? "never_again" : "full",
 );
 
-orior.server.on("sonarlint/doNotShowMissingRequirementsMessageAgain", () =>
+tabvla.server.on("sonarlint/doNotShowMissingRequirementsMessageAgain", () =>
   settingsChanged((settings) => {
     settings.quietRequirements = true;
   }),
 );
 
-orior.server.on("sonarlint/showNotificationForFirstSecretsIssue", () =>
+tabvla.server.on("sonarlint/showNotificationForFirstSecretsIssue", () =>
   told(
     "SonarQube for IDE detected some secrets in one of the open files. We strongly advise you to review those secrets and ensure they are not committed into repositories.",
   ),
 );
 
-orior.server.on("sonarlint/showSoonUnsupportedVersionMessage", async ({ doNotShowAgainId, text }) => {
+tabvla.server.on("sonarlint/showSoonUnsupportedVersionMessage", async ({ doNotShowAgainId, text }) => {
   const quiet = sonar.settings?.quietVersions ?? [];
   if (!quiet.includes(doNotShowAgainId)) {
     await confirmed(text, [action("Don't Show Again", "version-quiet", String(doNotShowAgainId))]);
@@ -154,7 +154,7 @@ onConfirmed("version-quiet", (id) =>
 // A certificate that the server does not trust. The answer goes at once: true where the reader trusted the
 // certificate before, by its SHA-256 fingerprint, and false where not. A false answer shows the certificate, and Trust
 // keeps its fingerprint for the next connection.
-orior.server.on("sonarlint/askSslCertificateConfirmation", async (certificate) => {
+tabvla.server.on("sonarlint/askSslCertificateConfirmation", async (certificate) => {
   await (sonar.settings ? null : settingsRead());
   const fingerprint = String(certificate.sha256Fingerprint ?? "");
   if (fingerprint && (sonar.settings.trustedCertificates ?? []).includes(fingerprint)) {
@@ -187,11 +187,11 @@ onConfirmed("certificate-trust", async () => {
   }
 });
 
-orior.server.on("sonarlint/getJavaConfig", () => null);
+tabvla.server.on("sonarlint/getJavaConfig", () => null);
 
-orior.server.on("sonarlint/hasJoinedIdeLabs", () => false);
+tabvla.server.on("sonarlint/hasJoinedIdeLabs", () => false);
 
-orior.server.on("sonarlint/didChangePluginStatuses", ({ pluginStatuses }) => {
+tabvla.server.on("sonarlint/didChangePluginStatuses", ({ pluginStatuses }) => {
   sonar.statuses = pluginStatuses ?? [];
 });
 

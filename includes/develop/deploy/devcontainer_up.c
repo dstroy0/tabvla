@@ -121,7 +121,7 @@ void deploy_plan_run_words(const DevcontainerPlanWordsImageCfg *args)
                                        .at = args->plan->name));
     EMBED_CALL(words_words_internal.words_append, WordsWordsCtx, .words_words_pointer = args->words,
                .word_text = "--label");
-    EMBED_CALL(words_join, DevcontainerUpCtx, .words_out = args->words, .first = "orior.tree=", .second = root);
+    EMBED_CALL(words_join, DevcontainerUpCtx, .words_out = args->words, .first = "tabvla.tree=", .second = root);
     EMBED_CALL(words_words_internal.words_append, WordsWordsCtx, .words_words_pointer = args->words,
                .word_text = "--mount");
     char mount[DEVCONTAINER_STRING_JOINED];

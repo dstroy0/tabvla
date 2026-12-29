@@ -1791,17 +1791,17 @@ static void ssh_tear_down(void)
 {
 }
 
-// The far host of the live cases, `user@host`, from ORIOR_REMOTE_TEST_HOST: its user into `user` and its host into
+// The far host of the live cases, `user@host`, from TABVLA_REMOTE_TEST_HOST: its user into `user` and its host into
 // `host`, each sized for 256. 1, or 0 where the variable names none
 static int far_host_named(char *user, char *host)
 {
     char named[512];
-    if (platform_environment("ORIOR_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
+    if (platform_environment("TABVLA_REMOTE_TEST_HOST", named, EMBED_SIZEOF(named)) == 0ULL)
     {
         return 0;
     }
     const char *const at = cellul.chr(&(CatenaFinitaCfg){.src = named, .cap = EMBED_SIZEOF(named), .byte = '@'});
-    TEST_ASSERT_NOT_NULL_MESSAGE(at, "ORIOR_REMOTE_TEST_HOST names user@host");
+    TEST_ASSERT_NOT_NULL_MESSAGE(at, "TABVLA_REMOTE_TEST_HOST names user@host");
     // the user lies before the @, within the name
     const unsigned long long user_size = (unsigned long long)(at - named);
     memor.cpy(&(MemoriaCfg){.dst = user, .src = named, .bytes = user_size});
@@ -1818,7 +1818,7 @@ static void far_command_ran(const char *command, const char *wanted)
     char host[256];
     if (!far_host_named(user, host))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_REMOTE_TEST_HOST names no far host");
+        TEST_IGNORE_MESSAGE("TABVLA_REMOTE_TEST_HOST names no far host");
     }
     char key_path[PATH_MAX_LEN];
     char known_path[PATH_MAX_LEN];
@@ -1944,7 +1944,7 @@ static void echo_sent(unsigned long long value)
 
 void test_the_client_signs_in_on_the_far_host_and_reads_what_its_command_writes(void)
 {
-    far_command_ran("echo orior_ssh_channel_open", "orior_ssh_channel_open");
+    far_command_ran("echo tabvla_ssh_channel_open", "tabvla_ssh_channel_open");
 }
 
 void test_the_link_runs_over_the_client_to_the_far_host_and_goes_on_over_a_new_connection(void)
@@ -1952,9 +1952,9 @@ void test_the_link_runs_over_the_client_to_the_far_host_and_goes_on_over_a_new_c
     char user[256];
     char host[256];
     char imp[PATH_MAX_LEN];
-    if (!far_host_named(user, host) || (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
+    if (!far_host_named(user, host) || (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_REMOTE_TEST_HOST and ORIOR_REMOTE_TEST_IMP name no far host and its imp");
+        TEST_IGNORE_MESSAGE("TABVLA_REMOTE_TEST_HOST and TABVLA_REMOTE_TEST_IMP name no far host and its imp");
     }
     char command[PATH_MAX_LEN + 32u];
     VerbaLinea line = {command, EMBED_SIZEOF(command), 0ULL};
@@ -1994,9 +1994,9 @@ void test_the_client_starts_new_exchanges_of_keys_and_the_link_goes_on_through_e
     char user[256];
     char host[256];
     char imp[PATH_MAX_LEN];
-    if (!far_host_named(user, host) || (platform_environment("ORIOR_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
+    if (!far_host_named(user, host) || (platform_environment("TABVLA_REMOTE_TEST_IMP", imp, EMBED_SIZEOF(imp)) == 0ULL))
     {
-        TEST_IGNORE_MESSAGE("ORIOR_REMOTE_TEST_HOST and ORIOR_REMOTE_TEST_IMP name no far host and its imp");
+        TEST_IGNORE_MESSAGE("TABVLA_REMOTE_TEST_HOST and TABVLA_REMOTE_TEST_IMP name no far host and its imp");
     }
     char command[PATH_MAX_LEN + 32u];
     VerbaLinea line = {command, EMBED_SIZEOF(command), 0ULL};

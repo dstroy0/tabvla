@@ -78,7 +78,7 @@ void test_a_category_is_one_the_template_names_and_the_reporters_answer_is_store
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     cli_unity_folder("report_home", home);
     TEST_ASSERT_TRUE(
-        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home));
+        EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home));
     TEST_ASSERT_TRUE(EMBED_CALL(report_category_text.category_know, ReportCategoryTextCfg, .category = "cli"));
     TEST_ASSERT_TRUE(EMBED_CALL(report_category_text.category_know, ReportCategoryTextCfg, .category = "library"));
     TEST_ASSERT_TRUE(EMBED_CALL(report_category_text.category_know, ReportCategoryTextCfg, .category = "unknown"));

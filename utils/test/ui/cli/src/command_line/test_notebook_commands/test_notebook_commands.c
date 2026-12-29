@@ -9,6 +9,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/editor/view.h"
+#include "program/program_names.h"
 #include "program/command_line/command_line.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/notebook_commands.h"
@@ -61,11 +62,35 @@ static int ask_given(const CliViewCommandsCfg *args)
     return 1;
 }
 
+// how many settings give reddo the tree, and the folder of the windows that they give it
+static unsigned int s_roots;
+static char s_homes[PATH_MAX_LEN];
+
+static unsigned int setting_is(const char *name, const char *other)
+{
+    return cellul.eq(&(CatenaFinitaCfg){.src = name, .other = other, .cap = NAME_MAX_LEN}) ? 1u : 0u;
+}
+
 static int started_given(const WordsIdCtx *args)
 {
     text_kept(s_program, EMBED_SIZEOF(s_program), args->words[0]);
     text_kept(s_file, EMBED_SIZEOF(s_file), args->words[1]);
-    text_kept(s_wide, EMBED_SIZEOF(s_wide), (args->count > 1u) ? args->settings[1].value : "");
+    s_wide[0] = '\0';
+    s_homes[0] = '\0';
+    s_roots = 0u;
+    for (unsigned int at = 0u; at < args->count; at += 1u)
+    {
+        const char *const name = args->settings[at].name;
+        s_roots += setting_is(name, PROGRAM_SETTING "_ROOT") + setting_is(name, PROGRAM_SETTING_ALSO "_ROOT");
+        if (setting_is(name, PROGRAM_SETTING_ALSO "_REDDO_WIDTH"))
+        {
+            text_kept(s_wide, EMBED_SIZEOF(s_wide), args->settings[at].value);
+        }
+        if (setting_is(name, PROGRAM_SETTING_ALSO "_HOME"))
+        {
+            text_kept(s_homes, EMBED_SIZEOF(s_homes), args->settings[at].value);
+        }
+    }
     return s_starts;
 }
 
@@ -341,9 +366,15 @@ void test_a_skeleton_opens_in_reddo_and_its_tab_stays_text(void)
 {
     path_of_reddo("build/notebook_reddo", 1);
     cli_notebook_commands_width(1280u);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = PROGRAM_SETTING "_HOME",
+                     .value = "home of the case");
     TEST_ASSERT_EQUAL_INT(1, ran("tab-open-as", "b.txt", "skeleton"));
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = PROGRAM_SETTING "_HOME", .value = "");
     TEST_ASSERT_EQUAL_STRING("b.txt", s_file);
     TEST_ASSERT_EQUAL_STRING("1280", s_wide);
+    // the tree goes to reddo under both fronts, and a folder that a setting names goes with it
+    TEST_ASSERT_EQUAL_UINT(2u, s_roots);
+    TEST_ASSERT_EQUAL_STRING("home of the case", s_homes);
     TEST_ASSERT_TRUE(cellul.has(&(CatenaFinitaCfg){.src = s_program,
                                                    .cap = EMBED_SIZEOF(s_program),
                                                    .other = "notebook_reddo/reddo",
@@ -353,6 +384,7 @@ void test_a_skeleton_opens_in_reddo_and_its_tab_stays_text(void)
     cli_notebook_commands_width(0u);
     TEST_ASSERT_EQUAL_INT(1, ran("tab-open-as", "b.txt", "game"));
     TEST_ASSERT_EQUAL_STRING("", s_wide);
+    TEST_ASSERT_EQUAL_STRING("", s_homes);
     s_starts = 0;
     TEST_ASSERT_EQUAL_INT(0, ran("tab-open-as", "b.txt", "game"));
     TEST_ASSERT_EQUAL_STRING(command_line_message("window-notice.cannot-open-file"), s_notice);

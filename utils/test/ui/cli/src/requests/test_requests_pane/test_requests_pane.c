@@ -84,7 +84,7 @@ void setUp(void)
     s_begun = 1;
     char home[PATH_MAX_LEN];
     cli_unity_folder("requests_pane_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     cli_unity_folder("requests_pane_tree", s_root);
     cli_unity_file(s_root, "calls.http", s_calls);
     cli_unity_file(s_root, CLI_REQUESTS_PUBLIC, "{\"dev\": {\"host\": \"a\"}, \"prod\": {\"host\": \"b\"}}");

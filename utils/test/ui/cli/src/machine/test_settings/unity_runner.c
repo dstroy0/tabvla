@@ -13,6 +13,8 @@ extern void test_a_file_taken_that_is_not_there_is_a_problem(void);
 extern void test_a_file_that_is_no_object_and_a_takes_that_is_no_path_are_problems(void);
 extern void test_a_tree_with_no_settings_has_an_empty_chain_and_no_problem(void);
 extern void test_a_settings_files_own_keys_are_no_settings(void);
+extern void test_a_tree_with_the_settings_of_the_second_name_alone_reads_them(void);
+extern void test_a_setting_of_the_environment_reads_under_the_second_front(void);
 
 
 /*=======Mock Management=====*/
@@ -94,6 +96,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_settings_files_own_keys_are_no_settings");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_tree_with_the_settings_of_the_second_name_alone_reads_them");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_setting_of_the_environment_reads_under_the_second_front");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -106,6 +112,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_file_that_is_no_object_and_a_takes_that_is_no_path_are_problems, "test_a_file_that_is_no_object_and_a_takes_that_is_no_path_are_problems", 75);
   run_test(test_a_tree_with_no_settings_has_an_empty_chain_and_no_problem, "test_a_tree_with_no_settings_has_an_empty_chain_and_no_problem", 95);
   run_test(test_a_settings_files_own_keys_are_no_settings, "test_a_settings_files_own_keys_are_no_settings", 102);
+  run_test(test_a_tree_with_the_settings_of_the_second_name_alone_reads_them, "test_a_tree_with_the_settings_of_the_second_name_alone_reads_them", 119);
+  run_test(test_a_setting_of_the_environment_reads_under_the_second_front, "test_a_setting_of_the_environment_reads_under_the_second_front", 135);
 
   return UNITY_END();
 }

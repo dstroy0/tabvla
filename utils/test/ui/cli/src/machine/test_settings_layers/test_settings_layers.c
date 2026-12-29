@@ -68,7 +68,7 @@ static void file(const char *name, const char *text)
     cli_unity_file(s_root, name, text);
 }
 
-// the reader's chain from reader/settings.json, the tree's from .orior/settings.json, and the layers over them for the
+// the reader's chain from reader/settings.json, the tree's from .tabvla/settings.json, and the layers over them for the
 // tree at `root`
 static void layers_read(const char *root)
 {
@@ -150,7 +150,7 @@ void setUp(void)
     s_text_max = 0ULL;
     cli_unity_folder("settings_layers", s_root);
     char folder[PATH_MAX_LEN];
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = ".orior", .joined = folder);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = ".tabvla", .joined = folder);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = folder));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "reader", .joined = folder);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = folder));
@@ -172,7 +172,7 @@ void test_the_tree_goes_over_the_readers_own_file_and_the_files_it_takes_go_unde
 {
     file("reader/base.json", "{\"c\": 2, \"a\": 0}");
     file("reader/settings.json", "{\"takes\": \"base.json\", \"a\": 1, \"n\": \"${system}\"}");
-    file(".orior/settings.json", "{\"b\": \"x\"}");
+    file(".tabvla/settings.json", "{\"b\": \"x\"}");
     layers_read(s_root);
     TEST_ASSERT_EQUAL_STRING("x", over("b"));
     TEST_ASSERT_EQUAL_STRING(settings_system(), over("n"));
@@ -195,11 +195,11 @@ void test_the_tree_goes_over_the_readers_own_file_and_the_files_it_takes_go_unde
 void test_a_value_the_tree_sets_is_over_the_readers_own(void)
 {
     file("reader/settings.json", "{\"a\": 1}");
-    file(".orior/settings.json", "{\"a\": \"t\"}");
+    file(".tabvla/settings.json", "{\"a\": \"t\"}");
     layers_read(s_root);
     TEST_ASSERT_EQUAL_STRING("t", over("a"));
     TEST_ASSERT_EQUAL_UINT(2u, s_layers.froms);
-    CLI_TEST_ASSERT_CONTAINS(".orior", text_at(s_layers.from[0].file));
+    CLI_TEST_ASSERT_CONTAINS(".tabvla", text_at(s_layers.from[0].file));
 }
 
 void test_a_systems_part_and_the_machines_part_name_themselves(void)
@@ -233,13 +233,13 @@ void test_each_name_in_a_value_reads_what_gives_it(void)
 void test_a_name_that_nothing_gives_stays_and_is_a_problem_once(void)
 {
     file("reader/settings.json",
-         "{\"u\": \"${nothing}${nothing}\", \"m\": \"${env:ORIOR_NO_SUCH_VARIABLE_7}\", \"g\": \"${setting:absent}\", "
+         "{\"u\": \"${nothing}${nothing}\", \"m\": \"${env:TABVLA_NO_SUCH_VARIABLE_7}\", \"g\": \"${setting:absent}\", "
          "\"f\": \"${abcd}${setting:}${env:}${abcdef}${abcdefghij}\", \"loop\": \"${setting:loop}\"}");
     layers_read(s_root);
     TEST_ASSERT_EQUAL_STRING("${nothing}${nothing}", over("u"));
     TEST_ASSERT_EQUAL_STRING("${abcd}${setting:}${env:}${abcdef}${abcdefghij}", over("f"));
     TEST_ASSERT_TRUE(problem_found("u uses ${nothing}, which is not defined"));
-    TEST_ASSERT_TRUE(problem_found("m uses ${env:ORIOR_NO_SUCH_VARIABLE_7}"));
+    TEST_ASSERT_TRUE(problem_found("m uses ${env:TABVLA_NO_SUCH_VARIABLE_7}"));
     TEST_ASSERT_TRUE(problem_found("g uses ${setting:absent}"));
     TEST_ASSERT_TRUE(problem_found("f uses ${abcd}"));
     TEST_ASSERT_TRUE(problem_found("f uses ${setting:}"));
@@ -320,7 +320,7 @@ void test_a_value_too_long_to_read_stores_the_empty_text(void)
 
 void test_the_keys_over_stop_at_their_max(void)
 {
-    keys_file(".orior/settings.json", "k", LAYERS_KEYS + 1u, "1", 0, 1);
+    keys_file(".tabvla/settings.json", "k", LAYERS_KEYS + 1u, "1", 0, 1);
     layers_read(s_root);
     TEST_ASSERT_EQUAL_UINT(LAYERS_KEYS, s_layers.overs);
     TEST_ASSERT_NULL(over("k4096"));
@@ -335,7 +335,7 @@ void test_the_readers_own_keys_stop_at_their_max(void)
 
 void test_the_types_settings_stop_at_their_max(void)
 {
-    keys_file(".orior/settings.json", "t", LAYERS_KEYS + 1u, "{\"theme.dark\": \"x\"}", 1, 1);
+    keys_file(".tabvla/settings.json", "t", LAYERS_KEYS + 1u, "{\"theme.dark\": \"x\"}", 1, 1);
     layers_read(s_root);
     TEST_ASSERT_EQUAL_UINT(LAYERS_KEYS, s_layers.types);
 }
@@ -344,7 +344,7 @@ void test_past_the_sources_max_the_file_read_first_stays_in_force(void)
 {
     // The tree's keys fill the sources. Then two files the reader's own takes set one key, which ranks under. The call
     // reads the one nearer the reader's own first, and it stays in force
-    keys_file(".orior/settings.json", "k", LAYERS_SOURCES, "1", 0, 1);
+    keys_file(".tabvla/settings.json", "k", LAYERS_SOURCES, "1", 0, 1);
     file("reader/settings.json", "{\"takes\": \"base.json\"}");
     file("reader/base.json", "{\"takes\": \"base2.json\", \"z\": \"first\"}");
     file("reader/base2.json", "{\"z\": \"second\"}");
@@ -365,7 +365,7 @@ void test_a_list_or_an_object_reads_the_names_in_its_texts(void)
 {
     file("reader/settings.json", "{\"list\": [\"${system}\", 1, {\"k\": \"${tree}\", \"e\": {}}, true, null, []], "
                                  "\"deep\": \"${setting:list}\"}");
-    file(".orior/settings.json", "{\"num\": 5, \"arr\": [], \"obj\": {\"a\": \"b\"}}");
+    file(".tabvla/settings.json", "{\"num\": 5, \"arr\": [], \"obj\": {\"a\": \"b\"}}");
     layers_read(s_root);
     TEST_ASSERT_EQUAL_STRING(filled("[\"{system}\",1,{\"k\":\"{json_root}\",\"e\":{}},true,null,[]]"), over("list"));
     TEST_ASSERT_EQUAL_STRING(filled("[\"{system}\",1,{\"k\":\"{json_root}\",\"e\":{}},true,null,[]]"), over("deep"));
@@ -394,7 +394,7 @@ void test_a_types_themes_are_its_own_and_another_setting_of_it_is_a_problem(void
 {
     file("reader/settings.json",
          "{\"[markdown]\": {\"theme.dark\": \"d\", \"theme.light\": \"${system}\", \"fontSize\": 3}}");
-    file(".orior/settings.json", "{\"[markdown]\": {\"theme.dark\": \"t\"}, \"[python]\": {\"theme.dark\": \"p\"}}");
+    file(".tabvla/settings.json", "{\"[markdown]\": {\"theme.dark\": \"t\"}, \"[python]\": {\"theme.dark\": \"p\"}}");
     layers_read(s_root);
     // the types read from the last file's last, the tree's python first
     TEST_ASSERT_EQUAL_UINT(3u, s_layers.types);
@@ -413,7 +413,7 @@ void test_a_types_themes_are_its_own_and_another_setting_of_it_is_a_problem(void
 void test_the_chains_problems_are_the_layers_once_each(void)
 {
     file("reader/settings.json", "{\"takes\": \"gone.json\"}");
-    file(".orior/settings.json", "{\"takes\": \"away.json\", \"[markdown]\": 1}");
+    file(".tabvla/settings.json", "{\"takes\": \"away.json\", \"[markdown]\": 1}");
     layers_read(s_root);
     TEST_ASSERT_TRUE(problem_found("gone.json: file not found"));
     TEST_ASSERT_TRUE(problem_found("away.json: file not found"));
@@ -423,7 +423,7 @@ void test_the_chains_problems_are_the_layers_once_each(void)
 
 void test_no_reader_file_gives_no_own_file(void)
 {
-    file(".orior/settings.json", "{\"a\": 1}");
+    file(".tabvla/settings.json", "{\"a\": 1}");
     layers_read(s_root);
     TEST_ASSERT_FALSE(s_layers.has_own_file);
     TEST_ASSERT_EQUAL_STRING("1", over("a"));
@@ -479,7 +479,7 @@ void test_a_text_cell_that_cannot_grow_stores_the_empty_text(void)
 void test_no_cell_for_the_texts_reads_each_as_empty(void)
 {
     file("reader/settings.json", "{\"a\": \"${system}\", \"b\": \"${system}\"}");
-    file(".orior/settings.json", "{\"takes\": \"gone.json\", \"c\": \"${nothing}\"}");
+    file(".tabvla/settings.json", "{\"takes\": \"gone.json\", \"c\": \"${nothing}\"}");
     s_text_refused = 1;
     layers_read(s_root);
     TEST_ASSERT_EQUAL_UINT(3u, s_layers.froms);

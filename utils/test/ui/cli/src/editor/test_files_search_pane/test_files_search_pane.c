@@ -127,7 +127,7 @@ void setUp(void)
     s_woken = EMBED_NULL;
     EMBED_ATOMIC_STORE(&s_stale, 0u);
     cli_unity_folder("search_pane_home", s_home);
-    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("ORIOR_HOME", s_home));
+    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("TABVLA_HOME", s_home));
     cli_unity_folder("search_pane_tree", s_tree);
     cli_unity_file(s_tree, "a.c", "int foo;\nint food;\n");
     char doc[PATH_MAX_LEN];
@@ -461,9 +461,9 @@ void test_a_choice_of_set_with_no_home_is_not_saved(void)
             (void)platform_environment_set(variable, "");
         }
     }
-    (void)platform_environment_set("ORIOR_HOME", "");
+    (void)platform_environment_set("TABVLA_HOME", "");
     cli_search_pane_option(&(CliSearchPaneCfg){.which = CLI_SEARCH_SET, .now_ms = 0ULL});
-    (void)platform_environment_set("ORIOR_HOME", s_home);
+    (void)platform_environment_set("TABVLA_HOME", s_home);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         const char *const variable = system_facts()->config_folders[at].variable;

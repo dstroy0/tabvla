@@ -200,7 +200,7 @@ static int thread_start_given(const ThreadCtx *args)
     return s_threads_start;
 }
 
-// the workspace file that ORIOR_WORKSPACE names, EMBED_NULL where the environment has no such name
+// the workspace file that TABVLA_WORKSPACE names, EMBED_NULL where the environment has no such name
 static const char *s_workspace;
 
 static int environment_read_given(const QueryNameValueCtx *args)
@@ -437,7 +437,7 @@ void test_a_workspaces_folder_past_a_paths_room_is_none(void)
     TEST_ASSERT_FALSE(project_folder(workspace, 1u, folder));
 }
 
-// the workspace file that ORIOR_WORKSPACE names, empty for none and EMBED_NULL for no such name
+// the workspace file that TABVLA_WORKSPACE names, empty for none and EMBED_NULL for no such name
 static void workspace_named(const char *path)
 {
     s_workspace = path;
@@ -474,15 +474,15 @@ void test_a_folder_opens_in_a_window_of_its_own_with_its_workspace_or_its_file(v
     // the start takes out each setting with no value, and the new window does not get those of this one
     TEST_ASSERT_EQUAL_INT(1, ran("new-window", EMBED_NULL, EMBED_NULL));
     TEST_ASSERT_EQUAL_INT(1, ran("open-folder", "/srv", EMBED_NULL));
-    TEST_ASSERT_EQUAL_STRING(" ORIOR_ROOT=/tree ORIOR_WORKSPACE ORIOR_FILE ORIOR_ROOT=/srv ORIOR_WORKSPACE ORIOR_FILE",
-                             s_calls);
+    TEST_ASSERT_EQUAL_STRING(
+        " TABVLA_ROOT=/tree TABVLA_WORKSPACE TABVLA_FILE TABVLA_ROOT=/srv TABVLA_WORKSPACE TABVLA_FILE", s_calls);
     s_calls[0] = '\0';
     TEST_ASSERT_TRUE(
         EMBED_CALL(cli_project_commands.window, CliProjectCfg, .folder = "/tree", .workspace = "/w.code-workspace"));
-    TEST_ASSERT_EQUAL_STRING(" ORIOR_ROOT=/tree ORIOR_WORKSPACE=/w.code-workspace ORIOR_FILE", s_calls);
+    TEST_ASSERT_EQUAL_STRING(" TABVLA_ROOT=/tree TABVLA_WORKSPACE=/w.code-workspace TABVLA_FILE", s_calls);
     s_calls[0] = '\0';
     TEST_ASSERT_EQUAL_INT(1, ran("tab-new-window", "a.c", EMBED_NULL));
-    TEST_ASSERT_EQUAL_STRING(" ORIOR_ROOT=/tree ORIOR_WORKSPACE ORIOR_FILE=a.c", s_calls);
+    TEST_ASSERT_EQUAL_STRING(" TABVLA_ROOT=/tree TABVLA_WORKSPACE TABVLA_FILE=a.c", s_calls);
     TEST_ASSERT_EQUAL_INT(0, ran("file-open-window", EMBED_NULL, EMBED_NULL));
     s_spawns = 0;
     s_spawn_why = "cannot start";
@@ -497,7 +497,7 @@ void test_a_workspace_opens_on_its_first_folder_and_one_with_none_says_so(void)
 {
     cli_unity_file(s_tree, "w.code-workspace", "{\"folders\":[{\"path\":\"/abs\"}]}");
     TEST_ASSERT_EQUAL_INT(1, ran("open-workspace", "w.code-workspace", EMBED_NULL));
-    TEST_ASSERT_TRUE(holds(s_calls, " ORIOR_ROOT=/abs ORIOR_WORKSPACE="));
+    TEST_ASSERT_TRUE(holds(s_calls, " TABVLA_ROOT=/abs TABVLA_WORKSPACE="));
     s_calls[0] = '\0';
     TEST_ASSERT_EQUAL_INT(0, ran("open-workspace", "none.code-workspace", EMBED_NULL));
     TEST_ASSERT_TRUE(holds(s_notice, "none.code-workspace"));
@@ -507,7 +507,7 @@ void test_a_workspace_opens_on_its_first_folder_and_one_with_none_says_so(void)
 void test_a_far_tree_opens_in_a_window_of_its_own_and_an_address_that_is_not_far_says_so(void)
 {
     TEST_ASSERT_EQUAL_INT(1, ran("open-remote", "me@host:/srv", EMBED_NULL));
-    TEST_ASSERT_EQUAL_STRING(" ORIOR_REMOTE=me@host:/srv", s_calls);
+    TEST_ASSERT_EQUAL_STRING(" TABVLA_REMOTE=me@host:/srv", s_calls);
     static const char *const s_near[3] = {EMBED_NULL, "", "local:/srv"};
     for (unsigned int at = 0u; at < 3u; at += 1u)
     {
@@ -578,7 +578,7 @@ void test_a_clone_runs_on_its_thread_and_its_end_opens_the_repository_in_a_windo
     TEST_ASSERT_EQUAL_STRING(command_line_message("git.clone-running"), s_notice);
     s_calls[0] = '\0';
     (void)ends_stepped();
-    TEST_ASSERT_TRUE(holds(s_calls, " ORIOR_ROOT="));
+    TEST_ASSERT_TRUE(holds(s_calls, " TABVLA_ROOT="));
     TEST_ASSERT_TRUE(holds(s_calls, "repo"));
     // no other thread ended
     s_calls[0] = '\0';
@@ -598,7 +598,7 @@ void test_a_clone_that_fails_says_why_at_its_end_and_one_made_before_opens_at_on
     cli_unity_folder("build/project_tree/repo/.git", git);
     s_calls[0] = '\0';
     TEST_ASSERT_TRUE(project_clone_open("https://host/repo.git", EMBED_NULL));
-    TEST_ASSERT_TRUE(holds(s_calls, " ORIOR_ROOT="));
+    TEST_ASSERT_TRUE(holds(s_calls, " TABVLA_ROOT="));
 }
 
 void test_a_clone_with_no_folder_an_address_past_its_room_or_no_thread_says_so(void)
@@ -635,7 +635,7 @@ void test_a_picker_runs_on_its_thread_and_its_end_runs_its_command_on_the_path_c
     TEST_ASSERT_EQUAL_INT(0, ran("open-folder", EMBED_NULL, EMBED_NULL));
     TEST_ASSERT_EQUAL_STRING(command_line_message("window-runs.system-s-picker-open"), s_notice);
     TEST_ASSERT_TRUE(ends_stepped());
-    TEST_ASSERT_EQUAL_STRING(" ORIOR_ROOT=/chosen ORIOR_WORKSPACE ORIOR_FILE", s_calls);
+    TEST_ASSERT_EQUAL_STRING(" TABVLA_ROOT=/chosen TABVLA_WORKSPACE TABVLA_FILE", s_calls);
     TEST_ASSERT_EQUAL_INT(1, ran("open-file", EMBED_NULL, EMBED_NULL));
     TEST_ASSERT_TRUE(ends_stepped());
     file_waits("/chosen");

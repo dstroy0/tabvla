@@ -23,10 +23,10 @@
 typedef struct CliBinaryErrMsgCfg CliBinaryErrMsgCfg;
 typedef struct CliBinaryPathCfg CliBinaryPathCfg;
 typedef struct CliBinaryPathReportCfg CliBinaryPathReportCfg;
-typedef struct CliBinaryPathOriorPathCfg CliBinaryPathOriorPathCfg;
+typedef struct CliBinaryPathTabvlaPathCfg CliBinaryPathTabvlaPathCfg;
 typedef struct CliBinaryBytesCfg CliBinaryBytesCfg;
 typedef struct CliBinaryBytesSizeCfg CliBinaryBytesSizeCfg;
-typedef struct CliBinaryPathOriorPathCountCfg CliBinaryPathOriorPathCountCfg;
+typedef struct CliBinaryPathTabvlaPathCountCfg CliBinaryPathTabvlaPathCountCfg;
 typedef struct CliBinaryErrMsgBytesCfg CliBinaryErrMsgBytesCfg;
 typedef struct CliBinaryReportCfg CliBinaryReportCfg;
 typedef struct CliBinaryCfg CliBinaryCfg;
@@ -56,7 +56,7 @@ enum
     CLI_FOUND_REDISTRIBUTABLE,
     CLI_FOUND_DEBUG_RUNTIME,
     CLI_FOUND_SYSTEM_PATH,
-    CLI_FOUND_ORIOR_PATH,
+    CLI_FOUND_TABVLA_PATH,
     CLI_FOUND_BUILD_PATH,
     CLI_FOUND_MISSING
 };
@@ -85,15 +85,15 @@ typedef struct
 } CliBinaryReport;
 
 // what the program at `path` loads, read into `report`. The call looks for each library as the system's loader looks
-// for it where the program opens on its own. Where it does not find it so, it looks through `orior_path`, the `count`
+// for it where the program opens on its own. Where it does not find it so, it looks through `tabvla_path`, the `count`
 // folders on the PATH of tabvla's jobs. 1, or 0 with why, as where `path` passes the room of a path
-int cli_binary_read(const CliBinaryPathOriorPathCfg *args);
+int cli_binary_read(const CliBinaryPathTabvlaPathCfg *args);
 // what a report tells of the program, each line passed to `sink`. That is each library found other than beside it or in
 // the system's own folders, and each run path of the machine that built it. Also the newest glibc that it requires
 void cli_binary_report_print(const CliBinaryReportCfg *args);
 // the program at `path` read, and what it loads reported line by line to `sink`. 1, or 0 where the call could not read
 // it
-int cli_binary_print(const CliBinaryPathOriorPathCountCfg *args);
+int cli_binary_print(const CliBinaryPathTabvlaPathCountCfg *args);
 // each library the program loads through a PATH, this machine's or tabvla's, copied beside it, each name passed to
 // `copied`. 1, or 0 with why given, as where `path` passes the room of a path
 int cli_binary_copy_adjacent(const CliBinaryPathCfg *args);
@@ -158,10 +158,10 @@ struct CliBinaryPathReportCfg
     unsigned long long size;
 };
 
-struct CliBinaryPathOriorPathCfg
+struct CliBinaryPathTabvlaPathCfg
 {
     const char *path;
-    const CarcerMovableEntry *orior_path;
+    const CarcerMovableEntry *tabvla_path;
     unsigned int count;
     CliBinaryReport *report;
     VerbaLinea *err_msg;
@@ -184,10 +184,10 @@ struct CliBinaryBytesSizeCfg
     unsigned int width;
 };
 
-struct CliBinaryPathOriorPathCountCfg
+struct CliBinaryPathTabvlaPathCountCfg
 {
     const char *path;
-    const CarcerMovableEntry *orior_path;
+    const CarcerMovableEntry *tabvla_path;
     unsigned int count;
     QuerySink sink;
 };
@@ -213,10 +213,10 @@ struct CliBinaryCfg
 
 typedef struct
 {
-    int (*read)(const CliBinaryPathOriorPathCfg *args);
-} CliBinaryPathOriorPathNs;
-EMBED_TABLE_LAYOUT(CliBinaryPathOriorPathNs, read);
-EMBED_TABLE_STORAGE CliBinaryPathOriorPathNs cli_binary_path_orior_path EMBED_UNUSED = {
+    int (*read)(const CliBinaryPathTabvlaPathCfg *args);
+} CliBinaryPathTabvlaPathNs;
+EMBED_TABLE_LAYOUT(CliBinaryPathTabvlaPathNs, read);
+EMBED_TABLE_STORAGE CliBinaryPathTabvlaPathNs cli_binary_path_tabvla_path EMBED_UNUSED = {
     .read = cli_binary_read,
 };
 
@@ -231,10 +231,10 @@ EMBED_TABLE_STORAGE CliBinaryReportNs cli_binary_report EMBED_UNUSED = {
 
 typedef struct
 {
-    int (*print)(const CliBinaryPathOriorPathCountCfg *args);
-} CliBinaryPathOriorPathCountNs;
-EMBED_TABLE_LAYOUT(CliBinaryPathOriorPathCountNs, print);
-EMBED_TABLE_STORAGE CliBinaryPathOriorPathCountNs cli_binary_path_orior_path_count EMBED_UNUSED = {
+    int (*print)(const CliBinaryPathTabvlaPathCountCfg *args);
+} CliBinaryPathTabvlaPathCountNs;
+EMBED_TABLE_LAYOUT(CliBinaryPathTabvlaPathCountNs, print);
+EMBED_TABLE_STORAGE CliBinaryPathTabvlaPathCountNs cli_binary_path_tabvla_path_count EMBED_UNUSED = {
     .print = cli_binary_print,
 };
 

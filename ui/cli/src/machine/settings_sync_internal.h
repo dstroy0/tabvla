@@ -5,6 +5,7 @@
 #ifndef CARRY_INTERNAL_H
 #define CARRY_INTERNAL_H
 #include "base/pool/pool.h"
+#include "program/program_names.h"
 #include "text/json_tree/json_tree.h"
 #include "embed_dispatch_layout.h"
 #include "settings_sync.h"
@@ -19,7 +20,9 @@ typedef struct CliSettingsSyncFolderCtx CliSettingsSyncFolderCtx;
 typedef struct CliSettingsSyncCtx CliSettingsSyncCtx;
 
 // What a synced file declares it is
-#define CLI_SETTINGS_SYNC_MARK "orior settings"
+#define CLI_SETTINGS_SYNC_MARK "tabvla settings"
+// the mark of a file that has the second name of the program
+#define CLI_SETTINGS_SYNC_MARK_ALSO PROGRAM_NAME_ALSO " settings"
 
 // the bytes that the call writes a settings text in
 #define CLI_SETTINGS_SYNC_WRITTEN_CAPACITY (16ULL << 20u)

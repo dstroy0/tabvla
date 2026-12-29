@@ -217,7 +217,7 @@ def checks_env(a):
     `--sanitize` and `--owners` give."""
     env = harness_unity.suite_env()
     if a.sanitize:
-        env["ORIOR_SANITIZE"] = a.sanitize
+        env["TABVLA_SANITIZE"] = a.sanitize
     if a.owners:
         env["ORIOR_CELLS_OWNERS"] = "1"
     return env
@@ -246,7 +246,7 @@ def cmd_cli_test(a):
     if a.owners:
         os.environ["ORIOR_CELLS_OWNERS"] = "1"
     # the suites that fake a tool in Python run it with the harness's own interpreter
-    os.environ["ORIOR_TEST_PYTHON"] = sys.executable
+    os.environ["TABVLA_TEST_PYTHON"] = sys.executable
 
     def library_built(target, window):
         """impero's library built for `target` through ui/cli/build.sh, and the window's archive where `window` is true:
@@ -273,7 +273,7 @@ def cmd_cli_test(a):
 
 def coverage_env():
     """The environment that makes ui/cli/build.sh build for coverage."""
-    return dict(os.environ, ORIOR_COVERAGE="1")
+    return dict(os.environ, TABVLA_COVERAGE="1")
 
 
 def coverage_library_built(target, window):
@@ -303,7 +303,7 @@ def cmd_cli_coverage_test(a):
     # through xvfb-run, as the job of ui.yml does
     import harness_window
 
-    env = dict(harness_unity.suite_env(), ORIOR_COVERAGE="1")
+    env = dict(harness_unity.suite_env(), TABVLA_COVERAGE="1")
     seen = []
     ran = streamed([bash(), harness_window.GUI_CHECKS], seen=seen, env=env)
     failed, failing, _ = checks_summed("window check", "".join(seen), ran)

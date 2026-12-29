@@ -59,8 +59,8 @@ static int git_run_result(const char *const *words, unsigned int count, VerbaLin
 static void repository_created(void)
 {
     static const char *const s_init[2] = {"init", "-q"};
-    static const char *const s_email[3] = {"config", "user.email", "orior@example.com"};
-    static const char *const s_name[3] = {"config", "user.name", "orior"};
+    static const char *const s_email[3] = {"config", "user.email", "tabvla@example.com"};
+    static const char *const s_name[3] = {"config", "user.name", "tabvla"};
     cli_unity_folder("settings_sync_repo", s_root);
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "home", .joined = s_home);
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "repo", .joined = s_repo);

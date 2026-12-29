@@ -91,14 +91,14 @@ void setUp(void)
     (void)joined(s_base, "tabvla", s_own);
     (void)joined(s_base, "orior", s_shared);
     // a program that has no value for the variable takes the system's folder
-    environment_put("ORIOR_HOME", "");
+    environment_put("TABVLA_HOME", "");
     environment_put("APPDATA", s_base);
     environment_put("XDG_CONFIG_HOME", s_base);
 }
 
 void tearDown(void)
 {
-    environment_put("ORIOR_HOME", "");
+    environment_put("TABVLA_HOME", "");
 }
 
 void test_the_first_start_copies_the_files_and_the_folders(void)
@@ -190,7 +190,7 @@ void test_no_shared_folder_makes_none(void)
 void test_a_folder_that_the_reader_names_takes_no_copy(void)
 {
     folder_put(s_shared);
-    environment_put("ORIOR_HOME", s_shared);
+    environment_put("TABVLA_HOME", s_shared);
     TEST_ASSERT_TRUE(home_init());
     TEST_ASSERT_EQUAL_UINT(1u, base_entries());
 }

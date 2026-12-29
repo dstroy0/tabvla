@@ -49,7 +49,7 @@ static const PlatformSetting s_scripts_host_unset[] = {{"NODE_OPTIONS", EMBED_NU
 #define CLI_SCRIPTS_HOST_UNSET (EMBED_SIZEOF(s_scripts_host_unset) / EMBED_SIZEOF(s_scripts_host_unset[0]))
 
 // the methods that the host sends and scripts_recv takes: a call of the plugin's, and a line that the plugin logs
-static const char *const s_scripts_host_methods[] = {"orior/call", "window/logMessage"};
+static const char *const s_scripts_host_methods[] = {"tabvla/call", "window/logMessage"};
 #define CLI_SCRIPTS_HOST_METHODS (EMBED_SIZEOF(s_scripts_host_methods) / EMBED_SIZEOF(s_scripts_host_methods[0]))
 
 // the states of a host's place: free, named for a plugin whose host starts, and running
@@ -375,7 +375,7 @@ int cli_scripts_path(const CliScriptsPathCtx *args)
     char home[PATH_MAX_LEN];
     if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home))
     {
-        mmgr_line_put(args->err_msg, command_line_message("requests-history.cannot-find-orior-folder"));
+        mmgr_line_put(args->err_msg, command_line_message("requests-history.cannot-find-tabvla-folder"));
         return 0;
     }
     VerbaLinea folder = {args->path_out, PATH_MAX_LEN, 0ULL};
@@ -385,7 +385,7 @@ int cli_scripts_path(const CliScriptsPathCtx *args)
     if ((mmgr_line_finish(&folder) == 0ULL) ||
         !EMBED_CALL(words_err_msg_internal.private_folder_init, WordsErrMsgCtx, .folder = args->path_out))
     {
-        command_line_message_put(&(MessageCfg){.id = "scripts.cannot-make-folder-orior",
+        command_line_message_put(&(MessageCfg){.id = "scripts.cannot-make-folder-tabvla",
                                                .out = args->err_msg,
                                                .names = (const char *const[]){"leaf"},
                                                .values = (const char *const[]){args->leaf},
@@ -437,11 +437,11 @@ static void scripts_resources_read(const EachPluginCfg *args)
                         1000ULL;
 }
 
-// what the host sends unprompted. A call of `orior.*` goes to the calls of scripts_calls.c, with the host's plugin and
+// what the host sends unprompted. A call of `tabvla.*` goes to the calls of scripts_calls.c, with the host's plugin and
 // server, which a job of the hosts copies. A line that the plugin logs goes nowhere
 static void scripts_recv(const LspRecvCfg *args)
 {
-    if (!cellul.eq(&(CatenaFinitaCfg){.src = args->method, .other = "orior/call", .cap = 16u}))
+    if (!cellul.eq(&(CatenaFinitaCfg){.src = args->method, .other = "tabvla/call", .cap = 16u}))
     {
         return;
     }
@@ -644,7 +644,7 @@ EMBED_INLINE void scripts_state_stop(const ScriptsCtx *args)
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     LspAnswer answer = {EMBED_NULL, EMBED_NULL, 0ULL};
-    if (EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = args->lsp, .method = "orior/saveState",
+    if (EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = args->lsp, .method = "tabvla/saveState",
                    .params = "null", .length = 4ULL, .wait = CLI_SCRIPTS_ASK_SECONDS * 1000ULL, .answer = &answer,
                    .err_msg = &err_msg) &&
         (answer.size > 0ULL) && !cellul.eq(&(CatenaFinitaCfg){.src = answer.text, .other = "null", .cap = answer.size}))
@@ -741,7 +741,7 @@ int cli_scripts_ask(const CliScriptsCfg *args)
     const unsigned long long asked_ms = clock_milliseconds();
     const int answered =
         mmgr_line_ok(&params) && EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = lsp,
-                                            .method = "orior/ask", .params = params.out, .length = params.at,
+                                            .method = "tabvla/ask", .params = params.out, .length = params.at,
                                             .wait = resources.ask_ms, .answer = &answer, .err_msg = args->err_msg);
     // the time of the plugin's code for this ask, the start of its host aside
     ScriptsHostsJob timed = {.id = args->id, .spent_ms = clock_milliseconds() - asked_ms};

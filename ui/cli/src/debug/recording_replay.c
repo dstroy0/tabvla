@@ -152,7 +152,7 @@ static const char s_cli_recording_shim[] =
     "if hasattr(sys, \"monitoring\"):\n"
     "    watch = sys.monitoring\n"
     "    tool = watch.DEBUGGER_ID\n"
-    "    watch.use_tool_id(tool, \"orior\")\n"
+    "    watch.use_tool_id(tool, \"tabvla\")\n"
     "    events = watch.events\n"
     "    def frame_of(code):\n"
     "        frame = sys._getframe(2)\n"
@@ -1781,7 +1781,7 @@ static int request_served(const DapServeCfg *args)
                                         .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                                            .json_read = &s_json, .object = message, .name = "type"),
                                         .length_pointer = EMBED_NULL);
-    if ((type != EMBED_NULL) && (cellul.eq(&(CatenaFinitaCfg){.src = type, .other = "orior", .cap = POOL_BYTES})))
+    if ((type != EMBED_NULL) && (cellul.eq(&(CatenaFinitaCfg){.src = type, .other = "tabvla", .cap = POOL_BYTES})))
     {
         EMBED_CALL(cli_recording_dap_json_internal.record, CliRecordingDapJsonCtx, .dap = dap, .json = &s_json,
                    .message = message);
@@ -2262,13 +2262,13 @@ static int cli_replay_answer(const CliRecordingDapCtx *args)
         EMBED_CALL(answer_move, RecordingAnswerCtx, .dap = args->dap, .command = args->command, .body = args->body);
         return 1;
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->command, .other = "orior/history", .cap = POOL_BYTES}))
+    if (cellul.eq(&(CatenaFinitaCfg){.src = args->command, .other = "tabvla/history", .cap = POOL_BYTES}))
     {
         EMBED_CALL(answer_history, RecordingAnswerCtx, .json = args->json, .arguments = args->arguments,
                    .body = args->body);
         return 1;
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->command, .other = "orior/goto", .cap = POOL_BYTES}))
+    if (cellul.eq(&(CatenaFinitaCfg){.src = args->command, .other = "tabvla/goto", .cap = POOL_BYTES}))
     {
         if (!EMBED_CALL(cli_recording_json_internal.replay_integer, CliRecordingJsonCtx, .json = args->json,
                         .id = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = args->json,
@@ -2436,7 +2436,7 @@ static void serve_read(void *context)
     EMBED_CALL(spawned_internal.spawn_close, SpawnedCtx, .spawned = &s_running);
     char recorded[PATH_MAX_LEN * 2u];
     VerbaLinea out = {recorded, EMBED_SIZEOF(recorded), 0ULL};
-    mmgr_line_put(&out, "{\"type\":\"orior\",\"event\":\"recorded\",\"out\":");
+    mmgr_line_put(&out, "{\"type\":\"tabvla\",\"event\":\"recorded\",\"out\":");
     EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &out,
                .text_bytes = (const unsigned char *)s_out,
                .length = cellul.len(&(CatenaFinitaCfg){.src = s_out, .cap = POOL_BYTES}));
@@ -2482,7 +2482,7 @@ static int cli_recording_run(const CliRecordingDapCtx *args)
     char temporary[PATH_MAX_LEN];
     char name[96];
     VerbaLinea name_line = {name, EMBED_SIZEOF(name), 0ULL};
-    mmgr_line_put(&name_line, "orior-recording-");
+    mmgr_line_put(&name_line, "tabvla-recording-");
     mmgr_line_decimal(&name_line, process_own(), 1u);
     mmgr_line_ch(&name_line, '-');
     mmgr_line_decimal(&name_line, s_recordings, 1u);

@@ -22,7 +22,7 @@ Each server listens on 127.0.0.1 only, on a port above the usual one. Thus the s
 The remote mode's suites also sign in to a far host over ssh, on port 22. Docker cannot give that port. Thus you name the host in `build/harness/remote_tests.json`. The host can be your own machine:
 
 ```json
-{"host": "you@127.0.0.1", "imp": "/home/you/orior/build/cli/aarch64-unknown-linux-gnu/imp", "tree": "/home/you/orior"}
+{"host": "you@127.0.0.1", "imp": "/home/you/tabvla/build/cli/aarch64-unknown-linux-gnu/imp", "tree": "/home/you/tabvla"}
 ```
 
 The CLI signs in with your key `~/.ssh/id_ed25519`. The host must take that key, and `~/.ssh/known_hosts` must know the host's own key. `cli test` reads the file and tells the suites. On Windows, `"wsl"` and `"wsl_imp"` name a WSL distribution and the path of `imp` in it.
@@ -37,11 +37,11 @@ These are the usual causes:
 
 | The skip says | What to do |
 | --- | --- |
-| `ORIOR_PG_PASSWORD names no password` | `harness.py services up` |
+| `TABVLA_PG_PASSWORD names no password` | `harness.py services up` |
 | `no ssh or password is named for the tests` | `harness.py services up` |
-| `ORIOR_CUPS names no server` | `harness.py services up` |
-| `ORIOR_REMOTE_TEST_DOCKER and ORIOR_REMOTE_TEST_DOCKER_IMP name no container` | `harness.py services up imp` |
-| `ORIOR_REMOTE_TEST_HOST ... name no far tree` | name the far host in `build/harness/remote_tests.json` |
+| `TABVLA_CUPS names no server` | `harness.py services up` |
+| `TABVLA_REMOTE_TEST_DOCKER and TABVLA_REMOTE_TEST_DOCKER_IMP name no container` | `harness.py services up imp` |
+| `TABVLA_REMOTE_TEST_HOST ... name no far tree` | name the far host in `build/harness/remote_tests.json` |
 | `no Python with pytest on this machine` | install pytest for the first `python3` on your PATH |
 | `no keychain on this machine` | on Linux, install `secret-tool` (package `libsecret-tools`) and run a Secret Service, such as GNOME Keyring |
 

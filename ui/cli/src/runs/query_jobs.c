@@ -190,7 +190,7 @@ void command_line_query_jobs(const CatalogRootCfg *args)
                 args->catalog->param[args->catalog->params - 1u].fallback = CATALOG_NONE;
             }
         }
-        EMBED_CALL(catalog_text_program.step, CatalogTextProgramCfg, .catalog = args->catalog, .program = PROGRAM_ORIOR,
+        EMBED_CALL(catalog_text_program.step, CatalogTextProgramCfg, .catalog = args->catalog, .program = PROGRAM_IMPERO,
                    .text = EMBED_NULL, .tool_program = EMBED_NULL, .system = 0);
         EMBED_CALL(command_line_catalog_type.arg, CatalogTypeCfg, .catalog = args->catalog, .type_u32 = ARG_LIT,
                    .a = "protocol", .b = EMBED_NULL, .c = EMBED_NULL, .d = EMBED_NULL, .separated = 0);

@@ -40,6 +40,7 @@ extern void test_a_request_to_the_plugins_server_gets_a_response_with_its_result
 extern void test_the_plugin_sends_the_response_to_a_request_of_its_server(void);
 extern void test_a_stop_ends_the_plugins_server(void);
 extern void test_a_file_that_the_editor_opened_before_the_plugins_server_started_reaches_the_server(void);
+extern void test_a_plugin_that_names_the_calls_orior_has_the_same_calls(void);
 
 
 /*=======Mock Management=====*/
@@ -163,39 +164,42 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_file_that_the_editor_opened_before_the_plugins_server_started_reaches_the_server");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_plugin_that_names_the_calls_orior_has_the_same_calls");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/scripts/test_scripts/test_scripts.c");
-  run_test(test_an_ask_starts_the_host_and_answers, "test_an_ask_starts_the_host_and_answers", 226);
-  run_test(test_the_stored_state_comes_back_after_a_stop, "test_the_stored_state_comes_back_after_a_stop", 233);
-  run_test(test_a_read_of_a_file_that_reads_does_not_list_is_refused, "test_a_read_of_a_file_that_reads_does_not_list_is_refused", 242);
-  run_test(test_a_read_that_the_reader_refused_is_refused, "test_a_read_that_the_reader_refused_is_refused", 249);
-  run_test(test_a_read_that_the_reader_allowed_reads_the_file, "test_a_read_that_the_reader_allowed_reads_the_file", 256);
-  run_test(test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla, "test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla", 263);
-  run_test(test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box, "test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box", 270);
-  run_test(test_a_program_that_starts_does_not_list_is_refused, "test_a_program_that_starts_does_not_list_is_refused", 277);
-  run_test(test_the_files_of_the_tree_are_those_that_reads_names_from_its_top, "test_the_files_of_the_tree_are_those_that_reads_names_from_its_top", 285);
-  run_test(test_the_files_of_the_tree_that_the_reader_refused_are_refused, "test_the_files_of_the_tree_that_the_reader_refused_are_refused", 292);
-  run_test(test_a_whole_path_in_the_tree_gives_its_path_from_the_top, "test_a_whole_path_in_the_tree_gives_its_path_from_the_top", 298);
-  run_test(test_a_path_outside_the_tree_gives_null, "test_a_path_outside_the_tree_gives_null", 312);
-  run_test(test_a_secret_that_the_plugin_stores_reads_back, "test_a_secret_that_the_plugin_stores_reads_back", 318);
-  run_test(test_a_secret_that_the_plugin_forgets_reads_null, "test_a_secret_that_the_plugin_forgets_reads_null", 326);
-  run_test(test_a_secret_of_a_key_that_secrets_does_not_list_is_refused, "test_a_secret_of_a_key_that_secrets_does_not_list_is_refused", 335);
-  run_test(test_the_settings_that_the_plugin_writes_read_back_and_none_read_null, "test_the_settings_that_the_plugin_writes_read_back_and_none_read_null", 342);
-  run_test(test_a_write_that_the_reader_allowed_writes_the_file, "test_a_write_that_the_reader_allowed_writes_the_file", 348);
-  run_test(test_an_unknown_command_fails, "test_an_unknown_command_fails", 364);
-  run_test(test_a_command_gets_the_fields_of_its_ask_and_an_empty_object_where_the_ask_has_none, "test_a_command_gets_the_fields_of_its_ask_and_an_empty_object_where_the_ask_has_none", 369);
-  run_test(test_a_host_past_its_memory_ends_and_the_next_ask_starts_it_again, "test_a_host_past_its_memory_ends_and_the_next_ask_starts_it_again", 386);
-  run_test(test_an_ask_past_its_seconds_ends_the_host_and_the_next_ask_starts_it_again, "test_an_ask_past_its_seconds_ends_the_host_and_the_next_ask_starts_it_again", 395);
-  run_test(test_a_quiet_stops_the_host, "test_a_quiet_stops_the_host", 406);
-  run_test(test_each_ask_adds_to_its_plugins_time_and_the_read_gives_the_slowest_first, "test_each_ask_adds_to_its_plugins_time_and_the_read_gives_the_slowest_first", 426);
-  run_test(test_a_request_to_the_plugins_server_gets_a_response_with_its_result, "test_a_request_to_the_plugins_server_gets_a_response_with_its_result", 587);
-  run_test(test_the_plugin_sends_the_response_to_a_request_of_its_server, "test_the_plugin_sends_the_response_to_a_request_of_its_server", 595);
-  run_test(test_a_stop_ends_the_plugins_server, "test_a_stop_ends_the_plugins_server", 613);
-  run_test(test_a_file_that_the_editor_opened_before_the_plugins_server_started_reaches_the_server, "test_a_file_that_the_editor_opened_before_the_plugins_server_started_reaches_the_server", 621);
+  run_test(test_an_ask_starts_the_host_and_answers, "test_an_ask_starts_the_host_and_answers", 227);
+  run_test(test_the_stored_state_comes_back_after_a_stop, "test_the_stored_state_comes_back_after_a_stop", 234);
+  run_test(test_a_read_of_a_file_that_reads_does_not_list_is_refused, "test_a_read_of_a_file_that_reads_does_not_list_is_refused", 243);
+  run_test(test_a_read_that_the_reader_refused_is_refused, "test_a_read_that_the_reader_refused_is_refused", 250);
+  run_test(test_a_read_that_the_reader_allowed_reads_the_file, "test_a_read_that_the_reader_allowed_reads_the_file", 257);
+  run_test(test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla, "test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla", 264);
+  run_test(test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box, "test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box", 271);
+  run_test(test_a_program_that_starts_does_not_list_is_refused, "test_a_program_that_starts_does_not_list_is_refused", 278);
+  run_test(test_the_files_of_the_tree_are_those_that_reads_names_from_its_top, "test_the_files_of_the_tree_are_those_that_reads_names_from_its_top", 286);
+  run_test(test_the_files_of_the_tree_that_the_reader_refused_are_refused, "test_the_files_of_the_tree_that_the_reader_refused_are_refused", 293);
+  run_test(test_a_whole_path_in_the_tree_gives_its_path_from_the_top, "test_a_whole_path_in_the_tree_gives_its_path_from_the_top", 299);
+  run_test(test_a_path_outside_the_tree_gives_null, "test_a_path_outside_the_tree_gives_null", 313);
+  run_test(test_a_secret_that_the_plugin_stores_reads_back, "test_a_secret_that_the_plugin_stores_reads_back", 319);
+  run_test(test_a_secret_that_the_plugin_forgets_reads_null, "test_a_secret_that_the_plugin_forgets_reads_null", 327);
+  run_test(test_a_secret_of_a_key_that_secrets_does_not_list_is_refused, "test_a_secret_of_a_key_that_secrets_does_not_list_is_refused", 336);
+  run_test(test_the_settings_that_the_plugin_writes_read_back_and_none_read_null, "test_the_settings_that_the_plugin_writes_read_back_and_none_read_null", 343);
+  run_test(test_a_write_that_the_reader_allowed_writes_the_file, "test_a_write_that_the_reader_allowed_writes_the_file", 349);
+  run_test(test_an_unknown_command_fails, "test_an_unknown_command_fails", 365);
+  run_test(test_a_command_gets_the_fields_of_its_ask_and_an_empty_object_where_the_ask_has_none, "test_a_command_gets_the_fields_of_its_ask_and_an_empty_object_where_the_ask_has_none", 370);
+  run_test(test_a_host_past_its_memory_ends_and_the_next_ask_starts_it_again, "test_a_host_past_its_memory_ends_and_the_next_ask_starts_it_again", 387);
+  run_test(test_an_ask_past_its_seconds_ends_the_host_and_the_next_ask_starts_it_again, "test_an_ask_past_its_seconds_ends_the_host_and_the_next_ask_starts_it_again", 396);
+  run_test(test_a_quiet_stops_the_host, "test_a_quiet_stops_the_host", 407);
+  run_test(test_each_ask_adds_to_its_plugins_time_and_the_read_gives_the_slowest_first, "test_each_ask_adds_to_its_plugins_time_and_the_read_gives_the_slowest_first", 427);
+  run_test(test_a_request_to_the_plugins_server_gets_a_response_with_its_result, "test_a_request_to_the_plugins_server_gets_a_response_with_its_result", 588);
+  run_test(test_the_plugin_sends_the_response_to_a_request_of_its_server, "test_the_plugin_sends_the_response_to_a_request_of_its_server", 596);
+  run_test(test_a_stop_ends_the_plugins_server, "test_a_stop_ends_the_plugins_server", 614);
+  run_test(test_a_file_that_the_editor_opened_before_the_plugins_server_started_reaches_the_server, "test_a_file_that_the_editor_opened_before_the_plugins_server_started_reaches_the_server", 622);
+  run_test(test_a_plugin_that_names_the_calls_orior_has_the_same_calls, "test_a_plugin_that_names_the_calls_orior_has_the_same_calls", 713);
 
   return UNITY_END();
 }

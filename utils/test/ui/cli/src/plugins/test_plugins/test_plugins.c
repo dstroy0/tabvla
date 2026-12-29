@@ -205,27 +205,27 @@ static void file_written(const char *folder, const char *name, const char *text)
                              name);
 }
 
-// a reader's plugin written in a fresh ORIOR_HOME
+// a reader's plugin written in a fresh TABVLA_HOME
 static void reader_plugin_written(void)
 {
     static const char s_manifest[] = "{\"id\": \"readers\", \"name\": \"Readers\", \"version\": \"1.0.0\", \"type\": "
                                      "\"script\", \"api\": 1}";
     char home[PATH_MAX_LEN];
     cli_unity_folder("plugins_reader_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     file_written(home, "plugins/readers/plugin.json", s_manifest);
     // the test tells the plugins module of the change, as the folder watch tells it in the window
     plugins_languages_changed();
 }
 
-// a script plugin whose `main` names `main_list`, with its code, written in a fresh ORIOR_HOME
+// a script plugin whose `main` names `main_list`, with its code, written in a fresh TABVLA_HOME
 static void parts_plugin_written(const char *main_list)
 {
     char home[PATH_MAX_LEN];
     char manifest[512];
     VerbaLinea line = {manifest, EMBED_SIZEOF(manifest), 0ULL};
     cli_unity_folder("plugins_code_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     mmgr_line_put(&line,
                   "{\"id\": \"parts\", \"name\": \"Parts\", \"version\": \"1.0.0\", \"type\": \"script\", \"main\": ");
     mmgr_line_put(&line, main_list);
@@ -254,7 +254,7 @@ static void folders_read(void)
     VerbaLinea tree_copy = {s_folders_tree, EMBED_SIZEOF(s_folders_tree), 0ULL};
     mmgr_line_put(&tree_copy, tree);
     (void)mmgr_line_finish(&tree_copy);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     file_written(home, "plugins/folders/plugin.json",
                  "{\"id\": \"folders\", \"name\": \"Folders\", \"version\": \"1.0.0\", \"type\": \"language\", "
                  "\"each\": {\"folder\": \"defs\", \"table\": \"{name}/{name}.table.tsv\", \"unless\": {\"column\": "
@@ -267,7 +267,7 @@ static void folders_read(void)
     file_written(tree, "defs/gamma/gamma.table.tsv", "where\tform\nline 1\tgo <x>\n");
     // the k-file plugin that comes with tabvla serves the folders of includes/file_defs, as in tabvla's own tree
     file_written(tree, "deps/base/includes/file_defs/klm/klm.oracle.tsv",
-                 "where\twho\ttype\tform\tgloss\nline 1\torior_klq_write\tklm\tklm <language>\tthe language\nbody\t"
+                 "where\twho\ttype\tform\tgloss\nline 1\ttabvla_klq_write\tklm\tklm <language>\tthe language\nbody\t"
                  "orior_klq_write\tkey\tkey <name> <form>\ta name the language gives\n");
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = tree, .relative = "defs/delta", .joined = empty);
     EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = empty);

@@ -74,7 +74,7 @@ void test_a_comment_after_the_code_is_not_the_first(void)
 void test_a_markdown_files_first_paragraph(void)
 {
     assert_comment("An IDE of its own, with no libraries from outside.", "README.md",
-                   "# orior\n\n![badge](x.svg)\n\nAn IDE of its own, with **no** [libraries](https://x) from "
+                   "# tabvla\n\n![badge](x.svg)\n\nAn IDE of its own, with **no** [libraries](https://x) from "
                    "outside.\n\nMore.\n");
 }
 

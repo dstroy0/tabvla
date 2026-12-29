@@ -42,7 +42,7 @@ def bin_named(wanted):
 def options_of(words):
     parser = argparse.ArgumentParser(prog="harness.py window test", add_help=True)
     parser.add_argument("--only", action="append", default=[], help="the forms whose words hold this text")
-    parser.add_argument("--monitor", type=int, default=int(os.environ.get("ORIOR_TEST_MONITOR") or 0), help="the display's number, as the system's settings give it")
+    parser.add_argument("--monitor", type=int, default=int(os.environ.get("TABVLA_TEST_MONITOR") or 0), help="the display's number, as the system's settings give it")
     parser.add_argument("--monitors", action="store_true", help="the displays listed, by the number --monitor takes")
     return parser.parse_args(words)
 
@@ -61,14 +61,14 @@ def window_program(gui_name, sanitizer=""):
 
 def window_built(gui_name, sanitizer=""):
     """The window built by harness.py build gui, under `sanitizer` where one is named; or the program
-    ORIOR_TEST_GUI names."""
-    given = os.environ.get("ORIOR_TEST_GUI")
+    TABVLA_TEST_GUI names."""
+    given = os.environ.get("TABVLA_TEST_GUI")
     if given and os.path.isfile(given):
         return given
     import harness_build
 
     if sanitizer:
-        os.environ["ORIOR_SANITIZE"] = sanitizer
+        os.environ["TABVLA_SANITIZE"] = sanitizer
     if harness_build.cmd_build_gui(None) != 0:
         raise RuntimeError("the window did not build")
     return window_program(gui_name, sanitizer)

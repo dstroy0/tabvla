@@ -51,18 +51,18 @@ void test_a_tunnel_through_ssh_reaches_the_server_and_is_down_once_its_ssh_ends(
     char ssh[PATH_MAX_LEN];
     char through[NAME_MAX_LEN];
     char to[NAME_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_PG_PASSWORD",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_PG_PASSWORD",
                     .value_out = s_password, .capacity = EMBED_SIZEOF(s_password)) ||
-        !EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TEST_SSH",
+        !EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TEST_SSH",
                     .value_out = ssh, .capacity = EMBED_SIZEOF(ssh)) ||
-        !EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TEST_SSH_HOST",
+        !EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TEST_SSH_HOST",
                     .value_out = through, .capacity = EMBED_SIZEOF(through)) ||
-        !EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_TEST_SSH_TO",
+        !EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_TEST_SSH_TO",
                     .value_out = to, .capacity = EMBED_SIZEOF(to)))
     {
         TEST_IGNORE_MESSAGE("no ssh or password is named for the tests");
     }
-    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_SSH", .value = ssh));
+    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_SSH", .value = ssh));
     char host[NAME_MAX_LEN];
     unsigned int port = 0u;
     cli_unity_server("PG", 5432u, host, &port);

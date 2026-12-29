@@ -7,7 +7,7 @@
 // folder that a .clangd at its top names. Else each CMake project that impero configured gives its targets' sources
 // from CMake's file API. That API answers for every generator, Visual Studio's among them, from the configuration
 // configured last. Each Meson build gives the compile_commands.json that Meson writes. The code writes them together to
-// build/orior/compile_commands.json.
+// build/tabvla/compile_commands.json.
 //
 // clangd queries each compiler that the database names, but not MSVC's cl, for its own headers and target
 // (`--query-driver`). Where one is cl, clangd runs in Visual Studio's environment, as cl does. The code looks for the
@@ -29,7 +29,7 @@ typedef struct CliCompileDbCfg CliCompileDbCfg;
 
 // where the code writes the database that it gathers from the tree's builds, from the tree's top. Also the max
 // compilers that one database names
-#define CLI_COMPILE_WRITTEN "build/orior/compile_commands.json"
+#define CLI_COMPILE_WRITTEN "build/tabvla/compile_commands.json"
 #define CLI_COMPILERS 64u
 
 // The database that clangd reads: the folder to give it where it is not one that clangd finds itself. Also the

@@ -29,7 +29,7 @@ build/cli/x86_64-pc-windows-msvc/tab.exe        # open the window
 build/cli/x86_64-pc-windows-msvc/imp.exe run list   # the command line given words
 ```
 
-The window works on the tree it starts in, or the one `ORIOR_ROOT` names. Started anywhere else, it offers Open and Clone Repository, and File, Open, Folder and File, Clone Repository move it to another tree at any time. Each tree retains its own open tabs.
+The window works on the tree it starts in, or the one `TABVLA_ROOT` names. Started anywhere else, it offers Open and Clone Repository, and File, Open, Folder and File, Clone Repository move it to another tree at any time. Each tree retains its own open tabs.
 
 | File | holds |
 | --- | --- |
@@ -195,7 +195,7 @@ To make a theme of your own, choose Light or Dark under Color Theme and press Ne
 
 File, User Stylesheet, Export writes the window colors of the theme that shows to `user.css` in tabvla's own folder, and opens it. Each color is a CSS variable with the name that Preferences lists, and `-` for each `.`: `--fuse-fire: #ff7a1a;` is the flame of the fuse. Import reads the file into a new theme and shows it. The file has no colors of a language.
 
-tabvla's own folder is `%APPDATA%\tabvla` on Windows and `~/.config/tabvla` elsewhere, or the folder `ORIOR_HOME` names. Where it is not there, the first start copies the folder `orior` beside it into it. The copy leaves out `windows` and `r2d`, and the folder `orior` stays as it is.
+tabvla's own folder is `%APPDATA%\tabvla` on Windows and `~/.config/tabvla` elsewhere, or the folder `TABVLA_HOME` names. Where it is not there, the first start copies the folder `orior` beside it into it. The copy leaves out `windows` and `r2d`, and the folder `orior` stays as it is.
 
 ## Languages and plugins
 
@@ -305,11 +305,13 @@ To complete words as you type, load the script for your shell: `eval "$(imp --co
 
 | setting | names |
 | --- | --- |
-| `--root <folder>` | the tree to work on, ahead of `ORIOR_ROOT` |
-| `ORIOR_ROOT` | the tree, ahead of the one the working folder or the program is in |
-| `ORIOR_BASH`, `ORIOR_PYTHON` | the bash and the Python the jobs run with, where the ones on the path are not the ones to use |
-| `ORIOR_NO_REPORTS` | no error reports for this run |
-| `ORIOR_HOME` | tabvla's own folder, for the settings, the plugins and `user.css` |
+| `--root <folder>` | the tree to work on, ahead of `TABVLA_ROOT` |
+| `TABVLA_ROOT` | the tree, ahead of the one the working folder or the program is in |
+| `TABVLA_BASH`, `TABVLA_PYTHON` | the bash and the Python the jobs run with, where the ones on the path are not the ones to use |
+| `TABVLA_NO_REPORTS` | no error reports for this run |
+| `TABVLA_HOME` | tabvla's own folder, for the settings, the plugins and `user.css` |
+
+A variable, a secret or the settings of a tree under the name orior (`ORIOR_HOME`, `.orior/settings.json`) still reads, where tabvla has none.
 
 ## When something goes wrong
 

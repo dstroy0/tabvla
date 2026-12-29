@@ -4,8 +4,8 @@
 #include "unity.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
-#include "ui/cli/src/print/ipp.h"
 #include "text/text.h"
+#include "ui/cli/src/print/ipp.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -109,14 +109,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/print/test_ipp/test_ipp.c");
-  run_test(test_a_message_begins_with_its_version_code_and_id, "test_a_message_begins_with_its_version_code_and_id", 93);
-  run_test(test_a_message_reads_its_code_id_and_counts_back, "test_a_message_reads_its_code_id_and_counts_back", 101);
-  run_test(test_a_message_reads_its_groups_back, "test_a_message_reads_its_groups_back", 111);
-  run_test(test_a_message_reads_its_attributes_back, "test_a_message_reads_its_attributes_back", 121);
-  run_test(test_a_message_reads_its_values_back, "test_a_message_reads_its_values_back", 134);
-  run_test(test_a_messages_document_follows_it, "test_a_messages_document_follows_it", 153);
-  run_test(test_a_messages_memory_is_released_once_it_is_done, "test_a_messages_memory_is_released_once_it_is_done", 159);
-  run_test(test_a_group_is_found_by_its_tag_a_number_is_read_first_and_a_truth_is_put, "test_a_group_is_found_by_its_tag_a_number_is_read_first_and_a_truth_is_put", 172);
+  run_test(test_a_message_begins_with_its_version_code_and_id, "test_a_message_begins_with_its_version_code_and_id", 95);
+  run_test(test_a_message_reads_its_code_id_and_counts_back, "test_a_message_reads_its_code_id_and_counts_back", 103);
+  run_test(test_a_message_reads_its_groups_back, "test_a_message_reads_its_groups_back", 113);
+  run_test(test_a_message_reads_its_attributes_back, "test_a_message_reads_its_attributes_back", 123);
+  run_test(test_a_message_reads_its_values_back, "test_a_message_reads_its_values_back", 136);
+  run_test(test_a_messages_document_follows_it, "test_a_messages_document_follows_it", 155);
+  run_test(test_a_messages_memory_is_released_once_it_is_done, "test_a_messages_memory_is_released_once_it_is_done", 161);
+  run_test(test_a_group_is_found_by_its_tag_a_number_is_read_first_and_a_truth_is_put, "test_a_group_is_found_by_its_tag_a_number_is_read_first_and_a_truth_is_put", 176);
 
   return UNITY_END();
 }

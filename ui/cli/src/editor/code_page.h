@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // code_page.h: the names in a zip read in a code page that the reader chooses. The page comes from the system's own
 // files, as the faces do. Windows keeps each page as C_<number>.NLS in System32, and the C library keeps a charmap in
-// /usr/share/i18n/charmaps. ORIOR_CODE_PAGES names a folder that the call looks in first, for either kind of file.
+// /usr/share/i18n/charmaps. TABVLA_CODE_PAGES names a folder that the call looks in first, for either kind of file.
 // The code only decodes. Tabvla writes UTF-8 alone, and a zip written anew keeps each name's own bytes
 // (code_page.c, archive_names.c)
 #ifndef CODE_PAGE_H

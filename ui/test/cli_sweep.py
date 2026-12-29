@@ -227,7 +227,7 @@ class CliSweeper:
         self.shots.mkdir()
         self.window = isolated.Window(self.out, options.display)
         # each impero that the sweep runs writes where its console command got to after what it says
-        self.window.env["ORIOR_TELEMETRY"] = "1"
+        self.window.env["TABVLA_TELEMETRY"] = "1"
         self.telemetry_on()
         self.records = []
         # each way's span of window.log after the command line's: the way, and the bytes it began and ended at

@@ -5,8 +5,8 @@
 //
 // A read is a bounded job of the jobs' ring of threads.c. It runs docker or kubectl, and keeps each container or pod as
 // a record of fixed bytes. A text past its bytes keeps its record out of the list, and the status line counts it. The
-// job pushes its list on a ticket ring and wakes the view's thread, and the step takes the list. ORIOR_DOCKER and
-// ORIOR_KUBECTL name other programs, with words of their own before the tool's.
+// job pushes its list on a ticket ring and wakes the view's thread, and the step takes the list. TABVLA_DOCKER and
+// TABVLA_KUBECTL name other programs, with words of their own before the tool's.
 //
 // A start, a stop or a restart runs in the same job, and the list comes again after it. A row's menu acts on its
 // container or pod: its logs, a command in it, and a terminal in it. It also gives the acts of a container

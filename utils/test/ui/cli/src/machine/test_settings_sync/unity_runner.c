@@ -13,6 +13,7 @@ extern void test_this_machines_own_settings_stay(void);
 extern void test_a_file_reads_back_as_what_was_packed(void);
 extern void test_a_file_that_transfers_no_settings_is_refused(void);
 extern void test_the_repository_reads_back_what_was_sent(void);
+extern void test_a_file_with_the_mark_of_the_second_name_reads(void);
 
 
 /*=======Mock Management=====*/
@@ -92,6 +93,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_repository_reads_back_what_was_sent");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_file_with_the_mark_of_the_second_name_reads");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -103,6 +106,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_file_reads_back_as_what_was_packed, "test_a_file_reads_back_as_what_was_packed", 160);
   run_test(test_a_file_that_transfers_no_settings_is_refused, "test_a_file_that_transfers_no_settings_is_refused", 177);
   run_test(test_the_repository_reads_back_what_was_sent, "test_the_repository_reads_back_what_was_sent", 188);
+  run_test(test_a_file_with_the_mark_of_the_second_name_reads, "test_a_file_with_the_mark_of_the_second_name_reads", 203);
 
   return UNITY_END();
 }

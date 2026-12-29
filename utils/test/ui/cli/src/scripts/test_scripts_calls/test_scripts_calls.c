@@ -79,9 +79,9 @@ void test_a_call_runs_on_the_tree_set_and_on_none_where_none_is_set_or_the_root_
 
 void test_an_address_that_is_no_string_or_not_of_http_is_not_opened(void)
 {
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the address is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the address is not a string\"}", s_answer,
                          entry_answered(calls_browse, EMBED_NULL, "[1]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"file is not http or https\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"file is not http or https\"}", s_answer,
                          entry_answered(calls_browse, EMBED_NULL, "[\"file:///srv/tree/a.txt\"]"));
 }
 
@@ -89,7 +89,7 @@ void test_the_file_on_display_and_the_text_of_a_file_that_no_view_holds_are_null
 {
     CLI_TEST_ASSERT_TEXT("null", s_answer, entry_answered(calls_editor_active, EMBED_NULL, "[]"));
     CLI_TEST_ASSERT_TEXT("null", s_answer, entry_answered(calls_editor_text, EMBED_NULL, "[\"a.txt\"]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the path is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the path is not a string\"}", s_answer,
                          entry_answered(calls_editor_text, EMBED_NULL, "[1]"));
 }
 
@@ -102,7 +102,7 @@ void test_a_path_that_the_trees_gitignore_names_is_ignored_and_another_is_not(vo
     cli_unity_file(tree, ".gitignore", "*.log\n");
     CLI_TEST_ASSERT_TEXT("true", s_answer, entry_answered(calls_git_ignored, tree, path_args(tree, "run.log")));
     CLI_TEST_ASSERT_TEXT("false", s_answer, entry_answered(calls_git_ignored, tree, path_args(tree, "a.txt")));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"no project is open\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"no project is open\"}", s_answer,
                          entry_answered(calls_git_ignored, EMBED_NULL, path_args(tree, "a.txt")));
 }
 
@@ -120,7 +120,7 @@ void test_the_window_takes_the_last_open_once_with_its_place(void)
     TEST_ASSERT_EQUAL_UINT64(0ULL, column);
     TEST_ASSERT_FALSE(EMBED_CALL(cli_scripts_window.opened, CliScriptsWindowCfg, .path_out = path, .line_out = &line,
                                  .column_out = &column));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the path is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the path is not a string\"}", s_answer,
                          entry_answered(calls_open, EMBED_NULL, "[3]"));
 }
 
@@ -156,13 +156,13 @@ void test_a_plugins_marks_read_in_the_order_of_their_lines_and_no_marks_take_the
 
 void test_marks_of_no_array_or_of_no_whole_line_or_of_a_text_past_the_bound_are_refused(void)
 {
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the path is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the path is not a string\"}", s_answer,
                          entry_answered(calls_marks_set, EMBED_NULL, "[1,[]]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the marks are not an array\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the marks are not an array\"}", s_answer,
                          entry_answered(calls_marks_set, EMBED_NULL, "[\"src/m.c\",1]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"a mark's line is not a whole number\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"a mark's line is not a whole number\"}", s_answer,
                          entry_answered(calls_marks_set, EMBED_NULL, "[\"src/m.c\",[{\"text\":\"a\"}]]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"a mark's text is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"a mark's text is not a string\"}", s_answer,
                          entry_answered(calls_marks_set, EMBED_NULL, "[\"src/m.c\",[{\"line\":1,\"text\":2}]]"));
     VerbaLinea args = {s_args, EMBED_SIZEOF(s_args), 0ULL};
     mmgr_line_put(&args, "[\"src/m.c\",[{\"line\":1,\"text\":\"");
@@ -172,7 +172,7 @@ void test_marks_of_no_array_or_of_no_whole_line_or_of_a_text_past_the_bound_are_
     }
     mmgr_line_put(&args, "\"}]]");
     TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&args));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"a mark's text is too long\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"a mark's text is too long\"}", s_answer,
                          entry_answered(calls_marks_set, EMBED_NULL, s_args));
     TEST_ASSERT_EQUAL_UINT(0u, marks_counted(0ULL, 100ULL));
 }
@@ -199,13 +199,13 @@ void test_the_window_takes_a_plugins_badge_and_accent_once_and_a_chrome_of_neith
 
 void test_a_chrome_of_no_object_or_of_a_badge_of_no_string_or_of_no_color_is_refused(void)
 {
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the chrome is not an object\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the chrome is not an object\"}", s_answer,
                          entry_answered(calls_chrome_set, EMBED_NULL, "[\"badge\"]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the badge is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the badge is not a string\"}", s_answer,
                          entry_answered(calls_chrome_set, EMBED_NULL, "[{\"badge\":1}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the accent is not a color as #rrggbb or #rrggbbaa\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the accent is not a color as #rrggbb or #rrggbbaa\"}", s_answer,
                          entry_answered(calls_chrome_set, EMBED_NULL, "[{\"accent\":\"red\"}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the accent is not a color as #rrggbb or #rrggbbaa\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the accent is not a color as #rrggbb or #rrggbbaa\"}", s_answer,
                          entry_answered(calls_chrome_set, EMBED_NULL, "[{\"accent\":\"#12345\"}]"));
 }
 
@@ -291,22 +291,22 @@ void test_a_second_panel_goes_on_display_a_choice_moves_it_and_a_hide_puts_the_o
 void test_a_panel_of_a_member_of_the_wrong_type_or_past_its_bound_is_refused_and_shows_nothing(void)
 {
     (void)cli_scripts_panels_step();
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the id is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the id is not a string\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[1,{}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the panel is not an object\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the panel is not an object\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",1]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the title is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the title is not a string\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",{\"title\":1}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the rows are not an array\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the rows are not an array\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",{\"rows\":{}}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the tab is not an object\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the tab is not an object\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",{\"tabs\":[1]}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the command is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the command is not a string\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",{\"actions\":[{\"command\":2}]}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"a row's type is not heading, item or field\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"a row's type is not heading, item or field\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",{\"rows\":[{\"type\":\"other\"}]}]"));
     CLI_TEST_ASSERT_TEXT(
-        "{\"oriorError\":\"too many tabs\"}", s_answer,
+        "{\"tabvlaError\":\"too many tabs\"}", s_answer,
         entry_answered(calls_panels_show, EMBED_NULL, "[\"p\",{\"tabs\":[{},{},{},{},{},{},{},{},{}]}]"));
     VerbaLinea args = {s_args, EMBED_SIZEOF(s_args), 0ULL};
     mmgr_line_put(&args, "[\"p\",{\"rows\":[{\"value\":\"");
@@ -316,7 +316,7 @@ void test_a_panel_of_a_member_of_the_wrong_type_or_past_its_bound_is_refused_and
     }
     mmgr_line_put(&args, "\"}]}]");
     TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&args));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the value is too long\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the value is too long\"}", s_answer,
                          entry_answered(calls_panels_show, EMBED_NULL, s_args));
     TEST_ASSERT_EQUAL_UINT(0u, cli_scripts_panels_count());
     TEST_ASSERT_EQUAL_UINT(0u, cli_scripts_panels_step());
@@ -455,18 +455,18 @@ static void served_once(void *context)
 
 void test_a_request_of_no_object_or_of_a_field_of_the_wrong_type_is_refused(void)
 {
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the request is not an object\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the request is not an object\"}", s_answer,
                          entry_answered(calls_net_request, EMBED_NULL, "[\"http://h/\"]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the address is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the address is not a string\"}", s_answer,
                          entry_answered(calls_net_request, EMBED_NULL, "[{\"method\":\"GET\"}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"The request has no method\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"The request has no method\"}", s_answer,
                          entry_answered(calls_net_request, EMBED_NULL, "[{\"url\":\"http://h/\",\"method\":1}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the body is not a string\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the body is not a string\"}", s_answer,
                          entry_answered(calls_net_request, EMBED_NULL, "[{\"url\":\"http://h/\",\"body\":{}}]"));
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"the headers are not an object\"}", s_answer,
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"the headers are not an object\"}", s_answer,
                          entry_answered(calls_net_request, EMBED_NULL, "[{\"url\":\"http://h/\",\"headers\":[]}]"));
     CLI_TEST_ASSERT_TEXT(
-        "{\"oriorError\":\"a header's value is not a string\"}", s_answer,
+        "{\"tabvlaError\":\"a header's value is not a string\"}", s_answer,
         entry_answered(calls_net_request, EMBED_NULL, "[{\"url\":\"http://h/\",\"headers\":{\"A\":1}}]"));
 }
 
@@ -489,7 +489,7 @@ void test_a_request_off_the_network_is_refused_with_what_it_was_for(void)
     const unsigned long long length =
         entry_answered(calls_net_request, EMBED_NULL, "[{\"url\":\"http://example.invalid/x\",\"method\":\"POST\"}]");
     EMBED_CALL(machine_net.disable, NetCfg, .off = 0);
-    CLI_TEST_ASSERT_TEXT("{\"oriorError\":\"impero is blocked from the network, and a POST request did not reach "
+    CLI_TEST_ASSERT_TEXT("{\"tabvlaError\":\"impero is blocked from the network, and a POST request did not reach "
                          "http://example.invalid/x: Preferences or Help, Network, lets it on\"}",
                          s_answer, length);
 }

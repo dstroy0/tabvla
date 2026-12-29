@@ -459,7 +459,7 @@ int files_write_part(const FilesRootPathCfg *args)
     mmgr_line_put(&line, parent);
     mmgr_line_put(&line, "/.");
     mmgr_line_put(&line, name);
-    mmgr_line_put(&line, ".orior-part");
+    mmgr_line_put(&line, ".tabvla-part");
     unsigned long long has = 0ULL;
     if ((mmgr_line_finish(&line) == 0ULL) ||
         ((args->at != 0ULL) &&

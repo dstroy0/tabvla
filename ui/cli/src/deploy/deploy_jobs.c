@@ -111,7 +111,7 @@ void command_line_deploy_jobs(const CatalogRootCfg *args)
                    .second = "replace them", .third = EMBED_NULL);
         EMBED_CALL(jobs_choice, DeployJobsCtx, .catalog = args->catalog, .key = "gone there", .first = "retain them",
                    .second = "delete them", .third = EMBED_NULL);
-        EMBED_CALL(catalog_text_program.step, CatalogTextProgramCfg, .catalog = args->catalog, .program = PROGRAM_ORIOR,
+        EMBED_CALL(catalog_text_program.step, CatalogTextProgramCfg, .catalog = args->catalog, .program = PROGRAM_IMPERO,
                    .text = EMBED_NULL, .tool_program = EMBED_NULL, .system = 0);
         EMBED_CALL(command_line_catalog_type.arg, CatalogTypeCfg, .catalog = args->catalog, .type_u32 = ARG_LIT,
                    .a = "deploy", .b = EMBED_NULL, .c = EMBED_NULL, .d = EMBED_NULL, .separated = 0);

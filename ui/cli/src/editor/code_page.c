@@ -501,7 +501,7 @@ EMBED_INLINE unsigned int *code_page_charmap(const CodePageCtx *args)
 }
 
 // The file of the page that `word` names, into `path_out`: C_<number>.NLS, else the charmap gzipped, else the charmap
-// as text. The folder of ORIOR_CODE_PAGES comes first, then System32, then the C library's charmaps. 1 where one is
+// as text. The folder of TABVLA_CODE_PAGES comes first, then System32, then the C library's charmaps. 1 where one is
 // a file, else 0 with the last path into `path_out`
 EMBED_INLINE int code_page_file(const CodePageCtx *args)
 {
@@ -520,7 +520,7 @@ EMBED_INLINE int code_page_file(const CodePageCtx *args)
     mmgr_line_put(&gz_line, ".gz");
     (void)mmgr_line_finish(&gz_line);
     char folders[3][PATH_MAX_LEN] = {{0}, {0}, {0}};
-    (void)EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_CODE_PAGES",
+    (void)EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_CODE_PAGES",
                      .value_out = folders[0], .capacity = PATH_MAX_LEN);
     char windows_folder[PATH_MAX_LEN];
     if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "SystemRoot",

@@ -101,7 +101,7 @@ EMBED_INLINE void shells_reader_shell(void)
     }
     s_start.setting_count = 4u;
     shells_path();
-    if (EMBED_CALL(shells_environment, ShellsCtx, .name = "ORIOR_SHELL"))
+    if (EMBED_CALL(shells_environment, ShellsCtx, .name = "TABVLA_SHELL"))
     {
         return;
     }

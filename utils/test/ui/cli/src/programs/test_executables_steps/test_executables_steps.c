@@ -79,7 +79,7 @@ static const char *steps_read(void)
         const CatalogStep *const one = &s_catalog.step[job->step_first + step];
         mmgr_line_put(&line, (step > 0u) ? "\n[" : "[");
         mmgr_line_put(&line, (one->program == PROGRAM_TOOL)    ? "tool "
-                             : (one->program == PROGRAM_ORIOR) ? "orior"
+                             : (one->program == PROGRAM_IMPERO) ? "tabvla"
                                                                : "created");
         mmgr_line_put(&line, text_of(one->text));
         mmgr_line_put(&line, one->system ? " system]" : "]");
@@ -252,7 +252,7 @@ void test_a_node_bin_builds_with_node_bun_or_deno(void)
 {
     exe_set(TYPE_NPM, "cli", "package.json", "bin/cli.js");
     const char *const read = steps_read();
-    CLI_TEST_ASSERT_CONTAINS("[orior] (11 with node) (0 sea) (0 bin/cli.js) (0 build/exe/cli) (0 module) (18)", read);
+    CLI_TEST_ASSERT_CONTAINS("[tabvla] (11 with node) (0 sea) (0 bin/cli.js) (0 build/exe/cli) (0 module) (18)", read);
     CLI_TEST_ASSERT_CONTAINS("[tool bun] (11 with bun) (0 build) (0 --compile) (0 bin/cli.js) (0 --outfile) "
                              "(0 build/exe/cli) (18)",
                              read);

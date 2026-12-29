@@ -54,7 +54,7 @@ typedef struct CliDebugCtx CliDebugCtx;
 #define CLI_DEBUG_BUILDING 300000ULL
 
 // the name of the breakpoints a step from Python into C sets on the tree's native code
-#define CLI_DEBUG_ACROSS "orior_across"
+#define CLI_DEBUG_ACROSS "tabvla_across"
 
 // An exception the adapter can stop on: its name to the adapter, its label, and whether it is on
 typedef struct

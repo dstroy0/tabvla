@@ -86,8 +86,8 @@ static int spawn_given(const WordsErrMsgCtx *args)
         mmgr_line_put(&line, args->words[at]);
         if (cellul.find(&(CatenaFinitaCfg){.src = args->words[at],
                                            .cap = CLI_UNITY_LENGTH(args->words[at]),
-                                           .other = "orior-kernel-",
-                                           .other_cap = EMBED_SIZEOF("orior-kernel-")}) != EMBED_NULL)
+                                           .other = "tabvla-kernel-",
+                                           .other_cap = EMBED_SIZEOF("tabvla-kernel-")}) != EMBED_NULL)
         {
             (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_connection, .src = args->words[at], .cap = PATH_MAX_LEN});
         }
@@ -403,7 +403,7 @@ void test_a_kernel_starts_its_process_reads_its_ports_and_connects_its_sockets(v
     TEST_ASSERT_EQUAL_STRING("Python 3", jupyter_display_name(&(JupyterCfg){.kernel_read = kernel}));
     // the words, the connection file named in them, and the readers of the log and of the three sockets
     TEST_ASSERT_TRUE(holds(s_words, "|ipykernel|-f|"));
-    TEST_ASSERT_TRUE(holds(s_words, "orior-kernel-"));
+    TEST_ASSERT_TRUE(holds(s_words, "tabvla-kernel-"));
     TEST_ASSERT_EQUAL_STRING(" r3 r4 DEALER DEALER SUB r0 r1 r2", s_calls);
     TEST_ASSERT_EQUAL_UINT(16u, (unsigned int)CLI_UNITY_LENGTH(kernel->session));
     // a reference more and its release leave the kernel running; the last lets it go
@@ -458,9 +458,9 @@ void test_a_spec_with_no_words_has_no_program(void)
 void test_a_connection_file_that_cannot_be_written_names_itself(void)
 {
     // a folder of temporary files that does not exist
-    (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_temporary, .src = "/nonexistent/orior/jupyter", .cap = PATH_MAX_LEN});
+    (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_temporary, .src = "/nonexistent/tabvla/jupyter", .cap = PATH_MAX_LEN});
     TEST_ASSERT_NULL(started());
-    TEST_ASSERT_TRUE(holds(s_why, "/nonexistent/orior/jupyter/orior-kernel-"));
+    TEST_ASSERT_TRUE(holds(s_why, "/nonexistent/tabvla/jupyter/tabvla-kernel-"));
     TEST_ASSERT_TRUE(holds(s_why, ": cannot write it"));
 }
 

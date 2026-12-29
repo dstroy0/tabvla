@@ -52,7 +52,7 @@ void cli_binary_report_print(const CliBinaryReportCfg *args)
 {
     // each way that the reader finds a library, and the catalog ID of its sentence
     static const char *const s_found[CLI_FOUND_MISSING + 1u] = {
-        [CLI_FOUND_ORIOR_PATH] = "binary-report.found-impero-path",
+        [CLI_FOUND_TABVLA_PATH] = "binary-report.found-impero-path",
         [CLI_FOUND_SYSTEM_PATH] = "binary-report.found-system-path",
         [CLI_FOUND_MISSING] = "binary-report.not-found",
         [CLI_FOUND_DEBUG_RUNTIME] = "binary-report.debug-runtime",
@@ -91,14 +91,14 @@ typedef struct
 } CliBinaryPrintCell;
 
 // cli_binary_print, working in `cell`
-static int cli_binary_print_with(const CliBinaryPathOriorPathCountCfg *args, CliBinaryPrintCell *cell)
+static int cli_binary_print_with(const CliBinaryPathTabvlaPathCountCfg *args, CliBinaryPrintCell *cell)
 {
     QuerySink sink = args->sink;
     char err_buf[PATH_MAX_LEN];
     VerbaLinea err_msg = {err_buf, EMBED_SIZEOF(err_buf), 0ULL};
     const int read =
-        EMBED_CALL(cli_binary_path_orior_path.read, CliBinaryPathOriorPathCfg, .path = args->path,
-                   .orior_path = args->orior_path, .count = args->count, .report = &cell->report, .err_msg = &err_msg);
+        EMBED_CALL(cli_binary_path_tabvla_path.read, CliBinaryPathTabvlaPathCfg, .path = args->path,
+                   .tabvla_path = args->tabvla_path, .count = args->count, .report = &cell->report, .err_msg = &err_msg);
     if (read)
     {
         EMBED_CALL(cli_binary_report.report_print, CliBinaryReportCfg, .report_read = &cell->report, .sink = sink);
@@ -106,7 +106,7 @@ static int cli_binary_print_with(const CliBinaryPathOriorPathCountCfg *args, Cli
     return read;
 }
 
-int cli_binary_print(const CliBinaryPathOriorPathCountCfg *args)
+int cli_binary_print(const CliBinaryPathTabvlaPathCountCfg *args)
 {
     CliBinaryPrintCell *const cell = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(*cell), g_executables_owner);
     if (cell == EMBED_NULL)
@@ -146,7 +146,7 @@ int cli_binary_copy_adjacent(const CliBinaryPathCfg *args)
     for (unsigned int at = 0u; at < args->report_read->libraries; at += 1u)
     {
         const CliLibrary *const one = &args->report_read->library[at];
-        if (!one->has_at || ((one->found != CLI_FOUND_ORIOR_PATH) && (one->found != CLI_FOUND_SYSTEM_PATH)))
+        if (!one->has_at || ((one->found != CLI_FOUND_TABVLA_PATH) && (one->found != CLI_FOUND_SYSTEM_PATH)))
         {
             continue;
         }

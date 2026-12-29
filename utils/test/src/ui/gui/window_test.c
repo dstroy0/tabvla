@@ -2488,7 +2488,7 @@ static void pointer_checked(void)
 }
 
 // The sessions that reach other hosts' windows, as text. With none, the list says so, and the window refuses a leave
-// with why. If ORIOR_IMP names a far end of impero's, the check joins it as a host and lists it. It sends a command
+// with why. If TABVLA_IMP names a far end of impero's, the check joins it as a host and lists it. It sends a command
 // that reaches this window itself through its own door, and that answers under the host's name. Then it leaves the
 // host.
 static void sessions_checked(void)
@@ -2498,13 +2498,13 @@ static void sessions_checked(void)
     cli_check(!asked("session-leave", "nobody") && answered_is("no session is open on nobody"),
               "leaving a host with no session is refused with why");
     char imp[PATH_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_IMP",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_IMP",
                     .value_out = imp, .capacity = EMBED_SIZEOF(imp)))
     {
         {
             EngineNote engine_note;
             engine_note_begun(&engine_note);
-            mmgr_line_put(&engine_note.line, "  sessions: no impero is named by ORIOR_IMP, the far end is not checked");
+            mmgr_line_put(&engine_note.line, "  sessions: no impero is named by TABVLA_IMP, the far end is not checked");
             mmgr_line_ch(&engine_note.line, '\n');
             engine_note_written(&engine_note);
         }
@@ -4005,9 +4005,9 @@ static void view_checked(void)
             containers = (int)at;
         }
     }
-    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_KUBECTL",
+    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_KUBECTL",
                          .value = "/check/no-kubectl-here"),
-              "ORIOR_KUBECTL names a program that is not there");
+              "TABVLA_KUBECTL names a program that is not there");
     static const char *const s_pods[1] = {"pods"};
     static const char *const s_boats[1] = {"boats"};
     CliContainersPaneStatus containers_status;
@@ -5166,11 +5166,11 @@ static void view_thread_checked(void)
         "the caption gives way to a client rectangle over it, and a pixel on neither is the client");
 
     char home_before[PATH_MAX_LEN] = {0};
-    (void)EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_HOME",
+    (void)EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_HOME",
                      .value_out = home_before, .capacity = EMBED_SIZEOF(home_before));
     char home[PATH_MAX_LEN];
     cli_check_folder("window_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     const WindowArea monitor = {0, 0, 1920u, 1080u};
     WindowPosition place = {0};
     cli_check(
@@ -5196,7 +5196,7 @@ static void view_thread_checked(void)
     cli_check(
         !cli_view_place_saved(&(CliViewThreadCfg){.root = s_root, .areas = &monitor, .count = 1u, .place = &place}),
         "a place below the least size is not put back");
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home_before);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home_before);
 }
 
 // Go to Definition opens the declaration's file at its line. Find All References lists the references by file in the
@@ -5404,12 +5404,12 @@ static void hover_checked(void)
     key_pressed("Escape");
 }
 
-// Return whether the check named `name` runs. Every check runs if ORIOR_WINDOW_CHECKS has no value. Otherwise those it
+// Return whether the check named `name` runs. Every check runs if TABVLA_WINDOW_CHECKS has no value. Otherwise those it
 // names run, separated by commas.
 static int check_wanted(const char *name)
 {
     char named[PATH_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_WINDOW_CHECKS",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_WINDOW_CHECKS",
                     .value_out = named, .capacity = EMBED_SIZEOF(named)) ||
         (named[0] == '\0'))
     {
@@ -5432,7 +5432,7 @@ static int check_wanted(const char *name)
     return 0;
 }
 
-// A check of the window after its start, by the name ORIOR_WINDOW_CHECKS selects it by
+// A check of the window after its start, by the name TABVLA_WINDOW_CHECKS selects it by
 typedef struct
 {
     const char *name;
@@ -5767,7 +5767,7 @@ int program_main(int word_count, char **words)
     file_written("sym/cube.c", "#include \"cube.h\"\nint cube(int side)\n{\n    return side * side * side;\n}\n");
     file_written("sym/sides.c",
                  "#include \"cube.h\"\nint total(int n)\n{\n    int w = cube(n) + 4;\n    return w + cube(1);\n}\n");
-    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_ROOT", .value = s_root),
+    cli_check(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_ROOT", .value = s_root),
               "the tree is set");
     char error_text[ERR_MSG_MAX_LEN];
     VerbaLinea why = {error_text, EMBED_SIZEOF(error_text), 0ULL};

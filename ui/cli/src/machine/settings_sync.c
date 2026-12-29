@@ -489,6 +489,16 @@ typedef struct
     CliSettingsSyncWorkState work_state;
 } CliSettingsSyncReadCell;
 
+// whether the member `name` of the object `root` reads `mark`, as each file of exported settings has it
+static int settings_sync_marked(const Json *json, unsigned int root, const char *name, const char *mark)
+{
+    const char *const read = EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = json,
+                                        .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
+                                                           .json_read = json, .object = root, .name = name),
+                                        .length_pointer = EMBED_NULL);
+    return (read != EMBED_NULL) && cellul.eq(&(CatenaFinitaCfg){.src = read, .other = mark, .cap = POOL_BYTES});
+}
+
 // cli_settings_sync_read, working in `cell`
 static int cli_settings_sync_read_with(const CliSettingsSyncFromCfg *args, CliSettingsSyncReadCell *cell)
 {
@@ -554,15 +564,12 @@ static int cli_settings_sync_read_with(const CliSettingsSyncFromCfg *args, CliSe
                    .text = (const char *)bytes, .size = size, .nodes_more = 0u, .text_more = 0ULL, .err_msg = &unread,
                    .owner = g_machine_owner);
     g_platform_guard->buf_release((void *)(embed_word)bytes, g_machine_owner);
-    const char *const mark =
-        EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = &cell->work_state.json,
-                   .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
-                                      .json_read = &cell->work_state.json, .object = root, .name = "orior"),
-                   .length_pointer = EMBED_NULL);
+    const int marked =
+        settings_sync_marked(&cell->work_state.json, root, "tabvla", CLI_SETTINGS_SYNC_MARK) ||
+        settings_sync_marked(&cell->work_state.json, root, PROGRAM_NAME_ALSO, CLI_SETTINGS_SYNC_MARK_ALSO);
     const unsigned int files = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
                                           .json_read = &cell->work_state.json, .object = root, .name = "files");
-    int read = (root != JSON_NONE) && (mark != EMBED_NULL) &&
-               (cellul.eq(&(CatenaFinitaCfg){.src = mark, .other = CLI_SETTINGS_SYNC_MARK, .cap = POOL_BYTES})) &&
+    int read = (root != JSON_NONE) && marked &&
                EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg, .json_read = &cell->work_state.json,
                           .node = files, .type = CFG_JSON_OBJECT);
     for (unsigned int member = read ? cell->work_state.json.node[files].first : JSON_NONE; member != JSON_NONE;

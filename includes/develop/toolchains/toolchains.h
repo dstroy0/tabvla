@@ -7,7 +7,7 @@
 // added. Also toolchains_chosen.c stores the folders that the reader chose, toolchains_path.c makes the PATH,
 // toolchains_own.c changes the reader's own PATH, and toolchains_find.c finds each tool
 //
-// The code finds a tool in this order: the program that its variable names, such as ORIOR_PYTHON, then the reader's
+// The code finds a tool in this order: the program that its variable names, such as TABVLA_PYTHON, then the reader's
 // folder for it. Then the PATH, then its usual install folders. On Windows, the PATH that the code reads is what the
 // registry stores now, the system's and the reader's. That comes ahead of the PATH that the program started with. Thus
 // a folder that the reader added since shows without a new start of the program. The code passes over a program in a

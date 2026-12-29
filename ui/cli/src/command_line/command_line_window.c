@@ -179,14 +179,14 @@ static void window_watch_take(const CliWatchBatchCfg *args)
     g_platform_guard->buf_release(cell, g_command_line_owner);
 }
 
-// The remote mode begun where ORIOR_REMOTE names a far tree as `user@host:folder`, `docker:container:folder`,
+// The remote mode begun where TABVLA_REMOTE names a far tree as `user@host:folder`, `docker:container:folder`,
 // `wsl:distribution:folder` or `local:folder`. The window's tree is then that folder, and the far imp holds it open.
-// ORIOR_REMOTE_IMP names the far imp, and `imp` is its name where it names none. 1 where the mode began, and 0 where
-// ORIOR_REMOTE names none or the mode did not begin, with why written
+// TABVLA_REMOTE_IMP names the far imp, and `imp` is its name where it names none. 1 where the mode began, and 0 where
+// TABVLA_REMOTE names none or the mode did not begin, with why written
 static int window_remote_begun(VerbaLinea *err_msg)
 {
     char named[PATH_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_REMOTE",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_REMOTE",
                     .value_out = named, .capacity = EMBED_SIZEOF(named)))
     {
         return 0;
@@ -212,7 +212,7 @@ static int window_remote_begun(VerbaLinea *err_msg)
     // the '@' that chr found is inside the name, past its start
     mmgr_line_put_n(&user_line, address.name, ssh ? (unsigned long long)(at - address.name) : 0ULL);
     char program[PATH_MAX_LEN];
-    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_REMOTE_IMP",
+    if (!EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_REMOTE_IMP",
                     .value_out = program, .capacity = EMBED_SIZEOF(program)))
     {
         (void)cellul.copy(&(CatenaFinitaCfg){.dst = program, .src = "imp", .cap = EMBED_SIZEOF(program)});

@@ -65,7 +65,7 @@ void test_a_palette_color_set_is_written_into_the_readers_copy_of_the_plugin(voi
 {
     char home[PATH_MAX_LEN];
     cli_unity_folder("plugins_palette_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     TEST_ASSERT_TRUE(EMBED_CALL(plugins_id_name_value.palette_set, PluginsIdNameValueCfg, .id = "c", .name = "keyword",
                                 .value = "#11223344"));
     VerbaLinea colors = {s_out, EMBED_SIZEOF(s_out), 0ULL};

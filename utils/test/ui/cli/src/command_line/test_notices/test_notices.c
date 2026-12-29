@@ -168,7 +168,7 @@ void test_focus_stops_every_notice_until_it_ends(void)
 
 void test_silence_puts_a_type_away_for_good_and_show_again_brings_it_back(void)
 {
-    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME",
+    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME",
                                 .value = "build/harness/notices_home"));
     notices_rested();
     key_pressed("Ctrl+S");
@@ -190,7 +190,7 @@ void test_silence_puts_a_type_away_for_good_and_show_again_brings_it_back(void)
 
 void test_the_types_put_away_are_listed_one_a_line_and_none_where_none_is(void)
 {
-    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME",
+    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME",
                                 .value = "build/harness/notices_home"));
     notices_rested();
     notices_show_again(&(NoticesCfg){.type = "Formatted # places."});
@@ -217,7 +217,7 @@ void test_the_types_put_away_are_restored_from_the_folders_entries(void)
     char folder[PATH_MAX_LEN];
     char why[256];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME",
+    TEST_ASSERT_TRUE(EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME",
                                 .value = "build/harness/notices_home"));
     notices_rested();
     cli_unity_folder("notices_state", folder);

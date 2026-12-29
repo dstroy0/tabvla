@@ -20,7 +20,7 @@ async function boundServer() {
     return { failed: "The tree is bound to no project: bind it through SonarQube: Connections and Bindings first" };
   }
   const base = one.cloud ? cloudBase(one.region) : one.serverUrl;
-  const token = (await orior.secrets.read(tokenKey(one)).catch(() => null)) ?? "";
+  const token = (await tabvla.secrets.read(tokenKey(one)).catch(() => null)) ?? "";
   return { one, base, token, projectKey: project.projectKey, organization: one.cloud ? one.organizationKey : null };
 }
 
@@ -29,7 +29,7 @@ async function serverAsked(server, path, params) {
   const query = Object.entries({ ...(server.organization ? { organization: server.organization } : {}), ...params })
     .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`)
     .join("&");
-  const answer = await orior.net.request({
+  const answer = await tabvla.net.request({
     url: `${server.base}/api/${path}?${query}`,
     method: "GET",
     headers: server.token ? { Authorization: `Bearer ${server.token}` } : {},
@@ -151,6 +151,6 @@ onPressed("duplication-refresh", () => drawDuplications());
 onPressed("duplication-open", async (value) => {
   const block = sonar.duplications?.[Number(value?.group)]?.[Number(value?.which)];
   if (block) {
-    await orior.open(block.path, block.from, 1);
+    await tabvla.open(block.path, block.from, 1);
   }
 });

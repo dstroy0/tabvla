@@ -207,10 +207,10 @@ unsigned long long runner_lines_read(const RunnerLinesIndexCfg *args)
     return line.length;
 }
 
-// The bash that runs the tree's scripts: the one ORIOR_BASH or Toolchains names, else the one the system offers
+// The bash that runs the tree's scripts: the one TABVLA_BASH or Toolchains names, else the one the system offers
 int runner_bash(const RunnerNameCfg *args)
 {
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_BASH",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_BASH",
                    .value_out = args->path, .capacity = PATH_MAX_LEN) ||
         EMBED_CALL(toolchains_id_path.chosen_program, ToolchainsIdPathCfg, .id = "bash", .path = args->path))
     {
@@ -221,7 +221,7 @@ int runner_bash(const RunnerNameCfg *args)
 
 void runner_python(const RunnerNameCfg *args)
 {
-    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_PYTHON",
+    if (EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "TABVLA_PYTHON",
                    .value_out = args->path, .capacity = PATH_MAX_LEN) ||
         EMBED_CALL(toolchains_id_path.chosen_program, ToolchainsIdPathCfg, .id = "python", .path = args->path))
     {

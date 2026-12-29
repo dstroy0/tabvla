@@ -245,7 +245,7 @@ void test_clangd_is_input_the_written_folder(void)
 {
     char folder[PATH_MAX_LEN];
     cmake_refreshed();
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_cmake_dir, .relative = "build/orior", .joined = folder);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_cmake_dir, .relative = "build/tabvla", .joined = folder);
     TEST_ASSERT_TRUE(s_cmake.has_folder);
     TEST_ASSERT_EQUAL_STRING(folder, s_cmake.folder);
 }

@@ -6,7 +6,7 @@
 //
 // Its cases come from the first suites test_scripts and test_scripts_server.
 //
-// test_scripts.c: the hosts of the script plugins, with a plugin of the test's own in a fresh ORIOR_HOME. An ask starts
+// test_scripts.c: the hosts of the script plugins, with a plugin of the test's own in a fresh TABVLA_HOME. An ask starts
 // the host and answers. The state that the plugin keeps comes back after a stop, and an unknown command fails. A
 // command gets the fields of its ask, and an empty object where the ask has none.
 //
@@ -39,27 +39,27 @@
 // A secret kept and then read, a secret forgotten and then read, and a secret of a key that secrets does not list. The
 // plugin's own settings read, written and read again. Each call answers what it got, or 'refused'
 static const char s_code[] =
-    "let count = orior.state?.count ?? 0;\n"
-    "orior.commands.on('count', (value) => { count += Number(value ?? 1); return { count }; });\n"
+    "let count = tabvla.state?.count ?? 0;\n"
+    "tabvla.commands.on('count', (value) => { count += Number(value ?? 1); return { count }; });\n"
     "const tried = async (call) => { try { return await call(); } catch (error) { return 'refused'; } };\n"
-    "orior.commands.on('read', () => tried(() => orior.files.read('a.txt')));\n"
-    "orior.commands.on('readUnlisted', () => tried(() => orior.files.read('b.txt')));\n"
-    "orior.commands.on('write', () => tried(async () => { await orior.files.write('out/c.txt', 'made'); "
+    "tabvla.commands.on('read', () => tried(() => tabvla.files.read('a.txt')));\n"
+    "tabvla.commands.on('readUnlisted', () => tried(() => tabvla.files.read('b.txt')));\n"
+    "tabvla.commands.on('write', () => tried(async () => { await tabvla.files.write('out/c.txt', 'made'); "
     "return 'written'; }));\n"
-    "orior.commands.on('files', async () => (await orior.tree.files()).sort());\n"
-    "orior.commands.on('relative', (path) => orior.tree.relative(path));\n"
-    "orior.commands.on('fields', (value, fields) => ({ value, fields }));\n"
-    "orior.commands.on('store', (value) => tried(async () => { await orior.secrets.write('token', value); "
-    "return orior.secrets.read('token'); }));\n"
-    "orior.commands.on('forget', () => tried(async () => { await orior.secrets.write('token', null); "
-    "return orior.secrets.read('token'); }));\n"
-    "orior.commands.on('storeUnlisted', () => tried(() => orior.secrets.write('other', 'kept')));\n"
-    "orior.commands.on('settings', async (value) => { const before = await orior.settings.read(); "
-    "await orior.settings.write(value); return [before, await orior.settings.read()]; });\n"
-    "orior.commands.on('grow', () => { const all = []; for (;;) { all.push(new Array(1 << 20).fill(all.length)); } "
+    "tabvla.commands.on('files', async () => (await tabvla.tree.files()).sort());\n"
+    "tabvla.commands.on('relative', (path) => tabvla.tree.relative(path));\n"
+    "tabvla.commands.on('fields', (value, fields) => ({ value, fields }));\n"
+    "tabvla.commands.on('store', (value) => tried(async () => { await tabvla.secrets.write('token', value); "
+    "return tabvla.secrets.read('token'); }));\n"
+    "tabvla.commands.on('forget', () => tried(async () => { await tabvla.secrets.write('token', null); "
+    "return tabvla.secrets.read('token'); }));\n"
+    "tabvla.commands.on('storeUnlisted', () => tried(() => tabvla.secrets.write('other', 'kept')));\n"
+    "tabvla.commands.on('settings', async (value) => { const before = await tabvla.settings.read(); "
+    "await tabvla.settings.write(value); return [before, await tabvla.settings.read()]; });\n"
+    "tabvla.commands.on('grow', () => { const all = []; for (;;) { all.push(new Array(1 << 20).fill(all.length)); } "
     "});\n"
-    "orior.commands.on('spawn', (program) => new Promise((resolve) => {\n"
-    "  const child = orior.process.spawn(program, ['-e', 'process.stdin.pipe(process.stdout)']);\n"
+    "tabvla.commands.on('spawn', (program) => new Promise((resolve) => {\n"
+    "  const child = tabvla.process.spawn(program, ['-e', 'process.stdin.pipe(process.stdout)']);\n"
     "  let out = '';\n"
     "  child.stdout.on('data', (piece) => { out += piece; });\n"
     "  child.on('error', () => resolve('refused'));\n"
@@ -67,8 +67,8 @@ static const char s_code[] =
     "  child.stdin.write('ping');\n"
     "  child.stdin.end();\n"
     "}));\n"
-    "orior.commands.on('spawnChild', (program) => new Promise((resolve) => {\n"
-    "  const child = orior.process.spawn(program, ['-e', \"try { "
+    "tabvla.commands.on('spawnChild', (program) => new Promise((resolve) => {\n"
+    "  const child = tabvla.process.spawn(program, ['-e', \"try { "
     "require('child_process').execFileSync(process.execPath, "
     "['-e', '0']); process.stdout.write('ran'); } catch (error) { process.stdout.write('refused'); }\"]);\n"
     "  let out = '';\n"
@@ -77,7 +77,8 @@ static const char s_code[] =
     "  child.on('close', (code) => resolve(out + ':' + code));\n"
     "  child.stdin.end();\n"
     "}));\n"
-    "orior.saveState(() => ({ count }));\n";
+    "orior.commands.on('second', () => orior === tabvla);\n"
+    "tabvla.saveState(() => ({ count }));\n";
 
 static const char s_manifest[] =
     "{\"id\": \"counter\", \"name\": \"Counter\", \"version\": \"1.0.0\", \"type\": \"script\", "
@@ -87,8 +88,8 @@ static const char s_manifest[] =
 // A second plugin of one second for an ask. It counts its asks and does not keep the count. Its ask 'hang' never
 // answers
 static const char s_stuck_code[] = "let asks = 0;\n"
-                                   "orior.commands.on('asks', () => { asks += 1; return asks; });\n"
-                                   "orior.commands.on('hang', () => new Promise(() => {}));\n";
+                                   "tabvla.commands.on('asks', () => { asks += 1; return asks; });\n"
+                                   "tabvla.commands.on('hang', () => new Promise(() => {}));\n";
 
 static const char s_stuck_manifest[] =
     "{\"id\": \"stuck\", \"name\": \"Stuck\", \"version\": \"1.0.0\", \"type\": \"script\", "
@@ -120,7 +121,7 @@ static void file_written(const char *folder, const char *name, const char *text)
                              name);
 }
 
-// the plugin written once in a fresh ORIOR_HOME
+// the plugin written once in a fresh TABVLA_HOME
 static void counter_written(void)
 {
     if (s_written)
@@ -129,7 +130,7 @@ static void counter_written(void)
     }
     char home[PATH_MAX_LEN];
     cli_unity_folder("scripts_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     file_written(home, "plugins/counter/plugin.json", s_manifest);
     file_written(home, "plugins/counter/plugin.js", s_code);
     file_written(home, "plugins/stuck/plugin.json", s_stuck_manifest);
@@ -481,15 +482,15 @@ static const char s_server[] =
 // of opens, and the server stopped
 static const char scripts_server_s_code[] =
     "let result = null;\n"
-    "orior.server.on('echo/client_request', (params) => ({ value: params.value }));\n"
-    "orior.server.on('echo/result', (params) => { result = params; return null; });\n"
-    "orior.commands.on('start', async () => { await orior.server.start({ option: 1 }, []); return 'started'; });\n"
-    "orior.commands.on('params', (value) => orior.server.request('echo/params', value));\n"
-    "orior.commands.on('request_client', async (value) => {\n"
-    "  await orior.server.notify('echo/request_client', value); return 'notified'; });\n"
-    "orior.commands.on('result', () => result);\n"
-    "orior.commands.on('opened', () => orior.server.request('echo/opened', null));\n"
-    "orior.commands.on('stop', async () => { await orior.server.stop(); return 'stopped'; });\n";
+    "tabvla.server.on('echo/client_request', (params) => ({ value: params.value }));\n"
+    "tabvla.server.on('echo/result', (params) => { result = params; return null; });\n"
+    "tabvla.commands.on('start', async () => { await tabvla.server.start({ option: 1 }, []); return 'started'; });\n"
+    "tabvla.commands.on('params', (value) => tabvla.server.request('echo/params', value));\n"
+    "tabvla.commands.on('request_client', async (value) => {\n"
+    "  await tabvla.server.notify('echo/request_client', value); return 'notified'; });\n"
+    "tabvla.commands.on('result', () => result);\n"
+    "tabvla.commands.on('opened', () => tabvla.server.request('echo/opened', null));\n"
+    "tabvla.commands.on('stop', async () => { await tabvla.server.stop(); return 'stopped'; });\n";
 
 static int scripts_server_s_written;
 
@@ -518,7 +519,7 @@ static void scripts_server_file_written(const char *folder, const char *name, co
                              name);
 }
 
-// The plugin and its server written once in a fresh ORIOR_HOME. Its plugin.json names Node by its whole path, and the
+// The plugin and its server written once in a fresh TABVLA_HOME. Its plugin.json names Node by its whole path, and the
 // server's program by its whole path in the tree
 static void echoer_written(void)
 {
@@ -533,7 +534,7 @@ static void echoer_written(void)
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     cli_unity_folder("scripts_server_home", home);
     cli_unity_folder("scripts_server_tree", scripts_server_s_tree);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
     TEST_ASSERT_TRUE_MESSAGE(EMBED_CALL(executables_tool.program, ExecutablesToolCfg, .tool = "node", .name = "node",
                                         .path = node, .err_msg = &err_msg),
                              "node is found");
@@ -707,4 +708,10 @@ void tearDown(void)
     {
         scripts_server_tear_down();
     }
+}
+
+void test_a_plugin_that_names_the_calls_orior_has_the_same_calls(void)
+{
+    TEST_ASSERT_TRUE_MESSAGE(counter_asked("second", "null"), s_why);
+    TEST_ASSERT_EQUAL_STRING("true", s_answer);
 }

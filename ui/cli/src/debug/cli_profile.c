@@ -19,7 +19,7 @@
 static const char s_shim[] =
     "\n"
     "import json, os, runpy, sys, threading, time, traceback\n"
-    "MARK = \"\\x1eorior-profile \"\n"
+    "MARK = \"\\x1etabvla-profile \"\n"
     "EVERY = 0.005\n"
     "SEND = 0.5\n"
     "root = os.path.normcase(os.path.abspath(os.getcwd() if sys.argv[1] == \"-\" else sys.argv[1]))\n"
@@ -165,7 +165,7 @@ typedef struct
 #define CLI_PROFILE_LINE_FIRST 4096ULL
 
 // The start of the lines the shim writes its counts on
-#define CLI_PROFILE_MARK "\x1eorior-profile "
+#define CLI_PROFILE_MARK "\x1etabvla-profile "
 
 // The profiles in their places, and the stamp of each place's grant. The holder of a place alone reads and writes its
 // profile and its stamp

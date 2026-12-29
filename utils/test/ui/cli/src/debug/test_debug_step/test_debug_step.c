@@ -387,11 +387,11 @@ void test_tabvla_s_script_is_written_and_imported_once(void)
     TEST_ASSERT_TRUE(scripted());
     char script[PATH_MAX_LEN];
     char folder[PATH_MAX_LEN];
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_temporary, .relative = "orior-lldb", .joined = folder);
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "orior_lldb.py", .joined = script);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_temporary, .relative = "tabvla-lldb", .joined = folder);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "tabvla_lldb.py", .joined = script);
     TEST_ASSERT_TRUE(EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = script));
     CLI_TEST_ASSERT_CONTAINS("|command|command script import \"", s_said);
-    CLI_TEST_ASSERT_CONTAINS("orior_lldb.py\"", s_said);
+    CLI_TEST_ASSERT_CONTAINS("tabvla_lldb.py\"", s_said);
     TEST_ASSERT_EQUAL_UINT32(1u, EMBED_ATOMIC_LOAD(&s_sessions[2].scripted));
     s_said[0] = '\0';
     TEST_ASSERT_TRUE(scripted());
@@ -409,9 +409,9 @@ void test_a_script_lldb_does_not_import_leaves_the_session_unscripted(void)
 void test_a_script_whose_folder_or_file_cannot_be_made_says_where(void)
 {
     // a file where the script's folder goes
-    cli_unity_file(s_temporary, "orior-lldb", "a file");
+    cli_unity_file(s_temporary, "tabvla-lldb", "a file");
     TEST_ASSERT_FALSE(scripted());
-    CLI_TEST_ASSERT_CONTAINS("orior_lldb.py", s_why_buf);
+    CLI_TEST_ASSERT_CONTAINS("tabvla_lldb.py", s_why_buf);
     TEST_ASSERT_EQUAL_STRING("", s_said);
 }
 
@@ -419,13 +419,13 @@ void test_a_script_whose_file_cannot_be_written_says_where(void)
 {
     // a folder where the script goes
     char folder[PATH_MAX_LEN];
-    cli_unity_folder("debug_step/orior-lldb/orior_lldb.py", folder);
+    cli_unity_folder("debug_step/tabvla-lldb/tabvla_lldb.py", folder);
     TEST_ASSERT_FALSE(scripted());
     TEST_ASSERT_EQUAL_STRING("", s_said);
     char script[PATH_MAX_LEN];
     char expected[PATH_MAX_LEN * 2u];
     VerbaLinea line = {expected, EMBED_SIZEOF(expected), 0ULL};
-    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_temporary, .relative = "orior-lldb/orior_lldb.py",
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_temporary, .relative = "tabvla-lldb/tabvla_lldb.py",
                .joined = script);
     command_line_message_put(&(MessageCfg){.id = "debug-step.cannot-write-lldb-script",
                                            .out = &line,
@@ -569,7 +569,7 @@ void test_a_step_across_marks_both_sessions_where_the_script_set_a_breakpoint(vo
     s_command_answer = " 3\n";
     TEST_ASSERT_TRUE(stepped_across(1ULL));
     CLI_TEST_ASSERT_CONTAINS(
-        "|take:1|script:2|command|script print(orior_lldb.across(lldb.debugger.GetSelectedTarget(), "
+        "|take:1|script:2|command|script print(tabvla_lldb.across(lldb.debugger.GetSelectedTarget(), "
         "\"/tree\", \"",
         s_said);
     CLI_TEST_ASSERT_CONTAINS("|job|let-go:2|let-go:1|step:1|stepIn", s_said);

@@ -172,7 +172,7 @@ void cli_checkers_finding_append(const CliCheckersFileCtx *args)
     mmgr_line_put(&out, ",\"code\":");
     EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &out,
                .text_bytes = (const unsigned char *)args->finding->code, .length = args->finding->code_length);
-    mmgr_line_put(&out, ",\"data\":{\"orior\":");
+    mmgr_line_put(&out, ",\"data\":{\"tabvla\":");
     mmgr_line_put(&out, args->finding->fixes);
     mmgr_line_put(&out, "}}");
     if (!mmgr_line_ok(&out))

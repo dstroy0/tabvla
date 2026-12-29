@@ -472,11 +472,11 @@ static unsigned long long pdf_subset(const Font *font, const unsigned int *marks
 }
 
 // The name of the file `file`: a tag of six capitals, a plus and the font's PostScript name. A font with no name of
-// the safe characters within the bound takes OriorFace
+// the safe characters within the bound takes TabvlaFace
 static void pdf_font_name(const Font *font, unsigned int file, char *name)
 {
     VerbaLinea line = {name, PDF_NAME, 0ULL};
-    mmgr_line_put(&line, "ORIOR");
+    mmgr_line_put(&line, "TABVLA");
     // the tag's last capital is the file's row, A to I
     mmgr_line_ch(&line, (char)('A' + file));
     mmgr_line_ch(&line, '+');
@@ -513,7 +513,7 @@ static void pdf_font_name(const Font *font, unsigned int file, char *name)
     if (!named)
     {
         line.at = tag;
-        mmgr_line_put(&line, "OriorFace");
+        mmgr_line_put(&line, "TabvlaFace");
     }
     (void)mmgr_line_finish(&line);
 }
