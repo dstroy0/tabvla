@@ -1,4 +1,4 @@
-# What's new in orior
+# What's new in tabvla
 
 Each release of the window, the newest first, and what it changed. The window shows this file under Help, What's New, and nowhere else: it opens on no page of its own.
 

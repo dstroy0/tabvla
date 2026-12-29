@@ -171,8 +171,8 @@ EMBED_INLINE int sign_startup(const PgSignCtx *args)
     CliDbFailure *failure = args->failure;
     unsigned char startup[CLI_PG_SIGN_TEXT * 2u];
     VerbaLinea body = {(char *)startup, EMBED_SIZEOF(startup), 4ULL};
-    const char *const pairs[10] = {"user",  args->user,        "database", args->database, "application_name",
-                                   "orior", "client_encoding", "UTF8",     "DateStyle",    "ISO"};
+    const char *const pairs[10] = {"user",   args->user,        "database", args->database, "application_name",
+                                   "tabvla", "client_encoding", "UTF8",     "DateStyle",    "ISO"};
     // the version, 3.0, as 196608 big-endian
     mmgr_line_put_n(&body, "\x00\x03\x00\x00", 4ULL);
     for (unsigned int at = 0u; at < 10u; at += 1u)

@@ -71,7 +71,7 @@ void test_writing_wrappers_skips_the_sandbox_tools_and_bad_names(void)
     char why[1024];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     TEST_ASSERT_EQUAL_INT64(1LL, EMBED_CALL(cli_host_into.are_ins_write, CliHostIntoCfg, .into = folder,
-                                            .names = "git\nflatpak-spawn\norior\n../x\n\n", .err_msg = &err_msg));
+                                            .names = "git\nflatpak-spawn\ntab\nimp\n../x\n\n", .err_msg = &err_msg));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "git", .joined = path);
     TEST_ASSERT_TRUE(EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = path));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = folder, .relative = "flatpak-spawn", .joined = path);

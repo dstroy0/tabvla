@@ -652,7 +652,7 @@ static int host_pathed(char *path)
     return pathed;
 }
 
-void test_a_hosts_path_needs_oriors_folder_a_path_that_fits_and_a_folder_it_can_make(void)
+void test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can_make(void)
 {
     s_stand = 1;
     char path[PATH_MAX_LEN];

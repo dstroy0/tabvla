@@ -27,7 +27,7 @@ extern void test_an_install_leaves_each_name_that_another_program_takes(void);
 extern void test_an_install_whose_folder_is_on_the_path_adds_it_no_more(void);
 extern void test_an_install_whose_link_or_path_fails_says_why(void);
 extern void test_an_install_saves_the_host_of_the_checks(void);
-extern void test_an_install_with_no_orior_folder_says_so(void);
+extern void test_an_install_with_no_tabvla_folder_says_so(void);
 extern void test_an_install_whose_record_cannot_be_written_says_so(void);
 extern void test_an_install_with_no_cell_to_say_a_line_says_none(void);
 extern void test_an_uninstall_undoes_each_line_of_its_record_and_removes_the_folder(void);
@@ -147,7 +147,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_an_install_saves_the_host_of_the_checks");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_an_install_with_no_orior_folder_says_so");
+      UnityPrint("  test_an_install_with_no_tabvla_folder_says_so");
       UNITY_PRINT_EOL();
       UnityPrint("  test_an_install_whose_record_cannot_be_written_says_so");
       UNITY_PRINT_EOL();
@@ -207,7 +207,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_an_install_whose_folder_is_on_the_path_adds_it_no_more, "test_an_install_whose_folder_is_on_the_path_adds_it_no_more", 514);
   run_test(test_an_install_whose_link_or_path_fails_says_why, "test_an_install_whose_link_or_path_fails_says_why", 524);
   run_test(test_an_install_saves_the_host_of_the_checks, "test_an_install_saves_the_host_of_the_checks", 540);
-  run_test(test_an_install_with_no_orior_folder_says_so, "test_an_install_with_no_orior_folder_says_so", 553);
+  run_test(test_an_install_with_no_tabvla_folder_says_so, "test_an_install_with_no_tabvla_folder_says_so", 553);
   run_test(test_an_install_whose_record_cannot_be_written_says_so, "test_an_install_whose_record_cannot_be_written_says_so", 564);
   run_test(test_an_install_with_no_cell_to_say_a_line_says_none, "test_an_install_with_no_cell_to_say_a_line_says_none", 570);
   run_test(test_an_uninstall_undoes_each_line_of_its_record_and_removes_the_folder, "test_an_uninstall_undoes_each_line_of_its_record_and_removes_the_folder", 585);

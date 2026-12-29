@@ -1132,7 +1132,7 @@ static int pdf_document(PdfWrite *write, const char *title)
     pdf_object(write, 3u);
     mmgr_line_put(out, "<< /Title ");
     pdf_title(out, title);
-    mmgr_line_put(out, " /Producer (orior) >>\nendobj\n");
+    mmgr_line_put(out, " /Producer (tabvla) >>\nendobj\n");
     int put = 1;
     for (unsigned int file = 0u; put && (file < LATEX_FILES); file += 1u)
     {

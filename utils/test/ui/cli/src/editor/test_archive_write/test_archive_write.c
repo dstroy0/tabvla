@@ -156,7 +156,7 @@ void test_a_runs_record_is_not_written_back_and_its_file_is_unchanged(void)
     TEST_ASSERT_EQUAL_MEMORY(s_run, s_read, s_run_size);
 }
 
-void test_python_reads_what_orior_saved_back(void)
+void test_python_reads_what_tabvla_saved_back(void)
 {
     static const char s_check[] =
         "import sys, zipfile, tarfile\nd = sys.argv[1]\nz = zipfile.ZipFile(d + '/py.zip')\nassert z.testzip() is "

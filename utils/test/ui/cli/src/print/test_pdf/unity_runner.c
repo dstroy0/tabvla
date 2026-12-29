@@ -4,8 +4,8 @@
 #include "unity.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
-#include "ui/cli/src/print/print.h"
 #include "text/text.h"
+#include "ui/cli/src/print/print.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);

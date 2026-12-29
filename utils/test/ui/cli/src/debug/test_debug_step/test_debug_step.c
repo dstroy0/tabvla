@@ -382,7 +382,7 @@ void test_an_lldb_command_whose_request_fails_gives_why(void)
 
 // ---- cli_debug_lldb_script ----
 
-void test_orior_s_script_is_written_and_imported_once(void)
+void test_tabvla_s_script_is_written_and_imported_once(void)
 {
     TEST_ASSERT_TRUE(scripted());
     char script[PATH_MAX_LEN];

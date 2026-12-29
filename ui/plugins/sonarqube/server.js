@@ -20,8 +20,8 @@ function platformName() {
 function initializationOptions() {
   const settings = sonar.settings;
   return {
-    productKey: "orior",
-    productName: "orior",
+    productKey: "tabvla",
+    productName: "tabvla",
     productVersion: "6.1.1",
     workspaceName: "",
     firstSecretDetected: false,

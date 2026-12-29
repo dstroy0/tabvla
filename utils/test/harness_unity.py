@@ -57,7 +57,7 @@ COVERAGE = "-coverage"
 # The folder of the suites of the window's sources. Such a suite links the window's archive ahead of the library, as
 # `ui/cli/build.sh window-library` builds it
 WINDOW_SUITES = os.path.join(SUITES_FOUND, "ui", "gui")
-# the includes of orior and of each dep, from which an include names a header
+# the includes of tabvla and of each dep, from which an include names a header
 INCLUDES_TOPS = ("includes", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes",
                  "deps/LStar/includes")
 # The window block's parts of the program's own, as WINDOW_WORDS in ui/cli/build.sh gives them. Every suite takes them,

@@ -1,10 +1,10 @@
-# The orior app: completed roadmap
+# The tabvla app: completed roadmap
 
 What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each time given comes from real keys on a file of 2,677 lines. It runs from the key's press to the screen's answer.
 
 ## Set up for work
 
-1. **One compiler for the build, the code help and the debugger.** A tree that holds its own compilation database keeps it. Otherwise orior writes build/orior/compile_commands.json from the builds that it configured:
+1. **One compiler for the build, the code help and the debugger.** A tree that holds its own compilation database keeps it. Otherwise tabvla writes build/orior/compile_commands.json from the builds that it configured:
    - the targets of each CMake project, from CMake's file API, for each generator, Visual Studio's among them;
    - each Meson build's own database.
 
@@ -31,7 +31,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - a Prettier or ESLint configuration in JavaScript;
    - an fsmonitor hook in the tree's git configuration.
 
-   The answer, Trust It, Trust Every Tree in the folder above, or Hold It Back, stays in trust.json in orior's home. Until the reader trusts the tree:
+   The answer, Trust It, Trust Every Tree in the folder above, or Hold It Back, stays in trust.json in tabvla's home. Until the reader trusts the tree:
    - rust-analyzer starts with its build scripts, procedural macros and checks off;
    - the checkers do not run, and Prettier does not run the tree's configuration;
    - git runs no fsmonitor hook.
@@ -59,7 +59,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    No list of the tree's files crosses to the page. There, a read of one took 119 ms on the window's own thread, and ran again each 20 seconds. In the release build, a keystroke's answer comes back in 1.9 to 3.6 ms over the 2,836 files of this repository. A match in the page took 0.7 to 4.8 ms. The work now grows with the tree in Rust, and not in the page.
 11. **Start under a second.** Launched cold from the release build, the window draws its page in about 0.76 s. It binds its keys in about 0.79 s. That is the middle of five launches, and the slowest is 0.85 s. Each reads the page's own clock against the moment of the launch. The lattices start once the keys bind. Their first draw sets up WebGL. The menu bar's commands, read before the keys bind, no longer wait behind it.
-12. **The highlighter in Rust.** The colors of the editor's lines come from orior's own Rust. Each grammar goes to it once, and it keeps it. A regular-expression engine of orior's own reads the syntax that the grammars write.
+12. **The highlighter in Rust.** The colors of the editor's lines come from tabvla's own Rust. Each grammar goes to it once, and it keeps it. A regular-expression engine of tabvla's own reads the syntax that the grammars write.
 
    As the reader edits, the editor asks for the lines that the edit reaches, a screen's worth below it. Where it can, the answer comes before the frame that draws it. Until it comes, a line keeps its old tokens, which move with it. A jump into a large file colors there, off the page's thread.
 
@@ -100,7 +100,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - A scroll that stutters while a language server answers, a check runs or a file saves. A test holds a fast scroll to the display's rate while files of 60 KB save beside it each half second. No wait between two frames passes 100 ms.
    - An editor that draws 60 frames a second on a display of 120 or 144. The test reads the display's rate from the page's own frames at rest, and holds the scroll to it, whatever that rate is.
    - A scroll that judders. A test holds a steady wheel to at most 3% of frames missed past those missed at rest. It allows at most two frames where the text does not move, and steps within 0.3 of each other.
-   - The files that people report other editors slow to scroll: checker.ts, sqlite3.c and large-file.json, and orior's own query runs. A test scrolls each the whole way under a fast wheel, with the window's trace and the browser's in a query run.
+   - The files that people report other editors slow to scroll: checker.ts, sqlite3.c and large-file.json, and tabvla's own query runs. A test scrolls each the whole way under a fast wheel, with the window's trace and the browser's in a query run.
      - It holds it to at most 3% of frames late past those late at rest.
      - Each line on screen has the colors that it has at rest.
      - The text comes to rest within 400 ms of the last wheel step, with no row written again.
@@ -175,25 +175,25 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 ## The backend
 
 1. **One container, each process under it.** The app's window and its command line each put themselves at the head of a container as they start. Each process that either starts goes under it, and each process that those start. That covers the language servers, kernels, debuggers, shells, database links and runs.
-   - On Windows the container is a job object. It lists its processes, and ends each of them with orior, however orior ends.
+   - On Windows the container is a job object. It lists its processes, and ends each of them with tabvla, however tabvla ends.
    - On Linux and macOS, the container reads its descendants from the system's list, and ends them as it ends.
-   - What orior opens for the reader to keep starts outside it, and stays. That is a page in the browser, a folder in the file manager, or another window of orior's.
+   - What tabvla opens for the reader to keep starts outside it, and stays. That is a page in the browser, a folder in the file manager, or another window of tabvla's.
    - The memory on the status bar is the container's whole, as the system counts it:
      - on Windows, each process of the job, one whose parent ended among them;
      - on Linux, each process's private pages;
      - on macOS, each process's physical footprint.
    - A language server that ends starts again the next time something needs it. It gets back each file that it kept. One that ends a fourth time within a minute stays stopped, with the last line that it wrote to its errors.
-2. **One comms layer: keys and channels.** Each part of orior's container speaks and listens through it, with each message on a named channel. One example is the server that tells the window of its events. Another is each terminal's shell, with each program run in it.
+2. **One comms layer: keys and channels.** Each part of tabvla's container speaks and listens through it, with each message on a named channel. One example is the server that tells the window of its events. Another is each terminal's shell, with each program run in it.
 
    A part registers and gets a key, drawn from the system's own source of secrets. The key names the channels that the part may listen and speak on. A part grants the parts that it starts only channels of its own. The layer refuses and counts a message on a channel that its key does not name.
 
-   A process joins at the interface. On Windows that is a named pipe that takes no one from another machine. Elsewhere it is a socket in a folder that only the reader can open. The interface takes a key only from the process that got it, or a process under it. It asks the system who is at the other end. The key of a part of orior's own process opens nothing there.
-   - A run that `orior run start` or `orior run run-file` starts in a terminal of the window's tells the window as it goes. It uses a channel of its own under runs. It says that it started, each line where orior reads them, and how it ended.
+   A process joins at the interface. On Windows that is a named pipe that takes no one from another machine. Elsewhere it is a socket in a folder that only the reader can open. The interface takes a key only from the process that got it, or a process under it. It asks the system who is at the other end. The key of a part of tabvla's own process opens nothing there.
+   - A run that `imp run start` or `imp run run-file` starts in a terminal of the window's tells the window as it goes. It uses a channel of its own under runs. It says that it started, each line where tabvla reads them, and how it ended.
    - The Comms window, from the tool strip or View, Comms, lists each part and each channel.
      - For a part, it shows its process, its grants, what it said, and what the layer refused it.
      - For a channel, it shows its messages, bytes, refusals and listeners.
      - A press on a channel shows its last 20 messages.
-3. **One transfer layer.** A body longer than 64 KiB goes between orior and a process of its container through shared memory. The message carries only its length and the means to reach it. A region has no name that another process could find.
+3. **One transfer layer.** A body longer than 64 KiB goes between tabvla and a process of its container through shared memory. The message carries only its length and the means to reach it. A region has no name that another process could find.
    - On Windows it is a section of the paging file. The app makes its handle in the other process itself, as Chromium's broker does. The handle reads the region, and cannot write it.
    - On Linux it is a memory file, sealed against each change once written.
    - On macOS it is a file in the reader's own temporary folder, unlinked as the app makes it.
@@ -201,10 +201,10 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - The app reads a region from another process only once its seals hold, or on macOS reads it out whole.
    - A big answer that stalls each channel behind it. A body of any size up to a gigabyte crosses as a region, and the frame that names it is a few bytes. The Comms window counts each channel's bytes that went through the transfer layer.
 
-4. **No process left behind.** Each server, analyzer, kernel, debugger, shell and run that orior starts is in its container. Each ends when orior does.
-   - On Windows, a job ends them however orior ends.
-   - On Linux and macOS, orior ends them as it closes.
-   - The command orior serve is the window's server on a machine that it reached. It ends each process that it started as soon as the window's link ends.
+4. **No process left behind.** Each server, analyzer, kernel, debugger, shell and run that tabvla starts is in its container. Each ends when tabvla does.
+   - On Windows, a job ends them however tabvla ends.
+   - On Linux and macOS, tabvla ends them as it closes.
+   - The command `imp sessions remote-serve` is the window's server on a machine that it reached. It ends each process that it started as soon as the window's link ends.
 
 5. **Large files over a link with no stalls.** A file on another machine costs nothing until the reader opens it. The tree's side there reads the tree's symbols, tests and inspections only from files under their bounds. The app reads a large file a window at a time, or stores it as pages.
 
@@ -258,7 +258,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 8. **Waits that read as short.** Where the work tells its size, a progress bar moves at one pace between reports, and never back. It moves faster toward its end: it draws the share done to the power 1.5. The words beside it say the true share. Each file that the editor reads a slice at a time shows one on the status bar. So does a wait past ten seconds whose work tells its whole.
    - A bar that slows or stops near its end reads as a longer wait than the same time spent steadily.
 
-9. **Each motion stilled on request.** The system's reduced motion, or orior's own View, Reduce Motion, stills each animation and transition of the window. That covers its own draw and the editor's glide. A plugin's panel draws with its animations ended.
+9. **Each motion stilled on request.** The system's reduced motion, or tabvla's own View, Reduce Motion, stills each animation and transition of the window. That covers its own draw and the editor's glide. A plugin's panel draws with its animations ended.
 
 10. **A caret that never trails a key.** In the frame after its key, the caret is past the typed character, a character's width on. No blink hides it while keys come.
 
@@ -299,7 +299,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    The app reads their files with no unpack. A path of the tree runs on into an archive past its file, and on into an archive inside it. A file changed in an archive saves back into it. The app writes the archive anew beside the old one, with the bytes of each other file as they were. It then puts it in the old one's place.
 
-   Deflate, CRC-32, zip, zip64, tar and gzip are orior's own code, with nothing from outside. Python's zipfile and tarfile read what it writes.
+   Deflate, CRC-32, zip, zip64, tar and gzip are tabvla's own code, with nothing from outside. Python's zipfile and tarfile read what it writes.
    - Names that come out garbled. The app reads each name in the encoding that the archive's flag gives, UTF-8 or the old DOS page. The archive's menu, Names' Encoding, reads them in another. Shift_JIS, GBK, Big5, EUC-KR, Cyrillic and Western are among them.
    - An archive inside an archive: it opens as a folder too, and a file in it saves back through both.
    - Jars, wheels and tarballs that are archives too: a jar, a wheel, a tar and a gzipped tar open as a zip does.
@@ -308,8 +308,8 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - A preview that differs from GitHub's. The preview draws, in GitHub's colors:
      - headings, lists and task lists, quotes, and GitHub's five alerts;
      - tables, and footnotes numbered in the order of their citation;
-     - math between dollars and in math fences, as MathML from orior's own read of TeX;
-     - Mermaid's flowcharts, sequence diagrams and pies, as SVG by orior's own layout.
+     - math between dollars and in math fences, as MathML from tabvla's own read of TeX;
+     - Mermaid's flowcharts, sequence diagrams and pies, as SVG by tabvla's own layout.
 
      A diagram of another type shows as its text, with its type named.
    - Images by a path relative to the file that do not show. Here, an image's path starts from the file's own folder. A link to another file of the tree opens it in the editor.
@@ -352,7 +352,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - Secrets in a file that gets committed. Here, each environment's private values come from the reader's http-client.private.env.json. Private Environment File makes it beside the file, and names it in the tree's .gitignore as it makes it.
    - Answers lost once the next one goes. Here, each request keeps its last ten answers, the last first. The reader checks two of them, and compares them side by side.
    - Requests copied from a browser or a terminal. Here, a curl line pasted into the file becomes a request, and so does one copied for cmd. Copy as curl gives the request back as a curl line.
-   - A client that holds a gigabyte to send text. Here, requests go out from the window's own process over orior's own HTTP/1.1. HTTPS goes through the system's own TLS: Schannel, Secure Transport or libssl. The certificate gets a check against the system's roots and the host's name.
+   - A client that holds a gigabyte to send text. Here, requests go out from the window's own process over tabvla's own HTTP/1.1. HTTPS goes through the system's own TLS: Schannel, Secure Transport or libssl. The certificate gets a check against the system's roots and the host's name.
 7. **Runs watched as they run.** Each run that a script starts shows in the window's Runs on the tool strip while it runs. That holds for a start from the command line, or from anywhere else.
    - The window finds each as its .qry file appears in a folder of the tree. It is live while its writer runs.
    - The window reads its blobs from the run's shared buffer as the writer writes them.
@@ -420,7 +420,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
 ## Plugins
 
-1. **Plugins that draw.** A plugin of type `script` runs code of its own, and draws through orior's calls, `orior` in its worker. It can:
+1. **Plugins that draw.** A plugin of type `script` runs code of its own, and draws through tabvla's calls, `orior` in its worker. It can:
    - put marks on a file's lines, each a dot in the gutter in the color of its type, with a word after the line's end;
    - put an overlay of text under a line;
    - show panels of its own down the window's right side, each its HTML in a frame that runs none of its scripts;
@@ -440,13 +440,13 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
 1. **A save where it needs rights.** The app saves a file that the reader may not write after the system asks for the rights. A save that the system refuses asks the reader first. On Write with Rights, the app stages the text in a file of its own. It copies it over the file with the rights.
    - A save with raised rights that fails, or offers no way to raise them. Here:
-     - on Windows, the system's own prompt raises orior's own program, run again as `orior write-raised`, which writes that one file and ends;
+     - on Windows, the system's own prompt raises tabvla's own program, run again as `imp write-raised`, which writes that one file and ends;
      - on Linux, pkexec runs cp;
      - on macOS, the system's authorization does;
      - a reader who declines leaves the file as it was.
 2. **Keys.** Preferences, Keys sets any command's keys when the reader presses them. A command takes two at most. Each is a press, two presses, or a mouse button past its first three. It can also be the wheel turned with a key down. Its cross takes each off, and Reset gives a command back the keys of the set.
 
-   Keys from chooses orior's own keys or JetBrains'. The mouse's back and forward buttons go back and forward, as Alt+Left and Alt+Right do. A command's keys show where the reader reaches it: in the menus, the palette and the toolbar. They change there as they change in Preferences.
+   Keys from chooses tabvla's own keys or JetBrains'. The mouse's back and forward buttons go back and forward, as Alt+Left and Alt+Right do. A command's keys show where the reader reaches it: in the menus, the palette and the toolbar. They change there as they change in Preferences.
    - Keys that do the wrong thing on AZERTY, QWERTZ and the like, as an Undo that closes a tab. Here, the reader sets how a character or a digit binds: by the character that it types, or by its place on the board. On a layout that types none of the Latin alphabet, as a Greek or a Cyrillic one, it binds by its place.
    - Two commands on one key, found only when one of them fails. Here, Preferences lists each key that more than one command holds, with those commands. Each set of keys holds no key twice, except where the commands act in different places.
 3. **Settings by tree and by system.** A tree's `.orior/settings.json` is over the reader's own settings as the tree opens, and each time the file changes. A setting that the reader changes, where the file sets it, keeps the file's value. The status bar names the file. A settings file is JSON with comments:
@@ -468,7 +468,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    A theme copied out and read back keeps its image, its icons, and its colors of types of token.
    - A theme whose text is hard to read on its own background. Here, Preferences, Colors, marks each text color whose contrast with the color under it is under 4.5:1. That is the level that WCAG 2 asks of text. It shows the ratio and the color under it, and lists them over the palette.
-5. **Settings on each machine.** Preferences, Settings on Every Machine, sends the reader's settings, keys, themes, plugins, menus and stylesheet. It sends them to a file, or to a folder of the reader's laid out as orior's own folder. The folder can be a repository, with a commit made and pushed. It takes them in from one on another machine, after a pull of the repository.
+5. **Settings on each machine.** Preferences, Settings on Every Machine, sends the reader's settings, keys, themes, plugins, menus and stylesheet. It sends them to a file, or to a folder of the reader's laid out as tabvla's own folder. The folder can be a repository, with a commit made and pushed. It takes them in from one on another machine, after a pull of the repository.
 
    The page takes in what an intake writes at once. Each part of the window that read a setting shows again. The app reads the plugins, the stylesheet and the menus again.
    - One machine's settings written over another's with no question. Here, what an intake would change shows first. It shows a file at a time, and settings.json a setting at a time, each chosen or not.
@@ -483,7 +483,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - an error report that the reader let file on its own.
 
    Help, Off the Network, kept as the setting `network`, holds it off the network entirely. It refuses each reach, with what it was for, and keeps the error reports with it. A tree's settings file does not set it. This machine's own addresses and folders are no part of the network.
-   - Editors that still call home with their telemetry off, through experiments, recommendations or plugins. Here, orior sends nothing about the reader. Help, Network… lists each address that it reached, when and what for. `network.jsonl` in orior's own folder keeps the list.
+   - Editors that still call home with their telemetry off, through experiments, recommendations or plugins. Here, tabvla sends nothing about the reader. Help, Network… lists each address that it reached, when and what for. `network.jsonl` in tabvla's own folder keeps the list.
 7. **A plugin catalog.** File, Plugins reads a catalog of plugins that others publish. It is at an address that the reader names on the web or on this machine, kept as a setting. The window lists the plugins that the search finds by name. Each shows what it reads, writes and reaches.
 
    Install fetches the plugin's package, a JSON file of its files. Its hash and its version must be those that the catalog gives. Install writes it to the reader's plugins folder.
@@ -493,7 +493,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
      - `plugin_state/<id>.rights.json` keeps what the reader let each one do. A tree's settings file does not set it.
      - An update that asks for more waits for Let It Run.
    - Plugins that update themselves unasked. Here, the app reads nothing from a catalog, and installs nothing, until the reader asks. Only Update updates a plugin.
-8. **Other languages and other scripts.** The window shows in the reader's language where a language file in orior's own folder gives it. The file is `languages/<tag>.json`: each of the window's English texts, with the reader's for it. The setting `language` names the language, chosen in Preferences, or the system gives it.
+8. **Other languages and other scripts.** The window shows in the reader's language where a language file in tabvla's own folder gives it. The file is `languages/<tag>.json`: each of the window's English texts, with the reader's for it. The setting `language` names the language, chosen in Preferences, or the system gives it.
 
    Each text drawn, then and later, shows in the file's words. A menu's title underlines its key's character where the words hold it. Each title and placeholder changes too. A text that the file does not give stays in English. The editor's text, the terminal's, and the files' names and paths never change.
 
@@ -507,12 +507,12 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - The Flatpak's manifest, `com.dstroy0.orior.yml`, builds the window and the command line offline against GNOME's runtime. It uses the crates that `cargo_sources.py` lists from the two Cargo.locks, with its desktop file and its metadata.
    - The snap's `snapcraft.yaml` builds them on core24 with classic confinement, as an IDE's snap has.
    - `check_flatpak.sh` checks the manifest, the desktop file, the metadata and the crates' list in a small container. It fetches no runtime. Flathub builds the Flatpak from the manifest.
-   - An editor from Flathub that cannot reach the machine's compilers, SDKs and tools from inside its sandbox. Here, inside the sandbox, orior gives each program on the machine's PATH a stand-in. The stand-in runs it on the machine through `flatpak-spawn --host`, in the folder of its start. The app puts their folder first on its PATH as it starts. The tree's jobs and tools, the language servers, git and the terminal's shell then run on the machine itself.
+   - An editor from Flathub that cannot reach the machine's compilers, SDKs and tools from inside its sandbox. Here, inside the sandbox, tabvla gives each program on the machine's PATH a stand-in. The stand-in runs it on the machine through `flatpak-spawn --host`, in the folder of its start. The app puts their folder first on its PATH as it starts. The tree's jobs and tools, the language servers, git and the terminal's shell then run on the machine itself.
 
 ## Code intelligence
 
 1. **Symbols of the whole tree.** Go to Symbol in Tree finds a declaration in any file of the tree, and so does Search Everywhere. The keys are Ctrl+T, or `#` in Go to File. They use an index of what each file declares. The app reads it by the line, as the outline reads the open file. It reads a file again once it changes. The read of the whole of this repository takes about 1.1 s, behind the window. A search answers in about 70 ms.
-2. **Refactorings of orior's own.**
+2. **Refactorings of tabvla's own.**
    - Extract Variable, Ctrl+Alt+V, puts the selected expression into a variable above its statement.
    - Extract Constant, Ctrl+Alt+C, puts it into a constant at the head of the file.
    - Both leave the new name selected in both places, for the next typed name.
@@ -532,7 +532,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - In the C family, the app says so, and writes nothing, for a field out of reach, or more than one return value.
 
    Each Rust and C result tried builds, and prints what its source code prints.
-5. **More refactorings of orior's own.** In JavaScript, Python, Rust and the C family, Change Signature, Ctrl+F6, changes a function's parameters. It changes them in its declaration, and at each call of it in the tree.
+5. **More refactorings of tabvla's own.** In JavaScript, Python, Rust and the C family, Change Signature, Ctrl+F6, changes a function's parameters. It changes them in its declaration, and at each call of it in the tree.
    - A sheet lists its parameters as written. The reader can write each anew, move it up or down, or take it out.
    - An added parameter gets the value that each call passes for it.
    - Each call's arguments move as their parameters moved, and a gap takes a parameter's default.
@@ -555,7 +555,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - A file closed in the editor keeps its problems as the disk holds it.
 
    While the check goes on, the memory budget stops no server. The check of the whole of this repository takes about four minutes: 1451 files of C, CUDA and Python, and two crates. The pane draws its 768 files in about 17 ms.
-7. **Inspections.** Checks of orior's own, in Rust, run over the tree's Python and JavaScript. They run as files change on the disk and in the editor. Problems lists each one beside the servers' diagnostics, and it draws under the text. Quick Fix, Ctrl+., offers a finding's fix in any tab, also one that no server serves. The checks find:
+7. **Inspections.** Checks of tabvla's own, in Rust, run over the tree's Python and JavaScript. They run as files change on the disk and in the editor. Problems lists each one beside the servers' diagnostics, and it draws under the text. Quick Fix, Ctrl+., offers a finding's fix in any tab, also one that no server serves. The checks find:
    - an import that leads back round to the file that makes it, named with the files that it passes through;
    - a name that a function sets and never reads. Its fix takes it out, and keeps its value where the value calls something.
    - code that no path reaches after a return, a raise, a throw, a break or a continue. Its fix takes it out.
@@ -565,7 +565,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    A method that a mixin class supplies counts as found. The app does not pass on pyright's report that the mixin has no such method. The read of the whole of this repository, 783 files, takes about 0.6 s.
 8. **Call hierarchy.** Go, Call Hierarchy, Ctrl+Alt+H, shows the callers of the function at the cursor, and its callees. They show in the Call Hierarchy pane. Each is a tree that opens a level at a time, by its arrow or the list's keys. A press on a function goes to its call.
    - A language server that answers for calls gives them, as clangd, pyright and rust-analyzer do.
-   - Where none does, orior's own index of the tree's Python and JavaScript functions finds them.
+   - Where none does, tabvla's own index of the tree's Python and JavaScript functions finds them.
    - A call of a name reaches the functions of that name in its file. Where its file declares none, it reaches those in the tree.
 9. **Types written in the text.** The window draws two hints in the line, in a smaller face, and they are not part of it:
    - the types that a language server infers for names, after the name;
@@ -575,7 +575,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 10. **Diagnostics in their own form.** A diagnostic whose server writes it in Markdown shows in the hover as written. Its code shows as code, its links as links, and its lists as lists. A heading names its severity, its source and its code. Where the server names a page about the code, the code is a link to it.
 
    The app writes its own findings so. A name shows as code, and an import's way back round as a numbered list of its files. A PEP 257 finding links to PEP 257. Problems sets a finding's code as code in its row. A press on a link opens the page in the browser, an https page only, and the window stays where it was.
-11. **Colors from a parse.** A Python or JavaScript file gets its colors from orior's own parse of it, in Rust. The parse reads it whole as it changes, and not from patterns over a line at a time. Each name gets a color by what it is: a function's, a class's, a parameter's, an attribute's or a module's. Each is a color of the theme that Preferences sets.
+11. **Colors from a parse.** A Python or JavaScript file gets its colors from tabvla's own parse of it, in Rust. The parse reads it whole as it changes, and not from patterns over a line at a time. Each name gets a color by what it is: a function's, a class's, a parameter's, an attribute's or a module's. Each is a color of the theme that Preferences sets.
    - A file that a language server serves takes the server's semantic tokens over its patterns, as rust-analyzer gives them.
    - The regions that fold come from the same parse, or from the server's folding ranges.
    - Expand Selection steps through the parse's spans: a string, the inside of its brackets, the brackets, the statement and the block. It can also step through the server's selection ranges.
@@ -594,7 +594,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    Edit, Sort Methods by Name sorts the methods of the class at the cursor, Python's or JavaScript's. Each keeps the comments and decorators over it. The class's other members and its blank lines stay where they are. Each is one change that undo takes back.
 
-   File, Create, Project from Template begins a project in a chosen folder, as a copy of one of the reader's templates. The templates are the folders in `templates/` in orior's own folder. The app writes the project's name for `{{name}}` in each file's name and text, and opens it. File, Save Project as Template… keeps the open tree as one.
+   File, Create, Project from Template begins a project in a chosen folder, as a copy of one of the reader's templates. The templates are the folders in `templates/` in tabvla's own folder. The app writes the project's name for `{{name}}` in each file's name and text, and opens it. File, Save Project as Template… keeps the open tree as one.
 14. **Regions in Structure.** A file's comments mark regions, in forms such as `# region Name` and `# endregion`, `//#region`, `#pragma region` and `<!-- #region -->`.
    - The regions show in the Outline as nodes that hold their contents.
    - A region inside a class shows under the class.
@@ -624,7 +624,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - One that reads a file on its input checks it again as the reader types, as ruff, flake8, ESLint and ShellCheck do.
    - Each checks it as it changes on the disk. mypy and the rest check the whole tree with the tree's check.
 
-   Their findings draw under the text, and Problems lists them beside the language server's and orior's own. Each shows its checker. Quick Fix offers a fix that a checker gives, as ruff does. The app says so for a name that no checker answers to.
+   Their findings draw under the text, and Problems lists them beside the language server's and tabvla's own. Each shows its checker. Quick Fix offers a fix that a checker gives, as ruff does. The app says so for a name that no checker answers to.
 4. **The tree's environments.** File, Tree Environment lists the environments that the tree holds at any depth, each by its folder in the tree:
    - a virtual environment: a folder with `pyvenv.cfg`;
    - a Pipfile's folder, whose environment the app asks Pipenv for;
@@ -632,7 +632,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    The list shows each with the packages that the `setup.cfg`, Pipfile or `requirements.txt` beside it requires. A chosen one says which it has not installed. The app keeps the chosen environment for the tree, by its folder in it, and it moves with the tree. As the tree opens:
    - the app takes it up again;
-   - its folders come first on the PATH of each job, terminal, checker and server that orior starts;
+   - its folders come first on the PATH of each job, terminal, checker and server that tabvla starts;
    - its Python is the tree's Python, and pyright learns of it.
 
    The app says so when it cannot find Pipenv or Nix. A press brings back the toolchains' own Python.
@@ -663,7 +663,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    An SConstruct or an SConscript opens as Python. The app passes over SCons's names where Python's server reports them undefined. It finds each SConscript that it reads. Each name that it imports must be one that a file of the tree exports. SCons's names, an environment's methods and its construction variables complete.
 
    The app notes a dependency whose version is a snapshot. The note offers the line that fetches its newest build, run in the terminal. Run, Update Snapshots runs Maven's or Gradle's update for the whole build in one press.
-7. **More languages.** These come with orior as language plugins: Zig, Mojo, Quarto's `.qmd`, Org, Jenkins pipelines, Ansible, API Blueprint, RAML and StringTemplate. Each gets colors from its grammar, and an outline from its own rules:
+7. **More languages.** These come with tabvla as language plugins: Zig, Mojo, Quarto's `.qmd`, Org, Jenkins pipelines, Ansible, API Blueprint, RAML and StringTemplate. Each gets colors from its grammar, and an outline from its own rules:
    - Zig's functions, types and tests, and Mojo's structs, traits and functions;
    - a pipeline's stages, and a playbook's plays and tasks;
    - RAML's resources and methods, and a template group's templates.
@@ -686,9 +686,9 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - It offers fixes: an `enum`'s near value, and a property that the schema gives in place of one that it does not.
    - It notes a deprecated key.
 
-   Keys complete from the schema of the object at the cursor, without the keys that it already holds. Values complete from the schema's `enum`, `const`, `default` and `examples`. A schema gets its check and completion against its own. The meta-schemas of drafts 4, 6 and 7, 2019-09 and 2020-12 come with orior.
+   Keys complete from the schema of the object at the cursor, without the keys that it already holds. Values complete from the schema's `enum`, `const`, `default` and `examples`. A schema gets its check and completion against its own. The meta-schemas of drafts 4, 6 and 7, 2019-09 and 2020-12 come with tabvla.
 
-   The app notes a schema at a URL that it does not hold. The note offers the line that fetches it with curl into `schemas/` of orior's folder, run in the terminal. Nothing comes without that press. The tree's check reads each JSON file and each build file of the tree.
+   The app notes a schema at a URL that it does not hold. The note offers the line that fetches it with curl into `schemas/` of tabvla's folder, run in the terminal. Nothing comes without that press. The tree's check reads each JSON file and each build file of the tree.
 9. **Python, fast and whole.** Python's server answers as quickly as any language's, as rust-analyzer does. Warm, pyright gives:
    - a hover in about 4 ms, and a definition in about 4 ms;
    - a completion in about 13 ms.
@@ -703,11 +703,11 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    A tree with no chosen environment takes its own virtual environment, the one nearest its top. A choice of the toolchains' own Python stays a choice.
 
-   The app finds the tree's tests as pytest and unittest find them: by their names, or by the rules that a `pytest.ini`, `pyproject.toml`, `tox.ini` or `setup.cfg` gives pytest. Run, Find Tests lists them in the quick open, and Enter opens each. `orior run tests` lists them at a terminal.
+   The app finds the tree's tests as pytest and unittest find them: by their names, or by the rules that a `pytest.ini`, `pyproject.toml`, `tox.ini` or `setup.cfg` gives pytest. Run, Find Tests lists them in the quick open, and Enter opens each. `imp run tests` lists them at a terminal.
 
 10. **Rust with no wait.** In a tree whose code runs, rust-analyzer's check on save is `cargo build --workspace --all-targets`. It runs in the target folder of the reader's build. The build, a run and the tests after a save find their work done. A build asked for while the check runs waits only for work that the two share.
 
-   On orior's own command-line crate, after an edit to one file:
+   On impero's own crate, after an edit to one file:
    - a build alone took 6.2 s;
    - pressed half a second into a running `cargo check`, it took 9.1 s, as it waited on Cargo's lock;
    - pressed into the check that builds, it took 5.6 s, and 0.24 s after that check;
@@ -731,12 +731,12 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    The search ends on Escape, a click in the list, a key that opens or closes a row, or when the keys leave the list.
 2. **Files between windows and the system.** Cut and Copy in the explorer's menu put the file or folder on the system clipboard. So do Ctrl+X and Ctrl+C on a row. They put it there as the system's file manager puts its own. Paste, or Ctrl+V, puts the files on the clipboard into the row's folder.
-   - Another window of orior, and the file manager, paste what orior put there. The app pastes what they put there.
+   - Another window of tabvla, and the file manager, paste what tabvla put there. The app pastes what they put there.
    - A paste moves cut files, the file manager's own cut among them, and then clears the clipboard.
    - A name that the folder already holds gets a number, and nothing goes over a file.
    - The tab of a moved file follows it.
 
-   On Windows the file manager reads orior's cut as a cut. Elsewhere a cut is a move only in the window of the cut.
+   On Windows the file manager reads tabvla's cut as a cut. Elsewhere a cut is a move only in the window of the cut.
 3. **Each file but some.** Preferences, under Files, holds a list of patterns for each of the explorer, the search and the file watch. Each is one to a line, and reads as a `.gitignore` line does:
    - `*` is any characters of a name, and `**` is any folders;
    - a trailing `/` means folders only;
@@ -761,7 +761,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - A file in the list opens at a press.
    - A folder opens its own list beside it, as many levels down as the reader goes. The app reads each folder only as it opens.
    - A press on a symbol's crumb lists the symbols beside it. The editor goes to the chosen one.
-6. **The app's own files in one place.** These are in orior's own folder, laid out as the README's "orior's own folder" says:
+6. **The app's own files in one place.** These are in tabvla's own folder, laid out as the README's "tabvla's own folder" says:
    - its settings, themes, plugins and stylesheet;
    - the added toolchains, and its kept state;
    - the text of each tab with unsaved changes;
@@ -897,9 +897,9 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - A failed test opens at the line of its failure, and any other at its own line.
    - Run Failed runs the failed tests again, in one press.
 
-   Run, Find Tests and `orior run tests` list them as the app finds them.
+   Run, Find Tests and `imp run tests` list them as the app finds them.
 2. **Tests from the gutter.** A mark beside each test in the editor, in the color of its last result, opens its menu. The reader can run it, run it with coverage, or debug it. A debug runs it in pytest under debugpy, with the breakpoints set.
-3. **Coverage.** A run with coverage runs pytest under orior's shim. It starts from Run, Run All Tests with Coverage, or a test's own menu. The shim marks each line of the tree's files that runs, by `sys.monitoring`. Where Python has no `sys.monitoring`, it uses `sys.settrace`. The gutter marks each line that ran, and each that could run and did not. The Tests window lists each file's share of its lines that ran, under the run's whole share.
+3. **Coverage.** A run with coverage runs pytest under tabvla's shim. It starts from Run, Run All Tests with Coverage, or a test's own menu. The shim marks each line of the tree's files that runs, by `sys.monitoring`. Where Python has no `sys.monitoring`, it uses `sys.settrace`. The gutter marks each line that ran, and each that could run and did not. The Tests window lists each file's share of its lines that ran, under the run's whole share.
 4. **Tests in parallel.** A run spreads its files over the machine's cores, with a process of pytest to each share.
    - The files with the most tests go first, each to the share that holds the fewest.
    - Each test's result comes in as its process prints it.
@@ -930,11 +930,11 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    A note under the frames counts those hidden.
 8. **Memory and machine code.** A variable's menu shows its memory, sixteen bytes a row as hex and as text, with pages on and back. Run, Show Memory reads it at any address. A frame's menu shows a Python frame's bytecode, by `dis`. For a native frame, it shows the instructions about its stop, with a mark on the line's own.
 
-   Stop When It Changes, on a variable's menu, and Run, Stop When Memory Changes stop the program where the bytes change. On Windows, lldb-dap ends at a watchpoint's stop. There the watchpoint is lldb's own, and a script of orior's stops the program at its next instruction.
+   Stop When It Changes, on a variable's menu, and Run, Stop When Memory Changes stop the program where the bytes change. On Windows, lldb-dap ends at a watchpoint's stop. There the watchpoint is lldb's own, and a script of tabvla's stops the program at its next instruction.
 9. **Across languages.** Run, Debug File with Its C starts the Python file under debugpy, stopped before its first line. It attaches lldb to the same process, as a session of its own beside it. It then lets the program run. Breakpoints in the tree's C, C++ and Cython files stop it in the native session.
 
    Step Into on a Python line that calls the tree's own native code stops at its first line that runs. It sets a one-stop breakpoint on each line of the tree's files in the modules that the process loaded. A Cython file's lines are among them, by the `#line` that its C names them with. Step Out of the C that the Python called comes back to the Python at its next line.
-10. **Back in time.** Run, Record and Debug File runs the Python file under orior's recorder. The recorder keeps each line of the tree's own code that runs. It keeps the values of its frame's names. It uses `sys.monitoring`, or `sys.settrace` where Python has none. Once the run ends, an adapter in orior itself steps through the record:
+10. **Back in time.** Run, Record and Debug File runs the Python file under tabvla's recorder. The recorder keeps each line of the tree's own code that runs. It keeps the values of its frame's names. It uses `sys.monitoring`, or `sys.settrace` where Python has none. Once the run ends, an adapter in tabvla itself steps through the record:
    - Continue, Step Over, Into and Out go forward.
    - Step Back and Run Backward go back, to the frame's line before, or the last breakpoint.
    - A variable's menu lists the values that the name took through the run, each with the line that gave it.
@@ -978,13 +978,13 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - The app keeps the choice, and Reset the Status Bar puts it back.
 
    View, Hide Tool Strip Until Its Edge hides the tool strip, and the work takes its room. When the pointer reaches the window's left edge, the strip slides out over the work. It slides back a moment after the pointer leaves it.
-7. **Menus and a toolbar of the reader's.** File, Menus and Toolbar opens menus.json in orior's own folder. Where it does not exist, the app makes it, with a note on its parts. The window reads it again each time it comes back to the front.
+7. **Menus and a toolbar of the reader's.** File, Menus and Toolbar opens menus.json in tabvla's own folder. Where it does not exist, the app makes it, with a note on its parts. The window reads it again each time it comes back to the front.
    - Each item names a command, under the reader's label where it gives one. Or it is a line, or a list under a label of its own.
    - An item that names no command draws, and nobody can choose it.
-   - A menu with the name of one of orior's sits in its place. The others come before Help.
-   - `hide` takes orior's away by name. Each command keeps its keys.
+   - A menu with the name of one of tabvla's sits in its place. The others come before Help.
+   - `hide` takes tabvla's away by name. Each command keeps its keys.
 
-   The toolbar's items lay out a row of buttons under the menus. Each has the icon that it names, or its label's first character. View, Toolbar shows or hides them. The status bar says so for a menus.json that is no JSON, and orior's menus stay.
+   The toolbar's items lay out a row of buttons under the menus. Each has the icon that it names, or its label's first character. View, Toolbar shows or hides them. The status bar says so for a menus.json that is no JSON, and tabvla's menus stay.
 8. **More than one tree in a window.** File, Add Folder to Window mounts a folder from another place beside the tree. Add File to Window mounts a single file. Each has its own name, and its own place in the explorer after the tree's own. The app mounts a file opened from outside the tree on its own.
    - Its files open, save, and reach the language servers, the debugger and runs as the tree's do.
    - The mounts come back with the tree.
@@ -1037,7 +1037,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
 
    Where Node is older than 25.5, the app adds the blob to a copy of Node itself. A build's end names the file that it made. From there the reader can:
    - run it in the terminal;
-   - build and run it again in the job, as orior runs it, or as the system runs a program opened on its own;
+   - build and run it again in the job, as tabvla runs it, or as the system runs a program opened on its own;
    - copy beside it the libraries that it loads through a PATH, or copy its path.
 
    The end says each of these, with what sets it right:
@@ -1054,7 +1054,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - The tree's own tools come first on the PATH. A run takes the chosen folder and the tree's .env.
    - The app compares each build of a commit with its last build, byte for byte.
    - It sets the commit's time as SOURCE_DATE_EPOCH, and maps the tree's folder out of release builds.
-5. **Deployments.** A build's files go to the places that a tree names in deploy.json, to several at once. Each deployment is a job of Build that previews, sends or rolls back. A place is a machine that orior reaches:
+5. **Deployments.** A build's files go to the places that a tree names in deploy.json, to several at once. Each deployment is a job of Build that previews, sends or rolls back. A place is a machine that tabvla reaches:
    - over ssh, with the keys that the system's agent holds;
    - in a container, or in WSL;
    - or a folder on this machine.
@@ -1088,7 +1088,7 @@ What the window does that [the roadmap](ROADMAP.md) asked of it, by area. Each t
    - An output of more than 200 lines shows its first and last 40, with the whole a press away.
    - A Markdown cell shows as it reads.
 
-   The kernels are those whose specs Jupyter keeps, and each Python that orior finds, the tree's environment first. The list shows a Python with no ipykernel with the line that installs it. A press runs that line in the terminal.
+   The kernels are those whose specs Jupyter keeps, and each Python that tabvla finds, the tree's environment first. The list shows a Python with no ipykernel with the line that installs it. A press runs that line in the terminal.
 
    Each cell shows when it ran, in the kernel's order. A cell whose output depends on a cell changed, run again or deleted since gets an out-of-date mark. The mark names those cells.
    - Run All, Restart and Run All, Interrupt, Restart and Stop are each one press.

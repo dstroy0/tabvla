@@ -179,7 +179,7 @@
       "id": "rust",
       "name": "Rust",
       "group": "Languages",
-      "for": "cargo and rustc, which build orior itself, rustfmt, and rust-analyzer, which reads Rust for an editor",
+      "for": "cargo and rustc, rustfmt, and rust-analyzer, which reads Rust for an editor",
       "uses": ["*.rs", "Cargo.toml"],
       "programs": ["cargo", "rustc", "rustfmt"],
       "runs": {"rust": "{rustc} {file} -o {out} && {out}"},

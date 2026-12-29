@@ -8,7 +8,7 @@ the C sources by the compiler and the tools of the linker.
     Run `harness.py build image` to build the Linux test image from ui/test/docker.
 
     Run `harness.py build mmgr [--suffix S] [--flags F] [--tests R]` to build MMgr's Unity suites under
-    build/mmgr_tests<S>. It gives the owner queue the room that orior gives it. It runs the accuracy suites, or
+    build/mmgr_tests<S>. It gives the owner queue the room that tabvla gives it. It runs the accuracy suites, or
     those that R matches.
 
     Run `harness.py source tidy` to run clang-tidy and cppcheck in that image. The reports go under build/sonarqube.
@@ -879,7 +879,7 @@ def byte_loop_plain(text):
 # The catalogs of the messages. The first is that of the code of includes, which each program joins with its own. Each
 # other has the folders of its program. An empty text is a program with no catalog of its own
 MESSAGES_SHARED = "deps/export/includes/text/messages/catalogs"
-# the includes of orior and of each dep
+# the includes of tabvla and of each dep
 INCLUDES_TOPS = ("includes", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes")
 MESSAGES_PROGRAMS = (("ui/cli/messages", ("ui/cli", "ui/gui", "ui/query")),)
 # The ID of a command_line_message call, or the expression of the id of a MessageCfg. A choice between two IDs has each of

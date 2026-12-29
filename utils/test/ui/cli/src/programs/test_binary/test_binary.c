@@ -785,7 +785,7 @@ void test_windows_a_system_library_is_the_systems(void)
 #endif
 }
 
-void test_windows_a_library_in_oriors_folders_is_found_through_them(void)
+void test_windows_a_library_in_tabvlas_folders_is_found_through_them(void)
 {
 #if defined(_WIN32)
     program_read();

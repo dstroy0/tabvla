@@ -355,7 +355,7 @@ void test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its
     }
 }
 
-void test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers(void)
+void test_a_plugin_written_in_tabvlas_folder_is_listing_as_the_readers(void)
 {
     int found = 0;
     reader_plugin_written();
@@ -546,7 +546,7 @@ static const char *const s_fixture_pool[] = {
     EMBED_NULL};
 static const char *const s_fixture_plugins[] = {
     "test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code",
-    "test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers",
+    "test_a_plugin_written_in_tabvlas_folder_is_listing_as_the_readers",
     "test_a_plugins_code_is_each_file_its_main_names_in_order",
     "test_a_file_main_names_outside_its_folder_is_refused",
     "test_a_file_opens_by_its_complete_name",

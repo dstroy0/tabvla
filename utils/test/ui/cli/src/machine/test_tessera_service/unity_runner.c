@@ -16,7 +16,7 @@ extern void test_a_line_past_the_room_is_said_in_parts(void);
 extern void test_a_program_s_output_is_kept_whole_where_it_is_asked_for_and_cut_to_its_room(void);
 extern void test_a_program_that_does_not_start_says_so_and_words_past_their_room_are_not_said(void);
 extern void test_a_job_that_is_not_one_of_the_jobs_is_refused(void);
-extern void test_a_tree_too_long_or_that_is_not_orior_s_is_refused(void);
+extern void test_a_tree_too_long_or_that_is_not_tabvla_s_is_refused(void);
 extern void test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing(void);
 extern void test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account(void);
 extern void test_the_tree_of_tessera_itself_builds_from_its_own_sources(void);
@@ -114,7 +114,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_job_that_is_not_one_of_the_jobs_is_refused");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_tree_too_long_or_that_is_not_orior_s_is_refused");
+      UnityPrint("  test_a_tree_too_long_or_that_is_not_tabvla_s_is_refused");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing");
       UNITY_PRINT_EOL();
@@ -157,7 +157,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_program_s_output_is_kept_whole_where_it_is_asked_for_and_cut_to_its_room, "test_a_program_s_output_is_kept_whole_where_it_is_asked_for_and_cut_to_its_room", 347);
   run_test(test_a_program_that_does_not_start_says_so_and_words_past_their_room_are_not_said, "test_a_program_that_does_not_start_says_so_and_words_past_their_room_are_not_said", 360);
   run_test(test_a_job_that_is_not_one_of_the_jobs_is_refused, "test_a_job_that_is_not_one_of_the_jobs_is_refused", 371);
-  run_test(test_a_tree_too_long_or_that_is_not_orior_s_is_refused, "test_a_tree_too_long_or_that_is_not_orior_s_is_refused", 378);
+  run_test(test_a_tree_too_long_or_that_is_not_tabvla_s_is_refused, "test_a_tree_too_long_or_that_is_not_tabvla_s_is_refused", 378);
   run_test(test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing, "test_a_process_that_holds_the_rights_runs_the_job_itself_and_builds_nothing", 392);
   run_test(test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account, "test_an_install_builds_the_daemon_then_runs_raised_and_says_its_account", 399);
   run_test(test_the_tree_of_tessera_itself_builds_from_its_own_sources, "test_the_tree_of_tessera_itself_builds_from_its_own_sources", 421);

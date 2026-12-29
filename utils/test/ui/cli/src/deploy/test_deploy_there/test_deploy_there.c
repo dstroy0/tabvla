@@ -195,7 +195,7 @@ void test_the_hash_the_run_sends_a_path_with_is_found_or_not(void)
 
 // ---- cli_deploy_record_path ----
 
-void test_a_place_s_record_is_in_orior_s_folder_named_by_a_hash_of_its_tree_deployment_and_place(void)
+void test_a_place_s_record_is_in_tabvla_s_folder_named_by_a_hash_of_its_tree_deployment_and_place(void)
 {
     char here[PATH_MAX_LEN];
     char there[PATH_MAX_LEN];
@@ -228,7 +228,7 @@ void test_a_record_path_past_its_room_or_of_a_key_past_its_room_is_none(void)
     TEST_ASSERT_FALSE(cli_deploy_record_path(&(CliDeployIndexPathCtx){.index = 0u, .path_out = path, .run = &s_run}));
 }
 
-void test_a_record_path_with_no_folder_of_orior_known_is_none(void)
+void test_a_record_path_with_no_folder_of_tabvla_known_is_none(void)
 {
     // ORIOR_HOME and each settings folder's variable read as unset where they are empty
     static char s_saved[8][PATH_MAX_LEN];

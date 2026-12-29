@@ -529,7 +529,7 @@ EMBED_INLINE int cli_step_program(const RunnerCommandCtx *args)
         return EMBED_CALL(executables_tool.program, ExecutablesToolCfg, .tool = text, .name = tool_program,
                           .path = args->out, .err_msg = args->err_msg);
     case PROGRAM_ORIOR:
-        EMBED_CALL(cli_displayed_set, RunnerCommandCtx, .displayed_out = args->displayed_out, .word_text = "orior");
+        EMBED_CALL(cli_displayed_set, RunnerCommandCtx, .displayed_out = args->displayed_out, .word_text = "imp");
         if (!EMBED_CALL(path_capacity_internal.program_own, PathCapacityCtx, .path_out = args->out,
                         .capacity_bytes = PATH_MAX_LEN))
         {

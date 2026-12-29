@@ -151,7 +151,7 @@ void tearDown(void)
 {
 }
 
-void test_a_check_stores_what_each_search_found_in_oriors_folder(void)
+void test_a_check_stores_what_each_search_found_in_tabvlas_folder(void)
 {
     char found_file[PATH_MAX_LEN];
     VerbaLinea out = {s_out, EMBED_SIZEOF(s_out), 0ULL};
@@ -189,7 +189,7 @@ void test_an_empty_group_is_added_and_the_readers_groups_are_stored(void)
     TEST_ASSERT_EQUAL_STRING("Systems|Proof assistants", s_groups_stored);
 }
 
-void test_the_readers_groups_come_after_oriors_own(void)
+void test_the_readers_groups_come_after_tabvlas_own(void)
 {
     static const char s_last[] = "|Systems|Proof assistants";
     reader_run_result();

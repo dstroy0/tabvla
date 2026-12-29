@@ -61,7 +61,7 @@ FIXES = (
     ("the job shows no line, the machine having no bash", "install bash, and put it on the PATH"),
     ("no bash on this machine", "install bash, and put it on the PATH"),
     ("the system has no monospace", "install a monospace font, such as DejaVu Sans Mono (package fonts-dejavu-core)"),
-    ("no tree is found", "run the suites inside a clone of orior, or set ORIOR_ROOT to one"),
+    ("no tree is found", "run the suites inside a clone of tabvla, or set ORIOR_ROOT to one"),
     ("no impero is named for the tests", "build impero first: harness.py cli build"),
     ("ORIOR_CUPS", "harness.py services up, or set ORIOR_CUPS to host:port of a CUPS server with a shared printer "
                    "that takes PDF"),

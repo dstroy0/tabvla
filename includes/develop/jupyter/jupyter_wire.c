@@ -236,7 +236,7 @@ static int kernel_frames_send_run(const JupyterKernelCtx *args)
     mmgr_line_put(&line, ",\"session\":");
     EMBED_CALL(json_tree_text_length.json_quote, JsonTreeTextLengthCfg, .out = &line, .text = args->kernel->session,
                .length = cellul.len(&(CatenaFinitaCfg){.src = args->kernel->session, .cap = POOL_BYTES}));
-    mmgr_line_put(&line, ",\"username\":\"orior\",\"date\":\"");
+    mmgr_line_put(&line, ",\"username\":\"tabvla\",\"date\":\"");
     EMBED_CALL(jupyter_out_internal.kernel_now_write, JupyterOutCtx, .out = &line);
     mmgr_line_put(&line, "\",\"msg_type\":");
     EMBED_CALL(json_tree_text_length.json_quote, JsonTreeTextLengthCfg, .out = &line, .text = args->msg_type,

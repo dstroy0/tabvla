@@ -173,7 +173,7 @@ EMBED_INLINE void lsp_initialize_params(const LspStartCtx *args)
     mmgr_line_put(out, s_capabilities);
     mmgr_line_put(out, ",\"initializationOptions\":");
     mmgr_line_put_n(out, (length > 0ULL) ? args->options : "null", (length > 0ULL) ? length : 4ULL);
-    mmgr_line_put(out, ",\"clientInfo\":{\"name\":\"orior\"}}");
+    mmgr_line_put(out, ",\"clientInfo\":{\"name\":\"tabvla\"}}");
 }
 
 // the order of two names of the method table, by memor.cmp over the whole width: below 0, 0 or above 0

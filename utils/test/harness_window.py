@@ -578,7 +578,7 @@ def pointer_place_write(x, y):
 
 class WindowPipe:
     """The harness's own end of a window's comms interface, joined once and kept open, as reach.c joins it. The window's
-    file in orior's home names its pipe and the key that grants the channel `command`. A frame is its length in four
+    file in tabvla's home names its pipe and the key that grants the channel `command`. A frame is its length in four
     bytes, least first, then its bytes. A request is a type byte and its fields, each ended by a 0.
 
     The join is 'J' and the key, a listen 'L' and a channel, and a send 'S', the channel and 'B' and the body. A
@@ -899,7 +899,7 @@ def windows_folder():
 
 
 def cmd_session(a):
-    """The tree's retained session in orior's state, written as the caller gives it. The tabs go in order with the one
+    """The tree's retained session in tabvla's state, written as the caller gives it. The tabs go in order with the one
     on display, under the key the window retains it by. The rest of the state stays as it is. Where the caller gives
     no tabs, the command reads the session and prints it. The window retains a session as text. The first line holds
     the tab on display, then each tab on a line of its own, each a path from the tree's top."""
@@ -1105,7 +1105,7 @@ def cmd_debug(a):
             process.kill()
             windows_ended()
             print("no fault within %d s" % a.seconds)
-    decisive = re.compile(r"Access violation|orior|Call Site|^[0-9a-f]{2} ")
+    decisive = re.compile(r"Access violation|tab!|Call Site|^[0-9a-f]{2} ")
     with open(log, encoding="utf-8", errors="replace") as retained:
         lines = [line.rstrip("\n") for line in retained if decisive.search(line)]
     print("\n".join(lines[:40]))
@@ -1557,7 +1557,7 @@ def debug_posix(a):
             process.wait()
             windows_ended()
             print("no fault within %d s" % a.seconds)
-    decisive = re.compile(r"received signal|^#\d+ |orior")
+    decisive = re.compile(r"received signal|^#\d+ ")
     with open(log, encoding="utf-8", errors="replace") as retained:
         lines = [line.rstrip("\n") for line in retained if decisive.search(line)]
     print("\n".join(lines[:40]))
@@ -1931,7 +1931,7 @@ def register(sub):
     p.set_defaults(fn=cmd_check)
     p = window.add_parser("icon", help="the icon files on Windows, tabvla.ico for tab and impero.ico for imp")
     p.set_defaults(fn=cmd_icon)
-    p = window.add_parser("session", help="the tree's retained session in orior's state: written from the tabs given, or printed")
+    p = window.add_parser("session", help="the tree's retained session in tabvla's state: written from the tabs given, or printed")
     p.add_argument("tabs", nargs="*", help="the tabs' paths from the tree's top, in order")
     p.add_argument("--active", help="the tab displayed; the last given where none")
     p.set_defaults(fn=cmd_session)

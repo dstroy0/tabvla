@@ -42,7 +42,7 @@
 #define SSH_CHANNEL_FAILURE 100u
 
 // the version that the client sends, and the names of the algorithms that it offers
-#define SSH_CLIENT_VERSION "SSH-2.0-orior_1.0"
+#define SSH_CLIENT_VERSION "SSH-2.0-tabvla_1.0"
 #define SSH_KEX "curve25519-sha256"
 #define SSH_KEX_OLD "curve25519-sha256@libssh.org"
 #define SSH_HOST_KEY "ssh-ed25519"

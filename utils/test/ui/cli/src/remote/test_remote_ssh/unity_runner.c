@@ -2,10 +2,10 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/system_calls/command_line_base.h"
 #include "codecs/chacha20/chacha20.h"
 #include "codecs/ed25519/ed25519.h"
 #include "codecs/ed25519/x25519.h"
-#include "base/system_calls/command_line_base.h"
 #include "text/digest.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/remote/remote_ssh.h"

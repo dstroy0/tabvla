@@ -152,7 +152,7 @@ int toolchains_join(const ToolchainsFolderCfg *args);
 // tabvla's own folder into `folder`, sized for PATH_MAX_LEN, and whether it is on the PATH. 1, or 0 with why given
 // (toolchains_own.c)
 int toolchains_own(const ToolchainsErrMsgFolderOnPathCfg *args);
-// a folder added to the reader's own PATH, for every terminal and program that starts after. The word `orior` adds
+// a folder added to the reader's own PATH, for every terminal and program that starts after. The word `imp` adds
 // tabvla's own folder, and a tool's id adds the folder that the code found its program in. The folder goes into
 // `folder`. 1, or 0 with why given (toolchains_own.c)
 int toolchains_add_to_path(const ToolchainsErrMsgFolderCfg *args);

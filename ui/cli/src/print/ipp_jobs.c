@@ -101,8 +101,8 @@ EMBED_INLINE void cli_operation(const IppJobsCtx *args)
                     .capacity = EMBED_SIZEOF(user)))
     {
         memor.cpy(&(MemoriaCfg){.dst = user,
-                                .src = "orior",
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = "orior", .cap = POOL_BYTES}) + 1u});
+                                .src = "tabvla",
+                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = "tabvla", .cap = POOL_BYTES}) + 1u});
     }
     EMBED_CALL(cli_ipp_message_code.begin, CliIppMessageCodeCfg, .message = args->request, .code = code,
                .request_id = EMBED_ATOMIC_ADD_32(&s_next, 1u));

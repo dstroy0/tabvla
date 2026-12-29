@@ -167,7 +167,7 @@ void cli_build_run_fix(const CliBuildsFoundCfg *args);
 // `also_from` to `also_to` (builds_help.c)
 void cli_build_edit_fix_twice(const CliBuildsTextCfg *args);
 // the findings written as the protocol's array of diagnostics, each `{"range", "severity", "message": {"type",
-// "value"}, "source": "orior", "code", "data": {"orior": fixes}}`
+// "value"}, "source": "tabvla", "code", "data": {"orior": fixes}}`
 void cli_build_findings_write(const CliBuildsCfg *args);
 
 // the byte of `size` bytes of `text` at `line`, `col`, the column in UTF-16 units (builds_help.c)

@@ -127,7 +127,7 @@ void cli_requests_head_write(const CliRequestsOutHopCtx *args)
         mmgr_line_put(args->out, "\r\n");
     }
     EMBED_CALL(head_free, RequestsHeadCtx, .hop = args->hop, .name = "User-Agent", .lower = "user-agent",
-               .value = "orior/" VERSION, .out = args->out);
+               .value = "tabvla/" VERSION, .out = args->out);
     EMBED_CALL(head_free, RequestsHeadCtx, .hop = args->hop, .name = "Accept", .lower = "accept", .value = "*/*",
                .out = args->out);
     EMBED_CALL(head_free, RequestsHeadCtx, .hop = args->hop, .name = "Accept-Encoding", .lower = "accept-encoding",

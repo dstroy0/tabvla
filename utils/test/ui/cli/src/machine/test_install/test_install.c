@@ -550,7 +550,7 @@ void test_an_install_saves_the_host_of_the_checks(void)
     TEST_ASSERT_FALSE(installed());
 }
 
-void test_an_install_with_no_orior_folder_says_so(void)
+void test_an_install_with_no_tabvla_folder_says_so(void)
 {
     s_home_named = 0;
     TEST_ASSERT_FALSE(installed());

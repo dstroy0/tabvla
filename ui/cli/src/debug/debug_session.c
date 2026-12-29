@@ -1824,7 +1824,7 @@ int debug_start(const DebugRootCfg *args)
         return EMBED_CALL(launch_fail, DebugLaunchCtx, .place = place, .plan = &plan, .err_msg = err_msg);
     }
     CliDebugAnswer *const answer = cli_debug_answer_alloc();
-    mmgr_line_put(&answer->args.line, "{\"clientID\":\"orior\",\"clientName\":\"orior\",\"adapterID\":");
+    mmgr_line_put(&answer->args.line, "{\"clientID\":\"tabvla\",\"clientName\":\"tabvla\",\"adapterID\":");
     const char *const adapter_program =
         EMBED_CALL(cli_debug_json_node_fallback_internal.text, CliDebugJsonNodeFallbackCtx, .json = &start,
                    .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &start,

@@ -342,7 +342,7 @@ void cli_print_pdf(const CliPrintLayoutListingOutCfg *args)
     EMBED_CALL(cli_object, PdfCtx, .out = args->out, .offsets = offsets, .number = 7u);
     mmgr_line_put(args->out, "<< /Title ");
     EMBED_CALL(cli_text_string, PdfCtx, .out = args->out, .text = args->listing->title);
-    mmgr_line_put(args->out, " /Producer (orior) >>\nendobj\n");
+    mmgr_line_put(args->out, " /Producer (tabvla) >>\nendobj\n");
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         const unsigned int page = first_page + (at * 2u);

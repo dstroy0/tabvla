@@ -358,7 +358,7 @@ void test_a_sliced_file_with_no_tree_path_or_no_text_has_no_names(void)
     g_platform_guard->buf_release(items, g_servers_owner);
 }
 
-void test_orior_completes_a_build_file_or_json_that_it_reads_itself(void)
+void test_tabvla_completes_a_build_file_or_json_that_it_reads_itself(void)
 {
     s_served = 0;
     s_own_reads = 1;
@@ -378,7 +378,7 @@ void test_orior_completes_a_build_file_or_json_that_it_reads_itself(void)
     g_platform_guard->buf_release(items, g_servers_owner);
 }
 
-void test_a_file_orior_reads_with_no_tree_or_no_text_is_not_completed_by_orior(void)
+void test_a_file_tabvla_reads_with_no_tree_or_no_text_is_not_completed_by_tabvla(void)
 {
     s_served = 0;
     s_own_reads = 1;
@@ -394,7 +394,7 @@ void test_a_file_orior_reads_with_no_tree_or_no_text_is_not_completed_by_orior(v
     g_platform_guard->buf_release(items, g_servers_owner);
 }
 
-void test_a_server_that_does_not_answer_keeps_orior_s_completions_and_drops_its_why(void)
+void test_a_server_that_does_not_answer_keeps_tabvla_s_completions_and_drops_its_why(void)
 {
     s_own_reads = 1;
     ServerItems *const items = completed();

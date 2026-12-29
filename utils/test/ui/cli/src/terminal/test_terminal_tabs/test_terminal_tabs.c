@@ -757,7 +757,7 @@ void test_a_tabs_label_names_the_last_folder_that_its_shell_reported(void)
 
 // ---- a tab's file ----
 
-void test_a_tab_with_no_orior_folder_stores_no_text(void)
+void test_a_tab_with_no_tabvla_folder_stores_no_text(void)
 {
     s_home_refused = 1;
     opened(80u, 24u);

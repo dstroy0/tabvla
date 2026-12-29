@@ -111,7 +111,7 @@ def usages():
     notified = subprocess.run([str(CLI), "help", "--all"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     joined = []
     for line in notified.splitlines():
-        if line.startswith("  imp ") or line.startswith("  orior "):
+        if line.startswith("  imp "):
             joined.append(line.strip())
         elif line.startswith("    ") and joined and not line.strip().startswith("*") and not re.match(r"^\s{20,}", line):
             joined[-1] += " " + line.strip()
@@ -197,7 +197,7 @@ def split_top(text, mark, spaced=False):
 
 def forms(usage):
     """The forms that the sweep runs a usage in: bare, each word filled, and each choice of each word on its own. The
-    sweep does not run orior bare, since it opens a window of its own. A file given alone gets a line and a column
+    sweep does not run imp bare, since it opens a window of its own. A file given alone gets a line and a column
     too."""
     if not usage["head"]:
         return [["main.py"], ["main.py:3"], ["main.py:3:5"]] if usage["spec"].startswith("<file>") else []

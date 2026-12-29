@@ -368,7 +368,7 @@ int program_main(int count, char **words)
     static const char s_head[] =
         "// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR "
         "LicenseRef-Educational\n"
-        "// plugins_bundled.c: the plugins that come with orior, each one's id and the bytes of its plugin.json, and "
+        "// plugins_bundled.c: the plugins that come with tabvla, each one's id and the bytes of its plugin.json, and "
         "the\n// bytes of scripts/host.js. bundle/plugins_bundle.c writes it as the program is built\n"
         "#include \"program/plugins/plugins.h\"\n#include \"scripts/scripts.h\"\n\n";
     (void)pool_made(POOL_BYTES);

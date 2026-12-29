@@ -52,9 +52,9 @@ function called(name, args) {
 const processes = new Map();
 let nextProcess = 1;
 
-// A program that the plugin asks orior to start, as `spawn` of node:child_process gives one. The stand-in comes back
-// at once, with its three streams, and so the plugin's listeners go on it before orior answers. What the plugin writes
-// to its input waits in the stream until orior lets the program start. Then orior sends each byte to the program and
+// A program that the plugin asks tabvla to start, as `spawn` of node:child_process gives one. The stand-in comes back
+// at once, with its three streams, and so the plugin's listeners go on it before tabvla answers. What the plugin writes
+// to its input waits in the stream until tabvla lets the program start. Then tabvla sends each byte to the program and
 // each byte of its output back. A refused start gives the stand-in `error`, then `exit` and `close`
 function spawned(command, words, options) {
   const key = nextProcess;

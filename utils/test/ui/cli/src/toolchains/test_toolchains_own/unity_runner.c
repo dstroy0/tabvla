@@ -12,11 +12,11 @@ extern void setUp(void);
 extern void tearDown(void);
 extern void test_a_line_put_in_the_readers_profile_stands_there_once_and_is_taken_out_again(void);
 extern void test_posix_a_folder_put_on_the_readers_path_is_in_the_profile_and_taken_off_again(void);
-extern void test_orior_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it(void);
+extern void test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it(void);
 extern void test_a_profile_line_goes_after_a_last_line_with_no_end_and_in_each_profile_there(void);
 extern void test_a_folder_goes_on_the_registrys_path_once_and_comes_off_it_again(void);
 extern void test_a_folder_comes_off_the_registrys_path_and_a_longer_entry_stays(void);
-extern void test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void);
+extern void test_tabvla_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void);
 
 
 /*=======Mock Management=====*/
@@ -90,7 +90,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_posix_a_folder_put_on_the_readers_path_is_in_the_profile_and_taken_off_again");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_orior_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it");
+      UnityPrint("  test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_profile_line_goes_after_a_last_line_with_no_end_and_in_each_profile_there");
       UNITY_PRINT_EOL();
@@ -98,7 +98,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_folder_comes_off_the_registrys_path_and_a_longer_entry_stays");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found");
+      UnityPrint("  test_tabvla_or_a_toolchain_goes_on_the_path_where_its_folder_is_found");
       UNITY_PRINT_EOL();
       return 0;
     }
@@ -108,11 +108,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   UnityBegin("utils/test/ui/cli/src/toolchains/test_toolchains_own/test_toolchains_own.c");
   run_test(test_a_line_put_in_the_readers_profile_stands_there_once_and_is_taken_out_again, "test_a_line_put_in_the_readers_profile_stands_there_once_and_is_taken_out_again", 301);
   run_test(test_posix_a_folder_put_on_the_readers_path_is_in_the_profile_and_taken_off_again, "test_posix_a_folder_put_on_the_readers_path_is_in_the_profile_and_taken_off_again", 321);
-  run_test(test_orior_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it, "test_orior_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it", 369);
+  run_test(test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it, "test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it", 369);
   run_test(test_a_profile_line_goes_after_a_last_line_with_no_end_and_in_each_profile_there, "test_a_profile_line_goes_after_a_last_line_with_no_end_and_in_each_profile_there", 425);
   run_test(test_a_folder_goes_on_the_registrys_path_once_and_comes_off_it_again, "test_a_folder_goes_on_the_registrys_path_once_and_comes_off_it_again", 491);
   run_test(test_a_folder_comes_off_the_registrys_path_and_a_longer_entry_stays, "test_a_folder_comes_off_the_registrys_path_and_a_longer_entry_stays", 515);
-  run_test(test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found, "test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found", 559);
+  run_test(test_tabvla_or_a_toolchain_goes_on_the_path_where_its_folder_is_found, "test_tabvla_or_a_toolchain_goes_on_the_path_where_its_folder_is_found", 559);
 
   return UNITY_END();
 }

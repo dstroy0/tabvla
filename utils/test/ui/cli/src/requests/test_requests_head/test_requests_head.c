@@ -143,9 +143,9 @@ void test_a_header_past_the_count_or_the_room_of_the_head_is_refused(void)
 
 // ---- cli_requests_head_write ----
 
-void test_a_request_head_names_its_host_and_orior_and_closes(void)
+void test_a_request_head_names_its_host_and_tabvla_and_closes(void)
 {
-    TEST_ASSERT_EQUAL_STRING("GET /a?b=1 HTTP/1.1\r\nHost: example.org\r\nUser-Agent: orior/" VERSION
+    TEST_ASSERT_EQUAL_STRING("GET /a?b=1 HTTP/1.1\r\nHost: example.org\r\nUser-Agent: tabvla/" VERSION
                              "\r\nAccept: */*\r\nAccept-Encoding: gzip, deflate\r\nConnection: close\r\n\r\n",
                              head_written());
 }
@@ -162,7 +162,7 @@ void test_a_host_on_another_port_or_of_ipv6_is_written_as_the_request_names_it(v
     CLI_TEST_ASSERT_CONTAINS("\r\nHost: [::1]:80\r\n", head_written());
 }
 
-void test_the_requests_own_headers_go_in_place_of_those_orior_writes(void)
+void test_the_requests_own_headers_go_in_place_of_those_tabvla_writes(void)
 {
     header_put("HOST", "other.org");
     header_put("user-agent", "curl/8");
@@ -189,7 +189,7 @@ void test_a_request_that_sends_a_body_says_its_length(void)
     CLI_TEST_ASSERT_CONTAINS("\r\nContent-Length: 3\r\n", head_written());
 }
 
-void test_a_body_sent_in_chunks_or_with_its_own_length_gets_no_length_of_orior(void)
+void test_a_body_sent_in_chunks_or_with_its_own_length_gets_no_length_of_tabvla(void)
 {
     memor.cpy(&(MemoriaCfg){.dst = s_hop.method, .src = "POST", .bytes = 5u});
     header_put("Transfer-Encoding", "chunked");
@@ -203,7 +203,7 @@ void test_a_body_sent_in_chunks_or_with_its_own_length_gets_no_length_of_orior(v
 
 // ---- cli_requests_decode ----
 
-void test_a_body_with_no_encoding_or_one_orior_does_not_undo_stays_as_it_came(void)
+void test_a_body_with_no_encoding_or_one_tabvla_does_not_undo_stays_as_it_came(void)
 {
     TEST_ASSERT_TRUE(decoded("plain", 5ULL));
     TEST_ASSERT_EQUAL_PTR(s_raw, s_work.answer.body);

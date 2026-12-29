@@ -26,7 +26,7 @@ extern void test_a_tab_starts_its_shell_in_its_folder_in_the_form_of_gits_bash_a
 extern void test_a_shell_that_does_not_start_says_why_on_its_tab(void);
 extern void test_a_reason_past_its_room_writes_nothing_on_the_tab(void);
 extern void test_a_tabs_label_names_the_last_folder_that_its_shell_reported(void);
-extern void test_a_tab_with_no_orior_folder_stores_no_text(void);
+extern void test_a_tab_with_no_tabvla_folder_stores_no_text(void);
 extern void test_the_settings_name_the_tabs_folder_and_lines_and_the_defaults_fill_an_empty_or_odd_value(void);
 extern void test_a_folder_setting_past_a_paths_room_stores_no_text(void);
 extern void test_a_history_with_no_line_end_gets_one_and_a_long_one_is_read_by_its_tail(void);
@@ -157,7 +157,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_tabs_label_names_the_last_folder_that_its_shell_reported");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_tab_with_no_orior_folder_stores_no_text");
+      UnityPrint("  test_a_tab_with_no_tabvla_folder_stores_no_text");
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_settings_name_the_tabs_folder_and_lines_and_the_defaults_fill_an_empty_or_odd_value");
       UNITY_PRINT_EOL();
@@ -275,7 +275,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_shell_that_does_not_start_says_why_on_its_tab, "test_a_shell_that_does_not_start_says_why_on_its_tab", 727);
   run_test(test_a_reason_past_its_room_writes_nothing_on_the_tab, "test_a_reason_past_its_room_writes_nothing_on_the_tab", 734);
   run_test(test_a_tabs_label_names_the_last_folder_that_its_shell_reported, "test_a_tabs_label_names_the_last_folder_that_its_shell_reported", 744);
-  run_test(test_a_tab_with_no_orior_folder_stores_no_text, "test_a_tab_with_no_orior_folder_stores_no_text", 760);
+  run_test(test_a_tab_with_no_tabvla_folder_stores_no_text, "test_a_tab_with_no_tabvla_folder_stores_no_text", 760);
   run_test(test_the_settings_name_the_tabs_folder_and_lines_and_the_defaults_fill_an_empty_or_odd_value, "test_the_settings_name_the_tabs_folder_and_lines_and_the_defaults_fill_an_empty_or_odd_value", 781);
   run_test(test_a_folder_setting_past_a_paths_room_stores_no_text, "test_a_folder_setting_past_a_paths_room_stores_no_text", 793);
   run_test(test_a_history_with_no_line_end_gets_one_and_a_long_one_is_read_by_its_tail, "test_a_history_with_no_line_end_gets_one_and_a_long_one_is_read_by_its_tail", 805);

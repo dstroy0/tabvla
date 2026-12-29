@@ -149,7 +149,6 @@ utils/test/ui/cli/src/code/test_shape_search/test_shape_search.c	1
 utils/test/ui/cli/src/code/test_symbols_leaves/test_symbols_leaves.c	8
 utils/test/ui/cli/src/code/test_symbols_read/test_symbols_read.c	8
 utils/test/ui/cli/src/code/test_symbols_score/test_symbols_score.c	8
-utils/test/ui/cli/src/command_line/test_catalog/test_catalog.c	2
 utils/test/ui/cli/src/command_line/test_catalog_jobs/test_catalog_jobs.c	2
 utils/test/ui/cli/src/command_line/test_catalog_scan/test_catalog_scan.c	2
 utils/test/ui/cli/src/command_line/test_command_line/test_command_line.c	4

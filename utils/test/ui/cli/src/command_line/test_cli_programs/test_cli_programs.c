@@ -290,7 +290,7 @@ void test_windows_a_groups_end_ends_every_process_and_their_output(void)
 #endif
 }
 
-void test_windows_a_group_released_as_orior_ends_ends_every_process_in_it(void)
+void test_windows_a_group_released_as_tabvla_ends_ends_every_process_in_it(void)
 {
 #if defined(_WIN32)
     static const char *const s_late[4] = {"cmd", "/c", "cmd /c ping -n 30 127.0.0.1 >nul & echo late", EMBED_NULL};
@@ -668,7 +668,7 @@ static const char *const s_fixture_container[] = {
     "test_the_head_starts_a_member_and_one_outside",
     "test_the_member_ended_with_the_container",
     "test_what_was_started_outside_lives_on",
-    "test_windows_a_group_released_as_orior_ends_ends_every_process_in_it",
+    "test_windows_a_group_released_as_tabvla_ends_ends_every_process_in_it",
     "test_windows_a_groups_end_ends_a_scripts_processes_under_gits_bash_launcher",
     "test_windows_a_groups_end_ends_every_process_and_their_output",
     "test_windows_a_process_started_in_a_group_has_its_own_job_and_runs",

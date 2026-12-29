@@ -14,7 +14,7 @@
 extern void setUp(void);
 extern void tearDown(void);
 extern void test_a_runs_record_is_not_written_back_and_its_file_is_unchanged(void);
-extern void test_python_reads_what_orior_saved_back(void);
+extern void test_python_reads_what_tabvla_saved_back(void);
 
 
 /*=======Mock Management=====*/
@@ -86,7 +86,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_runs_record_is_not_written_back_and_its_file_is_unchanged");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_python_reads_what_orior_saved_back");
+      UnityPrint("  test_python_reads_what_tabvla_saved_back");
       UNITY_PRINT_EOL();
       return 0;
     }
@@ -94,8 +94,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/editor/test_archive_write/test_archive_write.c");
-  run_test(test_a_runs_record_is_not_written_back_and_its_file_is_unchanged, "test_a_runs_record_is_not_written_back_and_its_file_is_unchanged", 155);
-  run_test(test_python_reads_what_orior_saved_back, "test_python_reads_what_orior_saved_back", 167);
+  run_test(test_a_runs_record_is_not_written_back_and_its_file_is_unchanged, "test_a_runs_record_is_not_written_back_and_its_file_is_unchanged", 147);
+  run_test(test_python_reads_what_tabvla_saved_back, "test_python_reads_what_tabvla_saved_back", 159);
 
   return UNITY_END();
 }

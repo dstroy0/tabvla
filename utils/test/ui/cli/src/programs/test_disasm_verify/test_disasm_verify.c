@@ -462,7 +462,7 @@ void test_a_top_too_long_for_its_names_path_is_no_project(void)
     TEST_ASSERT_EQUAL_INT(NO_CODE, verified_alone());
     TEST_ASSERT_TRUE(
         cellul.find(&(CatenaFinitaCfg){
-            .src = s_errors, .cap = EMBED_SIZEOF(s_errors), .other = "No orior project", .other_cap = POOL_BYTES}) !=
+            .src = s_errors, .cap = EMBED_SIZEOF(s_errors), .other = "No impero project", .other_cap = POOL_BYTES}) !=
         EMBED_NULL);
 }
 

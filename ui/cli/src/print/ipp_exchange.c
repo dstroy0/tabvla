@@ -275,7 +275,7 @@ EMBED_INLINE int cli_send(const IppExchangeCtx *args)
     mmgr_line_decimal(&line, args->port_value, 1u);
     mmgr_line_put(&line, "\r\nContent-Type: application/ipp\r\nContent-Length: ");
     mmgr_line_decimal(&line, body_size + size, 1u);
-    mmgr_line_put(&line, "\r\nConnection: close\r\nUser-Agent: orior\r\n\r\n");
+    mmgr_line_put(&line, "\r\nConnection: close\r\nUser-Agent: tabvla\r\n\r\n");
     // The host and the path each hold PATH_MAX_LEN bytes at most, and the head holds three times that. Thus the
     // head always fits
     const int sent = mmgr_line_ok(&line) && // GCOVR_EXCL_BR_WITHOUT_HIT: 1/2

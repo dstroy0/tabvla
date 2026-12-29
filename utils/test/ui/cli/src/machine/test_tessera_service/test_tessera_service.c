@@ -375,7 +375,7 @@ void test_a_job_that_is_not_one_of_the_jobs_is_refused(void)
     TEST_ASSERT_EQUAL_STRING("", s_said);
 }
 
-void test_a_tree_too_long_or_that_is_not_orior_s_is_refused(void)
+void test_a_tree_too_long_or_that_is_not_tabvla_s_is_refused(void)
 {
     const char *const root = long_path(PATH_MAX_LEN - 8u);
     const TesseraServiceCfg far = job_of("start", root);

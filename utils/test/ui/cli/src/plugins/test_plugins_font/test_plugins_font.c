@@ -100,7 +100,7 @@ static void builtin_read(const char *id, FontProgram *program)
     TEST_ASSERT_TRUE_MESSAGE(read, why);
 }
 
-void test_the_latin_font_that_comes_with_orior_reads_whole_and_draws_each_printable_character(void)
+void test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character(void)
 {
     FontProgram program;
     builtin_read("latin", &program);
@@ -112,7 +112,7 @@ void test_the_latin_font_that_comes_with_orior_reads_whole_and_draws_each_printa
     EMBED_CALL(font_program.release, FontProgramCfg, .program = &program);
 }
 
-void test_the_cjk_font_that_comes_with_orior_draws_each_stroke_and_characters_of_those_strokes(void)
+void test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes(void)
 {
     FontProgram program;
     builtin_read("cjk", &program);
@@ -251,7 +251,7 @@ void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void)
     unsigned int count = 0u;
     EMBED_CALL(plugins_font.load, PluginsFontCfg, .programs_out = programs, .count_out = &count);
     TEST_ASSERT_EQUAL_UINT_MESSAGE(
-        4u, count, "the fonts that come with orior load first, and the font that declares a write loads no part");
+        4u, count, "the fonts that come with tabvla load first, and the font that declares a write loads no part");
     TEST_ASSERT_NOT_EQUAL_UINT(FONT_BASE, font_program_coded(programs[2], 0x10fffdu));
     TEST_ASSERT_EQUAL_UINT_MESSAGE(2u, EMBED_CALL(plugins_font.width, PluginsFontCfg, .code = 0xa000u),
                                    "a category of the font file gives its width, with no glyph");
@@ -275,9 +275,9 @@ void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void)
     (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
     plugins_languages_changed();
     EMBED_CALL(plugins_font.load, PluginsFontCfg, .programs_out = programs, .count_out = &count);
-    TEST_ASSERT_EQUAL_UINT_MESSAGE(2u, count, "with no font of the reader, the fonts that come with orior load alone");
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(2u, count, "with no font of the reader, the fonts that come with tabvla load alone");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, EMBED_CALL(plugins_font.west, PluginsFontCfg, .code = 0u),
-                                  "the fonts that come with orior step east");
+                                  "the fonts that come with tabvla step east");
 }
 
 // each byte of `keys` given as a typed key to the input that is on, the answers joined

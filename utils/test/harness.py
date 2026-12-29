@@ -14,7 +14,7 @@ tessera_run, which admits it on the device's daemon, and the daemon decides what
     `harness.py run --coverage --host`    each suite built with GCC's counters, its streams merged into the .gcda for
                                           `cli coverage report`.
 
-    `harness.py run --at HASH`            the suites of orior as it was at a commit.
+    `harness.py run --at HASH`            the suites of tabvla as it was at a commit.
     `harness.py run chain --only CHECK`   one check of the chain suite.
     `harness.py run NAME --build-only`    a suite built and not started.
     `harness.py run --idle SECONDS`       a suite this long with no output and no new process is hung (1800; 0 never).
@@ -939,7 +939,7 @@ def build_parser():
     p.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4, help="how many suites wait on the daemon at once")
     p.add_argument("-v", "--verbose", action="store_true", help="print every suite's log path, not only the ones that did not pass")
     p.add_argument("--report-out", metavar="PATH", help="write the run's summary here")
-    p.add_argument("--at", metavar="HASH", help="run the suites of orior as it was at this commit (fetched from origin if need be)")
+    p.add_argument("--at", metavar="HASH", help="run the suites of tabvla as it was at this commit (fetched from origin if need be)")
     p.add_argument("--idle", type=int, default=IDLE_SECONDS, metavar="SECONDS", help="end a suite this long with no output and no new process once admitted (0: never)")
     p.add_argument("--coverage", action="store_true", help="build each suite with GCC's counters and merge their counts into the .gcda that `cli coverage report` reads")
     place = p.add_mutually_exclusive_group()

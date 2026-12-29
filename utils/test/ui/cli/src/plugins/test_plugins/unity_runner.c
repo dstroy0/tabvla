@@ -23,7 +23,7 @@ extern void test_a_walks_paths_are_in_the_temporary_tier(void);
 extern void test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them(void);
 extern void test_a_grammar_a_call_reads_takes_no_persistent_cell(void);
 extern void test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code(void);
-extern void test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers(void);
+extern void test_a_plugin_written_in_tabvlas_folder_is_listing_as_the_readers(void);
 extern void test_a_plugins_code_is_each_file_its_main_names_in_order(void);
 extern void test_a_file_main_names_outside_its_folder_is_refused(void);
 extern void test_a_file_opens_by_its_complete_name(void);
@@ -124,7 +124,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers");
+      UnityPrint("  test_a_plugin_written_in_tabvlas_folder_is_listing_as_the_readers");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_plugins_code_is_each_file_its_main_names_in_order");
       UNITY_PRINT_EOL();
@@ -176,7 +176,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them, "test_the_languages_are_read_in_the_temporary_tier_and_stored_in_one_cell_sized_to_them", 95);
   run_test(test_a_grammar_a_call_reads_takes_no_persistent_cell, "test_a_grammar_a_call_reads_takes_no_persistent_cell", 106);
   run_test(test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code, "test_every_bundled_plugin_reads_and_names_itself_and_a_script_transfers_its_code", 296);
-  run_test(test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers, "test_a_plugin_written_in_oriors_folder_is_listing_as_the_readers", 358);
+  run_test(test_a_plugin_written_in_tabvlas_folder_is_listing_as_the_readers, "test_a_plugin_written_in_tabvlas_folder_is_listing_as_the_readers", 358);
   run_test(test_a_plugins_code_is_each_file_its_main_names_in_order, "test_a_plugins_code_is_each_file_its_main_names_in_order", 366);
   run_test(test_a_file_main_names_outside_its_folder_is_refused, "test_a_file_main_names_outside_its_folder_is_refused", 378);
   run_test(test_a_file_opens_by_its_complete_name, "test_a_file_opens_by_its_complete_name", 388);

@@ -1,11 +1,11 @@
-# The orior app: roadmap
+# The tabvla app: roadmap
 
-What the window does not do yet, by area. Each item says what it gives the reader. Within an area, the items are in build order. Under an item, each note names a complaint that people make of the tools that do the same work. It also says what orior does, so that the reader never makes it. Finished work moves to [the completed roadmap](COMPLETED_ROADMAP.md).
+What the window does not do yet, by area. Each item says what it gives the reader. Within an area, the items are in build order. Under an item, each note names a complaint that people make of the tools that do the same work. It also says what tabvla does, so that the reader never makes it. Finished work moves to [the completed roadmap](COMPLETED_ROADMAP.md).
 
 ## Responsiveness
 
 1. **A key in the next frame, whatever is open beside it.** A preview, a Vim mode or a slow laptop does not delay the character typed.
-   - A preview beside the editor delays each character, because the two share a process. A Vim mode adds a tenth of a second to each key ([typst-preview #245][45], [VSCodeVim #2021][46]). Here, orior draws previews and plugins off the editor's thread, and its Vim keys are its own.
+   - A preview beside the editor delays each character, because the two share a process. A Vim mode adds a tenth of a second to each key ([typst-preview #245][45], [VSCodeVim #2021][46]). Here, tabvla draws previews and plugins off the editor's thread, and its Vim keys are its own.
    - The editor is slow to type, scroll and find on a low-powered laptop with extensions off ([Lightrun][47]).
    - Completion and analysis can come late, or get in the way of an edit. Keys and the caret's moves answer at once, whether analysis is complete or not. The test types and moves through a file while analysis still runs.
 
@@ -15,31 +15,31 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - One extension's oversized history freezes the window and pins a core. A list waits 1 to 2 s on each key ([Helge Klein][65]).
 2. **News sits at the edge of sight.** State shows quietly on the status bar and the gutter. It comes to the middle of the screen only when the reader must act.
    - Calm design keeps most news at the edge of attention, and asks the least attention it can. It works even when it fails ([calm technology][66], [calmtech.com][67], [Fuzzy Math][68]).
-3. **A light theme as well as a dark.** The look of orior comes in a light ground for bright rooms and small text, beside its dark one. It can follow the light of the system.
+3. **A light theme as well as a dark.** The look of tabvla comes in a light ground for bright rooms and small text, beside its dark one. It can follow the light of the system.
    - Light text grounds read better for small text in good light, and readers do not notice that they do better. A dark ground is easier in dim light ([NN/G][69], [TIDS 2025][70], [Gadget Hacks][71]).
 4. **The window says what made it slow.** The status bar names a key, a frame or a command that runs past its budget. It also names the part that slowed it: a plugin, a language server or the page's own work. The memory and processor of each part are one press away.
    - A slow start, slow indexes, completion that drags, costly language servers and plugins that eat memory, and no way to see what takes the time.
    - A feature that saves ten seconds later still angers where it adds a delay to each key.
-   - Here, orior holds each key to its frame, and names anything that runs past its budget.
-   - Readers struggle to find which part causes a lag. orior puts time and processor to each language server, plugin, index and piece of work behind. The test slows each in turn, and checks that the window names it.
+   - Here, tabvla holds each key to its frame, and names anything that runs past its budget.
+   - Readers struggle to find which part causes a lag. tabvla puts time and processor to each language server, plugin, index and piece of work behind. The test slows each in turn, and checks that the window names it.
    - "Why is indexing so slow" and "why is completion so slow" show the cost of the work and nothing of its cause.
 5. **All work behind, in sight.** The status bar lists each piece of work that runs behind the editor. It shows what it does, what it costs and how far it came. The reader can stop any of it. The reader sees what the compiler decided and what an optimization cost beside the code.
    - Readers want transparency: background work, the compiler's decisions and the cost of an optimization kept hidden make them hate an IDE.
    - An IDE should be deeply observable. The program's state, its data flow and the build's decisions should be open to the reader. So should the cost of each thing, and what each change did.
-   - The question "Why does it keep reloading" shows behavior that breaks what the reader expects. Each thing that orior does again on its own says why, where it does it.
+   - The question "Why does it keep reloading" shows behavior that breaks what the reader expects. Each thing that tabvla does again on its own says why, where it does it.
    - IntelliJ's Maven auto-import, a question of some 47,000 views, shows three things at once ([JetBrains][484]). They are a behavior made automatic, its cost to the machine, and a way back that is not plain enough. JetBrains then took the switch away ([JetBrains][485]). Readers report it on after they cleared each box ([JetBrains][486]).
-   - Work that orior does on its own, as a new read of a build file, shows its cost where it runs. The reader turns it off from there.
+   - Work that tabvla does on its own, as a new read of a build file, shows its cost where it runs. The reader turns it off from there.
 
 ## Notices and messages
 
 1. **A notice never takes the keys.** A notice is beside the work and waits; the field the reader types in keeps every character.
    - A notice takes the keys from the field where one types, and the characters go away ([Devolutions][72]).
    - Notices pop up in the corner, pile over the work and take clicks. A notice of weight gets lost among many ([IntelliJ][73], [Asana forum][74], [libadwaita #242][75], [Genesys][76]).
-   - orior shows one notice at a time, and keeps the rest in a list on the status bar. It never covers the line of the caret.
-   - A setting for where notices show does nothing ([Cursor forum][77]). A test checks that each setting of orior's does what it says.
-2. **A plain No.** The reader can answer No to each question that orior asks, and orior keeps the No.
+   - tabvla shows one notice at a time, and keeps the rest in a list on the status bar. It never covers the line of the caret.
+   - A setting for where notices show does nothing ([Cursor forum][77]). A test checks that each setting of tabvla's does what it says.
+2. **A plain No.** The reader can answer No to each question that tabvla asks, and tabvla keeps the No.
    - Prompts come with no plain No, and ask to install tools that the reader did not ask for ([Joel Dare][78]).
-3. **Errors in the reader's words, with the way out.** Each error orior shows says what happened and what to do next, in plain words, and neither praises nor blames.
+3. **Errors in the reader's words, with the way out.** Each error tabvla shows says what happened and what to do next, in plain words, and neither praises nor blames.
    - Anxiety peaks before error messages, and messages use the programmer's words ([Ewha thesis][79]). An interface should neither praise nor condemn. It should be plain, predictable and in the reader's hands ([DTUI ch. 12][80], [UX Collective][81]).
    - Frustration costs a third to a half of the time spent at a computer ([Lazar et al.][82]).
 4. **A quiet mode, and each type of help set apart.** One key quiets each hint, suggestion and notice, for work with no break. Each type of help has its own switch and its own threshold. The keys do the same, whatever suggestions show.
@@ -55,8 +55,8 @@ What the window does not do yet, by area. Each item says what it gives the reade
 1. **Databases at the speed of their own tools.** A query runs as fast as in the vendor's tool, its time is the server's, and the result shows whole.
    - Queries quick in the vendor's tool are slow in the editor's ([Oracle forum][83]). The task view says 300 s where the history says 0.8 s ([vscode-database-client][84]).
    - Columns of one name keep a result from the screen. The schema is stale until a refresh by hand, and one does not know whether a query ran ([DataGrip][85]).
-   - orior names columns of one name apart, and reads the schema again when it changes. It marks the state of each query.
-   - A server of 600 databases makes the tool very slow ([DataGrip][86]). orior reads a database's tables only when the reader opens it.
+   - tabvla names columns of one name apart, and reads the schema again when it changes. It marks the state of each query.
+   - A server of 600 databases makes the tool very slow ([DataGrip][86]). tabvla reads a database's tables only when the reader opens it.
 2. **A Markdown preview that scrolls with its text.** The preview keeps the same line in view as the text, past images and headings, at any speed. It shows local images from anywhere.
    - The preview and text scroll apart where heights change, and the preview jumps back on a fast scroll. Local images outside the folder do not show ([vscode #64685][87], [Cursor forum][88], [DEV][89]).
 3. **Diagrams drawn as typed.** A Mermaid diagram half typed keeps its last good drawing. A node named with a reserved word still draws, and no browser starts.
@@ -86,7 +86,7 @@ What the window does not do yet, by area. Each item says what it gives the reade
 7. **What the reader needs, inside the window.** The reader reads a library's documentation, the build's errors and a tool's output in the window, beside their code.
    - The mind eases when the IDE holds what the reader needs, with no switch ([arXiv 2605.23135][115], [arXiv 2507.03156][116]). Long output not of the tree adds load ([Code Compass][117]).
    - A mental model of the code, and a new project, frustrate developers most ([arXiv 1601.05330][118], [arXiv 1703.04993][119], [arXiv 1701.02952][120]).
-   - The file cards, outline and gathered lines of orior are its way into a tree that is new to the reader.
+   - The file cards, outline and gathered lines of tabvla are its way into a tree that is new to the reader.
 8. **A change tried with no fear.** One undo works the same way everywhere, for any edit, refactoring or command. A refactoring shows its result before it acts.
    - If the reader knows that an error can be undone, the reader explores ([Shneiderman][121], [Dix][122], [Dix][123]). Readers do not trust an undo that differs from place to place ([Glimpse][124], [CHI 2023][125]).
    - Readers copy code and leave the original alone for fear of breaking the system ([ICSE 2012][126]).
@@ -95,13 +95,13 @@ What the window does not do yet, by area. Each item says what it gives the reade
 10. **A review without bias.** A change under review shows its parts by what they change, with the writer's name out of sight.
     - Code review aids can take bias out of review ([arXiv 2407.01407][131]).
 11. **A function understood in one place.** The callers, the callees and the types that a function reaches sit beside it in a view of their own. The view opens no tab, and leaves none behind.
-    - Tabs that pile up, names whose origin is not plain, and twenty files opened to understand one function. orior's view of a function follows its calls in place and closes clean.
+    - Tabs that pile up, names whose origin is not plain, and twenty files opened to understand one function. tabvla's view of a function follows its calls in place and closes clean.
 12. **Data traced from input to output.** The window follows a value from where it enters the program to each place it reaches. An edit shows what it changes elsewhere: the calls, the tests and the files it reaches.
     - Readers want the IDE to trace data from input to output, explain chains of calls, and show an edit's consequences elsewhere.
 13. **Each automated change says why, and goes back whole.** A quick fix, a refactoring, a format or a completion shows the exact change before it acts. It shows the rule that made it, and the checks run on it. It never reaches past the ask, and one undo takes it back.
     - Automated changes widen a small edit into a large rewrite, and nothing says what rule made them or whether behavior changed.
     - Readers want trust: a refactoring or a quick fix that silently breaks something loses it.
-    - Readers want confidence: an IDE that calls a change safe without showing the evidence earns none. orior shows the checks a change passed beside it.
+    - Readers want confidence: an IDE that calls a change safe without showing the evidence earns none. tabvla shows the checks a change passed beside it.
     - Correctness comes before cleverness: an automated change keeps the behavior intended, and checking that it does is made easy.
     - "How do I undo an automatic refactoring" shows a change made unasked or hard to take back.
 14. **A key says what it does here.** Where one key does different things in different places, its hint says what it will do at the caret. The hint shows before the press.
@@ -114,11 +114,11 @@ What the window does not do yet, by area. Each item says what it gives the reade
 
 ## Settings
 
-1. **A save with rights that works on each package.** A save that needs rights asks once and saves, from any package of orior's.
+1. **A save with rights that works on each package.** A save that needs rights asks once and saves, from any package of tabvla's.
    - The elevated save asks for the password then fails, asks again and saves nothing, or the dialog never opens ([Arch forum][134], [Arch bugs][135], [NixOS][136]).
 2. **Keys on each layout.** Keys follow the layout in use now and the system's remaps. They follow layouts such as Neo, and any key of a national layout.
    - Shortcuts follow the layout that the editor started with, and do not follow remaps ([vscode #17521][137]). Neo does not work, and a national key cannot take a binding ([vscode wiki][138]). Another program takes a key ([GitLab][139]).
-   - Here, orior says which program holds a key that it cannot have.
+   - Here, tabvla says which program holds a key that it cannot have.
 3. **Settings carried, the machine's own kept.** What comes in merges with this machine's own. A setting with a local path stays on its machine.
    - A swap of local settings for those carried wipes the machine's own, and a local path breaks the others ([VS Code][140], [SonarLint][141]). Merges fail with errors ([code-settings-sync #396][142]).
 4. **No plugin's network unasked.** A plugin reaches the network only when the reader allows it, and the window lists each request.
@@ -134,12 +134,12 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - A window of several trees ignores settings that touch the whole window, and which layer wins is not plain ([VS Code][155], [openclaw][156]).
    - The question "How do I configure formatting for one project" can show controls that are not plain. It can also show a setting that is rightly the reader's own.
    - The reader sets a tree's setting where the tree is open, and the window says which settings are the tree's.
-9. **Packages for Linux that reach the system.** Every package of orior's reaches the system's shell, toolchains and container socket, with its terminal and debugger at work.
+9. **Packages for Linux that reach the system.** Every package of tabvla's reaches the system's shell, toolchains and container socket, with its terminal and debugger at work.
    - The sandboxed package cannot reach the shell, SDKs or Docker, and its terminal, containers and debugger fail ([Flathub #370][157], [DEV][158], [vscode-cpptools #1550][159]).
 10. **An update that changes nothing of the reader's.** An update keeps every key, pane, setting and plugin as the reader left them, and nothing changes without one.
     - Updates change keys, the layout and the sidebar without asking, the window changes from the server with no update, and an update wipes plugins, settings, keys and history ([Cursor forum][160], [Cursor forum][161], [Cursor forum][162], [Antigravity][163]).
     - An update took away the reader's toolbars and settings ([IntelliJ][164]).
-    - Each major release brings regressions, and small annoyances pile on ([IntelliJ][165]). Every interaction of orior's is walked by the harness before a release.
+    - Each major release brings regressions, and small annoyances pile on ([IntelliJ][165]). Every interaction of tabvla's is walked by the harness before a release.
     - Readers want control: an IDE that changes its behavior without their leave is one they come to hate.
     - "How do I get back the old layout" shows a way of working lost to a change. Every change to the window's layout can be put back, from where it was made.
 11. **The app's files, read and carried as files.** The app keeps each setting and state in plain files in one folder, the same on each system. Any backup reads them.
@@ -150,17 +150,17 @@ What the window does not do yet, by area. Each item says what it gives the reade
 1. **A tree that builds the moment it opens.** The app reads what the tree builds with. It finds or offers each tool, and the version that the tree names. It builds with no settings written by hand.
    - More time goes to the environment than to code, and a new machine takes days or weeks from unclear documents ([naildrivin5][170], [Cloudomation][171], [MDN][172]).
    - Tool versions differ between machines. A new hire spends a day to get the right Python, Ruby or Go ([moon][173], [Thoughtworks][174]).
-   - Here, orior reads the versions that a tree pins, and warns where the machine's differ.
-   - In C and C++ nothing ties the build system and the toolchain together ([CMake Discourse][175]). Here, orior shows which compiler each build uses, beside the build.
+   - Here, tabvla reads the versions that a tree pins, and warns where the machine's differ.
+   - In C and C++ nothing ties the build system and the toolchain together ([CMake Discourse][175]). Here, tabvla shows which compiler each build uses, beside the build.
    - On Windows, Python stays off PATH, and a package install fills the screen with compiler errors ([Medium][176]).
-   - Here, orior finds each installed Python wherever it is, and says what a failed install lacks.
+   - Here, tabvla finds each installed Python wherever it is, and says what a failed install lacks.
 2. **One Python for the code help and the terminal.** Each terminal runs the interpreter that the code help reads. The app finds each environment of the tree.
    - The code help and the terminal use different interpreters ([SystemCraft][181], [DEV][182]). The tree points at the system Python ([vscode-python #24573][183]). An environment is not in the picker ([Arch forum][184], [Lightrun][185]).
 3. **PATH read again with no restart.** The app, its terminals and its runs see a tool on PATH at once.
    - The IDE does not see a tool on PATH until it restarts, at times only after a reboot ([IntelliJ][186], [IntelliJ][187]). A tool needs its exact file name ([IntelliJ][188]).
-4. **Language support with no wait.** The languages that orior knows come with it before a file opens. The few plugins that it needs do not slow it.
+4. **Language support with no wait.** The languages that tabvla knows come with it before a file opens. The few plugins that it needs do not slow it.
    - Language support downloads only once a file opens, and a good setup needs many plugins that slow it ([G2][189], [G2][190]).
-5. **The setting that caused a failure, named.** Where a build or a run fails on a setting, orior names the setting and the file that set it. It also names what else sets it: an SDK, a variable of the environment, a compiler's version or a plugin.
+5. **The setting that caused a failure, named.** Where a build or a run fails on a setting, tabvla names the setting and the file that set it. It also names what else sets it: an SDK, a variable of the environment, a compiler's version or a plugin.
    - Trees work on one machine and not another. SDKs, variables of the environment and compiler versions are at odds, and settings spread across many files. Nothing says which setting caused the failure.
 
 ## Code intelligence
@@ -170,17 +170,17 @@ What the window does not do yet, by area. Each item says what it gives the reade
 2. **Refactorings that do not fail.** Rename, Extract Function and Change Signature work where a server cannot, and say why where they cannot.
    - Rename says it cannot rename, fails in a file with asserts, and Extract Method takes the wrong lines ([python-language-server #1393][194], [#2057][195], [Unity][196]).
    - Extract Function refuses a fragment with more than one output ([IntelliJ][197]). It misses parameters, and the result does not compile ([ReSharper][198]). It does not find calls repeated with other values, and shows nothing at the top level ([Industrial Logic][199], [PyCharm][200]).
-   - Here, orior gives back several outputs together, and finds the same lines elsewhere.
+   - Here, tabvla gives back several outputs together, and finds the same lines elsewhere.
    - Change Signature fails where a function carries a contract. An overload kept for old calls can make calls ambiguous ([IntelliJ][201]).
-   - Here, orior checks that each call still names one function before it changes them.
+   - Here, tabvla checks that each call still names one function before it changes them.
 3. **Problems of the whole tree, kept true.** Problems show for every file of the tree, and those of a file closed or mended go at once.
    - Problems show only for open files, and the whole tree's come only in a paid extension. A closed file's problems stay ([DEVSENSE][202], [ruff][203]).
-4. **No false red.** What orior marks as an error is one the build gives, and no cache to clear is between them.
+4. **No false red.** What tabvla marks as an error is one the build gives, and no cache to clear is between them.
    - False errors stay for weeks until a restart, and checks for unused code flag what is in use ([IntelliJ][204], [IntelliJ][205]). The build server finds errors that the IDE does not ([IntelliJ][206]). Nobody can ask for syntax errors alone, and suppressions add their own noise ([GitLab][207]).
    - Red marks sit over code that builds. A clear of the caches mends them only for a while, at a quarter of an hour each time ([IntelliJ][208], [IntelliJ][209], [Rider][210]).
 5. **Every caller found.** The call hierarchy holds every call a text search finds, through function pointers too.
    - The list of callers is empty where a text search finds many, and calls through pointers are not there ([NXP][211], [Polyspace][212]).
-   - Finding references is unreliable ([r/Unity3D][213]). orior adds the text's own matches to the server's, marked apart.
+   - Finding references is unreliable ([r/Unity3D][213]). tabvla adds the text's own matches to the server's, marked apart.
 6. **Types that read as hints.** Types written in the text are plainly not code, keep line heights even, and go at once when turned off.
    - Hints are hard to tell from code, make heights uneven, and distract ([users.rust-lang.org][214], [users.rust-lang.org][215]). They do not clear when turned off ([users.rust-lang.org][216]). The toggle went away ([rust-analyzer #3924][217]).
 7. **One mark for one mistake.** A mistake shows once, plainly, and many warnings do not clutter the lines.
@@ -188,18 +188,18 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - Debugging for those new to it valued finding where an error is most ([arXiv 2509.21067][220]).
 8. **Colors that hold as one types.** A line half typed keeps the colors of the file around it.
    - A parser's error nodes paint half the file red as one types, and a grammar's bug miscolors a whole language ([Nord #269][221], [emacs-devel][222], [jez.io][223]).
-9. **Structural search for every language.** A pattern can say read or write, starts from the code selected, and works in every language orior colors.
+9. **Structural search for every language.** A pattern can say read or write, starts from the code selected, and works in every language tabvla colors.
    - A pattern cannot say read or write, and templates are hard to start from. The search covers few languages ([IntelliJ][224], [IntelliJ][225]).
 10. **A hover that the pointer can reach.** A hover stays while the pointer moves to it, and the reader can press its links.
     - The hover disappears before the pointer reaches it ([Cursor forum][226], [CodeMirror][227]).
 11. **Regions in each language.** Regions show in Structure and fold in each language, whatever plugin the reader installed.
     - Regions show in some languages and not others, and an extension breaks their folding ([DEV][228], [vscode #12146][229], [Go #67398][230], [DEVSENSE][231]).
-12. **Docstrings in the tree's form.** A docstring from orior takes the form that the tree already uses. It writes types beyond the simple ones right, and leaves out what the tree's renderer adds.
+12. **Docstrings in the tree's form.** A docstring from tabvla takes the form that the tree already uses. It writes types beyond the simple ones right, and leaves out what the tree's renderer adds.
     - Generated docstrings are left unformatted, types beyond the simple ones are written wrong, and types in the docstring break a renderer that adds them ([SiLA2 #6][232], [mkdocstrings #57][233], [sphinx-autodoc-typehints #281][234]).
 13. **Mistakes told as one types them.** What the compiler would say shows as the reader types the line, before a build.
     - Mistakes are told only when the compiler runs ([cplusplus.com][235], [SD Times][236]).
-14. **The tree understood once, and read again only where it changed.** What orior knows of the whole tree stays between starts. The app reads a change again only in the files that it touches. Navigation and problems stay true, and no file gets a second analysis for nothing.
-15. **SonarQube's analysis of each language of the tree.** The SonarQube plugin analyzes each language that orior's own tree holds, in the order that orior uses them:
+14. **The tree understood once, and read again only where it changed.** What tabvla knows of the whole tree stays between starts. The app reads a change again only in the files that it touches. Navigation and problems stay true, and no file gets a second analysis for nothing.
+15. **SonarQube's analysis of each language of the tree.** The SonarQube plugin analyzes each language that tabvla's own tree holds, in the order that tabvla uses them:
    - C, C++ and CUDA through the CFamily analyzer, fetched as the extension fetches it;
    - Rust through the community Rust plugin on the server;
    - shell through the community ShellCheck plugin on the server;
@@ -217,18 +217,18 @@ What the window does not do yet, by area. Each item says what it gives the reade
 1. **One formatter, the one that the tree uses.** Format on save runs the tree's formatter and no other. On request it formats only the changed lines, and it keeps the tree's line endings.
    - Format on save runs a formatter other than the expected one ([vscode #146910][237]). A format of only the changed lines breaks ([prettier-vscode #638][238]). A conversion of line endings makes each save a change ([israynotarray][239]).
    - A linter and a formatter rewrite what the other wrote, in a loop on each save ([typescript-eslint][240], [Josh Goldberg][241], [Lightrun][242], [devplaybook][243]).
-   - Here, orior runs them in one order once, and names a rule that undoes another.
+   - Here, tabvla runs them in one order once, and names a rule that undoes another.
    - Black keeps a collection one item a line by a trailing comma, and equal code then formats differently ([black #2135][244], [black #1941][245]). Another formatter collapses what Black keeps open ([ruff #1200][246]).
    - "Disable ALL Auto Formatting on Save" gathered 26 answers ([CodeGenes][482]). Readers tried settings, and met a formatter's format of its own. In the end they bound Save to Save Without Formatting.
-   - Here, one switch for format on save stops each formatter's: orior's own and each plugin's.
+   - Here, one switch for format on save stops each formatter's: tabvla's own and each plugin's.
    - A reader wants a format for most files and none for Markdown, a question of more than 11,000 views ([Classmethod][483]).
-   - Here, orior takes a language out of the format in one place, beside the switch for all.
+   - Here, tabvla takes a language out of the format in one place, beside the switch for all.
    - The question "How do I stop reformatting my code" shows an interruption that comes back on each save.
    - IntelliJ's question of how to turn the format off has some 55,000 views over more than ten years. Its answers give several ways to turn it off or narrow it ([JetBrains][487], [JetBrains][488]).
 2. **Each environment of the tree found.** The app finds a new environment, one in a subfolder, and conda's, as they appear.
    - A refresh is necessary to find a new environment, and the search misses one outside its paths ([VS Code][247]). Conda's are not there off the PATH ([vscode-python #24640][248]). A conda environment in the tree errors ([#12164][249]).
    - Too many tools do one job, and the reader must keep the active environment in mind ([Chris Warrick][250], [Pinecone][251], [KDnuggets][252]).
-   - Here, orior shows the environment in use on the status bar.
+   - Here, tabvla shows the environment in use on the status bar.
 3. **Checkers that keep up.** A linter's mark goes the moment the reader mends the error. A type checker runs on what changed, and leaves the rest.
    - Messages update seconds after the save, and mypy on every save takes much of the machine ([Lightrun][253], [vscode-mypy][254]).
 4. **JSON and YAML by the right schema.** The app checks a file by the schema that it names, YAML too. It checks as the schema's own tool does.
@@ -236,12 +236,12 @@ What the window does not do yet, by area. Each item says what it gives the reade
 5. **Build files read whole.** Each source gets the settings of its target. The app also reads a compiler that the build tool does not know. It reads the commands again when the environment changes.
    - An unknown compiler makes the tool ignore each setting, and a source outside a target gets none ([vscode-cmake-tools #1096][257], [fvdb][258]). Commands go stale. Nothing checks a file whose includes the tool cannot find ([VS Code][259]).
    - CMake's generated files call back into cmake, and there is no help with outside dependencies ([annoying build systems][260], [cmake-developers][261]). A release changes behavior ([curl][262]).
-   - Here, orior names the CMake version that a tree needs.
+   - Here, tabvla names the CMake version that a tree needs.
 6. **Python kept in little memory.** Code help for a large package stays under a set memory. Keys in a long file do not pin a core, and definitions answer at once.
    - The server passes 2 GB and needs a restart ([Genesys][263], [vscode-python #25357][264]). A file over 1,000 lines pins a core, and a definition takes 60 s ([NVIDIA][265], [Cursor forum][266]).
 7. **Compiler errors cut to the line that matters.** The window folds a long error to its cause, with the rest a press away.
    - Compiler errors confuse, and a template error is eighty lines to search ([NSF study][270], [gcc-help][271]). Readers take a message that says how to mend it ([D #7768][272], [GameDev.net][273]).
-8. **JavaScript with nothing to choose first.** A JavaScript tree runs, and gets its check, with what orior has. The choices of build tools wait until the reader wants them.
+8. **JavaScript with nothing to choose first.** A JavaScript tree runs, and gets its check, with what tabvla has. The choices of build tools wait until the reader wants them.
    - The reader must choose build tools, boilerplate and linters before any code ([JavaScript fatigue][274], [Tools for Radicals][275]). The wires are hard to follow, and dependencies explode ([r/programming][276], [Vivian Voss][277]).
 
 ## Explorer and files
@@ -264,7 +264,7 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - A macro does not record a find with its key nor presses on buttons, menus or dialogs ([Sublime forum][293], [IntelliJ][294]).
 2. **Undo of a block, kept with the file.** Undo can apply to the selected lines, and edits that change nothing do not fill it. The app keeps it when the window closes.
    - A redo past an undo loses states, and edits that do nothing fill the history ([undo-tree][295]). Undo applies to the whole file ([gitlab-vscode-extension #1824][296]). The history goes with the session ([DEV][297]).
-3. **Vim's keys as fast as Vim.** Each Vim key answers in the frame, with none lost or doubled while completion shows. None conflicts with orior's own.
+3. **Vim's keys as fast as Vim.** Each Vim key answers in the frame, with none lost or doubled while completion shows. None conflicts with tabvla's own.
    - Each key is slower, and keys drop out or double while completion shows ([VSCodeVim #8603][298]). Motions are unusable, and Vim's keys conflict with the editor's ([Cursor forum][299]).
    - Vim keys inside an IDE fall short ([mwop.net][300], [DEV][301]).
 4. **Folds that stay as the reader left them.** Each fold opens again as it was, and background work never opens one.
@@ -280,15 +280,15 @@ What the window does not do yet, by area. Each item says what it gives the reade
 9. **Characters not drawn, marked with care.** Zero-width characters show, and the parts of an emoji get no mark.
    - Zero-width characters break code unseen, and marking all outside ASCII marks the parts of an emoji flag ([israynotarray][316], [zed #19846][317], [vscode-gremlins][318]).
 10. **Close brackets that read the line.** The editor adds a close bracket or quote only where none is there, and types over one that is. One switch turns it off for each language.
-    - Brackets and quotes are inserted blind to the line, quotes double in markup, the setting does not stop it for every language, and the completion list takes the Enter meant for a new line ([KDE #308614][319], [NetBeans #262685][320], [NetBeans #205881][321], [IntelliJ][322], [Eclipse][323], [SmartBear][324]). orior's list takes Tab, and Enter only when the reader has moved in the list.
+    - Brackets and quotes are inserted blind to the line, quotes double in markup, the setting does not stop it for every language, and the completion list takes the Enter meant for a new line ([KDE #308614][319], [NetBeans #262685][320], [NetBeans #205881][321], [IntelliJ][322], [Eclipse][323], [SmartBear][324]). tabvla's list takes Tab, and Enter only when the reader has moved in the list.
 11. **Completion that never takes the edit.** A suggestion is plainly a suggestion until the reader takes it.
    - Enter and Tab do what they always do, unless the reader moved into the list.
    - One Escape puts it away.
    - It puts in the word asked for, and not a block.
    - The reader sets how eagerly it comes.
     - Suggestions come too eagerly, take the keys, change what Enter or Tab does, or put in a large block where one word was wanted, and the reader loses hold of the edit.
-    - A reader asks how to turn off every suggestion that comes on its own, pressing Escape before each new line and lost among settings of like names ([Stack Overflow][480]). orior turns every suggestion that comes on its own off with one switch, named as the reader would name it.
-    - A reader asks how to stop the completion list, which comes up as they type and covers much of the code, and the settings they tried did not stop it ([freeCodeCamp][481]). orior's list never covers the line typed, and the switch that stops it is found by the words of the question.
+    - A reader asks how to turn off every suggestion that comes on its own, pressing Escape before each new line and lost among settings of like names ([Stack Overflow][480]). tabvla turns every suggestion that comes on its own off with one switch, named as the reader would name it.
+    - A reader asks how to stop the completion list, which comes up as they type and covers much of the code, and the settings they tried did not stop it ([freeCodeCamp][481]). tabvla's list never covers the line typed, and the switch that stops it is found by the words of the question.
 
 ## Version control
 
@@ -318,7 +318,7 @@ What the window does not do yet, by area. Each item says what it gives the reade
 
 1. **Each test found, or why not.** Discovery shows each test as it finds it. A file whose tests are unreadable says why beside it.
    - Discovery stalls, and a file shows none of its tests ([vscode-python #24650][353], [#24646][354]). The reason is only in an output channel ([#9216][355]). The view hides until a plugin finds tests ([Cursor forum][356]).
-2. **A run mark on each test, or a word why.** Each test gets its mark in the gutter. The window names a framework that orior cannot run.
+2. **A run mark on each test, or a word why.** Each test gets its mark in the gutter. The window names a framework that tabvla cannot run.
    - Marks do not show, with no reason, and some tests get them and others not ([IntelliJ][357], [IntelliJ][358], [flutter-intellij][359]).
 3. **Coverage true to the line.** Comments and blank lines take no mark, and coverage shows in the editor. The reader chooses gutter or whole line, in clear colors.
    - Comments show as missed and blank lines as covered, and coverage shows only in the tree ([IntelliJ][360], [IntelliJ][361]). Marks are not clear, and each line comes gray ([IntelliJ][362], [Cursor forum][363]).
@@ -336,7 +336,7 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - A break on each exception stops in libraries over and over, and the reader can mute nothing ([MS blog][374], [WebKit #66632][375]). A break in outside code slows the debugger ([GJS MR 655][376], [Rider][377]).
 3. **The value under the pointer, always.** The hover shows what the variables pane shows, for the frame the line is in, with names read whole.
    - The hover shows undefined, and a frame not chosen shows nothing ([vscode #221503][378], [cbl-gdb #19][379]). The tool splits a name with a dash ([seer #153][380]).
-4. **Watches kept with the tree.** Watches stay with the tree when the debug window closes and orior restarts.
+4. **Watches kept with the tree.** Watches stay with the tree when the debug window closes and tabvla restarts.
    - Watches clear when the window closes, and an added expression does not show ([IntelliJ][381], [IntelliJ poll][382], [GameDev.tv][383]).
 5. **A process picker that lists at once.** The list of processes comes at once, and filters as the reader types. The debugger attaches to the chosen one.
    - The picker spins with no list, an error shows in its place, and a process chosen errors ([vscode-python-debugger #899][384], [objectscript #1411][385], [powershell #1322][386]).
@@ -348,12 +348,12 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - Opcodes do not show, and the pointer does not move ([noir #4904][393]). Wider formats show dashes ([memview #48][394]). The reader cannot find the views, or read source beside the machine code ([ST community][395], [PlatformIO][396], [IISc][397]).
 9. **Python and C++ stepped together, on every system.** One session steps from Python into C++ and back, on Linux, Windows and the Mac.
    - A debug of both is a patchwork of pdb, prints and gdb ([TVM forum][398]). The one tool that joins them is on one system ([Visual Studio][399], [TotalView][400]).
-10. **Back in time on each machine.** A record key and reverse steps work where a recorder runs. Where none does, orior keeps a buffer of what ran last.
+10. **Back in time on each machine.** A record key and reverse steps work where a recorder runs. Where none does, tabvla keeps a buffer of what ran last.
     - Recording is not in the IDE, and runs on Linux only and not on ARM ([Qt Creator][401], [rr][402], [arXiv 1705.05937][403]).
     - Stepping back from an exception by a buffer of what ran last, and following data past the edge of one system ([SD Times][236], [Strange Loop][404]).
 11. **Edit and continue.** A change made while stopped takes effect without a restart, where the language allows.
     - Edit and continue, hot swap and data breakpoints are wished for ([Ayende][405], [IntelliJ][406], [Wallaby][407], [DEV][408]).
-12. **The first failure, and what led to it.** Where errors cascade, orior shows the earliest that matters. It shows the chain of calls across awaits, and the state that changed on the way to it. The later failures fold under it.
+12. **The first failure, and what led to it.** Where errors cascade, tabvla shows the earliest that matters. It shows the chain of calls across awaits, and the state that changed on the way to it. The later failures fold under it.
     - Stack traces that say little, asynchronous runs hard to follow, and errors buried under a cascade of failures that follow from them: the debugger tells what failed and not why.
 
 ## Layout
@@ -372,25 +372,25 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - The toolbar editor is hard to find and painful, buttons hide behind others, and the menu collapses by default ([IntelliJ][426], [IntelliJ][427]).
 7. **Several trees as they sit on disk.** Trees in one window show in the explorer as they sit on disk.
    - The explorer shows every tree at the top whatever its place ([kitemetric][428]).
-8. **Focus only where the reader puts it.** The pointer as it passes over orior never raises it. Its caret shows only when it has the keys, and no dialog takes focus from a popup.
+8. **Focus only where the reader puts it.** The pointer as it passes over tabvla never raises it. Its caret shows only when it has the keys, and no dialog takes focus from a popup.
    - The IDE takes focus as the pointer passes, and shows a caret while keys go elsewhere ([Code::Blocks][429], [KDE #348034][430]). A dialog takes focus from a popup ([IntelliJ][431], [IntelliJ][432]). A hidden pointer moves focus ([Launchpad #1238410][433]).
-9. **The system's title bar with orior's menu.** The system's title bar keeps orior's menu bar once, its controls, and a tiling manager's edges.
+9. **The system's title bar with tabvla's menu.** The system's title bar keeps tabvla's menu bar once, its controls, and a tiling manager's edges.
    - With the system's bar, the menu goes away, and Linux ignores the setting. The menu shows twice, and resize cursors show under a tiling manager ([Cursor forum][434], [Cursor forum][435], [Cursor forum][436], [Cursor forum][437]).
 10. **A clean window that shows more as asked.** The window opens with the editor and the tree alone.
    - Each panel, toolbar and badge comes when asked.
-   - Each feature says what it is where it is, in one pattern across orior and its plugins.
+   - Each feature says what it is where it is, in one pattern across tabvla and its plugins.
    - Keys and commands stay as they are.
     - Too many panels, toolbars, pop-ups, badges and nested menus, and more time on the window than on code.
 
 ## Running and measuring
 
-1. **Another machine that stays reached.** The app's part on another machine installs or updates with orior itself. It keeps the link alive when idle, and signs in once.
+1. **Another machine that stays reached.** The app's part on another machine installs or updates with tabvla itself. It keeps the link alive when idle, and signs in once.
    - The server install fails or hangs, and versions part after an update ([Cursor forum][438], [Cursor forum][439]). Readers delete the server by hand ([MS Q&A][440], [MS Q&A][441]). The link drops when idle, and sign-in asks again and again ([USC HPC][442], [techoverflow][443]).
 2. **A profile that reads at a glance.** The profiler samples at little cost, and shows a tree of calls as a tree. It names the hottest code first, and needs no kernel setting changed by hand.
    - A trace changes the program under measurement, and a long trace is too dense ([Brendan Gregg][444], [moderndescartes][445]). A tree printed as text is hard to follow, and a flame graph takes practice ([DEV][446]). Linux needs kernel settings first ([IntelliJ][447]).
 3. **Containers at the speed of the disk.** A tree on the Windows drive runs in a container as fast as one in the container's own disk.
    - A shared folder makes builds, tests and git slow, and readers move the tree to bear it ([Microsoft Learn][448], [endjin][449]). Stale builds need a rebuild with no cache ([mcuoneclipse][450], [PyRIT][451]).
-4. **Uploads that finish or say why.** Upload on save covers each file, and the server holds across restarts. A stalled upload says why, and never keeps orior from a close.
+4. **Uploads that finish or say why.** Upload on save covers each file, and the server holds across restarts. A stalled upload says why, and never keeps tabvla from a close.
    - Upload on save misses files edited on the host, and the default server breaks after a restart ([IntelliJ][452], [IntelliJ][453]). Sign-in fails three saves in four ([IntelliJ][454]). An upload hangs and keeps the IDE open, and uploads stall ([IntelliJ][455], [IntelliJ][456]).
 5. **A build window that shows the error first.** The build's errors and warnings sit apart from its trace, each with a filter on a press. Long lines have plain bounds, and the whole log stays when the build ends.
    - Errors lie buried with no filter, and long lines wrap with no bounds in one color ([KDevelop][457], [GNOME Builder #1044][458]). The default hides the command ([Qt][459]). A summary replaces the log, and all that it says is that errors occurred ([Rider][460], [U++][461]).
@@ -406,13 +406,13 @@ What the window does not do yet, by area. Each item says what it gives the reade
 
 1. **A light tool that grows as asked.** The app stays quick with each feature, and the reader turns off what they do not want.
    - IDEs are slow, eat memory, start and index slowly, and grow heavy as features pile on ([devRant][466], [Capterra][467], [G2][468], [DEV][469], [DEV][470], [HN][471]).
-   - The IDE is in the way, too clever, and the reader does not know what it does ([DEV][472]). orior shows each command it runs.
+   - The IDE is in the way, too clever, and the reader does not know what it does ([DEV][472]). tabvla shows each command it runs.
    - An editor of no lag that lets the reader add only the features wanted ([cplusplus.com][235], [IntelliJ][473]).
    - Cost, and a tool hard to learn and unkind to beginners ([G2][474]).
-   - Here, orior is free, and the reader finds each key and feature from the command palette.
-2. **A compiler's view open to the tools.** The facts orior reads of the code are open to its plugins and its command line.
+   - Here, tabvla is free, and the reader finds each key and feature from the command palette.
+2. **A compiler's view open to the tools.** The facts tabvla reads of the code are open to its plugins and its command line.
    - A compiler usable as a library is the ground of good IDE and build tools ([D forum][475]).
-3. **An assistant that works the reader's way.** An assistant in orior runs locally where it can, and keeps the tree's history and the reader's choices.
+3. **An assistant that works the reader's way.** An assistant in tabvla runs locally where it can, and keeps the tree's history and the reader's choices.
    - It shows the context that it uses, and lets the reader edit it.
    - It marks what it wrote, and shows each prompt's cost.
    - It asks before it acts.
@@ -420,14 +420,14 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - Developers want agents that work unattended, and return changes for review ([RedMonk][477]). They want them shown and paused, guided by requirements kept in files. They want permissions, checkpoints and skills under version control.
    - Users of editors built around AI report limits of context and memory, and intrusive suggestions. They report high cost, poor generated code and a poor interface.
    - Intelligence added does not by itself make the work better. It has to be useful, well timed and trusted.
-4. **Measures of the reader's own work.** orior shows the reader what they did in a day, for them alone.
+4. **Measures of the reader's own work.** tabvla shows the reader what they did in a day, for them alone.
    - Two thirds of developers doubt the measures of their work reflect what they give ([JetBrains][478]).
 5. **An assistant's change reviewed as a diff.** Each change from an assistant shows as an exact diff in the tree's own conventions. Its tests' results sit beside it. The reader refuses it or takes it back in one step.
    - In Stack Overflow's 2025 survey, 66% of AI tool users named outputs that are almost right as a frustration ([Stack Overflow 2025][479]). 45% named the debug of code that AI wrote.
-6. **No forced way of work.** The reader can leave each feature of orior unused. The app works beside the reader's own tools. They are their git, their terminal, their build, and their old keys.
+6. **No forced way of work.** The reader can leave each feature of tabvla unused. The app works beside the reader's own tools. They are their git, their terminal, their build, and their old keys.
    - Readers want freedom: an IDE that forces a way of working or a set of tools on them is one they come to hate.
-   - The question "How do I make completion work like another editor" shows a way of work that orior should bend to.
-   - Completion, keys and layout in orior can each take the ways of the readers' old editors.
+   - The question "How do I make completion work like another editor" shows a way of work that tabvla should bend to.
+   - Completion, keys and layout in tabvla can each take the ways of the readers' old editors.
 7. **Help that answers the question as people ask it.** The command palette takes a question in the reader's words, as "turn off suggestions" or "stop formatting on save". It answers with the setting or the command, and changes it there. A setting that many readers turn off is off by default.
    - Searches show the work's friction where no one files a report. People search how to turn something off, stop it, take it back, set it or get round it.
    - A question can show a feature that is there but hard to find, or a default that readers do not want. It can show a thing that the tool cannot do, or a thing that takes too many steps. It can show behavior and words that are hard to understand.
@@ -435,7 +435,7 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - The four questions about how to turn something off show four things. The editor acts where the reader does not want it to, and controls are hard to understand. Behavior spreads across settings, plugins and languages. The reader must find a way round, where they would just say what they want.
    - Views, answers and repeated questions measure how many ask, with limits. Views pile up over time, and many answers can show confusion more than numbers. A question closed as a repeat does not count each person who met it.
    - The questions do not show that readers turn features off. They show that readers need help again and again to take back control of the tool. These are types of question to look into, and not each one shows a bad design.
-   - An answer of the form "install this plugin, change these four settings and restart" shows more than a want of documentation. What takes a plugin, settings and a restart elsewhere is one setting in orior, in force at once.
+   - An answer of the form "install this plugin, change these four settings and restart" shows more than a want of documentation. What takes a plugin, settings and a restart elsewhere is one setting in tabvla, in force at once.
    - The richest openings may lie between what an IDE can do and what a reader can easily make it do.
 8. **The questions asked of IDEs, gathered and weighed.** The work covers VS Code, IntelliJ IDEA, Visual Studio, PyCharm and Eclipse. For each, it gathers:
    - the searches;
@@ -450,7 +450,7 @@ What the window does not do yet, by area. Each item says what it gives the reade
    - how many settings, plugins and steps the way round takes;
    - whether what exists meets it.
 
-   The roadmap of orior takes the needs in that order.
+   The roadmap of tabvla takes the needs in that order.
    - A check covers each page found so far on its own. A claim of which problems are usual needs the whole set of searches, across search engines.
 
 <!-- docs-check: quoting -->

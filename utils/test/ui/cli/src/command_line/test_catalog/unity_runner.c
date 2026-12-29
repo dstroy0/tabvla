@@ -16,7 +16,7 @@ extern void test_a_traced_build_runs_bash_with_xtrace(void);
 extern void test_a_quiet_build_runs_bash_without_xtrace(void);
 extern void test_a_catalog_that_grows_reads_the_tree_as_one_of_fixed_size(void);
 extern void test_a_drivers_parts_are_read_from_its_usage(void);
-extern void test_every_command_of_the_query_is_a_protocol_job_run_by_orior(void);
+extern void test_every_command_of_the_query_is_a_protocol_job_run_by_impero(void);
 extern void test_the_course_is_titled_protocol(void);
 extern void test_the_course_starts_from_the_vendors_tables(void);
 extern void test_a_ruleset_with_no_map_is_not_a_language(void);
@@ -100,7 +100,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_drivers_parts_are_read_from_its_usage");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_every_command_of_the_query_is_a_protocol_job_run_by_orior");
+      UnityPrint("  test_every_command_of_the_query_is_a_protocol_job_run_by_impero");
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_course_is_titled_protocol");
       UNITY_PRINT_EOL();
@@ -120,17 +120,17 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_catalog/test_catalog.c");
-  run_test(test_a_traced_build_runs_bash_with_xtrace, "test_a_traced_build_runs_bash_with_xtrace", 125);
-  run_test(test_a_quiet_build_runs_bash_without_xtrace, "test_a_quiet_build_runs_bash_without_xtrace", 132);
-  run_test(test_a_catalog_that_grows_reads_the_tree_as_one_of_fixed_size, "test_a_catalog_that_grows_reads_the_tree_as_one_of_fixed_size", 139);
-  run_test(test_a_drivers_parts_are_read_from_its_usage, "test_a_drivers_parts_are_read_from_its_usage", 166);
-  run_test(test_every_command_of_the_query_is_a_protocol_job_run_by_orior, "test_every_command_of_the_query_is_a_protocol_job_run_by_orior", 303);
-  run_test(test_the_course_is_titled_protocol, "test_the_course_is_titled_protocol", 320);
-  run_test(test_the_course_starts_from_the_vendors_tables, "test_the_course_starts_from_the_vendors_tables", 327);
-  run_test(test_a_ruleset_with_no_map_is_not_a_language, "test_a_ruleset_with_no_map_is_not_a_language", 333);
-  run_test(test_a_part_is_a_choice_and_not_required, "test_a_part_is_a_choice_and_not_required", 341);
-  run_test(test_a_querys_command_is_its_values, "test_a_querys_command_is_its_values", 349);
-  run_test(test_a_learn_jobs_command_is_its_values, "test_a_learn_jobs_command_is_its_values", 356);
+  run_test(test_a_traced_build_runs_bash_with_xtrace, "test_a_traced_build_runs_bash_with_xtrace", 123);
+  run_test(test_a_quiet_build_runs_bash_without_xtrace, "test_a_quiet_build_runs_bash_without_xtrace", 130);
+  run_test(test_a_catalog_that_grows_reads_the_tree_as_one_of_fixed_size, "test_a_catalog_that_grows_reads_the_tree_as_one_of_fixed_size", 137);
+  run_test(test_a_drivers_parts_are_read_from_its_usage, "test_a_drivers_parts_are_read_from_its_usage", 164);
+  run_test(test_every_command_of_the_query_is_a_protocol_job_run_by_impero, "test_every_command_of_the_query_is_a_protocol_job_run_by_impero", 301);
+  run_test(test_the_course_is_titled_protocol, "test_the_course_is_titled_protocol", 318);
+  run_test(test_the_course_starts_from_the_vendors_tables, "test_the_course_starts_from_the_vendors_tables", 325);
+  run_test(test_a_ruleset_with_no_map_is_not_a_language, "test_a_ruleset_with_no_map_is_not_a_language", 331);
+  run_test(test_a_part_is_a_choice_and_not_required, "test_a_part_is_a_choice_and_not_required", 339);
+  run_test(test_a_querys_command_is_its_values, "test_a_querys_command_is_its_values", 347);
+  run_test(test_a_learn_jobs_command_is_its_values, "test_a_learn_jobs_command_is_its_values", 354);
 
   return UNITY_END();
 }

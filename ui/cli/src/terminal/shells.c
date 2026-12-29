@@ -36,7 +36,7 @@ typedef struct
 
 static ShellsStart s_start;
 
-// the PATH a run takes into s_start.path, with the folder orior is in after it where it fits
+// the PATH a run takes into s_start.path, with the folder tabvla is in after it where it fits
 EMBED_INLINE void shells_path(void)
 {
     EMBED_CALL(toolchains_count_path.run_path, ToolchainsCountPathCfg, .path = s_start.path,

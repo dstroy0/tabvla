@@ -278,7 +278,7 @@ void tearDown(void)
 
 // ---- servers_own_reads ----
 
-void test_orior_reads_build_files_and_json_itself(void)
+void test_tabvla_reads_build_files_and_json_itself(void)
 {
     TEST_ASSERT_TRUE(servers_own_reads(&(ServersPathSizeRootSinkCtx){.path = "/tree/CMakeLists.txt"}));
     TEST_ASSERT_TRUE(servers_own_reads(&(ServersPathSizeRootSinkCtx){.path = "/tree/a.json"}));
@@ -312,7 +312,7 @@ void test_a_check_whose_run_is_no_longer_the_last_stores_nothing(void)
     TEST_ASSERT_EQUAL_UINT(0u, s_stores);
 }
 
-void test_a_file_orior_does_not_read_or_past_the_largest_is_not_checked(void)
+void test_a_file_tabvla_does_not_read_or_past_the_largest_is_not_checked(void)
 {
     own_checked("/tree/a.py", "x", 1ULL);
     own_checked("/tree/a.json", "{}", SERVERS_LARGEST + 1ULL);
@@ -381,7 +381,7 @@ void test_the_tree_s_files_are_checked_as_the_disk_stores_them(void)
     TEST_ASSERT_EQUAL_STRING(expected, s_found);
 }
 
-void test_a_file_had_findings_only_where_orior_s_were_a_list_of_some(void)
+void test_a_file_had_findings_only_where_tabvla_s_were_a_list_of_some(void)
 {
     cli_unity_file(s_root, "had.json", "{}");
     const char *const files[1] = {"had.json"};
@@ -395,7 +395,7 @@ void test_a_file_had_findings_only_where_orior_s_were_a_list_of_some(void)
     }
 }
 
-void test_a_tree_with_no_file_orior_reads_or_whose_cells_the_pool_refuses_runs_no_job(void)
+void test_a_tree_with_no_file_tabvla_reads_or_whose_cells_the_pool_refuses_runs_no_job(void)
 {
     const char *const files[1] = {"a.py"};
     tree_checked(files, 1u);

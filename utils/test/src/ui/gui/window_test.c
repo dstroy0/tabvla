@@ -3246,11 +3246,11 @@ static void reader_menus_checked(void)
     reader_menus_written("{\"menus\": [");
     cli_check(command_line_notice_failed(), "a file that is no JSON says why");
     cli_check((bar_title_at("Run") < menu_titles()) && (bar_title_at("Mine") == menu_titles()),
-              "and orior's menus stay");
+              "and tabvla's menus stay");
     reader_menus_written(EMBED_NULL);
     cli_check((menu_titles() == before) && (bar_title_at("Run") < before) &&
                   (EMBED_CALL(reader_menus.toolbar_count, ReaderMenusCfg, .at = 0u) == 0u) && !frame->tool_row_shown,
-              "with no file, orior's menus are back and the toolbar's row goes");
+              "with no file, tabvla's menus are back and the toolbar's row goes");
     // the file that File, Menus and Toolbar opens in the reader's own program, which a check does not start
     char path[PATH_MAX_LEN];
     char why[ERR_MSG_MAX_LEN];

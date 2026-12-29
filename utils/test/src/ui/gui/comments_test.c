@@ -124,7 +124,7 @@ static void table_checked(void)
     cli_check((EMBED_CALL(cli_comments.count, CliCommentsCfg, .at = 0u) == 3u) && comment_of("c2", &comment) &&
                   comment.done && same(comment.body, "second") && comment_of("c3", &comment) &&
                   same(comment.path, "b/c.txt"),
-              "the comments read back from orior's folder whole, resolved as they were");
+              "the comments read back from tabvla's folder whole, resolved as they were");
     cli_check(added("b/c.txt", 1u, "y", "fourth", &why) && comment_of("c4", &comment),
               "a comment after the begin takes the id past the greatest");
     cli_check(EMBED_CALL(cli_comments.remove, CliCommentsCfg, .id = "c2") &&

@@ -260,7 +260,7 @@ void test_a_read_that_the_reader_allowed_reads_the_file(void)
     TEST_ASSERT_EQUAL_STRING("\"hello\"", s_answer);
 }
 
-void test_a_program_that_starts_lists_runs_with_each_byte_through_orior(void)
+void test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla(void)
 {
     counter_answered(CLI_SCRIPTS_STARTS, CLI_SCRIPTS_ALLOWED);
     TEST_ASSERT_TRUE_MESSAGE(counter_asked("spawn", "\"node\""), s_why);
@@ -649,7 +649,7 @@ static const char *const s_fixture_scripts[] = {
     "test_a_host_past_its_memory_ends_and_the_next_ask_starts_it_again",
     "test_a_path_outside_the_tree_gives_null",
     "test_a_program_that_starts_does_not_list_is_refused",
-    "test_a_program_that_starts_lists_runs_with_each_byte_through_orior",
+    "test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla",
     "test_a_quiet_stops_the_host",
     "test_a_read_of_a_file_that_reads_does_not_list_is_refused",
     "test_a_read_that_the_reader_allowed_reads_the_file",

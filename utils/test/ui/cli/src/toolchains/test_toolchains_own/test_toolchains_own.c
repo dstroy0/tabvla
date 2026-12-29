@@ -366,7 +366,7 @@ static void path_first(char *folder)
     EMBED_CALL(toolchains_json_internal.find_release, ToolchainsJsonCtx, .json = EMBED_NULL);
 }
 
-void test_orior_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it(void)
+void test_tabvla_s_own_folder_is_its_program_s_and_on_the_path_where_the_path_names_it(void)
 {
     s_stand = 1;
     char folder[PATH_MAX_LEN];
@@ -556,7 +556,7 @@ static int put_on_path(const char *what, char *folder)
     return done;
 }
 
-void test_orior_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void)
+void test_tabvla_or_a_toolchain_goes_on_the_path_where_its_folder_is_found(void)
 {
     s_stand = 1;
     s_test_facts.path_in_profiles = 0;

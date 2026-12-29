@@ -112,7 +112,7 @@ void tearDown(void)
 {
 }
 
-void test_a_setting_orior_does_not_send_is_left_to_the_servers_default(void)
+void test_a_setting_tabvla_does_not_send_is_left_to_the_servers_default(void)
 {
     TEST_ASSERT_EQUAL_STRING("[null,null]", server_requested("workspace/configuration", "{\"items\":[{},{}]}"));
 }

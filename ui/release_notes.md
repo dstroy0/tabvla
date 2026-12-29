@@ -1,4 +1,4 @@
-# orior 1.10.0
+# tabvla 1.10.0
 
 ## Programs
 
@@ -49,7 +49,7 @@
 - A row in the Changes pane shows the changes of the file since the last commit.
 - A file row in the Git pane compares the file in a commit with the file on the disk.
 - Undo History shows the saves of a file. You can compare with a save or revert to it.
-- File > Open > Repository clones a repository into the repositories folder of orior. Then it opens the clone in a new window.
+- File > Open > Repository clones a repository into the repositories folder of tabvla. Then it opens the clone in a new window.
 
 ## Run, Debug and Test
 
@@ -130,7 +130,7 @@
 - The tabs are clear glass with a purple tint on the tab that shows.
 - On X11, the window has round corners and a focus border.
 - The window draws only the parts that change.
-- Themes stay in the store of orior and show their icons in the explorer.
+- Themes stay in the store of tabvla and show their icons in the explorer.
 - View > Move Window to Next Display moves the window to the next monitor. The window keeps its size and its place on the monitor.
 - View > Flick Scrolling continues a fast turn of the wheel or the touchpad, and the scroll slows to a stop.
 - View > Focus Follows the Pointer gives the keys to the editor, a pane or a terminal when the pointer moves onto it.

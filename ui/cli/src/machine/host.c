@@ -13,7 +13,7 @@
 #include "text/text.h"
 
 // the programs that stay running inside the sandbox: the one that reaches the machine, and tabvla
-static const char *const s_inside[3] = {"flatpak-spawn", "orior", "imp"};
+static const char *const s_inside[3] = {"flatpak-spawn", "tab", "imp"};
 
 // the variables that every stand-in passes to the machine's program, where the environment sets them
 static const char *const s_passed[4] = {"TERM", "COLORTERM", "LANG", "LC_ALL"};

@@ -73,7 +73,7 @@ typedef struct
 //   - the icon as the bar shows it, drawn again where its side changes.
 //   - the way up of TABVLA at each stage of its slide.
 //   - the picture of TABVLA, its cuts with their shade and their lip, with its own alpha.
-//   - the session last started in, as the folder of orior saves it.
+//   - the session last started in, as the folder of tabvla saves it.
 //   - whether the user asks for less motion.
 typedef struct
 {

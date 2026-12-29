@@ -18,7 +18,7 @@ extern void test_the_stored_state_comes_back_after_a_stop(void);
 extern void test_a_read_of_a_file_that_reads_does_not_list_is_refused(void);
 extern void test_a_read_that_the_reader_refused_is_refused(void);
 extern void test_a_read_that_the_reader_allowed_reads_the_file(void);
-extern void test_a_program_that_starts_lists_runs_with_each_byte_through_orior(void);
+extern void test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla(void);
 extern void test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box(void);
 extern void test_a_program_that_starts_does_not_list_is_refused(void);
 extern void test_the_files_of_the_tree_are_those_that_reads_names_from_its_top(void);
@@ -119,7 +119,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_read_that_the_reader_allowed_reads_the_file");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_program_that_starts_lists_runs_with_each_byte_through_orior");
+      UnityPrint("  test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box");
       UNITY_PRINT_EOL();
@@ -174,7 +174,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_read_of_a_file_that_reads_does_not_list_is_refused, "test_a_read_of_a_file_that_reads_does_not_list_is_refused", 242);
   run_test(test_a_read_that_the_reader_refused_is_refused, "test_a_read_that_the_reader_refused_is_refused", 249);
   run_test(test_a_read_that_the_reader_allowed_reads_the_file, "test_a_read_that_the_reader_allowed_reads_the_file", 256);
-  run_test(test_a_program_that_starts_lists_runs_with_each_byte_through_orior, "test_a_program_that_starts_lists_runs_with_each_byte_through_orior", 263);
+  run_test(test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla, "test_a_program_that_starts_lists_runs_with_each_byte_through_tabvla", 263);
   run_test(test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box, "test_a_child_of_a_program_that_a_plugin_started_runs_in_the_programs_box", 270);
   run_test(test_a_program_that_starts_does_not_list_is_refused, "test_a_program_that_starts_does_not_list_is_refused", 277);
   run_test(test_the_files_of_the_tree_are_those_that_reads_names_from_its_top, "test_the_files_of_the_tree_are_those_that_reads_names_from_its_top", 285);

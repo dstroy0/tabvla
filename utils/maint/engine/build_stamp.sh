@@ -5,7 +5,7 @@
 # The top of the repository of this file, found from this file's own place
 STAMP_TOP="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
-# The top of the repository that TOP is in, where every build goes under build/. A project that takes orior as a
+# The top of the repository that TOP is in, where every build goes under build/. A project that takes tabvla as a
 # submodule has its own top. Where git gives none, TOP itself
 BUILD_ROOT="$(git -C "$TOP" rev-parse --show-toplevel 2> /dev/null)"
 [ -n "$BUILD_ROOT" ] || BUILD_ROOT="$TOP"

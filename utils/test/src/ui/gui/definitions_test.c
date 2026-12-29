@@ -82,7 +82,7 @@ int program_main(int word_count, char **words)
     EMBED_CALL(frame_scale.layout, FrameScaleCfg, .frame = &frame, .width = 1440u, .height = 920u, .scale = 100);
     EMBED_CALL(frame_displayed.column, FrameDisplayedCfg, .frame = &frame, .displayed = 1);
     char root[PATH_MAX_LEN];
-    cli_check(EMBED_CALL(tree_internal.tree_find, TreeCtx, .tree = root), "the check runs in orior's tree");
+    cli_check(EMBED_CALL(tree_internal.tree_find, TreeCtx, .tree = root), "the check runs in tabvla's tree");
 
     static const char s_text[] = "klm cu\nkey word_copy word_copy\n";
     static const char s_path[] = CLI_BRIDGE_DIR "/cu.klm";

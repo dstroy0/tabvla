@@ -7,7 +7,7 @@
 #include "ui/cli/src/machine/recent.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
-// the folder orior's state is in for this suite, set once before the lists are first read
+// the folder tabvla's state is in for this suite, set once before the lists are first read
 static char s_home[PATH_MAX_LEN];
 
 static int s_home_set;
@@ -136,7 +136,7 @@ void test_a_list_asked_for_fewer_answers_its_newest(void)
     TEST_ASSERT_EQUAL_STRING("line", rows[0]);
 }
 
-void test_each_list_is_in_orior_folder_a_line_an_entry(void)
+void test_each_list_is_in_tabvla_folder_a_line_an_entry(void)
 {
     EMBED_CALL(cli_recent.push, CliRecentCfg, .list = CLI_RECENT_COMMANDS, .entry = "file");
     StateEntries entries = state_entries_alloc(&(StateEntriesCfg){.folder = s_home, .owner = g_machine_owner});

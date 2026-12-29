@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 #
 # A window of the sweep's own: the released window started on a tree of dummy files, with a home of its own. Thus a
-# sweep neither reads nor changes the reader's orior. It goes on the display that the sweep gets: \\.\DISPLAY1 on
+# sweep neither reads nor changes the reader's tabvla. It goes on the display that the sweep gets: \\.\DISPLAY1 on
 # Windows and the X server's first monitor elsewhere, unless the caller names another. The sweep reads its pixels off
 # the screen there. harness_window.screen() gives the calls of each system, the same on both.
 

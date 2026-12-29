@@ -29,7 +29,7 @@ extern void setUp(void);
 extern void tearDown(void);
 extern void test_windows_a_process_started_in_a_group_has_its_own_job_and_runs(void);
 extern void test_windows_a_groups_end_ends_every_process_and_their_output(void);
-extern void test_windows_a_group_released_as_orior_ends_ends_every_process_in_it(void);
+extern void test_windows_a_group_released_as_tabvla_ends_ends_every_process_in_it(void);
 extern void test_windows_a_groups_end_ends_a_scripts_processes_under_gits_bash_launcher(void);
 extern void test_posix_a_tree_end_ends_a_detached_groups_processes_and_their_output(void);
 extern void test_the_head_starts_a_member_and_one_outside(void);
@@ -113,7 +113,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_windows_a_groups_end_ends_every_process_and_their_output");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_windows_a_group_released_as_orior_ends_ends_every_process_in_it");
+      UnityPrint("  test_windows_a_group_released_as_tabvla_ends_ends_every_process_in_it");
       UNITY_PRINT_EOL();
       UnityPrint("  test_windows_a_groups_end_ends_a_scripts_processes_under_gits_bash_launcher");
       UNITY_PRINT_EOL();
@@ -143,7 +143,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   UnityBegin("utils/test/ui/cli/src/command_line/test_cli_programs/test_cli_programs.c");
   run_test(test_windows_a_process_started_in_a_group_has_its_own_job_and_runs, "test_windows_a_process_started_in_a_group_has_its_own_job_and_runs", 250);
   run_test(test_windows_a_groups_end_ends_every_process_and_their_output, "test_windows_a_groups_end_ends_every_process_and_their_output", 270);
-  run_test(test_windows_a_group_released_as_orior_ends_ends_every_process_in_it, "test_windows_a_group_released_as_orior_ends_ends_every_process_in_it", 293);
+  run_test(test_windows_a_group_released_as_tabvla_ends_ends_every_process_in_it, "test_windows_a_group_released_as_tabvla_ends_ends_every_process_in_it", 293);
   run_test(test_windows_a_groups_end_ends_a_scripts_processes_under_gits_bash_launcher, "test_windows_a_groups_end_ends_a_scripts_processes_under_gits_bash_launcher", 313);
   run_test(test_posix_a_tree_end_ends_a_detached_groups_processes_and_their_output, "test_posix_a_tree_end_ends_a_detached_groups_processes_and_their_output", 354);
   run_test(test_the_head_starts_a_member_and_one_outside, "test_the_head_starts_a_member_and_one_outside", 390);

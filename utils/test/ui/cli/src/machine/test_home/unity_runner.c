@@ -93,10 +93,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/machine/test_home/test_home.c");
-  run_test(test_the_menus_file_describes_hide, "test_the_menus_file_describes_hide", 55);
-  run_test(test_the_menus_list_starts_empty, "test_the_menus_list_starts_empty", 62);
-  run_test(test_the_hide_list_starts_empty, "test_the_hide_list_starts_empty", 67);
-  run_test(test_the_toolbar_list_starts_empty, "test_the_toolbar_list_starts_empty", 72);
+  run_test(test_the_menus_file_describes_hide, "test_the_menus_file_describes_hide", 50);
+  run_test(test_the_menus_list_starts_empty, "test_the_menus_list_starts_empty", 57);
+  run_test(test_the_hide_list_starts_empty, "test_the_hide_list_starts_empty", 62);
+  run_test(test_the_toolbar_list_starts_empty, "test_the_toolbar_list_starts_empty", 67);
 
   return UNITY_END();
 }

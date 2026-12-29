@@ -229,7 +229,7 @@ debug_split() {
 OUT="$TOP/build/cli/$TARGET$BUILD_SUFFIX"
 mkdir -p "$OUT"
 
-# the bundlers, built for this machine from the library that they share, which write what comes with orior
+# the bundlers, built for this machine from the library that they share, which write what comes with tabvla
 BUNDLE="$TOP/build/cli/$HOST$BUILD_SUFFIX/bundle"
 compiled "$HOST" "$TOP/build/cli/$HOST$BUILD_SUFFIX/objects" "${SOURCES[@]}"
 mmgr_built "$HOST"
