@@ -16,8 +16,9 @@
 #ifndef PAGES_H
 #define PAGES_H
 #include "../../../../includes/develop/editor/view.h"
-#include "text/document/document.h"
 #include "embed_dispatch_layout.h"
+#include "text/document/document.h"
+#include "text/file_paging/file_paging.h"
 
 // how the save of a paged text stands: none, one that goes on, one at its end, or a refusal
 typedef enum
@@ -113,6 +114,10 @@ int cli_pages_edit(const CliPagesOutErrMsgCfg *args);
 // bytes of `text` there and gives their place into `at_out`. An edit then has that place (EditKept). 1, or 0 where the
 // key holds no text or the shadow fails (cli_pages.c)
 int cli_pages_undo_put(const CliPagesUndoCfg *args);
+// The table of a text that the puts wrote to the shadow, put after it there and made empty (file_paging.h). The return
+// is the byte of the table, or 0 where the key holds no text or the table finds no room. The text then has no table,
+// and an edit reads all of it (cli_pages.c)
+unsigned long long cli_pages_undo_table_put(const CliPagesUndoCfg *args);
 // the line ends in the text of `edit`. The caller of an edit whose text is in the shadow counted them (cli_pages.c)
 unsigned long long cli_pages_edit_lines(const Edit *edit);
 // the lines written since the read of the file, each run written as `[from, to]`. 1, or 0 with the reason written
@@ -184,6 +189,8 @@ struct CliPagesUndoCfg
     const char *text;
     unsigned long long size;
     unsigned long long *at_out;
+    FilePageTable *table;
+    const CellOwner *owner;
 };
 
 struct CliPagesFromCfg

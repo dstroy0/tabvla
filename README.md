@@ -38,7 +38,8 @@ A short file moves into pages when an edit takes it past 1 MiB. These limits rem
 - One line takes 16 MiB at most.
 - A paste at more than one cursor takes 64 MiB at most.
 - An indent, or another change of the selected lines, takes 65 MiB at most for its old and new text together.
-- The window waits as a long paste goes in at its end. For 230 MB that took half a second on a Raspberry Pi 5.
+- The window waits as you delete a long text, which goes to the shadow for undo. For 230 MB that took 1.5 seconds on a
+  Raspberry Pi 5.
 
 ## Build
 

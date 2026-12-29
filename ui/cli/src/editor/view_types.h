@@ -46,7 +46,7 @@
 //
 // A long text taken out of a paged text is in the shadow from `consumed_at`. `consumed_kept` is then 1, and `consumed`
 // is EMBED_NULL. A long paste is there before its edit, from `append_at` with `append_lines` line ends. `append_kept`
-// is then 1, and the caller gives `end`
+// is then 1, and the caller gives `end`. `consumed_table` and `append_table` are their tables, or 0 for none
 typedef struct
 {
     Position from;
@@ -58,9 +58,11 @@ typedef struct
     unsigned long long consumed_length;
     int consumed_kept;
     unsigned long long consumed_at;
+    unsigned long long consumed_table;
     int append_kept;
     unsigned long long append_at;
     unsigned long long append_lines;
+    unsigned long long append_table;
 } CliViewEdit;
 
 // One cursor of a view: its place and its anchor. Then come the cells it keeps as it moves up and down, and whether it

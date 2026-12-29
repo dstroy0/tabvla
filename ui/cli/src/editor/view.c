@@ -3756,7 +3756,7 @@ static CliViewEdit *view_edit_cell(const ViewCtx *args)
 #define VIEW_TAKEN_STAGE (1ULL << 20u)
 
 // A span of a paged text on its way to the shadow. It has the view, the stage and the bytes in it. Then come the place
-// of the span in the shadow, the bytes there, and whether a write failed
+// of the span in the shadow, the bytes there, whether a write failed, and the table of the span
 typedef struct
 {
     const CliView *view;
@@ -3765,6 +3765,7 @@ typedef struct
     unsigned long long at;
     unsigned long long written;
     int failed;
+    FilePageTable table;
 } ViewTaken;
 
 // the stage put into the shadow after the bytes of the span before it, and emptied
@@ -3774,9 +3775,12 @@ static void view_taken_flush(ViewTaken *taken)
     const int put = cli_pages_undo_put(
         &(CliPagesUndoCfg){.key = taken->view->key, .text = taken->stage, .size = taken->staged, .at_out = &at});
     taken->at = (taken->written == 0ULL) ? at : taken->at;
+    taken->table.at = taken->at;
     // the span is one run of the shadow, as a step has one place for it
     taken->failed = taken->failed || !put || (at != (taken->at + taken->written));
     taken->written += taken->staged;
+    file_paging_table_text(&(FilePagingTableCfg){
+        .table = &taken->table, .text = taken->stage, .size = taken->staged, .owner = g_views_owner});
     taken->staged = 0ULL;
 }
 
@@ -3826,6 +3830,11 @@ static CliViewEdit *view_edit_taken(const ViewCtx *args, int *shorter)
     }
     read = read && !taken.failed;
     g_platform_guard->buf_release(taken.stage, g_views_owner);
+    const unsigned long long table = (read && !*shorter)
+                                         ? cli_pages_undo_table_put(&(CliPagesUndoCfg){
+                                               .key = args->view->key, .table = &taken.table, .owner = g_views_owner})
+                                         : 0ULL;
+    file_paging_table_free(&(FilePagingTableCfg){.table = &taken.table, .owner = g_views_owner});
     CliViewEdit *const made = (read && !*shorter)
                                   ? g_platform_guard->temporary_buf_alloc(
                                         EMBED_SIZEOF(CliViewEdit) + args->append_bytes + 1ULL, g_views_owner)
@@ -3838,7 +3847,8 @@ static CliViewEdit *view_edit_taken(const ViewCtx *args, int *shorter)
                               .put = (char *)(made + 1),
                               .consumed_length = taken.written,
                               .consumed_kept = 1,
-                              .consumed_at = taken.at};
+                              .consumed_at = taken.at,
+                              .consumed_table = table};
     }
     else if (!*shorter)
     {
@@ -3864,7 +3874,7 @@ static int view_edit_cell_write(const ViewCtx *args)
         return 0;
     }
     // the edit made, a paged text's through the pages, and the line cell read anew after it
-    const EditKept appended = {args->made->append_at, args->made->append_lines};
+    const EditKept appended = {args->made->append_at, args->made->append_lines, args->made->append_table};
     const Edit edit = {.from = args->made->from,
                        .to = args->made->to,
                        .text = args->made->put,
@@ -3907,7 +3917,8 @@ static int view_edit_cell_write(const ViewCtx *args)
         undo_steps.added, UndoStepsCfg, .steps = &args->view->undo, .record = &step, .from = args->made->from,
         .to = args->made->to, .end = args->made->end, .put = args->made->put, .put_length = args->made->append_length,
         .taken = args->made->consumed, .taken_length = args->made->consumed_length, .put_kept = put_kept,
-        .put_at = put_at, .taken_kept = taken_kept, .taken_at = taken_at, .type = args->type, .under = args->under,
+        .put_at = put_at, .taken_kept = taken_kept, .taken_at = taken_at, .put_table = args->made->append_table,
+        .taken_table = args->made->consumed_table, .type = args->type, .under = args->under,
         .joins = s_view_carried.edits != 0u, .now_ms = clock_milliseconds(), .join_ms = VIEW_JOINED,
         .joined_out = &joined);
     s_view_carried.begun = s_view_carried.begun || ((s_view_carried.cursor != EMBED_NULL) && !joined);
@@ -3974,7 +3985,7 @@ static int view_undo_write(const UndoWriteCfg *write)
 {
     const ViewCtx *const args = write->context;
     // a long text is in the shadow of the paged text, and it goes in from there
-    const EditKept kept = {write->at, write->end.line - write->from.line};
+    const EditKept kept = {write->at, write->end.line - write->from.line, write->table};
     const Edit edit = {.from = write->from,
                        .to = write->to,
                        .text = write->text,
@@ -5921,6 +5932,7 @@ static int view_paste_put(const ViewCtx *args)
             made->append_at = part->at;
             made->append_length = part->size;
             made->append_lines = part->lines;
+            made->append_table = part->table_at;
             put = EMBED_CALL(view_edit_cell_write, ViewCtx, .view = view, .made = made,
                              .type = (count == 1u) ? UNDO_ALONE : ((written == 0u) ? UNDO_DRAG : UNDO_DRAGGED),
                              .err_msg = args->err_msg);

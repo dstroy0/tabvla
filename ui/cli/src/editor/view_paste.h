@@ -7,6 +7,7 @@
 #define VIEW_PASTE_H
 #include "base/system_calls/system_calls.h"
 #include "text/document/document.h"
+#include "text/file_paging/file_paging.h"
 
 // The bytes of a paste that the view waits for. A shorter paste is one edit, and the cell takes it whole
 #define VIEW_PASTE_EDIT (8ULL << 20u)
@@ -26,14 +27,20 @@ typedef enum
     VIEW_PASTE_NO_ROOM
 } ViewPasteState;
 
-// One run of the shadow with a part of the paste. It has its byte there, its bytes and its line ends. Last, the units
-// after its last line end. An edit of the user between two parts puts its own text there, and thus begins a next run
+// One run of the shadow with a part of the paste. It has its byte there, its bytes and its line ends. Then come the
+// units after its last line end. Last, its table as the parts come, and the byte of that table in the shadow, 0 for
+// none.
+//
+// An edit of the user between two parts puts its own text there, and thus begins a next run. The tables go to the
+// shadow after the last part, as a table between two parts would begin a next run too
 typedef struct
 {
     unsigned long long at;
     unsigned long long size;
     unsigned long long lines;
     unsigned long long units;
+    FilePageTable table;
+    unsigned long long table_at;
 } ViewPasteStretch;
 
 // the key of the text that the paste goes to, and the call that reads the clipboard

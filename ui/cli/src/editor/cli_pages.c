@@ -1164,14 +1164,16 @@ EMBED_INLINE FilePageAnswer cli_kept_put(const PagesEditCtx *args)
     unsigned long long closing = 0ULL;
     FilePagePiece *const run =
         g_platform_guard->temporary_buf_alloc(((length / FILE_PAGE_SPAN) + 1ULL) * EMBED_SIZEOF(*run), g_editor_owner);
-    FilePageAnswer answer = (run != EMBED_NULL) ? file_paging_shadow_runs(&(FilePagingShadowCfg){.paged = paged,
-                                                                                                 .at = at,
-                                                                                                 .size = length,
-                                                                                                 .run = run,
-                                                                                                 .runs = &runs,
-                                                                                                 .opening = &opening,
-                                                                                                 .closing = &closing})
-                                                : FILE_PAGE_NO_ROOM;
+    FilePageAnswer answer = (run != EMBED_NULL)
+                                ? file_paging_shadow_runs(&(FilePagingShadowCfg){.paged = paged,
+                                                                                 .at = at,
+                                                                                 .table = args->edit->kept->table,
+                                                                                 .size = length,
+                                                                                 .run = run,
+                                                                                 .runs = &runs,
+                                                                                 .opening = &opening,
+                                                                                 .closing = &closing})
+                                : FILE_PAGE_NO_ROOM;
     // the first line and the last line, as cli_lines_put has them
     const unsigned long long last = length - closing;
     const unsigned long long size = args->head + opening + last + args->tail_length + 1ULL;
@@ -1352,6 +1354,38 @@ int cli_pages_undo_put(const CliPagesUndoCfg *args)
     CliPagesJobPagesUndo call = {args, 0};
     cli_pages_run(cli_pages_undo_put_job, &call);
     return call.result;
+}
+
+// one call of cli_pages_undo_table_put as a job of the pages, with the byte of the table as the job ends
+typedef struct
+{
+    const CliPagesUndoCfg *args;
+    unsigned long long at;
+} CliPagesJobPagesTable;
+
+// the job of cli_pages_undo_table_put, run by the thread that holds the claim of the pages
+static void cli_pages_undo_table_put_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliPagesJobPagesTable *const call = (CliPagesJobPagesTable *)context;
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    CliPaged *const one = EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = call->args->key,
+                                     .err_msg = &err_msg);
+    if (one != EMBED_NULL)
+    {
+        call->at = file_paging_table_put(
+            &(FilePagingTableCfg){.table = call->args->table, .paged = &one->paged, .owner = call->args->owner});
+    }
+}
+
+unsigned long long cli_pages_undo_table_put(const CliPagesUndoCfg *args)
+{
+    CliPagesJobPagesTable call = {args, 0ULL};
+    cli_pages_run(cli_pages_undo_table_put_job, &call);
+    // a key with no text leaves the table its cell
+    file_paging_table_free(&(FilePagingTableCfg){.table = args->table, .owner = args->owner});
+    return call.at;
 }
 
 unsigned long long cli_pages_edit_lines(const Edit *edit)

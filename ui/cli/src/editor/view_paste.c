@@ -102,7 +102,7 @@ static int paste_part_put(const char *text, unsigned long long size)
             return 0;
         }
         last = &s_paste.run[s_paste.runs];
-        *last = (ViewPasteStretch){.at = at};
+        *last = (ViewPasteStretch){.at = at, .table = {.at = at}};
         s_paste.runs += 1u;
     }
     const unsigned long long lines =
@@ -118,6 +118,8 @@ static int paste_part_put(const char *text, unsigned long long size)
     last->units = (lines != 0ULL) ? units : (last->units + units);
     last->lines += lines;
     last->size += size;
+    file_paging_table_text(
+        &(FilePagingTableCfg){.table = &last->table, .text = text, .size = size, .owner = g_views_owner});
     s_paste.written += size;
     // Explicit cast takes the count, which a word has room for
     EMBED_ATOMIC_STORE(&s_paste.parts, (embed_u32)(s_paste.written / PASTE_COUNTED));
@@ -186,6 +188,17 @@ static int paste_piece(const ClipboardPiece *piece)
     return ((s_paste.cell == EMBED_NULL) || paste_cell_long()) && paste_put(piece->bytes, piece->size);
 }
 
+// the table of each run put into the shadow, after the last part of the paste
+static void paste_tables_put(void)
+{
+    for (unsigned int at = 0u; at < s_paste.runs; at += 1u)
+    {
+        ViewPasteStretch *const one = &s_paste.run[at];
+        one->table_at = cli_pages_undo_table_put(
+            &(CliPagesUndoCfg){.key = s_paste.key, .table = &one->table, .owner = g_views_owner});
+    }
+}
+
 // The paste read to its end. Where the pool closed first, the process ends, and the worker ends too
 static int paste_ran(void *job)
 {
@@ -202,6 +215,10 @@ static int paste_ran(void *job)
     {
         const int whole = s_paste.read(&(ClipboardEachCtx){.each = paste_piece});
         state = whole ? VIEW_PASTE_WHOLE : s_paste.failed;
+        if (whole)
+        {
+            paste_tables_put();
+        }
     }
     platform_pool_pass_left(&pass);
     paste_state_put(state);
@@ -289,6 +306,12 @@ void view_paste_end(void)
     }
     view_paste_stop();
     job_workers_waited(&s_paste_worker, s_paste.ticket);
+    // a paste that did not end has its tables still
+    for (unsigned int at = 0u; at < s_paste.runs; at += 1u)
+    {
+        file_paging_table_free(&(FilePagingTableCfg){.table = &s_paste.run[at].table, .owner = g_views_owner});
+    }
+    s_paste.runs = 0u;
     g_platform_guard->buf_release(s_paste.cell, g_views_owner);
     g_platform_guard->buf_release(s_paste.run, g_views_owner);
     s_paste.cell = EMBED_NULL;
