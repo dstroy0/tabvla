@@ -273,7 +273,6 @@ const GuiPaneTable *gui_problems_pane_table(void)
 
 void gui_problems_underlined(const GuiProblemsPathRasterCfg *args)
 {
-    const GuiEditor *const editor = EMBED_CALL(gui_editor_table.state, GuiEditorCfg);
     Rect place = args->place;
     float cell = args->cell;
     int scale = args->scale;

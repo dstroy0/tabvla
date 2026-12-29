@@ -291,6 +291,8 @@ static int send_releases(const DeploySendCtx *args)
     const int run_result = EMBED_CALL(cli_deploy_size_internal.remote_run, CliDeploySizeCtx, .work = args->work,
                                       .run = args->run, .place = place, .line_text = line, .input = EMBED_NULL,
                                       .size = 0ULL, .out = &args->work->releases_listing.line, .err_msg = err_msg);
+    // a machine with no deploy folder prints nothing, and a line with no write has no terminator yet
+    (void)mmgr_line_finish(&args->work->releases_listing.line);
     const unsigned long long size = platform_text_size(&args->work->releases_listing);
     if (!run_result)
     {

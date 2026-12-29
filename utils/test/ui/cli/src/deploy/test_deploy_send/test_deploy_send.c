@@ -3,9 +3,9 @@
 // test_deploy_send.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/deploy/deploy_send.c
-#include "cellularum_laboro/cellularum_laboro.h"
 #include "base/pool/pool.h"
 #include "base/sort/sort.h"
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ui/cli/src/deploy/deploy_internal.h"
@@ -21,6 +21,8 @@ static const char *s_listings[4];
 static unsigned int s_listed;
 // whether a listing fills its line, as one past the room of a listing would
 static int s_listing_fills;
+// whether the cell of a listing has the bytes of another text, as a cell that was in use before has
+static int s_listing_used;
 // what the run printed, each line ended, and the folder that each sent file comes from
 static char s_printed_text[8192];
 static VerbaLinea s_printed = {s_printed_text, EMBED_SIZEOF(s_printed_text), 0ULL};
@@ -41,6 +43,12 @@ static int remote_run_given(const CliDeploySizeCtx *args)
     {
         mmgr_line_put(args->err_msg, "refused");
         return 0;
+    }
+    static const char s_before[] = "r1\nr2\nr3\n<current>\nreleases/r3\n";
+    if (s_listing_used && (args->out->capacity >= EMBED_SIZEOF(s_before)))
+    {
+        // the run writes nothing, and the line stays at its start
+        memor.cpy(&(MemoriaCfg){.dst = args->out->out, .src = s_before, .bytes = EMBED_SIZEOF(s_before)});
     }
     if ((args->out->capacity != 0ULL) && (s_listed < 4u) && (s_listings[s_listed] != EMBED_NULL))
     {
@@ -245,6 +253,7 @@ void setUp(void)
     s_listings[0] = EMBED_NULL;
     s_listed = 0u;
     s_listing_fills = 0;
+    s_listing_used = 0;
     s_printed.at = 0ULL;
     s_printed_text[0] = '\0';
     s_tar_made = 1;
@@ -442,6 +451,15 @@ void test_copies_or_removals_past_a_line_are_refused(void)
     s_changed_count[0] = 1u;
     s_removed_list[0] = s_removed;
     s_removed_count[0] = 2u;
+}
+
+void test_a_machine_with_no_deploy_folder_has_no_release_to_let_go(void)
+{
+    // the remote line prints nothing there, and the cell of the listing still has the bytes of another text
+    s_listing_used = 1;
+    pruned(1ULL);
+    CLI_TEST_ASSERT_NOT_CONTAINS("rm -rf", s_lines_text);
+    CLI_TEST_ASSERT_NOT_CONTAINS("removed", s_printed_text);
 }
 
 void test_old_releases_go_but_the_newest_and_the_one_current_names(void)

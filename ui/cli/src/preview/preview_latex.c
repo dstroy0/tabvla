@@ -12495,8 +12495,8 @@ static void face_family_read(char files[4][LATEX_FACE_NAME], unsigned int at, un
     unsigned int name[2];
     unsigned int ending[2] = {0u, 0u};
     unsigned int pattern[4][2] = {{0u, 0u}, {0u, 0u}, {0u, 0u}, {0u, 0u}};
-    unsigned int past = arg_read(option_read(at, to, option[0]), to, name);
-    past = option_read(past, to, option[1]);
+    const unsigned int past = arg_read(option_read(at, to, option[0]), to, name);
+    (void)option_read(past, to, option[1]);
     for (unsigned int list = 0u; list < 2u; list += 1u)
     {
         for (unsigned int place = option[list][0]; place < option[list][1];)
