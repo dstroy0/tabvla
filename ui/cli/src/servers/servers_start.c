@@ -3408,6 +3408,71 @@ void servers_check_own(const ServersPathSizeRootSinkCtx *args)
     g_platform_guard->buf_release(job, g_servers_owner);
 }
 
+// A file that the walk of the tree left with no names, or that has them again
+typedef struct
+{
+    char path[PATH_MAX_LEN];
+    char key[PATH_MAX_LEN];
+    unsigned long long run;
+    SymbolsUnread why;
+    ServersSink sink;
+} CliServersUnreadJob;
+
+// The row of the file put with the ones that its server and its checkers found, or taken out of them
+static void unread_job(const ServersJobCfg *args)
+{
+    const CliServersUnreadJob *const unread = args->job;
+    if (args->size < EMBED_SIZEOF(*unread))
+    {
+        return;
+    }
+    PlatformText found;
+    platform_text_begun(&found, SERVERS_ANSWER, platform_place_g_servers_owner, PLATFORM_TIER_TEMPORARY);
+    mmgr_line_put(&found.line, "[[");
+    EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &found.line,
+               .text_bytes = (const unsigned char *)unread->path,
+               .length = cellul.len(&(CatenaFinitaCfg){.src = unread->path, .cap = POOL_BYTES}));
+    mmgr_line_put(&found.line, ",[");
+    if (unread->why != SYMBOLS_READ)
+    {
+        const char *const message =
+            command_line_message((unread->why == SYMBOLS_UNREAD_FILE) ? "symbols.unread-file" : "symbols.unread-room");
+        mmgr_line_put(&found.line, "{\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,"
+                                   "\"character\":0}},\"severity\":2,\"message\":");
+        EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &found.line,
+                   .text_bytes = (const unsigned char *)message,
+                   .length = cellul.len(&(CatenaFinitaCfg){.src = message, .cap = POOL_BYTES}));
+        mmgr_line_ch(&found.line, '}');
+    }
+    mmgr_line_put(&found.line, "]]]");
+    if (mmgr_line_ok(&found.line) && EMBED_CALL(servers_key_internal.run_last, ServersKeyCtx, .key = unread->key,
+                                                .id = SERVERS_UNREAD, .run_u64 = unread->run))
+    {
+        EMBED_CALL(servers_size_internal.findings_store, ServersSizeCtx, .id = SERVERS_UNREAD, .found = found.cell,
+                   .size = platform_text_size(&found), .always = 0, .sink = &unread->sink);
+    }
+    platform_text_ended(&found);
+}
+
+void servers_symbols_unread(const char *root, const char *path, SymbolsUnread why)
+{
+    CliServersUnreadJob *const unread =
+        g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(CliServersUnreadJob), g_servers_owner);
+    if (unread == EMBED_NULL)
+    {
+        return;
+    }
+    memor.set(&(MemoriaCfg){.dst = unread, .val = 0, .bytes = EMBED_SIZEOF(*unread)});
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = root, .relative = path, .joined = unread->path);
+    EMBED_CALL(servers_path_key_internal.key_get, ServersPathKeyCtx, .path = unread->path, .key_out = unread->key);
+    unread->run = EMBED_CALL(servers_key_internal.run_count, ServersKeyCtx, .key = unread->key, .id = SERVERS_UNREAD);
+    unread->why = why;
+    unread->sink = servers_problems_sink(&(ServersProblemsCfg){.root = root});
+    (void)EMBED_CALL(servers_run_internal.later, ServersRunCtx, .run = unread_job, .job = unread,
+                     .size = EMBED_SIZEOF(*unread));
+    g_platform_guard->buf_release(unread, g_servers_owner);
+}
+
 // whether the file of `key` had findings of tabvla's own before
 EMBED_INLINE int own_had_run(const ServersOwnCtx *args)
 {

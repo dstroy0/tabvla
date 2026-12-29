@@ -614,6 +614,85 @@ void test_the_worker_colors_each_byte_of_a_long_file_one_time(void)
     tree_forgotten();
 }
 
+// what the walks told of the files with no names: how many calls, and the reason and the path of the last
+static embed_atomic_u32 s_unread_calls;
+
+static embed_atomic_u32 s_unread_why;
+
+static char s_unread_path[PATH_MAX_LEN];
+
+static void unread_told(const char *path, SymbolsUnread why)
+{
+    memor.cpy(&(MemoriaCfg){.dst = s_unread_path,
+                            .src = path,
+                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = POOL_BYTES - 1u}) + 1u});
+    EMBED_ATOMIC_STORE(&s_unread_why, (embed_u32)why);
+    (void)EMBED_ATOMIC_ADD_32(&s_unread_calls, 1u);
+}
+
+// `path` walked again as the watch asks for it, and the walks told `calls` times until then, the last time `why`
+static void unread_is(const char *path, unsigned int calls, SymbolsUnread why, const char *step)
+{
+    const char *const paths[1] = {path};
+    EMBED_CALL(symbols_root.tree_mirror, SymbolsRootCfg, .root = s_tree, .paths = paths, .count = 1u);
+    EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_tree, .paths = paths, .count = 1u);
+    long_waited();
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(calls, EMBED_ATOMIC_LOAD(&s_unread_calls), step);
+    if (calls != 0u)
+    {
+        TEST_ASSERT_EQUAL_UINT_MESSAGE((unsigned int)why, EMBED_ATOMIC_LOAD(&s_unread_why), step);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(path, s_unread_path, step);
+    }
+}
+
+// a file of `bytes` that no one can read, then can, then cannot again, and then goes with its folder
+static void unread_followed(const char *folder, unsigned long long bytes)
+{
+    static const char s_path[] = "src/closed.c";
+    tree_made(folder);
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src", .joined = full);
+    (void)EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = full);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = s_path, .joined = full);
+    unsigned int next = 0u;
+    VerbaLinea line = {s_text, EMBED_SIZEOF(s_text), 0ULL};
+    functions_put(&line, &next, bytes);
+    written(s_path, line.at);
+    EMBED_ATOMIC_STORE(&s_unread_calls, 0u);
+    symbols_unread_begin(unread_told);
+    TEST_ASSERT_TRUE(platform_file_mode_set(full, 0u));
+    walked();
+    unread_is(s_path, 1u, SYMBOLS_UNREAD_FILE, "one row for a file that no one can read, and none for its next walk");
+    TEST_ASSERT_EQUAL_UINT(0u, names_stored(s_path).count);
+    TEST_ASSERT_TRUE(platform_file_mode_set(full, 0644u));
+    unread_is(s_path, 2u, SYMBOLS_READ, "the row goes as the file has its names");
+    TEST_ASSERT_EQUAL_UINT(next, names_stored(s_path).count);
+    functions_put(&line, &next, 1u);
+    written(s_path, line.at);
+    TEST_ASSERT_TRUE(platform_file_mode_set(full, 0u));
+    unread_is(s_path, 3u, SYMBOLS_UNREAD_FILE, "the row is there again");
+    TEST_ASSERT_TRUE(platform_file_removed(full));
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src", .joined = full);
+    TEST_ASSERT_TRUE(platform_folder_removed(full));
+    static const char *const s_folder[1] = {"src"};
+    EMBED_CALL(symbols_root.tree_mirror, SymbolsRootCfg, .root = s_tree, .paths = s_folder, .count = 1u);
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(4u, EMBED_ATOMIC_LOAD(&s_unread_calls), "the row goes with the folder");
+    TEST_ASSERT_EQUAL_UINT((unsigned int)SYMBOLS_READ, EMBED_ATOMIC_LOAD(&s_unread_why));
+    TEST_ASSERT_EQUAL_STRING(s_path, s_unread_path);
+    symbols_unread_begin(EMBED_NULL);
+    tree_forgotten();
+}
+
+void test_the_walk_tells_of_a_short_file_that_it_cannot_read_and_of_its_return(void)
+{
+    unread_followed("build/harness/symbols_long_unread_short", 1ULL << 12u);
+}
+
+void test_the_walk_tells_of_a_long_file_that_it_cannot_read_and_of_its_return(void)
+{
+    unread_followed("build/harness/symbols_long_unread_long", 2ULL << 20u);
+}
+
 void test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch(void)
 {
     Opened opened = long_text_opened("build/harness/symbols_long_middle", "middle.c", 4ULL << 20u, 0);

@@ -14,6 +14,8 @@
 #include "codecs/chacha20/chacha20.h"
 #include "codecs/ed25519/x25519.h"
 #include "includes/develop/servers/servers.h"
+#include "includes/develop/servers/servers_internal.h"
+#include "text/messages/messages.h"
 #include "ui/cli/src/comms/link.h"
 #include "ui/cli/src/remote/remote_mode.h"
 #include "ui/cli/src/remote/remote_programs.h"
@@ -43,8 +45,9 @@ static void problems_tear_down(void)
 }
 
 // A report of `count` diagnostics for `path`, each with `message`. The severity is 2 and then 1 by turns, and the line
-// of each is its place. The path and the message come after the diagnostics in the cell of the report, as the servers put
-// them. EMBED_NULL where the pool has no cell. The counts then fail, because the thread of a writer cannot fail a test
+// of each is its place. The path and the message come after the diagnostics in the cell of the report, as the servers
+// put them. EMBED_NULL where the pool has no cell. The counts then fail, because the thread of a writer cannot fail a
+// test
 static const CarcerMovableEntry *report_positioned(const char *path, unsigned int count, const char *message)
 {
     const embed_word path_bytes = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = POOL_BYTES}) + 1u;
@@ -177,6 +180,37 @@ void test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_i
     TEST_ASSERT_EQUAL_UINT(1u, servers_problems_counts().rows);
     TEST_ASSERT_EQUAL_INT(1, servers_problems_row(&(ServersProblemsCfg){.at = 0u, .row = &row}));
     TEST_ASSERT_EQUAL_INT(1, row.closed);
+}
+
+// the files among the problems, once a job of the servers brought them to `files` or 10 s went by
+static unsigned int files_waited(unsigned int files)
+{
+    const unsigned long long until = clock_milliseconds() + 10000ULL;
+    while ((servers_problems_counts().files != files) && (clock_milliseconds() < until))
+    {
+        platform_paused(2u);
+        (void)servers_problems_step();
+    }
+    return servers_problems_counts().files;
+}
+
+void test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it(void)
+{
+    static char s_root[PATH_MAX_LEN];
+    cli_unity_folder("build/harness/servers_problems_unread", s_root);
+    servers_symbols_unread(s_root, "closed.c", SYMBOLS_UNREAD_FILE);
+    TEST_ASSERT_EQUAL_UINT(1u, files_waited(1u));
+    ProblemRow row;
+    TEST_ASSERT_EQUAL_INT(1, servers_problems_row(&(ServersProblemsCfg){.at = 0u, .row = &row}));
+    TEST_ASSERT_EQUAL_STRING("closed.c", row.path);
+    TEST_ASSERT_EQUAL_INT(1, servers_problems_row(&(ServersProblemsCfg){.at = 1u, .row = &row}));
+    TEST_ASSERT_EQUAL_UINT(2u, row.severity);
+    const char *const message = command_line_message("symbols.unread-file");
+    TEST_ASSERT_EQUAL_UINT64(cellul.len(&(CatenaFinitaCfg){.src = message, .cap = POOL_BYTES}), row.message_length);
+    TEST_ASSERT_EQUAL_INT(
+        0, memor.cmp(&(MemoriaCfg){.src = row.message, .other = message, .bytes = (embed_word)row.message_length}));
+    servers_symbols_unread(s_root, "closed.c", SYMBOLS_READ);
+    TEST_ASSERT_EQUAL_UINT(0u, files_waited(0u));
 }
 
 void test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report(void)
@@ -363,7 +397,9 @@ static const char *const s_fixture_problems[] = {
     "test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place",
     "test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line",
     "test_the_problems_at_a_place_are_told_the_worst_first",
-    "test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report", EMBED_NULL};
+    "test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it",
+    "test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report",
+    EMBED_NULL};
 static const char *const s_fixture_ssh[] = {
     "test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems", EMBED_NULL};
 

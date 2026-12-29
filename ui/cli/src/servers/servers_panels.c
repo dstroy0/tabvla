@@ -2830,9 +2830,19 @@ int servers_panels_step(void)
 // server as it first rests, not as it opens
 static const ViewWatcher s_panels_watcher = {panels_drawn, EMBED_NULL, panels_closing};
 
+// a file that the walk of the tree left with no names, or that has them again, told to the problems
+static void panels_symbols_unread(const char *path, SymbolsUnread why)
+{
+    if (s_cli_servers_panels.root != EMBED_NULL)
+    {
+        servers_symbols_unread(s_cli_servers_panels.root, path, why);
+    }
+}
+
 void servers_panels_begin(const ServersPanelsCfg *args)
 {
     s_cli_servers_panels.root = args->root;
+    symbols_unread_begin(panels_symbols_unread);
     panels_hover_ring_positioned();
     // the two list cells, the one displayed and the one built, each taken once at its max
     if (s_cli_servers_panels.completion == EMBED_NULL)
@@ -2850,6 +2860,7 @@ void servers_panels_begin(const ServersPanelsCfg *args)
 
 void servers_panels_end(void)
 {
+    symbols_unread_begin(EMBED_NULL);
     view_watch(&(ViewAtCfg){.watcher = EMBED_NULL});
     servers_panels_hide();
     // every answer pushed and not taken goes back with the panels

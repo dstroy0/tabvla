@@ -27,6 +27,9 @@ unsigned long long cli_long_bytes(void);
 //
 // Whether the tree is still the one of `generation`, with no request to stop
 int cli_tree_goes_on(unsigned long long generation);
+// The file at `path` left with no names for the reason `why`, or with its names again. The caller runs in no job of the
+// tree
+void cli_tree_unread(const char *path, SymbolsUnread why, unsigned long long generation);
 // The next branch with a mark, its place, or BRANCHES_MAX for none. The generation of the tree goes into
 // `generation_out`
 unsigned int cli_tree_awaiting(unsigned long long *generation_out);

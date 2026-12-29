@@ -74,7 +74,7 @@ typedef struct
 // is the index of the file as the walk goes, and the open of the file takes it.
 //
 // Then its cells, its marks, the last news of a text, and its pass of the pool. `due` is 0 where a job found no walk
-// to go on with
+// to go on with. `why` tells what a walk with no end did not get
 typedef struct
 {
     char path[PATH_MAX_LEN];
@@ -93,6 +93,7 @@ typedef struct
     CliPagesNews news;
     PlatformPoolPass pass;
     int due;
+    SymbolsUnread why;
 } CliLongWalk;
 
 // the files that the worker walked, which it alone reads and writes
@@ -185,6 +186,7 @@ static void cli_long_joined_job(void *context)
     unsigned int file = cli_long_branch(walk, &branch);
     walk->due = (file != BRANCHES_MAX) &&
                 ((walk->cells == EMBED_NULL) || cli_tree_walk_joined(walk->path, walk->stamp, walk->cells));
+    walk->why = (!walk->due && (file != BRANCHES_MAX)) ? SYMBOLS_UNREAD_ROOM : walk->why;
     if (!walk->due)
     {
         return;
@@ -490,8 +492,13 @@ static int cli_long_colored(CliLongWalk *walk, unsigned int at, const char *text
                .more = !ended, .colored = &colored);
     (void)EMBED_ATOMIC_ADD_64(&s_long_bytes, size);
     const unsigned int to = ended ? 0xffffffffu : line;
-    return colored && cli_long_declared_joined(cells, before, from, to) &&
-           cli_long_marks_walked(&walk->marks, at, to, ended, state, size);
+    const int put = colored && cli_long_declared_joined(cells, before, from, to) &&
+                    cli_long_marks_walked(&walk->marks, at, to, ended, state, size);
+    // a file of a language with no names has none to miss
+    const int missed = !put && EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx,
+                                          .path = walk->path);
+    walk->why = missed ? SYMBOLS_UNREAD_ROOM : walk->why;
+    return put;
 }
 
 // The lines of the mark `at` up to the line `to`, with no color for them. That is one line longer than a read, or none
@@ -516,6 +523,7 @@ static int cli_long_file_read(CliLongWalk *walk)
         EMBED_CALL(path_from_internal.file_read_at, PathFromCtx, .path = walk->full, .from = walk->from,
                    .bytes_bytes = walk->cells->file_bytes, .count_u64 = CLI_SYMBOLS_LARGEST, .got = &walk->read_size);
     walk->read_ends = walk->read_size < CLI_SYMBOLS_LARGEST;
+    walk->why = read ? walk->why : SYMBOLS_UNREAD_FILE;
     return read;
 }
 
@@ -662,6 +670,7 @@ static void cli_long_dropped(const CliLongWalk *walk)
 // refused a pass
 static int cli_long_walked(CliLongWalk *walk, int made)
 {
+    walk->why = made ? SYMBOLS_READ : SYMBOLS_UNREAD_ROOM;
     const int walked = made ? cli_long_parts_walked(walk) : 0;
     if (walked < 0)
     {
@@ -690,6 +699,11 @@ static int cli_long_walked(CliLongWalk *walk, int made)
         cli_tree_run(cli_long_unread_job, walk);
     }
     cli_long_cells_released(walk);
+    // a walk that a newer one replaces tells nothing, and neither does one of a file that is not there any more
+    if (walk->due || (walk->why != SYMBOLS_READ))
+    {
+        cli_tree_unread(walk->path, (cli_long_stamp(walk->full) != 0ULL) ? walk->why : SYMBOLS_READ, walk->generation);
+    }
     return 1;
 }
 

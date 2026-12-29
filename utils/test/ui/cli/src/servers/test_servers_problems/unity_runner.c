@@ -8,6 +8,8 @@
 #include "codecs/chacha20/chacha20.h"
 #include "codecs/ed25519/x25519.h"
 #include "includes/develop/servers/servers.h"
+#include "includes/develop/servers/servers_internal.h"
+#include "text/messages/messages.h"
 #include "ui/cli/src/comms/link.h"
 #include "ui/cli/src/remote/remote_mode.h"
 #include "ui/cli/src/remote/remote_programs.h"
@@ -22,6 +24,7 @@ extern void tearDown(void);
 extern void test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line(void);
 extern void test_a_files_next_report_replaces_it_at_the_end_and_one_with_none_takes_it_out(void);
 extern void test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place(void);
+extern void test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it(void);
 extern void test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report(void);
 extern void test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems(void);
 extern void test_the_problems_at_a_place_are_told_the_worst_first(void);
@@ -100,6 +103,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report");
       UNITY_PRINT_EOL();
       UnityPrint("  test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems");
@@ -112,12 +117,13 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/servers/test_servers_problems/test_servers_problems.c");
-  run_test(test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line, "test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line", 114);
-  run_test(test_a_files_next_report_replaces_it_at_the_end_and_one_with_none_takes_it_out, "test_a_files_next_report_replaces_it_at_the_end_and_one_with_none_takes_it_out", 141);
-  run_test(test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place, "test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place", 168);
-  run_test(test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report, "test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report", 182);
-  run_test(test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems, "test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems", 290);
-  run_test(test_the_problems_at_a_place_are_told_the_worst_first, "test_the_problems_at_a_place_are_told_the_worst_first", 407);
+  run_test(test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line, "test_a_report_shows_at_the_next_step_worst_first_with_each_message_cut_to_its_first_line", 117);
+  run_test(test_a_files_next_report_replaces_it_at_the_end_and_one_with_none_takes_it_out, "test_a_files_next_report_replaces_it_at_the_end_and_one_with_none_takes_it_out", 144);
+  run_test(test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place, "test_a_press_on_a_files_row_closes_its_rows_and_one_on_a_diagnostic_names_its_place", 171);
+  run_test(test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it, "test_a_file_with_no_symbols_has_a_row_until_the_walk_reads_it", 197);
+  run_test(test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report, "test_threads_publishing_while_a_reader_steps_and_reads_every_row_leave_each_files_last_report", 216);
+  run_test(test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems, "test_in_the_remote_mode_the_far_server_of_a_far_file_reports_its_errors_to_the_near_problems", 324);
+  run_test(test_the_problems_at_a_place_are_told_the_worst_first, "test_the_problems_at_a_place_are_told_the_worst_first", 443);
 
   return UNITY_END();
 }

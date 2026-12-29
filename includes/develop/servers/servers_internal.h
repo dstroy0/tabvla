@@ -111,6 +111,9 @@ typedef struct ServersRootTypeCtx ServersRootTypeCtx;
 // the name that stores the findings of the files that the program reads itself, beside those of the checkers
 #define SERVERS_OWN "tabvla"
 
+// the name that stores the row of a file whose symbols the tree does not have, beside those
+#define SERVERS_UNREAD "tabvla.symbols"
+
 // the max bytes of a text written from the answer of one server or the findings of one file (SERVERS_ANSWER). Then
 // the max bytes of what a check of the whole tree finds (SERVERS_FINDINGS), and the max nodes that a tree holds
 // (SERVERS_NODES)
@@ -552,6 +555,10 @@ void servers_plugin_args(const ServersJsonServerCtx *args);
 void servers_run_checkers(const ServersPathSizeRootSinkCtx *args);
 // a file that the program reads itself, checked as its text is
 void servers_check_own(const ServersPathSizeRootSinkCtx *args);
+// The row of the file `path` of the tree `root` among the problems, where the symbols have no names of it for the
+// reason `why`. SYMBOLS_READ takes the row out. A job of the servers puts it, and the call waits for no thread
+// (servers_start.c)
+void servers_symbols_unread(const char *root, const char *path, SymbolsUnread why);
 // every file of the tree that the program reads itself, checked as the disk stores it
 void servers_check_tree_own(const ServersServersFilesCtx *args);
 // each checker that reads a whole tree, run over the tree as a job of the servers

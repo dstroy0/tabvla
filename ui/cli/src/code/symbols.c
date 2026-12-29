@@ -332,6 +332,145 @@ EMBED_INLINE int cli_branch_seen(const SymbolsCtx *args)
     return call.result;
 }
 
+// who gets the files that a walk leaves with no names, EMBED_NULL for none
+static embed_atomic_uptr s_unread_told;
+
+// how many branches have such a file. A walk of a tree with none asks no branch
+static embed_atomic_u64 s_unread_files;
+
+void symbols_unread_begin(void (*told)(const char *path, SymbolsUnread why))
+{
+    // Explicit cast keeps the function as the word that the walks read
+    EMBED_ATOMIC_STORE(&s_unread_told, (embed_atomic_uptr_value)(embed_word)told);
+}
+
+// one reason put in the branch of its file, and whether the branch had another
+typedef struct
+{
+    const char *path;
+    SymbolsUnread why;
+    unsigned long long generation;
+    int moved;
+} CliTreeUnread;
+
+static void cli_tree_unread_job(void *context)
+{
+    // Explicit cast reads the context as the reason that the job puts
+    CliTreeUnread *const put = (CliTreeUnread *)context;
+    if (EMBED_ATOMIC_LOAD(&s_generation) != put->generation)
+    {
+        return;
+    }
+    // a file that has its names again and has no branch has nothing to take back, and gets none here
+    const unsigned int file =
+        (put->why == SYMBOLS_READ)
+            ? EMBED_CALL(cli_symbols_tree_path.branch_get, CliSymbolsTreePathCfg, .path = put->path)
+            : EMBED_CALL(cli_symbols_tree_path.branch_exists, CliSymbolsTreePathCfg, .path = put->path, .folder = 0);
+    if (file == BRANCHES_MAX)
+    {
+        return;
+    }
+    CliTreeBranch branch;
+    EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = file, .branch_out = &branch);
+    put->moved = branch.unread != (int)put->why;
+    if (!put->moved)
+    {
+        return;
+    }
+    if (branch.unread == (int)SYMBOLS_READ)
+    {
+        (void)EMBED_ATOMIC_ADD_64(&s_unread_files, 1ULL);
+    }
+    else if (put->why == SYMBOLS_READ)
+    {
+        (void)EMBED_ATOMIC_ADD_64(&s_unread_files, ~0ULL);
+    }
+    branch.unread = (int)put->why;
+    EMBED_CALL(cli_symbols_tree_at.branch_write, CliSymbolsTreeAtCfg, .file = file, .branch = &branch);
+}
+
+void cli_tree_unread(const char *path, SymbolsUnread why, unsigned long long generation)
+{
+    // Explicit cast reads the word as the function that symbols_unread_begin kept
+    void (*const told)(const char *, SymbolsUnread) =
+        (void (*)(const char *, SymbolsUnread))(embed_word)EMBED_ATOMIC_LOAD(&s_unread_told);
+    if ((told == EMBED_NULL) || ((why == SYMBOLS_READ) && (EMBED_ATOMIC_LOAD(&s_unread_files) == 0ULL)))
+    {
+        return;
+    }
+    CliTreeUnread put = {path, why, generation, 0};
+    cli_tree_run(cli_tree_unread_job, &put);
+    if (put.moved)
+    {
+        told(path, why);
+    }
+}
+
+// The next file with no names that is to leave the tree, its reason taken out of its branch. With `under`, that is the
+// file or folder there. With none, that is a file that the last listing did not see, or the last walk where
+// `mounted` is 1. `path` is empty where there is no such file
+typedef struct
+{
+    const char *under;
+    int mounted;
+    unsigned long long generation;
+    char path[PATH_MAX_LEN];
+} CliTreeUnreadGone;
+
+static void cli_tree_unread_gone_job(void *context)
+{
+    // Explicit cast reads the context as the file that the job finds
+    CliTreeUnreadGone *const gone = (CliTreeUnreadGone *)context;
+    gone->path[0] = '\0';
+    const embed_word under =
+        (gone->under != EMBED_NULL) ? cellul.len(&(CatenaFinitaCfg){.src = gone->under, .cap = PATH_MAX_LEN}) : 0u;
+    for (unsigned int at = 0u; (EMBED_ATOMIC_LOAD(&s_generation) == gone->generation) && (at < s_cli_branch_count);
+         at += 1u)
+    {
+        CliTreeBranch branch;
+        EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = at, .branch_out = &branch);
+        if (!branch.used || (branch.unread == (int)SYMBOLS_READ) ||
+            ((gone->under == EMBED_NULL) &&
+             (branch.seen || ((branch.parent == CLI_BRANCH_MOUNTED) != (gone->mounted != 0)))))
+        {
+            continue;
+        }
+        char path[PATH_MAX_LEN];
+        EMBED_CALL(cli_symbols_tree_branch_path.branch_path_read, CliSymbolsTreeBranchPathCfg, .branch = &branch,
+                   .path_out = path);
+        const embed_word length = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = PATH_MAX_LEN});
+        const int there =
+            (under <= length) && ((under == 0u) || (path[under] == '\0') || (path[under] == '/')) &&
+            ((under == 0u) || (memor.cmp(&(MemoriaCfg){.src = path, .other = gone->under, .bytes = under}) == 0));
+        if (there)
+        {
+            memor.cpy(&(MemoriaCfg){.dst = gone->path, .src = path, .bytes = length + 1u});
+            branch.unread = (int)SYMBOLS_READ;
+            EMBED_CALL(cli_symbols_tree_at.branch_write, CliSymbolsTreeAtCfg, .file = at, .branch = &branch);
+            (void)EMBED_ATOMIC_ADD_64(&s_unread_files, ~0ULL);
+            return;
+        }
+    }
+}
+
+// Each such file told to have nothing to miss, before a job lets its branch go
+static void cli_tree_unread_gone(const char *under, int mounted, unsigned long long generation)
+{
+    // Explicit cast reads the word as the function that symbols_unread_begin kept
+    void (*const told)(const char *, SymbolsUnread) =
+        (void (*)(const char *, SymbolsUnread))(embed_word)EMBED_ATOMIC_LOAD(&s_unread_told);
+    CliTreeUnreadGone gone = {.under = under, .mounted = mounted, .generation = generation};
+    while ((told != EMBED_NULL) && (EMBED_ATOMIC_LOAD(&s_unread_files) != 0ULL))
+    {
+        cli_tree_run(cli_tree_unread_gone_job, &gone);
+        if (gone.path[0] == '\0')
+        {
+            return;
+        }
+        told(gone.path, SYMBOLS_READ);
+    }
+}
+
 // the branch at `path` of the tree, a path from its top or under a mount's name. The code walks it where its stamp
 // moved since the last walk, or where `changed` says it did, and stores its declarations. Returns 1, or 0 where a
 // request stopped the walk or the code let go the tree that it walks. Each read and write of the table is a job of the
@@ -359,6 +498,11 @@ static int cli_branch_walk(const SymbolsCtx *args)
     const int current = stamped && EMBED_CALL(cli_branch_seen, SymbolsCtx, .path = path, .written = stamp);
     if ((!changed && current) || !stamped)
     {
+        if (!stamped)
+        {
+            // a file that is not there any more has no names to miss
+            cli_tree_unread(path, SYMBOLS_READ, args->generation);
+        }
         return 1;
     }
     if (size > CLI_SYMBOLS_LARGEST)
@@ -401,10 +545,18 @@ static int cli_branch_walk(const SymbolsCtx *args)
     {
         return 0;
     }
+    SymbolsUnread why = SYMBOLS_UNREAD_FILE;
     if (read != PLATFORM_UNREAD)
     {
-        EMBED_CALL(cli_branch_join, SymbolsCtx, .walk_read = args->walk, .path = path, .written = stamp);
+        const int joined =
+            EMBED_CALL(cli_branch_join, SymbolsCtx, .walk_read = args->walk, .path = path, .written = stamp);
+        why = joined ? SYMBOLS_READ : SYMBOLS_UNREAD_ROOM;
     }
+    else if (args->walk->file_bytes == EMBED_NULL)
+    {
+        why = SYMBOLS_UNREAD_ROOM;
+    }
+    cli_tree_unread(path, why, args->generation);
     return 1;
 }
 
@@ -701,6 +853,10 @@ static void cli_tree_walk(void *context)
             cli_tree_walk_refused();
             return;
         }
+    }
+    if (!stopped)
+    {
+        cli_tree_unread_gone(EMBED_NULL, 1, generation);
     }
     CliWalkEnd end = {generation, stopped};
     cli_tree_run(cli_walk_ended_job, &end);
@@ -1131,6 +1287,10 @@ void code_tree_mirror(const SymbolsRootCfg *args)
         }
         CliMirrorPath one = {path, EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = full),
                              generation, 0};
+        if (!one.there)
+        {
+            cli_tree_unread_gone(path, 0, generation);
+        }
         cli_tree_run(cli_mirror_path_job, &one);
         if (one.joined)
         {
@@ -1233,6 +1393,10 @@ void symbols_tree_relist(const SymbolsContextCfg *args)
     int git = 0;
     const int whole = EMBED_CALL(cli_files_root_each_context.list, FilesRootEachContextCfg, .root = args->root,
                                  .each = cli_tree_path_list, .context = &listing, .git_pointer = &git);
+    if (whole)
+    {
+        cli_tree_unread_gone(EMBED_NULL, 0, generation);
+    }
     CliTreeListed listed = {generation, git, whole, args->emit, args->context};
     cli_tree_run(cli_tree_relisted_job, &listed);
     EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_wake);
@@ -1853,6 +2017,10 @@ static void cli_branch_leave(const CliSymbolsTreeFileCfg *args)
         EMBED_CALL(cli_bucket_unlinked, SymbolsTableCtx, .path = path, .file = at);
         (void)g_platform_guard->movable_buf_release(branch.cell, g_code_owner);
         s_leaves_bytes -= branch.leaves;
+        if (branch.unread != (int)SYMBOLS_READ)
+        {
+            (void)EMBED_ATOMIC_ADD_64(&s_unread_files, ~0ULL);
+        }
         const unsigned int parent = branch.parent;
         if (!branch.folder && (parent != CLI_BRANCH_MOUNTED))
         {
@@ -1893,6 +2061,7 @@ static void cli_tree_clear(void)
     }
     s_cli_branch_count = 0u;
     s_leaves_bytes = 0ULL;
+    EMBED_ATOMIC_STORE(&s_unread_files, 0ULL);
     for (unsigned int chunk = 0u; chunk < CLI_BRANCH_CHUNKS; chunk += 1u)
     {
         (void)g_platform_guard->movable_buf_release(s_chunk[chunk], g_code_owner);

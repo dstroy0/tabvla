@@ -228,6 +228,20 @@ EMBED_TABLE_STORAGE SymbolsQueryNs symbols_query EMBED_UNUSED = {
     .name_roles = symbols_name_roles,
 };
 
+// Why the tree has no names of a file whose language has some. The disk did not give the file, or the memory had no
+// room for its names. SYMBOLS_READ is a file that has them again
+typedef enum
+{
+    SYMBOLS_READ = 0,
+    SYMBOLS_UNREAD_FILE,
+    SYMBOLS_UNREAD_ROOM
+} SymbolsUnread;
+
+// `told` called for each file that the walk of the tree leaves with no names, one time, and again as it has them.
+// `path` counts from the top of the tree. The thread of the walk calls it, and `told` waits for no other thread.
+// EMBED_NULL ends the calls (symbols.c)
+void symbols_unread_begin(void (*told)(const char *path, SymbolsUnread why));
+
 typedef struct
 {
     int (*tree_is_list)(const SymbolsRootCfg *args);
