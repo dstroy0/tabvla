@@ -518,6 +518,70 @@ void test_a_cursor_past_the_end_of_a_file_read_again_comes_back_into_the_text(vo
     TEST_ASSERT_EQUAL_UINT64(1ULL, cursor.col);
 }
 
+// the lines of the first view, once its index is whole
+static unsigned long long large_lines(void)
+{
+    char key[NAME_MAX_LEN];
+    unsigned long long lines = 0ULL;
+    TEST_ASSERT_TRUE(editor_view_key(&(ViewAtCfg){.at = 0u, .key_out = key}));
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = key, .lines = &lines));
+    return lines;
+}
+
+void test_a_paged_text_rests_between_two_reads_of_a_file_that_grows(void)
+{
+    large_opened();
+    const unsigned long long lines = large_lines();
+    (void)large_text("new\n", "");
+    disk_changed("large.txt", s_large);
+    TEST_ASSERT_EQUAL_UINT64(lines + 1ULL, large_lines());
+    // the step after 100 ms finds the index whole, and the rest is four times that
+    cli_save_commands_step(1100ULL);
+    (void)large_text("new\nnew\n", "");
+    disk_written("large.txt", s_large);
+    cli_save_commands_disk_changed();
+    cli_save_commands_step(1200ULL);
+    TEST_ASSERT_EQUAL_UINT64(lines + 1ULL, large_lines());
+    TEST_ASSERT_EQUAL_UINT64(1500ULL, cli_save_commands_due_ms(1200ULL));
+    // with no other change of the file, the end of the rest reads it
+    cli_save_commands_step(1500ULL);
+    TEST_ASSERT_EQUAL_UINT64(lines + 2ULL, large_lines());
+    TEST_ASSERT_EQUAL_UINT64(0ULL, cli_save_commands_due_ms(1500ULL));
+    cli_save_commands_step(1500ULL);
+}
+
+// another program puts `text` after the end of the large file, and the window steps
+static void large_appended(const char *text, unsigned long long now_ms)
+{
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "large.txt", .joined = full);
+    platform_paused(20u);
+    TEST_ASSERT_TRUE(platform_file_appended(full, text, CLI_UNITY_LENGTH(text)));
+    cli_save_commands_disk_changed();
+    cli_save_commands_step(now_ms);
+}
+
+void test_the_lines_put_after_a_paged_text_come_in_with_its_steps_of_undo(void)
+{
+    large_opened();
+    const unsigned long long lines = large_lines();
+    typed_at(500ULL, "x");
+    large_kept();
+    TEST_ASSERT_EQUAL_INT(1, ran("save"));
+    // after a save, and then after a growth, with a line that comes in two parts
+    large_appended("one\ntw", 2000ULL);
+    TEST_ASSERT_EQUAL_UINT64(lines + 1ULL, large_lines());
+    large_appended("o\n", 2001ULL);
+    TEST_ASSERT_EQUAL_UINT64(lines + 2ULL, large_lines());
+    TEST_ASSERT_EQUAL_STRING("", s_notice);
+    // a new read of the file loses the steps, and a growth keeps them
+    key_given("undo");
+    TEST_ASSERT_EQUAL_INT(1, ran("save"));
+    const unsigned long long size = large_text("", "");
+    memor.cpy(&(MemoriaCfg){.dst = s_large + size, .src = "one\ntwo\n", .bytes = 9u});
+    file_holds("large.txt", s_large);
+}
+
 // ---- a save on a worker ----
 
 void test_a_save_on_a_worker_is_told_at_its_end_by_a_later_step(void)

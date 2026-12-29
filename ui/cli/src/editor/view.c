@@ -9017,6 +9017,14 @@ static ViewDisk cli_view_disk_take_run(const ViewDiskCfg *args)
     {
         return VIEW_DISK_SAME;
     }
+    if (view->paged && !undo_steps_changed(&view->undo) && cli_document_paged_grown(view->key, args->full))
+    {
+        // the last line can have more bytes now, and a search has more lines
+        view->line_known = 0;
+        view->find_stale = 1;
+        EMBED_CALL(view_record_put, ViewCtx, .view = view);
+        return VIEW_DISK_TAKEN;
+    }
     // a file that grew past what the store holds whole goes into the pages, as an open of it does
     unsigned long long size = 0ULL;
     const int longer =

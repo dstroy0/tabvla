@@ -8,6 +8,7 @@
 
 #include "../code/line_history.h"
 #include "../editor/history.h"
+#include "../editor/pages.h"
 #include "../editor/pages_taken.h"
 #include "../editor/view_paste.h"
 #include "../editor/view_tidy.h"
@@ -285,6 +286,16 @@ static ViewSaveState save_begun(SaveGoing *going, VerbaLinea *err_msg)
 // the marks of the watch's thread, the marks that the last step saw, and what opens a file again
 static embed_atomic_u32 s_disk_marks;
 static unsigned int s_disk_seen;
+
+// A file that grows has its new lines read alone. Any other change of a paged text reads the index of the whole file
+// anew. A program that changes the file all the time would stop each index with the next one, and none would end. The
+// step thus lets an index end. It then rests SAVE_DISK_REST times as long as that took
+#define SAVE_DISK_REST 4ULL
+static int s_disk_index;
+static int s_disk_waits;
+static unsigned long long s_disk_step_ms;
+static unsigned long long s_disk_begun_ms;
+static unsigned long long s_disk_rest_ms;
 static void (*s_file_reread)(void *context, const char *path);
 
 void cli_save_commands_disk_changed(void)
@@ -367,6 +378,11 @@ static unsigned int save_disk(unsigned int at)
         notice_post(&(NoticesCfg){.text = text, .failed = 1});
         return SAVE_DISK_APART;
     }
+    if (taken == VIEW_DISK_REREAD)
+    {
+        s_disk_index = 1;
+        s_disk_begun_ms = s_disk_step_ms;
+    }
     if ((taken == VIEW_DISK_REREAD) && !view_file_reread(&(ViewAtCfg){.at = at, .root = root}) &&
         (s_file_reread != EMBED_NULL))
     {
@@ -376,17 +392,50 @@ static unsigned int save_disk(unsigned int at)
     return SAVE_DISK_ONE;
 }
 
-// each view whose file changed since the last step
-static void save_disk_step(void)
+// whether the view `at` has a paged text, and into `whole` whether its index is whole
+static int save_paged(unsigned int at, int *whole)
 {
+    char key[NAME_MAX_LEN];
+    unsigned long long lines = 0ULL;
+    *whole = 1;
+    return editor_view_key(&(ViewAtCfg){.at = at, .key_out = key}) &&
+           EMBED_CALL(cli_pages.count, CliPagesCfg, .key = key, .lines = &lines, .whole = whole);
+}
+
+// each view whose file changed since the last step, and a paged one where no index goes on and the rest is over
+static void save_disk_step(unsigned long long now_ms)
+{
+    s_disk_step_ms = now_ms;
+    int whole = 1;
+    if (s_disk_index)
+    {
+        int reads = 0;
+        for (unsigned int at = 0u; at < editor_view_count(); at += 1u)
+        {
+            reads = reads || (save_paged(at, &whole) && !whole);
+        }
+        if (!reads)
+        {
+            s_disk_index = 0;
+            s_disk_rest_ms = now_ms + (SAVE_DISK_REST * (now_ms - s_disk_begun_ms));
+        }
+    }
+    const int rests = s_disk_index || (now_ms < s_disk_rest_ms);
     const unsigned int marks = EMBED_CALL(embed_atomic_u32_table.load, EmbedAtomicU32LoadCfg, .word = &s_disk_marks);
-    if (marks == s_disk_seen)
+    if ((marks == s_disk_seen) && (!s_disk_waits || rests))
     {
         return;
     }
     s_disk_seen = marks;
+    s_disk_waits = 0;
     for (unsigned int at = 0u; at < editor_view_count(); at += 1u)
     {
+        // an index that goes on gets the bytes that its file has at its end, and a new read would stop it
+        if (save_paged(at, &whole) && (rests || !whole))
+        {
+            s_disk_waits = 1;
+            continue;
+        }
         (void)save_disk(at);
     }
 }
@@ -441,7 +490,8 @@ unsigned long long cli_save_commands_due_ms(unsigned long long now_ms)
     {
         return now_ms;
     }
-    int goes_on = s_pasting || (view_paste_going() != 0ULL) || s_taking || s_seeking || pages_taken_reads(EMBED_NULL);
+    int goes_on = (s_disk_waits && (now_ms >= s_disk_rest_ms)) || s_pasting || (view_paste_going() != 0ULL) ||
+                  s_taking || s_seeking || pages_taken_reads(EMBED_NULL);
     for (unsigned int at = 0u; at < SAVE_GOING_MAX; at += 1u)
     {
         goes_on = goes_on || s_going[at].taken;
@@ -452,7 +502,9 @@ unsigned long long cli_save_commands_due_ms(unsigned long long now_ms)
     }
     // auto save that waits for a refused text has no time to wake for
     const int saves = s_settings.autosave && (s_settings.edited_ms != 0ULL) && !pages_taken_unwritten();
-    return saves ? (s_settings.edited_ms + s_settings.autosave_ms) : 0ULL;
+    const unsigned long long saves_ms = saves ? (s_settings.edited_ms + s_settings.autosave_ms) : 0ULL;
+    const int rests = s_disk_waits && (!saves || (s_disk_rest_ms < saves_ms));
+    return rests ? s_disk_rest_ms : saves_ms;
 }
 
 // The view `at` written to its file, whose close then waits no more. Local History keeps the file as it is before the
@@ -586,7 +638,7 @@ void cli_save_commands_step(unsigned long long now_ms)
 {
     paste_going_step(now_ms);
     save_going_step(0);
-    save_disk_step();
+    save_disk_step(now_ms);
     if (s_settings.autosave && (s_settings.edited_ms != 0ULL) && !pages_taken_unwritten() &&
         ((now_ms - s_settings.edited_ms) >= s_settings.autosave_ms))
     {

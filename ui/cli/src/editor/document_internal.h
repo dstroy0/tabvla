@@ -210,6 +210,10 @@ void cli_document_wake(const CliDocumentCtx *args);
 // The function colors_to names, called from any thread. The frame and the map follow a text's lines again, as when
 // the walk colors lines. A worker that brings a view an answer calls it (document_branch.c)
 void cli_document_colored_wake(void);
+// The new bytes of the file at `path` taken into the paged text `key` (cli_pages_grown). The colors of its lines stay,
+// but for the last one, which can have more bytes now. 1, or 0 where the caller must open the file again
+// (document_store.c)
+int cli_document_paged_grown(const char *key, const char *path);
 
 struct CliDocumentCtx
 {

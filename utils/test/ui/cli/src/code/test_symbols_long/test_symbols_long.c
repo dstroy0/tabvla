@@ -537,6 +537,45 @@ void test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file(void)
     tree_forgotten();
 }
 
+// another program puts functions after the end of the file, and s_text has them too
+static void file_grown(Opened *opened, unsigned int *next, unsigned long long bytes)
+{
+    VerbaLinea line = {s_text, EMBED_SIZEOF(s_text), opened->size};
+    functions_put(&line, next, bytes);
+    platform_paused(20u);
+    TEST_ASSERT_TRUE(platform_file_appended(opened->full, s_text + opened->size, line.at - opened->size));
+    opened->size = line.at;
+}
+
+void test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds(void)
+{
+    static const char *const s_paths[1] = {"grows.c"};
+    Opened opened = long_text_opened("build/harness/symbols_long_grows", "grows.c", 2ULL << 20u, 1);
+    unsigned int next = 500000u;
+    for (unsigned int step = 0u; step < 6u; step += 1u)
+    {
+        // the last growth is more than the pages read at once
+        file_grown(&opened, &next, (step == 5u) ? (3ULL << 19u) : 3000ULL);
+        const int watch_first = (step % 2u) == 0u;
+        if (watch_first)
+        {
+            EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_tree, .paths = s_paths, .count = 1u);
+        }
+        TEST_ASSERT_TRUE(cli_pages_grown(opened.key, opened.full));
+        unsigned long long lines = 0ULL;
+        TEST_ASSERT_TRUE(EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = opened.key, .lines = &lines));
+        platform_paused(20u);
+        branch_is_whole("grows.c", opened.size, watch_first ? "the watch first" : "the text first");
+        save_walked_nothing(&opened, "grows.c");
+    }
+    // a text that closes before it takes the new lines leaves them to a walk of the file
+    file_grown(&opened, &next, 3000ULL);
+    text_closed(&opened);
+    long_waited();
+    branch_is_whole("grows.c", opened.size, "closed");
+    tree_forgotten();
+}
+
 void test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch(void)
 {
     Opened opened = long_text_opened("build/harness/symbols_long_middle", "middle.c", 4ULL << 20u, 0);

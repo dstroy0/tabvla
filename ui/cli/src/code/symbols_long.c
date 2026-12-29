@@ -24,6 +24,11 @@
 // the parts between two asks whether the walk is still due
 #define CLI_LONG_ASKS 16u
 
+// The watch can see a change of a file before the open text of it does. The worker then gives the text this long to
+// tell its new lines, and walks the whole file where it tells none
+#define CLI_LONG_TELL_MS 10u
+#define CLI_LONG_TELLS 25u
+
 // 1 from the push of the worker's job to the end of that job
 static embed_atomic_u32 s_long_going;
 
@@ -620,7 +625,8 @@ static void cli_long_closed(CliLongWalk *walk)
     {
         return;
     }
-    if (walk->news.clean && (walk->news.edits.count == 0u))
+    // a file that another program changed since is not the one that the text had
+    if (walk->news.clean && (walk->news.edits.count == 0u) && (walk->news.file_stamp == cli_long_stamp(kept->full)))
     {
         cli_long_stamped(walk, kept, 0ULL);
         return;
@@ -671,16 +677,46 @@ static int cli_long_news_read(CliLongWalk *walk)
     return 1;
 }
 
+// how many times the worker gave an open text its time to tell, which the worker alone counts
+static unsigned int s_long_tells;
+
+// Whether the mark of `walk` waits for the open text of its file. The mark is then in the tree again. The worker reads
+// the news of the texts before it takes that mark. -1 where the pool refused a pass
+static int cli_long_text_awaited(CliLongWalk *walk)
+{
+    if ((s_long_tells >= CLI_LONG_TELLS) || !cli_pages_opened(walk->full))
+    {
+        s_long_tells = 0u;
+        return 0;
+    }
+    s_long_tells += 1u;
+    platform_pool_pass_left(&walk->pass);
+    platform_paused(CLI_LONG_TELL_MS);
+    if (!platform_pool_pass_entered(&walk->pass))
+    {
+        return -1;
+    }
+    CliLongMarked mark = {walk->path, cli_long_stamp(walk->full), walk->generation, 1, 0};
+    cli_tree_run(cli_long_mark_job, &mark);
+    return 1;
+}
+
 // The file of the mark that `walk` took walked, where its branch does not have it. An open text can give a file its
 // stamp before the tree sees that file. 0 where the pool refused a pass
 static int cli_long_marked_walked(CliLongWalk *walk)
 {
     CliLongKept *const kept = cli_long_kept_at(walk->path, EMBED_NULL);
-    if ((kept != EMBED_NULL) && (kept->stamp == walk->written))
+    cli_tree_full(walk->path, walk->full);
+    if ((kept != EMBED_NULL) && ((kept->stamp == walk->written) || (kept->stamp == cli_long_stamp(walk->full))))
     {
+        s_long_tells = 0u;
         return 1;
     }
-    cli_tree_full(walk->path, walk->full);
+    const int awaited = (kept != EMBED_NULL) ? cli_long_text_awaited(walk) : 0;
+    if (awaited != 0)
+    {
+        return awaited > 0;
+    }
     walk->stamp = walk->written;
     walk->serial = 0ULL;
     walk->from = 0ULL;

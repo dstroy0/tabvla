@@ -97,6 +97,8 @@ void cli_pages_edit_listed(CliPagesEdits *edits, const CliPagesEdit *edit);
 
 // The calls below are jobs of the pages (cli_pages.c).
 //
+// whether a paged text of the file at the whole path `full` is open
+int cli_pages_opened(const char *full);
 // The news of the text with the least serial past `after`, with no edit taken: 1, or 0 where no text has news
 int cli_pages_news_next(CliPagesNews *news, unsigned long long after);
 // the news of the text `news->serial` taken, and its list empty: 1, or 0 where the text is not open any more

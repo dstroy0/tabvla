@@ -702,6 +702,62 @@ int document_paged_edit(const DocumentOutCfg *args)
     return (int)call.answer;
 }
 
+// the text whose file grew, and the path of that file
+typedef struct
+{
+    const char *key;
+    const char *path;
+    int grown;
+} DocumentGrownCall;
+
+// the new bytes of the file taken, as a job of the store
+static void paged_grown_owned(void *context)
+{
+    // Explicit cast reads the context as the call that the caller gave
+    DocumentGrownCall *const call = (DocumentGrownCall *)context;
+    CliStoredText *const one = cli_document_on_store(&(CliDocumentKeyCtx){.key = call->key});
+    CliStoredText *const branch = ((one != EMBED_NULL) && one->paged) ? one : EMBED_NULL;
+    // a text with more lines than the store colors has no words to carry
+    const int counted =
+        (branch != EMBED_NULL) && EMBED_CALL(cli_document_internal.paged_count, CliDocumentCtx, .one = branch);
+    int carried = 1;
+    call->grown = cli_pages_grown(call->key, call->path);
+    if (!call->grown || (branch == EMBED_NULL))
+    {
+        return;
+    }
+    Lines work = {0};
+    if (counted && (branch->lines.lines != 0u))
+    {
+        // an edit of no bytes at the end of the text, for which its last line alone loses its colors
+        const unsigned long long last = branch->lines.lines - 1ULL;
+        const Edit end = {{last, 0ULL}, {last, 0ULL}, "", 0ULL};
+        carried = EMBED_CALL(stored_copy_enter, DocumentStoreCtx, .stored_read = &branch->lines, .lines = &work,
+                             .more_lines = 0ULL) &&
+                  EMBED_CALL(stored_states_edit, DocumentStoreCtx, .lines = &work, .edit = &end);
+    }
+    if (work.unit != EMBED_NULL)
+    {
+        // the code stores only a paged text's words: the work cell starts at its units, and it takes none of them
+        unsigned short *const cell = work.unit;
+        work.unit = EMBED_NULL;
+        carried =
+            carried && EMBED_CALL(stored_cells_take, DocumentStoreCtx, .stored = &branch->lines, .lines_read = &work);
+        g_platform_guard->buf_release(cell, g_editor_owner);
+    }
+    EMBED_CALL(cli_document_internal.serial_move, CliDocumentCtx, .one = branch);
+    branch->regions_moved = 1;
+    branch->refused = branch->refused || !carried;
+    EMBED_CALL(cli_document_internal.wake, CliDocumentCtx, .one = branch);
+}
+
+int cli_document_paged_grown(const char *key, const char *path)
+{
+    DocumentGrownCall call = {key, path, 0};
+    cli_document_run(paged_grown_owned, &call);
+    return call.grown;
+}
+
 static int store_locked(const DocumentTextCfg *args)
 {
     CliStoredText *const one = EMBED_CALL(cli_stored_init, DocumentStoreCtx, .key = args->key);

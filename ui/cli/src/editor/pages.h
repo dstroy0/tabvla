@@ -173,6 +173,13 @@ typedef struct
 // file is there yet, a read fails, or the run is past the bytes of one put (cli_pages.c)
 int cli_pages_difference(const CliPagesDifferenceCfg *args);
 
+// The bytes that another program put after the end of the file at `path`, taken into the text `key` of that file. The
+// lines before them stay, with their colors and their branch, and the tree walks the new lines alone.
+//
+// Bytes past FILE_PAGE_CHUNK read behind the view, as the index of an open does. 1, or 0 where the text has an edit or
+// a save that goes on, or the file changed in another way. The caller then opens the file again (cli_pages.c)
+int cli_pages_grown(const char *key, const char *path);
+
 struct CliPagesOutCfg
 {
     const char *key;

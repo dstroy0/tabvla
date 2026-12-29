@@ -68,6 +68,8 @@ typedef struct CliPaged
     char key[NAME_MAX_LEN];
     FilePaged paged;
     Thread reader;
+    // the lines that the text had before its file grew, until the tree has the new ones. 0 where it did not grow
+    unsigned long long grown_from;
     int viewed;
     unsigned long long view_top;
     unsigned long long view_at;
@@ -2071,6 +2073,106 @@ int cli_pages_difference(const CliPagesDifferenceCfg *args)
     return call.result;
 }
 
+// ---- a file that grows ----
+
+// a text whose file grew, and the serial that it had then
+typedef struct
+{
+    CliPaged *one;
+    unsigned long long serial;
+    const char *key;
+    const char *path;
+    int grown;
+    int behind;
+} CliPagesJobGrown;
+
+// The new lines of a text listed for the tree, as one edit from the last line that it had. The file has them, and thus
+// the text is as clean as before
+static void cli_pages_grown_listed_job(void *context)
+{
+    // Explicit cast reads the context as the text that the job lists
+    const CliPagesJobGrown *const call = (const CliPagesJobGrown *)context;
+    CliPaged *const one = call->one;
+    int whole = 0;
+    if ((one->reserved == 0) || (one->followed.serial != call->serial) || (one->grown_from == 0ULL))
+    {
+        return;
+    }
+    const unsigned long long lines = EMBED_CALL(file_paging_total, FilePagingCfg, .paged = &one->paged, .done = &whole);
+    const unsigned long long before = one->grown_from;
+    one->grown_from = 0ULL;
+    if (!whole || (lines < before))
+    {
+        return;
+    }
+    const CliPagesEdit listed = {before - 1ULL, before, lines - before + 1ULL};
+    cli_pages_edit_listed(&one->followed.edits, &listed);
+    one->followed.changes += 1ULL;
+    one->followed.saved = one->followed.changes;
+    one->followed.told = 1;
+}
+
+// the new bytes of a text read on its reader thread, and then its lines listed
+static void cli_pages_grown_read(void *context)
+{
+    // Explicit cast reads the context as the text whose file grew
+    CliPaged *const one = (CliPaged *)context;
+    CliPagesJobGrown call = {.one = one, .serial = one->followed.serial};
+    cli_index_read(&one->paged);
+    cli_pages_run(cli_pages_grown_listed_job, &call);
+    cli_long_told();
+}
+
+static void cli_pages_grown_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliPagesJobGrown *const call = (CliPagesJobGrown *)context;
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    CliPaged *const one =
+        EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = call->key, .err_msg = &err_msg);
+    if ((one == EMBED_NULL) || one->saving.before || (one->saving.state == FILE_SAVING_GOES_ON) ||
+        (one->grown_from != 0ULL))
+    {
+        return;
+    }
+    // the marks come before the size, and a change between the two does not go past them
+    unsigned long long mark = 0ULL;
+    const unsigned long long stamp = cli_long_stamp(call->path);
+    int whole = 0;
+    const unsigned long long lines = EMBED_CALL(file_paging_total, FilePagingCfg, .paged = &one->paged, .done = &whole);
+    const unsigned long long before = one->paged.index.read_to;
+    if (!file_saving_mark(call->path, &mark) || !EMBED_CALL(file_paging_grown, FilePagingCfg, .paged = &one->paged))
+    {
+        return;
+    }
+    one->saving.mark = mark;
+    one->followed.file_stamp = stamp;
+    one->grown_from = lines;
+    call->one = one;
+    call->serial = one->followed.serial;
+    call->grown = 1;
+    one->reader = (Thread){cli_pages_grown_read, one};
+    call->behind = ((one->paged.size - before) > FILE_PAGE_CHUNK) &&
+                   EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &one->reader);
+    if (!call->behind)
+    {
+        cli_index_read(&one->paged);
+        cli_pages_grown_listed_job(call);
+    }
+}
+
+int cli_pages_grown(const char *key, const char *path)
+{
+    CliPagesJobGrown call = {.key = key, .path = path};
+    cli_pages_run(cli_pages_grown_job, &call);
+    if (call.grown && !call.behind)
+    {
+        cli_long_told();
+    }
+    return call.grown;
+}
+
 // the reason of the refused save of the text `one`, with the reason of the system where a move of a file failed
 static void pages_save_refused(const CliPaged *one, VerbaLinea *err_msg)
 {
@@ -2242,6 +2344,31 @@ static CliPaged *pages_serial_place(unsigned long long serial)
         }
     }
     return EMBED_NULL;
+}
+
+// one look for the open text of a file as a job of the pages
+typedef struct
+{
+    const char *full;
+    int found;
+} CliPagesJobOpened;
+
+static void cli_pages_opened_job(void *context)
+{
+    // Explicit cast reads the context as the look that the job runs
+    CliPagesJobOpened *const call = (CliPagesJobOpened *)context;
+    for (const CliPaged *one = s_cli_paged; (one != EMBED_NULL) && !call->found; one = one->next)
+    {
+        call->found =
+            cellul.eq(&(CatenaFinitaCfg){.src = one->saving.file, .other = call->full, .cap = PLATFORM_PATH_BYTES});
+    }
+}
+
+int cli_pages_opened(const char *full)
+{
+    CliPagesJobOpened call = {full, 0};
+    cli_pages_run(cli_pages_opened_job, &call);
+    return call.found;
 }
 
 // one look for news as a job of the pages: the serial that the text comes after, and whether one has any
