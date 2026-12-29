@@ -32,6 +32,7 @@
 #include "symbols_hints.h"
 #include "symbols_ranks.h"
 #include "symbols_signature.h"
+#include "symbols_stored.h"
 #include "symbols_usages.h"
 
 // a cell's bytes, counted toward the largest stored
@@ -81,6 +82,9 @@ static char s_cli_tree_root[PATH_MAX_LEN];
 
 // how many of the BRANCHES_MAX places the branches took (symbols.c)
 static unsigned int s_cli_branch_count;
+
+// the bytes of the packed leaves in the cells of all branches. Only a job of the tree reads and writes it (symbols.c)
+static unsigned long long s_leaves_bytes;
 
 // whether a walk goes (symbols.c)
 static embed_atomic_u32 s_cli_tree_walking;
@@ -181,13 +185,23 @@ EMBED_INLINE int cli_branch_join_run(const SymbolsCtx *args)
     const unsigned long long path_length = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = POOL_BYTES}) + 1ULL;
     const unsigned long long symbols_size = args->walk_read->read_count * EMBED_SIZEOF(CliDeclaration);
     const unsigned long long bytes = symbols_size + path_length + args->walk_read->read_used;
-    const CarcerMovableEntry *const cell = g_platform_guard->movable_buf_alloc(bytes, g_code_owner);
+    CliTreeBranch branch;
+    EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = file, .branch_out = &branch);
+    // the declarations go without the leaves where the leaves of the tree are at their max, or the cells cannot meet
+    // both
+    unsigned int leaves = args->walk_read->packed_bytes;
+    leaves = (((s_leaves_bytes - branch.leaves) + leaves) <= CLI_LEAVES_STORED) ? leaves : 0u;
+    const CarcerMovableEntry *cell = g_platform_guard->movable_buf_alloc(bytes + leaves, g_code_owner);
+    if ((cell == EMBED_NULL) && (leaves != 0u))
+    {
+        leaves = 0u;
+        cell = g_platform_guard->movable_buf_alloc(bytes, g_code_owner);
+    }
     if (cell == EMBED_NULL)
     {
         return 0;
     }
-    CliTreeBranch branch;
-    EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = file, .branch_out = &branch);
+    s_leaves_bytes = (s_leaves_bytes - branch.leaves) + leaves;
     (void)g_platform_guard->movable_buf_release(branch.cell, g_code_owner);
     branch.cell = cell;
     // a file's declarations, path and names are below what an unsigned int counts
@@ -197,6 +211,10 @@ EMBED_INLINE int cli_branch_join_run(const SymbolsCtx *args)
     branch.written = written;
     branch.count = args->walk_read->read_count;
     branch.seen = 1;
+    branch.leaves = leaves;
+    branch.leaf_count = args->walk_read->packed_count;
+    branch.text_size = args->walk_read->text_size;
+    branch.text_hash = args->walk_read->text_hash;
     EMBED_CALL(cli_symbols_tree_at.branch_write, CliSymbolsTreeAtCfg, .file = file, .branch = &branch);
     EMBED_CALL(cli_symbols_tree.branch_cell_count, CliSymbolsTreeCfg, .bytes = branch.bytes);
     // the names and types read, after the path, each declaration's places among them moved with them
@@ -212,7 +230,49 @@ EMBED_INLINE int cli_branch_join_run(const SymbolsCtx *args)
         &(CarcerMovableCfg){.cell = cell, .offset = symbols_size, .src = path, .bytes = path_length});
     (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){
         .cell = cell, .offset = texts, .src = args->walk_read->read_text, .bytes = args->walk_read->read_used});
+    if (leaves != 0u)
+    {
+        (void)g_platform_guard->movable_buf_write(
+            &(CarcerMovableCfg){.cell = cell, .offset = bytes, .src = args->walk_read->packed, .bytes = leaves});
+    }
     return 1;
+}
+
+// the job of cli_tree_leaves_read, run by the thread that holds the claim of the tree
+static void cli_tree_leaves_job(void *context)
+{
+    // Explicit cast reads the context as the ask that the job answers
+    CliTreeLeaves *const kept = (CliTreeLeaves *)context;
+    const unsigned int file = EMBED_CALL(cli_symbols_tree_path.branch_get, CliSymbolsTreePathCfg, .path = kept->path);
+    kept->found = 0;
+    if (file == BRANCHES_MAX)
+    {
+        return;
+    }
+    CliTreeBranch branch;
+    EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = file, .branch_out = &branch);
+    if (!branch.used || (branch.leaves == 0u) || (branch.text_size != kept->size))
+    {
+        return;
+    }
+    if (kept->packed == EMBED_NULL)
+    {
+        kept->bytes = branch.leaves;
+        kept->count = branch.leaf_count;
+        kept->found = 1;
+        return;
+    }
+    // another walk can put other leaves there after the first ask
+    kept->found = (branch.text_hash == kept->hash) && (branch.leaves == kept->bytes) &&
+                  (branch.leaf_count == kept->count) &&
+                  g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+                      .cell = branch.cell, .offset = branch.bytes, .dst = kept->packed, .bytes = kept->bytes});
+}
+
+int cli_tree_leaves_read(CliTreeLeaves *leaves)
+{
+    cli_tree_run(cli_tree_leaves_job, leaves);
+    return leaves->found;
 }
 
 // One call of cli_branch_join as a job of the tree: its arguments, and its result as the job ends
@@ -287,9 +347,23 @@ static int cli_branch_walk(const SymbolsCtx *args)
     {
         memor.set(&(MemoriaCfg){.dst = args->walk->file_bytes + read, .val = 0, .bytes = FILE_SLACK});
         // the code reads the file's bytes as its text
+        const char *const text = (const char *)args->walk->file_bytes;
+        if (args->walk->packed == EMBED_NULL)
+        {
+            args->walk->packed = g_platform_guard->temporary_buf_alloc(CLI_LEAVES_PACKED, g_code_owner);
+        }
+        // The hash goes first. A change of the languages while the colorer runs then leaves it a hash of the old ones,
+        // and no reader takes leaves of both
+        args->walk->text_size = read;
+        args->walk->text_hash = EMBED_CALL(cli_leaves_hash, CliLeavesTextCtx, .text = text, .size = read);
+        CliLeavesPack pack;
+        EMBED_CALL(cli_leaves_pack_begun, CliLeavesPackCtx, .pack = &pack, .text = text, .size = read,
+                   .packed = args->walk->packed);
         EMBED_CALL(cli_symbols_path_read_languages_internal.declared_in, CliSymbolsPathReadLanguagesCtx, .path = path,
-                   .text = (const char *)args->walk->file_bytes, .size = read, .each = cli_leaf_declare,
-                   .context = args->walk);
+                   .text = text, .size = read, .each = cli_leaf_declare, .context = args->walk, .pack = &pack);
+        const int packed = cli_leaves_pack_ended(&pack);
+        args->walk->packed_bytes = packed ? pack.bytes : 0u;
+        args->walk->packed_count = packed ? pack.count : 0u;
     }
     if (EMBED_ATOMIC_LOAD(&s_generation) != args->generation)
     {
@@ -1286,6 +1360,9 @@ void tree_on_walk(const SymbolsRootCfg *args)
     walk->read_count = 0u;
     walk->read_used = 0u;
     walk->types = 0u;
+    walk->packed = EMBED_NULL;
+    walk->packed_bytes = 0u;
+    walk->packed_count = 0u;
     walk->file_bytes = g_platform_guard->temporary_buf_alloc(CLI_SYMBOLS_LARGEST + FILE_SLACK, g_code_owner);
     s_thread.run = cli_tree_walk;
     s_thread.context = walk;
@@ -1743,6 +1820,7 @@ static void cli_branch_leave(const CliSymbolsTreeFileCfg *args)
                    .path_out = path);
         EMBED_CALL(cli_bucket_unlinked, SymbolsTableCtx, .path = path, .file = at);
         (void)g_platform_guard->movable_buf_release(branch.cell, g_code_owner);
+        s_leaves_bytes -= branch.leaves;
         const unsigned int parent = branch.parent;
         if (!branch.folder && (parent != CLI_BRANCH_MOUNTED))
         {
@@ -1782,6 +1860,7 @@ static void cli_tree_clear(void)
         (void)g_platform_guard->movable_buf_release(branch.cell, g_code_owner);
     }
     s_cli_branch_count = 0u;
+    s_leaves_bytes = 0ULL;
     for (unsigned int chunk = 0u; chunk < CLI_BRANCH_CHUNKS; chunk += 1u)
     {
         (void)g_platform_guard->movable_buf_release(s_chunk[chunk], g_code_owner);

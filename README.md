@@ -17,6 +17,18 @@ The IDE has two programs.
 
 The editor parses a file once, and parses it again only after the file changes.
 
+## One tree
+
+The folder that you open is one tree, and each file is a branch of it. One walk reads each file, and the branch keeps
+its declarations and its leaves. A leaf is one token of the grammar, or the blanks between two.
+
+- **A reader takes the leaves from the branch.** Usages, Rename, the callers of a function, the hints and completion do
+  not color a file again. They take leaves only for the text that the walk read, and a hash of the text tells them. The
+  editor colors a text with an edit that you did not save, as before.
+- **The leaves are small.** Those of C source take half the bytes of the text. All leaves of a tree take 64 MiB at most,
+  and a file past that keeps its declarations alone.
+- **Two limits remain.** The walk leaves out a file past 1 MiB, and a file whose language names no declaration.
+
 ## Long files
 
 A file has no limit on its size. impero opens a file past 1 MiB in pages, and never holds such a file whole. It

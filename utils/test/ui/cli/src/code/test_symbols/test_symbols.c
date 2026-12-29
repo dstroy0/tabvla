@@ -770,6 +770,27 @@ void test_a_file_added_to_a_walked_tree_joins_unless_a_walk_skips_its_folder(voi
     TEST_ASSERT_FALSE(EMBED_CALL(symbols_path_name.tree_has_file, SymbolsPathNameCfg, .path = "target/more.c"));
 }
 
+void test_the_tree_counts_the_leaves_of_a_branch_once_and_none_after_it_goes(void)
+{
+    static const char *const s_changed[1] = {"src/a.c"};
+    repository_listing("trunk_leaves");
+    file_written(EMBED_NULL, "src/a.c", "int one(int two);\n");
+    EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_root, .paths = s_changed, .count = 1u);
+    const unsigned long long once = s_leaves_bytes;
+    TEST_ASSERT_GREATER_THAN_UINT64(0ULL, once);
+    EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_root, .paths = s_changed, .count = 1u);
+    TEST_ASSERT_EQUAL_UINT64(once, s_leaves_bytes);
+    file_removed("src/a.c");
+    path_mirrored("src/a.c");
+    TEST_ASSERT_EQUAL_UINT64(0ULL, s_leaves_bytes);
+    file_written(EMBED_NULL, "src/a.c", "int one(int two);\n");
+    path_mirrored("src/a.c");
+    EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_root, .paths = s_changed, .count = 1u);
+    TEST_ASSERT_EQUAL_UINT64(once, s_leaves_bytes);
+    tree_forgotten();
+    TEST_ASSERT_EQUAL_UINT64(0ULL, s_leaves_bytes);
+}
+
 void test_a_changed_branch_walked_releases_no_cell_it_did_not_take(void)
 {
     static const char *const s_changed[1] = {"src/a.c"};

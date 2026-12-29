@@ -14,6 +14,7 @@ typedef struct CliSymbolsPathCtx CliSymbolsPathCtx;
 typedef struct CliSymbolsReadLanguagesTextCtx CliSymbolsReadLanguagesTextCtx;
 typedef struct CliSymbolsPathReadLanguagesTextCtx CliSymbolsPathReadLanguagesTextCtx;
 typedef struct CliSymbolsPathReadLanguagesCtx CliSymbolsPathReadLanguagesCtx;
+typedef struct CliLeavesPack CliLeavesPack;
 typedef struct CliSymbolsSizeCtx CliSymbolsSizeCtx;
 typedef struct CliSymbolsLanguagesCtx CliSymbolsLanguagesCtx;
 typedef struct CliSymbolsTextCtx CliSymbolsTextCtx;
@@ -191,6 +192,8 @@ typedef struct
 // the leaves of `size` bytes of `text` in the language of the file at `path`, the first line in `state`, saved in
 // `read`. Returns 1, or 0 where the language is none read here or the cells refused a leaf (symbols_leaves.c)
 int cli_symbols_leaves_save(const CliSymbolsPathCtx *args);
+// One line of leaves saved after those before. The context is the CliLeafRead that they go to (symbols_leaves.c)
+void cli_symbols_leaves_line(const CliLeavesEachCfg *args);
 // the same read as cli_symbols_leaves_save, but in the language `id`, with the first line at the grammar's root
 // (symbols_leaves.c)
 int cli_symbols_language_leaves_save(const CliSymbolsTextCtx *args);
@@ -511,6 +514,8 @@ struct CliSymbolsPathReadLanguagesCtx
     unsigned long long size;
     Declared each;
     void *context;
+    // where the leaves of the text go too, EMBED_NULL for nowhere (symbols_stored.h)
+    CliLeavesPack *pack;
 };
 
 struct CliSymbolsSizeCtx

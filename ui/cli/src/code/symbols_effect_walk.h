@@ -33,7 +33,8 @@
 // names and types and the declarations, each in a cell at their max, how many and their bytes. Also the place of each
 // type read among those texts. Also the one cell that the code reads each file into, of the max that a file read holds
 // and the slack. Also the folders and files mounted beside the tree when it started, each with its name and its whole
-// path, and how many
+// path, and how many. Last, the cell that the file's leaves go into packed, their bytes and count, and what tells the
+// text that they are of (symbols_stored.h)
 typedef struct
 {
     char *read_text;
@@ -48,6 +49,11 @@ typedef struct
     const char **mount_name;
     const char **mount_path;
     unsigned int mounts;
+    unsigned char *packed;
+    unsigned int packed_bytes;
+    unsigned int packed_count;
+    unsigned long long text_size;
+    unsigned long long text_hash;
 } CliTreeWalk;
 
 // the code does not walk a file larger than this for its declarations

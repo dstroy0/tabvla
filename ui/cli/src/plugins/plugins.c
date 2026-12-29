@@ -9,6 +9,7 @@
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "embed_types.h"
+#include "plugins_generation.h"
 #include "text/messages/messages.h"
 #include "text/regexp/regexp.h"
 #include "text/text.h"
@@ -566,6 +567,22 @@ static unsigned int cli_languages_grammar_found(const CarcerMovableEntry *pairs,
         at += 1u;
     }
     return at;
+}
+
+unsigned int cli_languages_generation(void)
+{
+    cli_languages_ready();
+    CliLanguagesHead head = {0u, 0u};
+    // Explicit cast carries the address of a local of this thread as the place that the pass enters at
+    const unsigned int place = EMBED_CALL(embed_turnstile_enter, EmbedTurnstileEnterCfg, &s_languages_turnstiles,
+                                          (embed_atomic_uptr_value)(embed_word)&head);
+    // the atomic word holds the integer of the token's address
+    const CarcerMovableEntry *const pairs = (const CarcerMovableEntry *)(embed_word)EMBED_CALL(
+        embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &s_languages);
+    (void)g_platform_guard->movable_buf_read(
+        &(CarcerMovableCfg){.cell = pairs, .offset = 0ULL, .dst = &head, .bytes = EMBED_SIZEOF(head)});
+    EMBED_CALL(embed_turnstile_leave, EmbedTurnstileLeaveCfg, &s_languages_turnstiles, place);
+    return head.generation;
 }
 
 int plugins_grammar_of(const PluginsGrammarOfCfg *args)

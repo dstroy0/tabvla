@@ -38,6 +38,7 @@ void cli_symbols_walk_released(const SymbolsCtx *args)
     g_platform_guard->buf_release(walk->read_symbols, g_code_owner);
     g_platform_guard->buf_release(walk->file_bytes, g_code_owner);
     g_platform_guard->buf_release(walk->mount_name, g_code_owner);
+    g_platform_guard->buf_release(walk->packed, g_code_owner);
     g_platform_guard->buf_release(walk, g_code_owner);
 }
 

@@ -35,6 +35,9 @@ typedef struct
 // last seen, 0 until then. Also its count of declarations, whether a listing or a walk saw it, its closest parent, and
 // how many branches are under a folder.
 //
+// The leaves of the file go packed at the end of the cell, after its `bytes`. Those are `leaves` bytes for `leaf_count`
+// leaves, 0 where the branch keeps none. The size and the hash tell the text that they are of (symbols_stored.h).
+//
 // The code uses a freed place again, and a branch keeps its place for as long as it exists
 typedef struct
 {
@@ -49,11 +52,31 @@ typedef struct
     int seen;
     unsigned int parent;
     unsigned int below;
+    unsigned int leaves;
+    unsigned int leaf_count;
+    unsigned long long text_size;
+    unsigned long long text_hash;
 } CliTreeBranch;
 
 // `run` with `context` run as one job of the tree, after the jobs pushed before it, and returned from as it ends.
 // A job that runs a job of the tree runs it at once (symbols.c)
 void cli_tree_run(void (*run)(void *context), void *context);
+
+// The packed leaves asked of the branch at `path` for a text of `size` bytes. The first ask has no room in `packed`,
+// and it gets their bytes and count. The second has the room and the hash of the text, and it gets the leaves
+typedef struct
+{
+    const char *path;
+    unsigned long long size;
+    unsigned long long hash;
+    unsigned char *packed;
+    unsigned int bytes;
+    unsigned int count;
+    int found;
+} CliTreeLeaves;
+
+// one ask as one job of the tree. 1, or 0 where the branch keeps no leaves of that text
+int cli_tree_leaves_read(CliTreeLeaves *leaves);
 
 // the branch at the place `file`, read into `branch_out`. The caller runs in a job of the tree for this call and
 // each below

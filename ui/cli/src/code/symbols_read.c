@@ -9,6 +9,7 @@
 #include "text/text.h"
 #include "../editor/highlight.h"
 #include "symbols_internal.h"
+#include "symbols_stored.h"
 
 // the lines colored in one request
 #define CLI_SYMBOLS_LINES 256u
@@ -16,12 +17,15 @@
 // the longest state a request's last line ends in
 #define CLI_SYMBOLS_STATE 1024u
 
-// One file's leaves read: where its declarations go, and the line read
+// One file's leaves read: where its declarations go, the line read, and where its leaves go, EMBED_NULL for nowhere
 typedef struct
 {
     Declared each;
     void *context;
     unsigned int line;
+    CliLeavesPack *pack;
+    // 1 for each name of the grammar that declares nothing, as the read met it
+    unsigned char plain[CLI_LEAF_NAMES];
 } CliSymbolsLine;
 
 const char *cli_symbols_declares(const CliSymbolsNameCtx *args)
@@ -100,17 +104,46 @@ unsigned long long cli_symbols_byte_at(const CliSymbolsSizeCtx *args)
     return (*byte < args->size) ? *byte : args->size;
 }
 
+// The type that the run `run` declares, or EMBED_NULL. Most names declare none, and the read keeps that of each name
+EMBED_INLINE const char *cli_symbols_run_type(CliSymbolsLine *read_state, const CliLeaves *leaves, unsigned int run)
+{
+    const unsigned int name = leaves->name[run];
+    if ((name < CLI_LEAF_NAMES) && (read_state->plain[name] != 0u))
+    {
+        return EMBED_NULL;
+    }
+    const char *const type =
+        EMBED_CALL(cli_symbols_name_internal.declares, CliSymbolsNameCtx, .name = leaves->text + leaves->name_at[name]);
+    const int declares = (type != EMBED_NULL) && (type[0] != 0);
+    if (name < CLI_LEAF_NAMES)
+    {
+        read_state->plain[name] = declares ? 0u : 1u;
+    }
+    return declares ? type : EMBED_NULL;
+}
+
 // One line's leaves read: each run whose token names a declaration, passed on. The run's text is its name, and the rest
 // of its token's name its type
 static void cli_symbols_line(const CliLeavesEachCfg *args)
 {
     CliSymbolsLine *const read_state = (CliSymbolsLine *)args->context;
     const char *const line = args->leaves->line;
-    const unsigned long long size = cellul.len(&(CatenaFinitaCfg){.src = line, .cap = POOL_BYTES});
+    // each call of the colorer reads the grammar anew, and thus its names start over at its first line
+    if (args->leaves->at == 0u)
+    {
+        mmgr_buf_zero(read_state->plain, EMBED_SIZEOF(read_state->plain));
+    }
+    unsigned long long size = PLATFORM_UNREAD;
     unsigned long long byte = 0ULL;
     unsigned int at = 0u;
     for (unsigned int run = 0u; run < args->leaves->runs; run += 1u)
     {
+        const char *const type = cli_symbols_run_type(read_state, args->leaves, run);
+        if (type == EMBED_NULL)
+        {
+            continue;
+        }
+        size = (size == PLATFORM_UNREAD) ? cellul.len(&(CatenaFinitaCfg){.src = line, .cap = POOL_BYTES}) : size;
         const unsigned long long from =
             EMBED_CALL(cli_symbols_size_internal.byte_at, CliSymbolsSizeCtx, .line = line, .size = size,
                        .col = args->leaves->col[run], .byte = &byte, .at = &at);
@@ -119,16 +152,17 @@ static void cli_symbols_line(const CliLeavesEachCfg *args)
                 ? EMBED_CALL(cli_symbols_size_internal.byte_at, CliSymbolsSizeCtx, .line = line, .size = size,
                              .col = args->leaves->col[run + 1u], .byte = &byte, .at = &at)
                 : size;
-        const char *const type =
-            EMBED_CALL(cli_symbols_name_internal.declares, CliSymbolsNameCtx,
-                       .name = args->leaves->text + args->leaves->name_at[args->leaves->name[run]]);
-        if ((type != EMBED_NULL) && (type[0] != '\0') && (to > from))
+        if (to > from)
         {
             EMBED_CALL(read_state->each, DeclaredCfg, .context = read_state->context, .name = line + from,
                        .length = to - from, .type = type, .line = read_state->line);
         }
     }
     read_state->line += 1u;
+    if (read_state->pack != EMBED_NULL)
+    {
+        EMBED_CALL(cli_leaves_pack_line, CliLeavesEachCfg, .context = read_state->pack, .leaves = args->leaves);
+    }
 }
 
 int cli_symbols_reads_in(const CliSymbolsReadLanguagesCtx *args)
@@ -158,10 +192,15 @@ void symbols_declare(const SymbolsPathTextSizeCfg *args)
 
 void cli_symbols_declared_in(const CliSymbolsPathReadLanguagesCtx *args)
 {
-    CliSymbolsLine read_state = {args->each, args->context, 0u};
-    (void)EMBED_CALL(cli_symbols_path_read_languages_text_internal.leaves_in, CliSymbolsPathReadLanguagesTextCtx,
-                     .path = args->path, .state = "root", .text = args->text, .size = args->size,
-                     .each_leaves_each = cli_symbols_line, .context = &read_state);
+    CliSymbolsLine read_state = {.each = args->each, .context = args->context, .pack = args->pack};
+    const int colored =
+        EMBED_CALL(cli_symbols_path_read_languages_text_internal.leaves_in, CliSymbolsPathReadLanguagesTextCtx,
+                   .path = args->path, .state = "root", .text = args->text, .size = args->size,
+                   .each_leaves_each = cli_symbols_line, .context = &read_state);
+    if (args->pack != EMBED_NULL)
+    {
+        args->pack->refused |= !colored;
+    }
 }
 
 typedef struct
