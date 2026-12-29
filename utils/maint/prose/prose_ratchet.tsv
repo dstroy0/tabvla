@@ -111,7 +111,6 @@ utils/test/motion_read.py	26
 utils/test/motion_report.py	5
 utils/test/src/ui/cli/bench/bench.h	3
 utils/test/src/ui/cli/bench/cli_bench_rules.c	5
-utils/test/src/ui/cli/unit/support/cli_unity.h	1
 utils/test/src/ui/cli/unit/support/notebook_model_unity.h	1
 utils/test/src/ui/gui/docks_test.c	2
 utils/test/src/ui/gui/pointer_test.c	4
@@ -153,7 +152,6 @@ utils/test/ui/cli/src/command_line/test_catalog_jobs/test_catalog_jobs.c	2
 utils/test/ui/cli/src/command_line/test_catalog_scan/test_catalog_scan.c	2
 utils/test/ui/cli/src/command_line/test_command_line/test_command_line.c	4
 utils/test/ui/cli/src/command_line/test_completions/test_completions.c	4
-utils/test/ui/cli/src/command_line/test_file_writing/test_file_writing.c	3
 utils/test/ui/cli/src/command_line/test_prompt/test_prompt.c	4
 utils/test/ui/cli/src/comms/test_container/test_container.c	4
 utils/test/ui/cli/src/comms/test_link_address/test_link_address.c	1
@@ -181,12 +179,9 @@ utils/test/ui/cli/src/editor/test_files_seen/test_files_seen.c	7
 utils/test/ui/cli/src/editor/test_vim/test_vim.c	1
 utils/test/ui/cli/src/machine/test_cores/test_cores.c	2
 utils/test/ui/cli/src/machine/test_file_cell/test_file_cell.c	7
-utils/test/ui/cli/src/machine/test_net/test_net.c	2
-utils/test/ui/cli/src/machine/test_root/test_root.c	2
 utils/test/ui/cli/src/machine/test_settings_sync/test_settings_sync.c	4
 utils/test/ui/cli/src/machine/test_settings_sync_export/test_settings_sync_export.c	4
 utils/test/ui/cli/src/machine/test_settings_sync_import/test_settings_sync_import.c	4
-utils/test/ui/cli/src/machine/test_state/test_state.c	3
 utils/test/ui/cli/src/machine/test_trust/test_trust.c	2
 utils/test/ui/cli/src/machine/test_trust_code/test_trust_code.c	3
 utils/test/ui/cli/src/notebooks/test_notebook_merge/test_notebook_merge.c	1
@@ -231,8 +226,6 @@ utils/test/ui/cli/src/tests/test_tests_pane/test_tests_pane.c	2
 utils/test/ui/cli/src/text/test_base64/test_base64.c	1
 utils/test/ui/cli/src/text/test_edits/test_edits.c	9
 utils/test/ui/cli/src/text/test_patterns/test_patterns.c	3
-utils/test/ui/cli/src/text/test_reply/test_reply.c	1
-utils/test/ui/cli/src/text/test_sift/test_sift.c	7
 utils/test/ui/cli/src/toolchains/test_format_width/test_format_width.c	1
 utils/test/ui/cli/src/toolchains/test_toolchains_chosen/test_toolchains_chosen.c	5
 utils/test/window_cpu.ps1	1

@@ -2,14 +2,15 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "base/pool/pool.h"
+#include "program/machine/settings.h"
+#include "program/program_names.h"
+#include "utils/test/support/suite.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
 extern void tearDown(void);
-extern void test_a_value_after_a_close_with_no_comma_between_is_refused(void);
-extern void test_a_text_of_32_levels_makes_a_tree_and_one_of_33_is_refused(void);
-extern void test_a_tree_is_built_with_members_set_removed_sorted_appended_copied_and_measured(void);
+extern void test_a_tree_with_the_settings_of_the_second_name_alone_reads_them(void);
+extern void test_a_setting_of_the_environment_reads_under_the_second_front(void);
 
 
 /*=======Mock Management=====*/
@@ -77,23 +78,20 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   {
     if (parse_status < 0)
     {
-      UnityPrint("utils/test/ui/cli/src/text/test_json_tree/test_json_tree.");
+      UnityPrint("utils/test/includes/program/test_program_names_own/test_program_names_own.");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_value_after_a_close_with_no_comma_between_is_refused");
+      UnityPrint("  test_a_tree_with_the_settings_of_the_second_name_alone_reads_them");
       UNITY_PRINT_EOL();
-      UnityPrint("  test_a_text_of_32_levels_makes_a_tree_and_one_of_33_is_refused");
-      UNITY_PRINT_EOL();
-      UnityPrint("  test_a_tree_is_built_with_members_set_removed_sorted_appended_copied_and_measured");
+      UnityPrint("  test_a_setting_of_the_environment_reads_under_the_second_front");
       UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
-  UnityBegin("utils/test/ui/cli/src/text/test_json_tree/test_json_tree.c");
-  run_test(test_a_value_after_a_close_with_no_comma_between_is_refused, "test_a_value_after_a_close_with_no_comma_between_is_refused", 75);
-  run_test(test_a_text_of_32_levels_makes_a_tree_and_one_of_33_is_refused, "test_a_text_of_32_levels_makes_a_tree_and_one_of_33_is_refused", 81);
-  run_test(test_a_tree_is_built_with_members_set_removed_sorted_appended_copied_and_measured, "test_a_tree_is_built_with_members_set_removed_sorted_appended_copied_and_measured", 97);
+  UnityBegin("utils/test/includes/program/test_program_names_own/test_program_names_own.c");
+  run_test(test_a_tree_with_the_settings_of_the_second_name_alone_reads_them, "test_a_tree_with_the_settings_of_the_second_name_alone_reads_them", 49);
+  run_test(test_a_setting_of_the_environment_reads_under_the_second_front, "test_a_setting_of_the_environment_reads_under_the_second_front", 65);
 
   return UNITY_END();
 }
