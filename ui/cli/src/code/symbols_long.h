@@ -1,7 +1,9 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // symbols_long.h: the walk of a file past CLI_SYMBOLS_LARGEST. Its branch gets a mark, and a worker walks each marked
-// branch a window at a time. Neither the walk of the tree nor the watch waits for it
+// branch a part at a time. Neither the walk of the tree nor the watch waits for it.
+//
+// The branch of an open text follows its edits. The worker walks the lines of an edit alone, and a save walks none
 #ifndef CODE_SYMBOLS_LONG_H
 #define CODE_SYMBOLS_LONG_H
 #include "symbols_tree.h"
@@ -9,6 +11,12 @@
 // The branch at `path` marked for a walk of its file at the stamp `written`, in the generation `generation` of the
 // tree. A branch that a caller marked at that stamp before stays as it is
 void cli_long_marked(const char *path, unsigned long long written, unsigned long long generation);
+
+// The news of an open text told to the worker: an edit, a save or a close. The call waits for no walk
+void cli_long_told(void);
+
+// the stamp of the file at the whole path `full`, as the tree stamps its branch, or 0 where no file is there
+unsigned long long cli_long_stamp(const char *full);
 
 // whether the worker still walks a long file, or one awaits it
 int cli_long_going(void);

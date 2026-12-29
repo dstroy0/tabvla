@@ -15,6 +15,7 @@
 #include "text/text.h"
 #include "../builds/compile_db.h"
 #include "../editor/files.h"
+#include "../editor/pages_follow.h"
 #include "embed_dispatch_layout.h"
 #include "symbols_internal.h"
 #include "symbols_tree.h"
@@ -84,6 +85,17 @@ char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int
 {
     *size_out = 0ULL;
     char *const text = g_platform_guard->temporary_buf_alloc(CLI_SYMBOL_LINES_MAX + FILE_SLACK, g_code_owner);
+    // the branch of an open text counts the lines with its edits, and those are not in the file yet
+    CliPagesFollowRead opened = {.from = line,
+                                 .to = (unsigned long long)line + lines,
+                                 .text = text,
+                                 .capacity = CLI_SYMBOL_LINES_MAX,
+                                 .enough = CLI_SYMBOL_LINES_MAX};
+    if ((text != EMBED_NULL) && cli_pages_open_read(path, &opened))
+    {
+        *size_out = opened.size;
+        return text;
+    }
     unsigned long long from = 0ULL;
     unsigned long long got = 0ULL;
     unsigned int passed = 0u;

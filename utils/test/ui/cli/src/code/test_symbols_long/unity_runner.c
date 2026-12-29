@@ -5,7 +5,9 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/code/symbols.h"
 #include "ui/cli/src/code/symbols_effect_walk.h"
+#include "ui/cli/src/code/symbols_branch.h"
 #include "ui/cli/src/code/symbols_long.h"
+#include "ui/cli/src/editor/pages.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -14,6 +16,10 @@ extern void test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text(
 extern void test_a_line_longer_than_a_window_hides_no_name_after_it(void);
 extern void test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file(void);
 extern void test_a_folder_let_go_ends_the_walk_of_its_long_file(void);
+extern void test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing(void);
+extern void test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again(void);
+extern void test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file(void);
+extern void test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch(void);
 
 
 /*=======Mock Management=====*/
@@ -91,16 +97,28 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_folder_let_go_ends_the_walk_of_its_long_file");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/code/test_symbols_long/test_symbols_long.c");
-  run_test(test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text, "test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text", 141);
-  run_test(test_a_line_longer_than_a_window_hides_no_name_after_it, "test_a_line_longer_than_a_window_hides_no_name_after_it", 170);
-  run_test(test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file, "test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file", 197);
-  run_test(test_a_folder_let_go_ends_the_walk_of_its_long_file, "test_a_folder_let_go_ends_the_walk_of_its_long_file", 222);
+  run_test(test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text, "test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text", 143);
+  run_test(test_a_line_longer_than_a_window_hides_no_name_after_it, "test_a_line_longer_than_a_window_hides_no_name_after_it", 172);
+  run_test(test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file, "test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file", 199);
+  run_test(test_a_folder_let_go_ends_the_walk_of_its_long_file, "test_a_folder_let_go_ends_the_walk_of_its_long_file", 224);
+  run_test(test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing, "test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing", 440);
+  run_test(test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again, "test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again", 502);
+  run_test(test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file, "test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file", 524);
+  run_test(test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch, "test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch", 540);
 
   return UNITY_END();
 }

@@ -11,8 +11,10 @@
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
+#include "../code/symbols_long.h"
 #include "files.h"
 #include "pages.h"
+#include "pages_follow.h"
 
 #include "embed_dispatch_layout.h"
 
@@ -57,7 +59,7 @@ typedef struct CliPagesAnswerCtx CliPagesAnswerCtx;
 // thread that reads its index behind the view.
 //
 // Also the view that the page reported last: whether it reported one, the line at its top and the millisecond of the
-// report
+// report. Last, what it tells the tree about its edits, which stays after its close until a text takes the place
 typedef struct CliPaged
 {
     int reserved;
@@ -70,6 +72,7 @@ typedef struct CliPaged
     unsigned long long view_at;
     // the file that the text saves to, with its last save (file_saving.h)
     FileSaving saving;
+    CliPagesFollowed followed;
 } CliPaged;
 
 // `run` with `context` run as one job of the pages (cli_pages.c)
@@ -187,6 +190,13 @@ EMBED_TABLE_STORAGE CliPagesAnswerNs cli_pages_answer_internal EMBED_UNUSED = {
 // the first of the paged texts stored, which only a job of the pages reads and writes (cli_pages.c)
 static CliPaged *s_cli_paged = EMBED_NULL;
 
+// The places of the paged texts. A record has the index that its reader thread writes. Thus the records stay fixed
+// outside the pool, where they punch no hole in the persistent tier
+static CliPaged s_places[CLI_PAGED_MAX];
+
+// the serial of the last text opened, which only a job of the pages counts
+static unsigned long long s_serial;
+
 // the wake of the indexes (cli_pages.c)
 static Wake s_cli_index_wake = WAKE_INIT;
 
@@ -247,6 +257,8 @@ EMBED_INLINE void pages_let_go(const PagesCtx *args)
         wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_cli_index_wake);
     }
     EMBED_CALL(file_saving_close, FileSavingCfg, .saving = &args->one->saving);
+    args->one->followed.closed = 1;
+    args->one->followed.told = args->one->followed.followed;
     args->one->reserved = 0;
 }
 
@@ -381,13 +393,12 @@ static int cli_page_open_read_state(const CliPagesErrMsgCtx *args)
     {
         EMBED_CALL(pages_let_go, PagesCtx, .one = one);
     }
-    // a paged text's record carries the index that its reader thread writes. The records stay fixed outside the pool,
-    // one place for each paged text open at once, where they punch no hole in the persistent tier
-    static CliPaged s_places[CLI_PAGED_MAX];
+    // a place whose last text still tells the tree of its close comes after the others
     one = EMBED_NULL;
-    for (unsigned int at = 0u; (one == EMBED_NULL) && (at < CLI_PAGED_MAX); at += 1u)
+    for (unsigned int at = 0u; (one == EMBED_NULL) && (at < (2u * CLI_PAGED_MAX)); at += 1u)
     {
-        one = (s_places[at].reserved == 0) ? &s_places[at] : EMBED_NULL;
+        CliPaged *const place = &s_places[at % CLI_PAGED_MAX];
+        one = ((place->reserved == 0) && ((at >= CLI_PAGED_MAX) || !place->followed.told)) ? place : EMBED_NULL;
     }
     if (one == EMBED_NULL)
     {
@@ -396,7 +407,11 @@ static int cli_page_open_read_state(const CliPagesErrMsgCtx *args)
     }
     memor.set(&(MemoriaCfg){.dst = one, .val = 0, .bytes = EMBED_SIZEOF(*one)});
     char shadow[PLATFORM_PATH_BYTES];
-    // the mark of the file comes before the open, and a change between the two does not go past it
+    // the stamp and the mark of the file come before the open, and a change between the two does not go past them
+    s_serial += 1ULL;
+    one->followed.serial = s_serial;
+    one->followed.file_stamp = cli_long_stamp(args->path);
+    one->followed.base = one->followed.file_stamp;
     const int beside = EMBED_CALL(file_saving_opened, FileSavingOpenCfg, .saving = &one->saving, .paged = &one->paged,
                                   .path = args->path, .ending_before = CLI_PAGE_BEFORE, .ending_next = CLI_PAGE_NEXT,
                                   .shared = args->shared) &&
@@ -463,6 +478,8 @@ int cli_pages_open(const CliPagesPathCfg *args)
     CliPagesJobPagesOpen call = {args, 0};
     pages_taken_settled(args->key, 1);
     cli_pages_run(cli_pages_open_job, &call);
+    // the open can close a text under the same key
+    cli_long_told();
     return call.result;
 }
 
@@ -1049,6 +1066,7 @@ void cli_pages_release(const CliPagesCfg *args)
     pages_taken_settled(args->key, 1);
     CliPagesJobPagesRelease call = {args};
     cli_pages_run(cli_pages_release_job, &call);
+    cli_long_told();
 }
 
 // A paged text's edits written over its pieces, and its lines written since the code read the file. Also
@@ -1296,6 +1314,13 @@ EMBED_INLINE int cli_edit_write(const PagesEditCtx *args)
     {
         *args->put_at = put_at;
     }
+    if (put == FILE_PAGE_DONE)
+    {
+        const CliPagesEdit listed = {from, reach, cli_pages_edit_lines(args->edit) + 1ULL};
+        cli_pages_edit_listed(&one->followed.edits, &listed);
+        one->followed.changes += 1ULL;
+        one->followed.told = 1;
+    }
     return EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx, .answer = put, .one = one,
                       .err_msg = err_msg);
 }
@@ -1354,6 +1379,7 @@ int cli_pages_edit(const CliPagesOutErrMsgCfg *args)
 {
     CliPagesJobPagesEdit call = {args, 0};
     cli_pages_run(cli_pages_edit_job, &call);
+    cli_long_told();
     return call.result;
 }
 
@@ -1825,11 +1851,17 @@ static int cli_pages_save_begin_run(const CliPagesPathCfg *args)
 {
     CliPaged *const one =
         EMBED_CALL(cli_pages_err_msg_internal.paged_get, CliPagesErrMsgCtx, .key = args->key, .err_msg = args->err_msg);
-    return (one != EMBED_NULL) &&
-           EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx,
-                      .answer = EMBED_CALL(file_saving_begin, FileSavingCfg, .saving = &one->saving,
-                                           .written = args->written, .context = args->context),
-                      .one = one, .err_msg = args->err_msg);
+    const int begun =
+        (one != EMBED_NULL) &&
+        EMBED_CALL(cli_pages_answer_internal.page_answered, CliPagesAnswerCtx,
+                   .answer = EMBED_CALL(file_saving_begin, FileSavingCfg, .saving = &one->saving,
+                                        .written = args->written, .context = args->context),
+                   .one = one, .err_msg = args->err_msg);
+    if (begun)
+    {
+        one->followed.begun = one->followed.changes;
+    }
+    return begun;
 }
 
 // the lines that a difference reads at a time
@@ -2077,6 +2109,12 @@ static CliPagesSave cli_pages_save_state_run(const CliPagesPathCfg *args)
     {
         pages_save_refused(one, args->err_msg);
     }
+    if (state == FILE_SAVING_DONE)
+    {
+        one->followed.file_stamp = cli_long_stamp(one->saving.file);
+        one->followed.saved = one->followed.begun;
+        one->followed.told = 1;
+    }
     return s_states[state];
 }
 
@@ -2120,6 +2158,7 @@ int cli_pages_save(const CliPagesPathCfg *args)
     pages_taken_settled(args->key, 0);
     CliPagesJobPagesSave call = {args, 0, 0};
     cli_pages_run(cli_pages_save_job, &call);
+    cli_long_told();
     return call.result;
 }
 
@@ -2168,5 +2207,229 @@ CliPagesSave cli_pages_save_state(const CliPagesPathCfg *args)
 {
     CliPagesJobPagesSaveState call = {args, CLI_PAGES_SAVE_NONE};
     cli_pages_run(cli_pages_save_state_job, &call);
+    if (call.result == CLI_PAGES_SAVE_DONE)
+    {
+        cli_long_told();
+    }
     return call.result;
+}
+
+// the news of the text at `one` into `news`, with none of its edits
+static void pages_news_put(const CliPaged *one, CliPagesNews *news)
+{
+    news->serial = one->followed.serial;
+    news->closed = one->followed.closed;
+    news->clean = one->followed.changes == one->followed.saved;
+    news->base = one->followed.base;
+    news->file_stamp = one->followed.file_stamp;
+    news->edits.count = 0u;
+    VerbaLinea line = {news->path, EMBED_SIZEOF(news->path), 0ULL};
+    mmgr_line_put(&line, one->saving.file);
+    (void)mmgr_line_finish(&line);
+}
+
+// the place of the text `serial`, open or closed, or EMBED_NULL where another text took it
+static CliPaged *pages_serial_place(unsigned long long serial)
+{
+    for (unsigned int at = 0u; (serial != 0ULL) && (at < CLI_PAGED_MAX); at += 1u)
+    {
+        if (s_places[at].followed.serial == serial)
+        {
+            return &s_places[at];
+        }
+    }
+    return EMBED_NULL;
+}
+
+// one look for news as a job of the pages: the serial that the text comes after, and whether one has any
+typedef struct
+{
+    CliPagesNews *news;
+    unsigned long long after;
+    int found;
+} CliPagesJobNews;
+
+static void cli_pages_news_next_job(void *context)
+{
+    // Explicit cast reads the context as the look that the job runs
+    CliPagesJobNews *const call = (CliPagesJobNews *)context;
+    const CliPaged *next = EMBED_NULL;
+    for (unsigned int at = 0u; at < CLI_PAGED_MAX; at += 1u)
+    {
+        const CliPaged *const one = &s_places[at];
+        if (one->followed.told && (one->followed.serial > call->after) &&
+            ((next == EMBED_NULL) || (one->followed.serial < next->followed.serial)))
+        {
+            next = one;
+        }
+    }
+    call->found = next != EMBED_NULL;
+    if (next != EMBED_NULL)
+    {
+        pages_news_put(next, call->news);
+    }
+}
+
+int cli_pages_news_next(CliPagesNews *news, unsigned long long after)
+{
+    CliPagesJobNews call = {news, after, 0};
+    cli_pages_run(cli_pages_news_next_job, &call);
+    return call.found;
+}
+
+static void cli_pages_news_take_job(void *context)
+{
+    // Explicit cast reads the context as the take that the job runs
+    CliPagesJobNews *const call = (CliPagesJobNews *)context;
+    CliPaged *const one = pages_serial_place(call->news->serial);
+    call->found = one != EMBED_NULL;
+    if (one == EMBED_NULL)
+    {
+        return;
+    }
+    CliPagesFollowed *const followed = &one->followed;
+    pages_news_put(one, call->news);
+    memor.cpy(&(MemoriaCfg){
+        .dst = &call->news->edits, .src = &followed->edits, .bytes = EMBED_SIZEOF(call->news->edits)});
+    followed->edits.count = 0u;
+    followed->base = 0ULL;
+    followed->told = 0;
+    followed->followed = !followed->closed;
+}
+
+int cli_pages_news_take(CliPagesNews *news)
+{
+    CliPagesJobNews call = {news, 0ULL, 0};
+    cli_pages_run(cli_pages_news_take_job, &call);
+    return call.found;
+}
+
+static void cli_pages_news_settled_job(void *context)
+{
+    // Explicit cast reads the context as the serial that the job settles
+    CliPaged *const one = pages_serial_place(*(const unsigned long long *)context);
+    if (one == EMBED_NULL)
+    {
+        return;
+    }
+    one->followed.told = 0;
+    if (one->followed.changes == one->followed.saved)
+    {
+        one->followed.edits.count = 0u;
+        one->followed.base = one->followed.file_stamp;
+    }
+}
+
+void cli_pages_news_settled(unsigned long long serial)
+{
+    cli_pages_run(cli_pages_news_settled_job, &serial);
+}
+
+// the lines of `one` that `read` asks for put into its cell, until it has enough bytes
+static CliPagesFollowAnswer pages_follow_lines(CliPaged *one, CliPagesFollowRead *read)
+{
+    int whole = 0;
+    const unsigned long long total =
+        EMBED_CALL(file_paging_total, FilePagingCfg, .paged = &one->paged, .done = &whole);
+    const unsigned long long end = (read->to < total) ? read->to : total;
+    const unsigned long long most = read->from + CLI_PAGES_FOLLOW_LINES;
+    read->size = 0ULL;
+    read->lines = 0ULL;
+    read->ended = whole && (read->from >= total);
+    VerbaLinea key = {read->key, EMBED_SIZEOF(read->key), 0ULL};
+    mmgr_line_put(&key, one->key);
+    (void)mmgr_line_finish(&key);
+    if (!whole)
+    {
+        return CLI_PAGES_FOLLOW_INDEXES;
+    }
+    if (read->from >= end)
+    {
+        return CLI_PAGES_FOLLOW_READ;
+    }
+    FilePageLines lines = {.owner = g_editor_owner};
+    const FilePageAnswer answer =
+        EMBED_CALL(file_paging_lines_get, FilePagingReadCfg, .paged = &one->paged, .from = read->from,
+                   .to = (most < end) ? most : end, .lines = &lines);
+    const int longer = (answer == FILE_PAGE_LINE_LONGER) || ((answer == FILE_PAGE_DONE) && (lines.count == 0ULL));
+    for (unsigned long long at = 0ULL;
+         (answer == FILE_PAGE_DONE) && (at < lines.count) && (read->size < read->enough); at += 1ULL)
+    {
+        // the last line of a text has no line end
+        const unsigned long long ends = ((read->from + at + 1ULL) < total) ? 1ULL : 0ULL;
+        if ((read->size + lines.length[at] + ends) > read->capacity)
+        {
+            break;
+        }
+        memor.cpy(&(MemoriaCfg){.dst = read->text + read->size,
+                                .src = lines.text + lines.start[at],
+                                .bytes = (embed_word)lines.length[at]});
+        read->size += lines.length[at];
+        if (ends != 0ULL)
+        {
+            read->text[read->size] = '\n';
+            read->size += 1ULL;
+        }
+        read->lines += 1ULL;
+    }
+    EMBED_CALL(file_paging_lines_free, FilePagingLinesCfg, .lines = &lines);
+    if ((answer != FILE_PAGE_DONE) && !longer)
+    {
+        return CLI_PAGES_FOLLOW_GONE;
+    }
+    read->lines = (read->lines != 0ULL) ? read->lines : 1ULL;
+    read->ended = (read->from + read->lines) >= total;
+    return CLI_PAGES_FOLLOW_READ;
+}
+
+// One read of a text as a job of the pages, and its answer. The path of the file is there where no serial names it
+typedef struct
+{
+    const char *path;
+    CliPagesFollowRead *read;
+    CliPagesFollowAnswer answer;
+} CliPagesJobFollowRead;
+
+static void cli_pages_follow_read_job(void *context)
+{
+    // Explicit cast reads the context as the read that the job runs
+    CliPagesJobFollowRead *const call = (CliPagesJobFollowRead *)context;
+    CliPaged *const one = pages_serial_place(call->read->serial);
+    if ((one == EMBED_NULL) || one->followed.closed)
+    {
+        call->answer = CLI_PAGES_FOLLOW_GONE;
+        return;
+    }
+    call->answer =
+        (one->followed.edits.count != 0u) ? CLI_PAGES_FOLLOW_EDITED : pages_follow_lines(one, call->read);
+}
+
+CliPagesFollowAnswer cli_pages_follow_read(CliPagesFollowRead *read)
+{
+    CliPagesJobFollowRead call = {EMBED_NULL, read, CLI_PAGES_FOLLOW_GONE};
+    cli_pages_run(cli_pages_follow_read_job, &call);
+    return call.answer;
+}
+
+static void cli_pages_open_read_job(void *context)
+{
+    // Explicit cast reads the context as the read that the job runs
+    CliPagesJobFollowRead *const call = (CliPagesJobFollowRead *)context;
+    for (CliPaged *one = s_cli_paged; one != EMBED_NULL; one = one->next)
+    {
+        // a text with no edit has the lines of its file, and the file gives them with no wait for the index
+        if ((one->followed.changes != 0ULL) &&
+            cellul.eq(&(CatenaFinitaCfg){.src = one->saving.file, .other = call->path, .cap = POOL_BYTES}))
+        {
+            call->answer = pages_follow_lines(one, call->read);
+            return;
+        }
+    }
+}
+
+int cli_pages_open_read(const char *path, CliPagesFollowRead *read)
+{
+    CliPagesJobFollowRead call = {path, read, CLI_PAGES_FOLLOW_GONE};
+    cli_pages_run(cli_pages_open_read_job, &call);
+    return call.answer == CLI_PAGES_FOLLOW_READ;
 }

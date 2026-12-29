@@ -60,7 +60,8 @@ void symbols_find_line_write(const SymbolsFindCtx *args);
 
 // `lines` lines of the file at `path` from `line` on, counted from 0, in a cell that the caller gives back. Their
 // bytes go into `size_out`, CLI_SYMBOL_LINES_MAX at most. EMBED_NULL where the file has no such line, or the call
-// cannot read it. The call finds the line a window at a time, and thus a file of any size takes one cell of that size
+// cannot read it. The call finds the line a window at a time, and thus a file of any size takes one cell of that size.
+// A file open in a view with edits gives the lines of that text
 char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int lines, unsigned long long *size_out);
 
 // two runs of bytes in two stored files' cells ordered by their first difference over the shorter

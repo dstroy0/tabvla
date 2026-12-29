@@ -27,9 +27,14 @@ its declarations and its leaves. A leaf is one token of the grammar, or the blan
   editor colors a text with an edit that you did not save, as before.
 - **The leaves are small.** Those of C source take half the bytes of the text. All leaves of a tree take 64 MiB at most,
   and a file past that keeps its declarations alone.
-- **A long file does not delay the others.** A worker walks each file past 1 MiB by itself, 1 MiB at a time, and the
-  names in it join the tree when it ends. A save in the middle of that walk starts it again. The branch keeps the
-  declarations of such a file, 2097152 of them and 32 MiB of names at most. It does not keep the leaves yet.
+- **A long file does not delay the others.** A worker walks each file past 1 MiB by itself, and the names in it join
+  the tree when it ends. The branch keeps the declarations of such a file, 2097152 of them and 32 MiB of names at most.
+  It does not keep the leaves yet.
+- **An edit of a long file joins its branch at once.** The walk marks a line about every 64 KiB, with the state of the
+  grammar there. An edit moves the marks and the names after it by its count of lines. The worker then colors from the
+  mark before the edit to the first mark with the state that it had.
+- **A save of a long file walks nothing.** Its branch has every edit already, and it takes the stamp of the new file.
+  A close with no save drops the edits, and the worker then walks the file again.
 - **One limit remains.** The walk leaves out a file whose language names no declaration.
 
 ## Long files
@@ -42,6 +47,8 @@ there before the index ends.
   shadow is a file beside yours, with the name `.<file>.~`. An edit writes its lines there and changes the list.
 - **Your file changes only at a save.** A worker writes a new file from the pieces, and that file then takes the
   place of yours. You can edit while the save runs.
+- **A save copies the ranges that you did not change.** It does not look at their lines. The index of the new file is
+  the old one, moved by an offset for each piece. A file with two kinds of line ends goes over a line at a time.
 - **Undo reads the shadow.** A long text of an undo step stays in the shadow and takes no memory. The steps stay
   through a save. The shadow goes when you close the file, and until then it only grows.
 - **A long copy, cut or delete goes on at once.** A worker takes the text as it was, for the clipboard and for undo.

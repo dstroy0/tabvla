@@ -8,7 +8,9 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/code/symbols.h"
 #include "ui/cli/src/code/symbols_effect_walk.h"
+#include "ui/cli/src/code/symbols_branch.h"
 #include "ui/cli/src/code/symbols_long.h"
+#include "ui/cli/src/editor/pages.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 #define TEXT_MAX (6u << 20u)
@@ -232,4 +234,325 @@ void test_a_folder_let_go_ends_the_walk_of_its_long_file(void)
     tree_forgotten();
     long_waited();
     TEST_ASSERT_EQUAL_UINT(0u, names_stored("gone.c").count);
+}
+
+// the declarations of a branch or of a walk of a text: how many, and a hash of their names, types and lines in order
+typedef struct
+{
+    const char *path;
+    unsigned int count;
+    unsigned long long hash;
+    unsigned long long written;
+    int awaits;
+} Branched;
+
+static void declaration_added(Branched *declared, const char *name, unsigned long long length, const char *type,
+                              unsigned int line)
+{
+    Names one = {0u, declared->hash};
+    name_added(&one, name, length);
+    name_added(&one, type, cellul.len(&(CatenaFinitaCfg){.src = type, .cap = NAME_MAX_LEN}));
+    declared->hash = (one.hash ^ line) * 0x100000001b3ULL;
+    declared->count += 1u;
+}
+
+static void declaration_walked(const DeclaredCfg *args)
+{
+    declaration_added((Branched *)args->context, args->name, args->length, args->type, args->line);
+}
+
+static void branch_declared_job(void *context)
+{
+    Branched *const declared = (Branched *)context;
+    const unsigned int file =
+        EMBED_CALL(cli_symbols_tree_path.branch_get, CliSymbolsTreePathCfg, .path = declared->path);
+    if (file == BRANCHES_MAX)
+    {
+        return;
+    }
+    CliTreeBranch branch;
+    EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = file, .branch_out = &branch);
+    declared->written = branch.written;
+    declared->awaits = branch.awaits;
+    char *const copy = g_platform_guard->temporary_buf_alloc(branch.bytes, g_code_owner);
+    if ((copy == EMBED_NULL) || !g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+                                    .cell = branch.cell, .offset = 0u, .dst = copy, .bytes = branch.bytes}))
+    {
+        return;
+    }
+    const CliDeclaration *const each =
+        EMBED_CALL(cli_symbols_tree_branch_scratch.branch_copy_declarations, CliSymbolsTreeBranchScratchCfg,
+                   .branch = &branch, .scratch_read = copy);
+    for (unsigned int at = 0u; at < branch.count; at += 1u)
+    {
+        declaration_added(declared, copy + each[at].name, each[at].length, copy + each[at].type, each[at].line);
+    }
+    g_platform_guard->buf_release(copy, g_code_owner);
+}
+
+static Branched branch_declared(const char *path)
+{
+    Branched declared = {.path = path};
+    cli_tree_run(branch_declared_job, &declared);
+    return declared;
+}
+
+// the branch at `path` has the names, types and lines of one walk over the whole text in s_text
+static void branch_is_whole(const char *path, unsigned long long size, const char *step)
+{
+    long_waited();
+    Branched whole = {.path = path};
+    EMBED_CALL(symbols_path_text_size.declare, SymbolsPathTextSizeCfg, .path = path, .text = s_text, .size = size,
+               .each_declared = declaration_walked, .context = &whole);
+    const Branched branch = branch_declared(path);
+    TEST_ASSERT_GREATER_THAN_UINT_MESSAGE(100u, whole.count, step);
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(whole.count, branch.count, step);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(whole.hash, branch.hash, step);
+}
+
+// The text open in a view, and s_text as the text it must have
+typedef struct
+{
+    const char *key;
+    char full[PATH_MAX_LEN];
+    unsigned long long size;
+    unsigned int random;
+} Opened;
+
+static unsigned int next_random(Opened *opened, unsigned int below)
+{
+    opened->random ^= opened->random << 13u;
+    opened->random ^= opened->random >> 17u;
+    opened->random ^= opened->random << 5u;
+    return opened->random % below;
+}
+
+static void text_opened(Opened *opened, const char *path)
+{
+    char out_text[256];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea out = {out_text, EMBED_SIZEOF(out_text), 0ULL};
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = path, .joined = opened->full);
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages_path.open, CliPagesPathCfg, .key = opened->key, .path = opened->full,
+                                .out = &out, .err_msg = &err_msg));
+    unsigned long long lines = 0ULL;
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages.whole, CliPagesCfg, .key = opened->key, .lines = &lines));
+}
+
+static unsigned long long line_start(const Opened *opened, unsigned long long line)
+{
+    unsigned long long at = 0ULL;
+    for (unsigned long long passed = 0ULL; (passed < line) && (at < opened->size); at += 1ULL)
+    {
+        passed += (s_text[at] == '\n') ? 1ULL : 0ULL;
+    }
+    return at;
+}
+
+static unsigned int text_lines(const Opened *opened)
+{
+    unsigned int lines = 1u;
+    for (unsigned long long at = 0ULL; at < opened->size; at += 1ULL)
+    {
+        lines += (s_text[at] == '\n') ? 1u : 0u;
+    }
+    return lines;
+}
+
+// `text` put over the lines from `from` to the start of the line `to`, in the open text and in s_text
+static void text_edited(Opened *opened, unsigned long long from, unsigned long long to, const char *text,
+                        unsigned long long length)
+{
+    char out_text[256];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea out = {out_text, EMBED_SIZEOF(out_text), 0ULL};
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    const Edit edit = {.from = {from, 0ULL}, .to = {to, 0ULL}, .text = text, .length = length};
+    const Edit *const change = &edit;
+    const unsigned int one = 1u;
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_CALL(cli_pages_out_err_msg.edit, CliPagesOutErrMsgCfg, .key = opened->key,
+                                        .changes = &change, .edits = &one, .count_u32 = 1u, .out = &out,
+                                        .err_msg = &err_msg),
+                             why);
+    const unsigned long long start = line_start(opened, from);
+    const unsigned long long end = line_start(opened, to);
+    TEST_ASSERT_LESS_THAN_UINT64(EMBED_SIZEOF(s_text), (opened->size - (end - start)) + length);
+    const MemoriaCfg moved = {.dst = s_text + start + length, .src = s_text + end, .bytes = opened->size - end};
+    if ((start + length) > end)
+    {
+        memor.move_up(&moved);
+    }
+    else
+    {
+        memor.move_down(&moved);
+    }
+    memor.cpy(&(MemoriaCfg){.dst = s_text + start, .src = text, .bytes = length});
+    opened->size = (opened->size - (end - start)) + length;
+}
+
+static void text_saved(const Opened *opened)
+{
+    char out_text[256];
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea out = {out_text, EMBED_SIZEOF(out_text), 0ULL};
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    TEST_ASSERT_TRUE_MESSAGE(
+        EMBED_CALL(cli_pages_path.save, CliPagesPathCfg, .key = opened->key, .out = &out, .err_msg = &err_msg), why);
+}
+
+// The save of the open text gave the branch the stamp of its new file, and a walk of the tree finds nothing to do
+static void save_walked_nothing(const Opened *opened, const char *path)
+{
+    const char *const paths[1] = {path};
+    long_waited();
+    const Branched before = branch_declared(path);
+    TEST_ASSERT_EQUAL_UINT64(cli_long_stamp(opened->full), before.written);
+    EMBED_CALL(symbols_root.tree_branches_walk, SymbolsRootCfg, .root = s_tree, .paths = paths, .count = 1u);
+    TEST_ASSERT_FALSE_MESSAGE(cli_long_going(), "no walk began for the save");
+    const Branched after = branch_declared(path);
+    TEST_ASSERT_FALSE(after.awaits);
+    TEST_ASSERT_EQUAL_UINT64(before.hash, after.hash);
+}
+
+static void text_closed(const Opened *opened)
+{
+    EMBED_CALL(cli_pages.release, CliPagesCfg, .key = opened->key);
+}
+
+static Opened long_text_opened(const char *folder, const char *path, unsigned long long bytes, int walks)
+{
+    Opened opened = {.key = path, .random = 2463534242u};
+    tree_made(folder);
+    unsigned int next = 0u;
+    VerbaLinea line = {s_text, EMBED_SIZEOF(s_text), 0ULL};
+    functions_put(&line, &next, bytes);
+    opened.size = line.at;
+    written(path, line.at);
+    if (walks)
+    {
+        walked();
+    }
+    text_opened(&opened, path);
+    return opened;
+}
+
+void test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing(void)
+{
+    static char s_put[200000];
+    Opened opened = long_text_opened("build/harness/symbols_long_follows", "follows.c", 2ULL << 20u, 1);
+    for (unsigned int step = 0u; step < 24u; step += 1u)
+    {
+        char named[64];
+        VerbaLinea name = {named, EMBED_SIZEOF(named), 0ULL};
+        mmgr_line_put(&name, "step ");
+        mmgr_line_decimal(&name, step, 1u);
+        (void)mmgr_line_finish(&name);
+        VerbaLinea put = {s_put, EMBED_SIZEOF(s_put), 0ULL};
+        // some steps make more than one edit before the worker can take the first
+        for (unsigned int edit = 0u; edit <= (step % 3u); edit += 1u)
+        {
+            const unsigned int lines = text_lines(&opened);
+            const unsigned int from = next_random(&opened, lines - 1u);
+            const unsigned int most = lines - 1u - from;
+            unsigned int taken = next_random(&opened, 4u);
+            put.at = 0ULL;
+            switch (step % 6u)
+            {
+            case 0u:
+                mmgr_line_put(&put, "int put_here(int n);\n");
+                break;
+            case 1u:
+                taken = 1u + next_random(&opened, 3000u);
+                break;
+            case 2u:
+                // the names after it are in a comment, up to the end of the next one
+                mmgr_line_put(&put, "int opened; /* from here\n");
+                break;
+            case 3u:
+                mmgr_line_put(&put, "end */ int after_the_end;\n");
+                break;
+            case 4u:
+                for (unsigned int one = 0u; one < 5000u; one += 1u)
+                {
+                    mmgr_line_put(&put, "int pasted_");
+                    mmgr_line_decimal(&put, one, 5u);
+                    mmgr_line_put(&put, "(void);\n");
+                }
+                break;
+            default:
+                mmgr_line_put(&put, "\n\n");
+                break;
+            }
+            text_edited(&opened, from, from + ((taken < most) ? taken : most), s_put, put.at);
+        }
+        branch_is_whole("follows.c", opened.size, named);
+        if ((step % 5u) == 4u)
+        {
+            text_saved(&opened);
+            save_walked_nothing(&opened, "follows.c");
+            branch_is_whole("follows.c", opened.size, named);
+        }
+    }
+    text_closed(&opened);
+    tree_forgotten();
+    long_waited();
+}
+
+void test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again(void)
+{
+    Opened opened = long_text_opened("build/harness/symbols_long_at_once", "at_once.c", 2ULL << 20u, 1);
+    for (unsigned int step = 0u; step < 4u; step += 1u)
+    {
+        text_edited(&opened, 100ULL * step, 100ULL * step, "int saved_at_once(void);\n", 25ULL);
+        text_saved(&opened);
+        save_walked_nothing(&opened, "at_once.c");
+        branch_is_whole("at_once.c", opened.size, "saved at once");
+    }
+    // the file has the text, and thus its branch stays through the close and the next open
+    text_closed(&opened);
+    long_waited();
+    save_walked_nothing(&opened, "at_once.c");
+    text_opened(&opened, "at_once.c");
+    text_edited(&opened, 9ULL, 9ULL, "int opened_again(void);\n", 24ULL);
+    branch_is_whole("at_once.c", opened.size, "opened again");
+    text_closed(&opened);
+    long_waited();
+    tree_forgotten();
+}
+
+void test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file(void)
+{
+    Opened opened = long_text_opened("build/harness/symbols_long_closed", "closed.c", 2ULL << 20u, 1);
+    const Branched file = branch_declared("closed.c");
+    text_edited(&opened, 0ULL, 3000ULL, "int not_saved(void);\n", 21ULL);
+    branch_is_whole("closed.c", opened.size, "edited");
+    TEST_ASSERT_TRUE(file.hash != branch_declared("closed.c").hash);
+    text_closed(&opened);
+    long_waited();
+    const Branched after = branch_declared("closed.c");
+    TEST_ASSERT_EQUAL_UINT(file.count, after.count);
+    TEST_ASSERT_EQUAL_UINT64(file.hash, after.hash);
+    TEST_ASSERT_EQUAL_UINT64(cli_long_stamp(opened.full), after.written);
+    tree_forgotten();
+}
+
+void test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch(void)
+{
+    Opened opened = long_text_opened("build/harness/symbols_long_middle", "middle.c", 4ULL << 20u, 0);
+    tree_forgotten();
+    EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = s_tree);
+    TEST_ASSERT_FALSE(tree_unwalked_within(20000ULL));
+    TEST_ASSERT_TRUE_MESSAGE(cli_long_going(), "the first walk goes on");
+    const unsigned int lines = text_lines(&opened);
+    text_edited(&opened, 0ULL, 200ULL, "int at_the_start(void);\n", 24ULL);
+    text_edited(&opened, lines - 1000ULL, lines - 900ULL, "int at_the_end(void);\n", 22ULL);
+    text_saved(&opened);
+    text_edited(&opened, 5000ULL, 5000ULL, "int after_the_save(void);\n", 26ULL);
+    TEST_ASSERT_TRUE_MESSAGE(cli_long_going(), "the edits came in the first walk");
+    save_walked_nothing(&opened, "middle.c");
+    branch_is_whole("middle.c", opened.size, "after the first walk");
+    text_closed(&opened);
+    long_waited();
+    tree_forgotten();
 }
