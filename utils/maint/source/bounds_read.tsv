@@ -120,13 +120,13 @@ ui/cli/src/plugins/validate_tool.c	cli_validate_tool_for	args->id	min	1	bounded	
 ui/cli/src/print/raster_write.c	cli_print_pwg_page	head + 1732u	media	1	bounded	c1415593d2dff19d	cli_print_media gives one of two literals of 22 bytes at most, into the media field of 64
 ui/cli/src/programs/binary.c	cli_pe_read	folder	path	1	bounded	c9e1728c253f8b05	cli_binary_read refuses a path of PATH_MAX_LEN or more before it reads, and folder is PATH_MAX_LEN
 ui/cli/src/programs/binary_elf.c	executables_folder_get	args->out	args->path	1	bounded	8f7f548e2341002f	both callers pass a PATH_MAX_LEN out; the path is the program's, which cli_binary_read refuses at PATH_MAX_LEN or more, or a library's at, a line of PATH_MAX_LEN
-ui/cli/src/programs/binary_elf.c	executables_folder_get	args->out	"."	1	bounded	4dfadd749f6779d2	the source is a literal of 2 bytes
+ui/cli/src/programs/binary_elf.c	executables_folder_get	args->out	"."	1	bounded	a99a63fb66f730b0	the source is a literal of 2 bytes
 ui/cli/src/programs/binary_elf.c	cli_on_queue	one->name	args->name	1	bounded	2b2c767dac30c91e	each name is a needed name that the read of the ELF caps at a name's room
 ui/cli/src/programs/binary_elf.c	cli_on_queue	one->by	args->by	1	bounded	ec249c9b45f38363	by is a queued library's name or the program's file name, which a file system holds to 255 bytes
 ui/cli/src/programs/binary_elf.c	cli_on_queue	one->origin	args->origin	1	bounded	f83e14bbaa226f90	each caller gives a local of a path's room
 ui/cli/src/programs/binary_elf.c	cli_on_queue	one->paths	(args->dynamic->runpath[0] != '\0') ? args->dynamic->runpath : args->dynamic->rpath	1	bounded	f94e8272a81ddcc6	rpath and runpath are bounded lines of twice a path's room, the room of paths
 ui/cli/src/programs/binary_ld.c	cli_included_each	included->names[place]	args->name	1	bounded	f900b44d3bb18b7f	the check above passes over a name of NAME_MAX_LEN or more, the room of each name
-ui/cli/src/programs/binary_ld.c	cli_included_each	args->folders[count]	from	1	bounded	af36ebec01a8ecde	the check above copies only a folder below PATH_MAX_LEN, the room of each folder
+ui/cli/src/programs/binary_ld.c	cli_included_each	args->folders[count]	from	1	bounded	e17bea757c8c9888	the check above copies only a folder below PATH_MAX_LEN, the room of each folder
 ui/cli/src/programs/binary_ld.c	cli_binary_linux_folders	folders[count]	s_system[at]	1	bounded	68fbf5488eb3b5c6	the source is one of the literals of s_system, each shorter than a PATH_MAX_LEN folder
 ui/cli/src/programs/disasm_verify_read.c	read_one_spelling	args->out	args->mnemonic	1	bounded	498e6e525daa3c0e	the length is cut to CLI_DISASM_MNEMONIC less one, and both callers give rooms of CLI_DISASM_MNEMONIC
 includes/develop/executables/executables.c	executables_dotnet_artifact	artifact	args->out	1	bounded	851130ea720821c5	out was written by a line of PATH_MAX_LEN above, and artifact is PATH_MAX_LEN

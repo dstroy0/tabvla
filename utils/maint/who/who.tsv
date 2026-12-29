@@ -2566,3 +2566,5 @@ number	source
 0x0a05	deps/export/utils/test/includes/formats/prores/test_prores/unity_runner.c
 0x0a06	deps/export/utils/test/includes/formats/webm/test_webm/test_webm.c
 0x0a07	deps/export/utils/test/includes/formats/webm/test_webm/unity_runner.c
+0x0a08	utils/test/ui/cli/src/editor/test_history_back/test_history_back.c
+0x0a09	utils/test/ui/cli/src/editor/test_history_back/unity_runner.c
