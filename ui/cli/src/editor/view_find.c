@@ -175,6 +175,8 @@ void view_frame_find(const ViewCtx *args)
     frame->find.word_text = view->find_word;
     frame->find.count = view->matches;
     frame->find.current = view->current;
+    frame->find.more = view->find_seeks || (view->matches >= CLI_VIEW_MATCHES);
+    frame->find.seeks = view->find_seeks;
     unsigned long long (*const match)[3] = EMBED_CALL(view_matches_copy, ViewCtx, .view_read = view);
     for (unsigned long long at = 0ULL; (match != EMBED_NULL) && (at < view->matches); at += 1ULL)
     {

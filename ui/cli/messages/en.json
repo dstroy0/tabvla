@@ -571,6 +571,7 @@
     "document-store.lines-edit-writes-could": "the edit is too large, and the text stays as it was",
     "document-store.no-text-stored-under": "no text is stored under {key}",
     "editor.no-file": "No file is open in the editor.",
+    "editor.find-seeks": "Searching",
     "editor.no-results": "No results",
     "editor.no-symbol": "The cursor is not on a symbol.",
     "envs-resolve.cannot-store-answer": "{name}: cannot store its answer",

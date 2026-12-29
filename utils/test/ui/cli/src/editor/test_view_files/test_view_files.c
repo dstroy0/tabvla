@@ -848,6 +848,174 @@ void test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end(void)
     TEST_ASSERT_EQUAL_STRING(command_line_message("view-write.text-not-copied"), s_why);
 }
 
+// the key `name` pressed in the view `key`
+static void pressed(const char *key, const char *name)
+{
+    const ViewInput input = {.type = EDITOR_VIEW_KEY, .name = name};
+    TEST_ASSERT_TRUE_MESSAGE(took(key, &input), s_why);
+}
+
+// the view under `key` as its record is now
+static CliView *view_now(const char *key)
+{
+    static CliView s_copy;
+    CliView *const view = EMBED_CALL(view_get, ViewCtx, .key = key, .copy = &s_copy);
+    TEST_ASSERT_NOT_NULL(view);
+    return view;
+}
+
+// the steps of the program until no worker searches, with a frame after each. The return is 1 where a step wrote
+static int searches_ended(const char *key)
+{
+    int wrote = 0;
+    int goes_on = 1;
+    for (unsigned int turn = 0u; goes_on && (turn < 20000u); turn += 1u)
+    {
+        VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
+        int edited = 0;
+        goes_on = view_sought_step(&err_msg, &edited);
+        TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, mmgr_line_finish(&err_msg), s_why);
+        wrote = wrote || edited;
+        (void)view_frame_build(&(ViewAtCfg){.key = key});
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = goes_on ? 1u : 0u);
+    }
+    TEST_ASSERT_FALSE(goes_on);
+    TEST_ASSERT_FALSE(view_now(key)->find_seeks);
+    return wrote;
+}
+
+// find opened in the view with `text` as its query, whose search a worker must take
+static void sought(const char *key, const char *text, unsigned long long length)
+{
+    pressed(key, "find");
+    TEST_ASSERT_TRUE_MESSAGE(typed(key, text, length), s_why);
+    (void)view_frame_build(&(ViewAtCfg){.key = key});
+    TEST_ASSERT_TRUE(view_now(key)->find_seeks);
+}
+
+// the match `at` of the view
+static void match_is(const char *key, unsigned long long at, unsigned long long line, unsigned long long from,
+                     unsigned long long to)
+{
+    unsigned long long match[3] = {0ULL, 0ULL, 0ULL};
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+        .cell = view_now(key)->match, .offset = at * EMBED_SIZEOF(match), .dst = match, .bytes = EMBED_SIZEOF(match)});
+    TEST_ASSERT_EQUAL_UINT64(line, match[0]);
+    TEST_ASSERT_EQUAL_UINT64(from, match[1]);
+    TEST_ASSERT_EQUAL_UINT64(to, match[2]);
+}
+
+void test_a_worker_finds_each_match_of_a_long_text(void)
+{
+    char key[NAME_MAX_LEN];
+    (void)long_opened("sought.txt", 700000u, key);
+    // the lines 99, 1099 and so on have the text, 700 of them
+    sought(key, "099 of", 6ULL);
+    TEST_ASSERT_FALSE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(700ULL, view_now(key)->matches);
+    for (unsigned long long at = 0ULL; at < 700ULL; at += 1ULL)
+    {
+        match_is(key, at, (at * 1000ULL) + 99ULL, 9ULL, 15ULL);
+    }
+    TEST_ASSERT_EQUAL_INT64(0LL, view_now(key)->current);
+    // a next letter stops the search before it, and the matches are the ones of the whole query
+    TEST_ASSERT_TRUE(typed(key, " ", 1ULL));
+    (void)view_frame_build(&(ViewAtCfg){.key = key});
+    TEST_ASSERT_TRUE(typed(key, "nowhere", 7ULL));
+    (void)view_frame_build(&(ViewAtCfg){.key = key});
+    TEST_ASSERT_FALSE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_now(key)->matches);
+    TEST_ASSERT_EQUAL_INT64(-1LL, view_now(key)->current);
+}
+
+void test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it(void)
+{
+    char key[NAME_MAX_LEN];
+    (void)long_opened("next.txt", 700000u, key);
+    span_selected(key, (Position){650000ULL, 0ULL}, (Position){650000ULL, 0ULL});
+    sought(key, "099 of", 6ULL);
+    // three steps on, and one back, at once
+    pressed(key, "next-match");
+    pressed(key, "next-match");
+    pressed(key, "next-match");
+    pressed(key, "previous-match");
+    TEST_ASSERT_FALSE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(651099ULL, view_now(key)->cursor.line);
+    TEST_ASSERT_EQUAL_UINT64(15ULL, view_now(key)->cursor.col);
+    TEST_ASSERT_EQUAL_INT64(651LL, view_now(key)->current);
+    // from the start a step back goes round to the last match, which the end of the search tells
+    pressed(key, "Escape");
+    span_selected(key, (Position){0ULL, 0ULL}, (Position){0ULL, 0ULL});
+    TEST_ASSERT_TRUE(typed(key, "x", 1ULL));
+    pressed(key, "undo");
+    pressed(key, "previous-match");
+    TEST_ASSERT_EQUAL_INT(VIEW_FIND_WAITS_STEP, view_now(key)->find_waits);
+    TEST_ASSERT_FALSE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(699099ULL, view_now(key)->cursor.line);
+    // a cursor that moved since the key stays where it went
+    pressed(key, "find");
+    TEST_ASSERT_TRUE(typed(key, " ", 1ULL));
+    pressed(key, "next-match");
+    span_selected(key, (Position){7ULL, 0ULL}, (Position){7ULL, 0ULL});
+    TEST_ASSERT_FALSE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(7ULL, view_now(key)->cursor.line);
+}
+
+void test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is(void)
+{
+    char key[NAME_MAX_LEN];
+    const unsigned long long size = long_opened("all.txt", 700000u, key);
+    pressed(key, "replace");
+    sought(key, "0099 of", 7ULL);
+    pressed(key, "replace-all");
+    TEST_ASSERT_EQUAL_INT(VIEW_FIND_WAITS_REPLACE_ALL, view_now(key)->find_waits);
+    // Escape lets the command go, and the text stays as it is
+    pressed(key, "Escape");
+    span_selected(key, (Position){0ULL, 0ULL}, (Position){1ULL, 0ULL});
+    TEST_ASSERT_TRUE(typed(key, "z", 1ULL));
+    saved_as(key, "all.txt", s_wanted, wanted_with(size, 0ULL, line_byte(1ULL), "z"));
+    TEST_ASSERT_FALSE(searches_ended(key));
+    // the whole search ends, and the step then replaces each match with the empty text of the field.
+    // Find kept its query, and the space goes after it
+    sought(key, " ", 1ULL);
+    pressed(key, "replace-all");
+    TEST_ASSERT_EQUAL_INT(VIEW_FIND_WAITS_REPLACE_ALL, view_now(key)->find_waits);
+    TEST_ASSERT_TRUE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(0ULL, view_now(key)->matches);
+    VerbaLinea wanted = {s_wanted, TEXT_MAX, 0ULL};
+    mmgr_line_put(&wanted, "z");
+    for (unsigned long long at = line_byte(1ULL), line = 1ULL; at < size; line += 1ULL)
+    {
+        const unsigned long long next = (line == 699999ULL) ? size : at + (line_byte(2ULL) - line_byte(1ULL));
+        const int gone = (line % 10000ULL) == 99ULL;
+        mmgr_line_put_n(&wanted, s_pasted + at, gone ? 8ULL : next - at);
+        mmgr_line_put_n(&wanted, s_pasted + at + 16ULL, gone ? next - at - 16ULL : 0ULL);
+        at = next;
+    }
+    saved_as(key, "all.txt", s_wanted, mmgr_line_finish(&wanted));
+}
+
+void test_a_save_and_a_close_stop_a_search(void)
+{
+    char key[NAME_MAX_LEN];
+    const unsigned long long size = long_opened("stop.txt", 700000u, key);
+    TEST_ASSERT_TRUE(typed(key, "z", 1ULL));
+    sought(key, "099 of", 6ULL);
+    saved_as(key, "stop.txt", s_wanted, wanted_with(size, 0ULL, 0ULL, "z"));
+    // the search that the save stopped begins again
+    TEST_ASSERT_FALSE(searches_ended(key));
+    TEST_ASSERT_EQUAL_UINT64(700ULL, view_now(key)->matches);
+    TEST_ASSERT_TRUE(typed(key, " ", 1ULL));
+    (void)view_frame_build(&(ViewAtCfg){.key = key});
+    TEST_ASSERT_TRUE(view_now(key)->find_seeks);
+    view_file_close(&(ViewAtCfg){.at = 0u});
+    char left[NAME_MAX_LEN];
+    for (unsigned int at = 0u; at < PAGES_TAKEN_PLACES; at += 1u)
+    {
+        TEST_ASSERT_FALSE(pages_sought_key(at, left));
+    }
+}
+
 #if defined(__linux__)
 // the permission bits `mode` of the shadow of the file `name`
 static void shadow_mode(const char *name, unsigned int mode)

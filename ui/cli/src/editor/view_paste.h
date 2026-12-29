@@ -77,6 +77,10 @@ int view_paste_step(VerbaLinea *err_msg);
 // The places of the long texts that edits took out, put into their steps of undo as their workers end. The answer is 1
 // where a worker goes on still. `err_msg` tells where a text did not go to the shadow (pages_taken.h)
 int view_taken_step(VerbaLinea *err_msg);
+// The matches of the searches on workers put into their views, and the commands of find that wait for them run. The
+// answer is 1 where a search goes on still. `edited` is 1 where a command wrote into a text, and `err_msg` tells why
+// one failed (pages_taken.h)
+int view_sought_step(VerbaLinea *err_msg, int *edited);
 // the bytes that came so far of the paste that goes on, or 0 where none does
 unsigned long long view_paste_going(void);
 

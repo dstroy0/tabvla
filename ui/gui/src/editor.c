@@ -1358,7 +1358,8 @@ EMBED_INLINE void editor_find_draw(const EditorCtx *args)
     VerbaLinea count = {count_text, EMBED_SIZEOF(count_text), 0ULL};
     if (s_editors[args->split].frame->find.count == 0ULL)
     {
-        mmgr_line_put(&count, command_line_message("editor.no-results"));
+        mmgr_line_put(&count, command_line_message(s_editors[args->split].frame->find.seeks ? "editor.find-seeks"
+                                                                                            : "editor.no-results"));
     }
     else
     {
@@ -1370,6 +1371,7 @@ EMBED_INLINE void editor_find_draw(const EditorCtx *args)
                           1u);
         mmgr_line_put(&count, " of ");
         mmgr_line_decimal(&count, s_editors[args->split].frame->find.count, 1u);
+        mmgr_line_put(&count, s_editors[args->split].frame->find.more ? "+" : "");
     }
     EMBED_CALL(glyphs_face_size.text_draw, GlyphsFaceSizeCfg, .raster = raster, .face = FACE_HEAD, .size = size,
                .x_f32 = (float)(x + EMBED_CALL(window_frame_pixels.scale, FramePixelsCfg, .pixels = 4, .scale = scale)),

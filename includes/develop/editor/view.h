@@ -185,7 +185,8 @@ typedef struct
 
 // Find as a frame shows it: whether its bar is open, and the field of the bar that has the keys. Then its query,
 // `query_length` bytes, and where its cursor is in it, in units. Then whether it seeks a pattern, with case and whole
-// words. Then how many matches there are and the current one, -1 for none. Last, whether the replace field shows, its
+// words. Then how many matches there are and the current one, -1 for none. Then whether there can be more matches, and
+// whether a search for them goes on. Last, whether the replace field shows, its
 // text, `replace_length` bytes, and where its cursor is in it, in units
 typedef struct
 {
@@ -198,6 +199,8 @@ typedef struct
     int word_text;
     unsigned long long count;
     long long current;
+    int more;
+    int seeks;
     char *query;
     int replace_open;
     unsigned long long replace_length;

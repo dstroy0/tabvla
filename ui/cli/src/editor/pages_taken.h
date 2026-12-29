@@ -8,7 +8,8 @@
 // The worker reads the file of the text. Thus no save puts a new file in its place until the worker ends, and no close
 // lets the text go. The step of undo has a stand-in until the table has its place (pages_taken.c)
 //
-// A long copy goes to the clipboard the same way. Its worker reads the copy of the pieces, and no edit waits for it
+// A long copy goes to the clipboard the same way. Its worker reads the copy of the pieces, and no edit waits for it.
+// A search of a long text does too, and gives its matches a part at a time
 #ifndef PAGES_TAKEN_H
 #define PAGES_TAKEN_H
 #include "base/system_calls/system_calls.h"
@@ -79,5 +80,42 @@ int pages_copied_begin(const PagesTakenCfg *args, PagesCopiedPut put);
 void pages_copied_waited(void);
 // a long copy on its way stopped, as a newer text goes to the clipboard
 void pages_copied_stopped(void);
+
+// A search of the whole paged text `key` for `needle`: the lines of the text, and the matches to stop at
+typedef struct
+{
+    const char *key;
+    const DocNeedle *needle;
+    unsigned long long lines;
+    unsigned long long max;
+} PagesSoughtCfg;
+
+// How a search stands: its matches so far, each `[line, from, to]` in the order of the text, and how many. `goes_on` is
+// 1 while its worker looks for more. `stopped` is 1 where another call stopped it first, and the caller begins it again
+typedef struct
+{
+    const unsigned long long (*match)[3];
+    unsigned long long count;
+    int goes_on;
+    int stopped;
+} PagesSought;
+
+// The views alone make the calls of a search.
+//
+// The search begun on a worker, after the end of the one before it in the text. 1, or 0 for a text that the caller
+// searches itself, as a short one
+int pages_sought_begin(const PagesSoughtCfg *args);
+// The search of `key` as it stands into `sought`, after the wait for its end where `waits` is 1. 1, or 0 for none. The
+// matches stay there until the text lets its search go
+int pages_sought_state(const char *key, int waits, PagesSought *sought);
+// the search of `key` stopped and let go
+void pages_sought_left(const char *key);
+// the key of the search in the place `at`, into the NAME_MAX_LEN bytes at `key`. 1, or 0 where no search is there
+int pages_sought_key(unsigned int at, char *key);
+// The searches of `key` told to stop, with no wait. A save calls it, as no new file takes the place of one that a
+// worker reads
+void pages_sought_stopped(const char *key);
+// the places of the texts and the searches
+#define PAGES_TAKEN_PLACES 8u
 
 #endif

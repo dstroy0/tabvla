@@ -97,6 +97,8 @@ static int s_pasting;
 
 // whether a worker kept a text for undo as the last step looked
 static int s_taking;
+// whether a worker searches a text, as of the last step
+static int s_seeking;
 
 // the text of `err_msg`, or the text `other` where it has none, as the notice of a refusal. Always 0
 static int save_refused(VerbaLinea *err_msg, const char *why, const char *other)
@@ -418,7 +420,7 @@ unsigned long long cli_save_commands_due_ms(unsigned long long now_ms)
     {
         return now_ms;
     }
-    int goes_on = s_pasting || (view_paste_going() != 0ULL) || s_taking || pages_taken_reads(EMBED_NULL);
+    int goes_on = s_pasting || (view_paste_going() != 0ULL) || s_taking || s_seeking || pages_taken_reads(EMBED_NULL);
     for (unsigned int at = 0u; at < SAVE_GOING_MAX; at += 1u)
     {
         goes_on = goes_on || s_going[at].taken;
@@ -544,6 +546,12 @@ static void paste_going_step(unsigned long long now_ms)
         cli_save_commands_edited(now_ms);
     }
     s_taking = view_taken_step(&err_msg);
+    int edited = 0;
+    s_seeking = view_sought_step(&err_msg, &edited);
+    if (edited)
+    {
+        cli_save_commands_edited(now_ms);
+    }
     if (mmgr_line_finish(&err_msg) != 0ULL)
     {
         notice_post(&(NoticesCfg){.text = why, .failed = 1});

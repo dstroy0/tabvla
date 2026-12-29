@@ -139,6 +139,8 @@ static void view_past_set(const ViewCtx *args);
 static void view_query_append(const ViewCtx *args);
 unsigned long long (*view_matches_copy(const ViewCtx *args))[3];
 static void view_search(const ViewCtx *args);
+EMBED_INLINE int view_replace_run(const ViewCtx *args);
+static void view_record_put(const ViewCtx *args);
 // The find command `name`: find opens the bar, or gives it the keys where it is open. Replace opens the bar with its
 // replace field. Next Match and Previous Match seek the query again, or open the bar where it has no query. Replace One
 // puts the replace text over the current match, where the selection is that match, and seeks the next.
@@ -2512,6 +2514,7 @@ static void view_query_append(const ViewCtx *args)
     const ViewFindField field = view_find_field(args);
     EMBED_CALL(view_query_moved, ViewCtx, .view = args->view, .replace = args->replace, .from_u64 = *field.at,
                .to_u64 = *field.length, .at = *field.at + args->count);
+    args->view->find_waits = VIEW_FIND_WAITS_NONE;
     (void)g_platform_guard->movable_buf_write(
         &(CarcerMovableCfg){.cell = *field.cell,
                             .offset = *field.at * EMBED_SIZEOF(*args->units_read),
@@ -2527,6 +2530,7 @@ EMBED_INLINE void view_query_cut(const ViewCtx *args)
     const ViewFindField field = view_find_field(args);
     EMBED_CALL(view_query_moved, ViewCtx, .view = args->view, .replace = args->replace, .from_u64 = args->to_u64,
                .to_u64 = *field.length, .at = args->from_u64);
+    args->view->find_waits = VIEW_FIND_WAITS_NONE;
     *field.length -= args->to_u64 - args->from_u64;
     *field.at = args->from_u64;
     args->view->find_stale = args->view->find_stale || !args->replace;
@@ -2539,28 +2543,79 @@ EMBED_INLINE void view_current_settle(const ViewCtx *args)
     Position from;
     Position to;
     EMBED_CALL(view_selection, ViewCtx, .view_read = args->view, .from_pointer = &from, .to_pointer = &to);
-    args->view->current = (args->view->matches != 0ULL) ? 0LL : -1LL;
-    unsigned long long (*const match)[3] = EMBED_CALL(view_matches_copy, ViewCtx, .view_read = args->view);
-    for (unsigned long long at = 0ULL; (match != EMBED_NULL) && (at < args->view->matches); at += 1ULL)
+    const unsigned long long after =
+        EMBED_CALL(view_match_after, ViewCtx, .view_read = args->view, .place = from, .exact = 0);
+    // The matches are fewer than CLI_VIEW_MATCHES, which a long long counts. A worker can still find the one after the
+    // selection
+    const long long first = ((args->view->matches != 0ULL) && !args->view->find_seeks) ? 0LL : -1LL;
+    args->view->current = (after < args->view->matches) ? (long long)after : first;
+}
+
+// The matches that the worker found since the last call, put into the view's cell, after the wait for all of them where
+// `waits` is 1. 1 where the view has more of them or the search ended, else 0
+static int view_sought_taken(CliView *view, int waits)
+{
+    PagesSought sought;
+    if (!view->find_seeks)
     {
-        const Position start = {match[at][0], match[at][1]};
-        if (!EMBED_CALL(view_before, ViewCtx, .one = start, .other = from))
-        {
-            // the matches are fewer than CLI_VIEW_MATCHES, which a long long counts
-            args->view->current = (long long)at;
-            break;
-        }
+        return 0;
     }
-    g_platform_guard->buf_release(match, g_views_owner);
+    if (!pages_sought_state(view->key, waits, &sought))
+    {
+        view->find_seeks = 0;
+        return 1;
+    }
+    const int more = sought.count > view->matches;
+    if (more && view_cell_taken(&view->match, CLI_VIEW_MATCHES * EMBED_SIZEOF(*sought.match)))
+    {
+        (void)g_platform_guard->movable_buf_write(
+            &(CarcerMovableCfg){.cell = view->match,
+                                .offset = view->matches * EMBED_SIZEOF(*sought.match),
+                                .src = sought.match + view->matches,
+                                .bytes = (sought.count - view->matches) * EMBED_SIZEOF(*sought.match)});
+        view->matches = sought.count;
+    }
+    if (!sought.goes_on)
+    {
+        view->find_seeks = 0;
+        view->find_stale = view->find_stale || sought.stopped;
+        pages_sought_left(view->key);
+    }
+    if (view->current < 0LL)
+    {
+        EMBED_CALL(view_current_settle, ViewCtx, .view = view);
+    }
+    return more || !sought.goes_on;
+}
+
+// the command `waits` of find kept until the worker has its matches, with the cursor as it is
+static void view_find_wait(CliView *view, ViewFindWaits waits)
+{
+    view->find_waits = waits;
+    view->find_steps = 0LL;
+    view->find_wait_cursor = view->cursor;
+    view->find_wait_anchor = view->anchor;
 }
 
 // The text searched for the query where the query or the text changed since the last search. The matches come anew,
-// as many as CLI_VIEW_MATCHES at max, a paged text's through the pages, and the current match settles
+// as many as CLI_VIEW_MATCHES at max, a paged text's through the pages, and the current match settles.
+//
+// A worker searches a long text. The matches then come a part at a time, and `find_seeks` is 1 until the last
 static void view_search(const ViewCtx *args)
 {
+    if (!args->view->find_stale && (args->view->find_waits == VIEW_FIND_WAITS_NONE))
+    {
+        // view_sought_step takes the matches while a command waits for them, and then runs it
+        (void)view_sought_taken(args->view, 0);
+    }
     if (!args->view->find_stale)
     {
         return;
+    }
+    if (args->view->find_seeks)
+    {
+        pages_sought_left(args->view->key);
+        args->view->find_seeks = 0;
     }
     args->view->find_stale = 0;
     args->view->matches = 0ULL;
@@ -2583,6 +2638,17 @@ static void view_search(const ViewCtx *args)
     (void)mmgr_line_finish(&line);
     g_platform_guard->buf_release(units, g_views_owner);
     const DocNeedle needle = {query, args->view->find_regex, args->view->find_case, args->view->find_word};
+    args->view->find_seeks =
+        args->view->paged &&
+        pages_sought_begin(&(PagesSoughtCfg){.key = args->view->key,
+                                             .needle = &needle,
+                                             .lines = EMBED_CALL(view_lines, ViewCtx, .view_read = args->view),
+                                             .max = CLI_VIEW_MATCHES});
+    if (args->view->find_seeks)
+    {
+        g_platform_guard->buf_release(query, g_views_owner);
+        return;
+    }
     // The matches read into a temporary cell of the max, then put into the view's matches cell, taken once at max
     ViewMatchesFound found = {EMBED_NULL, 0ULL};
     found.match = g_platform_guard->temporary_buf_alloc(CLI_VIEW_MATCHES * EMBED_SIZEOF(*found.match), g_views_owner);
@@ -2599,48 +2665,111 @@ static void view_search(const ViewCtx *args)
     view_current_settle(args);
 }
 
-// The match a step from the selection, selected as the current one. A step forward takes the first that starts after
-// the selection's start, and a step back the last that starts before it. Around the ends it is the first or the last
-EMBED_INLINE void view_find_step(const ViewCtx *args)
+// the text searched as view_search does, with the wait for all its matches
+static void view_search_whole(CliView *view)
 {
-    view_search(args);
-    if (args->view->matches == 0ULL)
+    view->find_waits = VIEW_FIND_WAITS_NONE;
+    do
     {
-        return;
-    }
+        EMBED_CALL(view_search, ViewCtx, .view = view);
+        while (view->find_seeks)
+        {
+            (void)view_sought_taken(view, 1);
+        }
+    } while (view->find_stale);
+}
+
+// The match a step from the selection, selected as the current one. A step forward takes the first that starts after
+// the selection's start, and a step back the last that starts before it. Around the ends it is the first or the last.
+// 1, or 0 where a worker did not get to that match yet
+static int view_find_stepped(const ViewCtx *args)
+{
+    CliView *const view = args->view;
     Position from;
     Position to;
-    EMBED_CALL(view_selection, ViewCtx, .view_read = args->view, .from_pointer = &from, .to_pointer = &to);
-    unsigned long long chosen = args->forward ? 0ULL : args->view->matches - 1ULL;
-    unsigned long long (*const match)[3] = EMBED_CALL(view_matches_copy, ViewCtx, .view_read = args->view);
-    if (match == EMBED_NULL)
+    EMBED_CALL(view_selection, ViewCtx, .view_read = view, .from_pointer = &from, .to_pointer = &to);
+    const unsigned long long after =
+        EMBED_CALL(view_match_after, ViewCtx, .view_read = view, .place = from, .exact = args->forward);
+    // a match at the selection or after it tells that the worker has all the matches before it
+    const int back_known = (after > 0ULL) && (after < view->matches);
+    if (view->find_seeks && !(args->forward ? (after < view->matches) : back_known))
+    {
+        return 0;
+    }
+    if (view->matches == 0ULL)
+    {
+        return 1;
+    }
+    const unsigned long long forward = (after < view->matches) ? after : 0ULL;
+    const unsigned long long back = (after > 0ULL) ? after - 1ULL : view->matches - 1ULL;
+    const unsigned long long chosen = args->forward ? forward : back;
+    unsigned long long match[3];
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+        .cell = view->match, .offset = chosen * EMBED_SIZEOF(match), .dst = match, .bytes = EMBED_SIZEOF(match)});
+    // the matches are fewer than CLI_VIEW_MATCHES, which a long long counts
+    view->current = (long long)chosen;
+    view->anchor = (Position){match[0], match[1]};
+    EMBED_CALL(view_move, ViewCtx, .view = view, .place = (Position){match[0], match[2]}, .extend = 1, .saved = 0);
+    return 1;
+}
+
+// whether the command of find that waits still has the cursor where it came
+static int view_find_waits_here(const CliView *view)
+{
+    return (view->cursor.line == view->find_wait_cursor.line) && (view->cursor.col == view->find_wait_cursor.col) &&
+           (view->anchor.line == view->find_wait_anchor.line) && (view->anchor.col == view->find_wait_anchor.col);
+}
+
+// the step of find_stepped, or a wait for the worker where the match is not there yet. `find_steps` counts the steps
+// that wait
+EMBED_INLINE void view_find_step(const ViewCtx *args)
+{
+    CliView *const view = args->view;
+    view_search(args);
+    const int waits = (view->find_waits == VIEW_FIND_WAITS_STEP) && view_find_waits_here(view);
+    if (!waits && EMBED_CALL(view_find_stepped, ViewCtx, .view = view, .forward = args->forward))
     {
         return;
     }
-    for (unsigned long long at = 0ULL; args->forward && (at < args->view->matches); at += 1ULL)
+    if (!waits)
     {
-        const Position start = {match[at][0], match[at][1]};
-        if (EMBED_CALL(view_before, ViewCtx, .one = from, .other = start))
-        {
-            chosen = at;
-            break;
-        }
+        view_find_wait(view, VIEW_FIND_WAITS_STEP);
     }
-    for (unsigned long long at = args->view->matches; !args->forward && (at > 0ULL); at -= 1ULL)
+    view->find_steps += args->forward ? 1LL : -1LL;
+}
+
+// The command of find that waits run as far as the matches go. 1 where it wrote into the text, else 0. `err_msg` tells
+// why an edit failed. A cursor that moved since drops a step and a Replace One
+static int view_find_waited(CliView *view, VerbaLinea *err_msg)
+{
+    const ViewFindWaits waits = view->find_waits;
+    if ((waits != VIEW_FIND_WAITS_REPLACE_ALL) && !view_find_waits_here(view))
     {
-        const Position start = {match[at - 1ULL][0], match[at - 1ULL][1]};
-        if (EMBED_CALL(view_before, ViewCtx, .one = start, .other = from))
-        {
-            chosen = at - 1ULL;
-            break;
-        }
+        view->find_waits = VIEW_FIND_WAITS_NONE;
+        return 0;
     }
-    // the matches are fewer than CLI_VIEW_MATCHES, which a long long counts
-    args->view->current = (long long)chosen;
-    args->view->anchor = (Position){match[chosen][0], match[chosen][1]};
-    const Position end = {match[chosen][0], match[chosen][2]};
-    g_platform_guard->buf_release(match, g_views_owner);
-    EMBED_CALL(view_move, ViewCtx, .view = args->view, .place = end, .extend = 1, .saved = 0);
+    if (waits == VIEW_FIND_WAITS_STEP)
+    {
+        while ((view->find_steps != 0LL) &&
+               EMBED_CALL(view_find_stepped, ViewCtx, .view = view, .forward = view->find_steps > 0LL))
+        {
+            view->find_steps -= (view->find_steps > 0LL) ? 1LL : -1LL;
+            view->find_wait_cursor = view->cursor;
+            view->find_wait_anchor = view->anchor;
+        }
+        view->find_waits = (view->find_steps != 0LL) ? VIEW_FIND_WAITS_STEP : VIEW_FIND_WAITS_NONE;
+        return 0;
+    }
+    const int all = waits == VIEW_FIND_WAITS_REPLACE_ALL;
+    if (view->find_seeks && (all || (view->current < 0LL)))
+    {
+        return 0;
+    }
+    view->find_waits = VIEW_FIND_WAITS_NONE;
+    const int edits = view->current >= 0LL;
+    (void)EMBED_CALL(view_replace_run, ViewCtx, .view = view, .name = all ? "replace-all" : "replace-one",
+                     .err_msg = err_msg);
+    return edits;
 }
 
 // find opened, the keys its own, a selection on one line its query; and closed
@@ -2672,6 +2801,14 @@ EMBED_INLINE void view_find_open(const ViewCtx *args)
 EMBED_INLINE void view_find_close(const ViewCtx *args)
 {
     args->view->find_open = 0;
+    args->view->find_waits = VIEW_FIND_WAITS_NONE;
+    if (args->view->find_seeks)
+    {
+        // the next search begins anew
+        pages_sought_left(args->view->key);
+        args->view->find_seeks = 0;
+        args->view->find_stale = 1;
+    }
     args->view->find_focus = VIEW_FIND_NONE;
     args->view->replace_open = 0;
 }
@@ -2709,6 +2846,13 @@ EMBED_INLINE int view_replace_one(const ViewCtx *args)
 EMBED_INLINE int view_replace_run(const ViewCtx *args)
 {
     CliView *const view = args->view;
+    const int all = EMBED_CALL(view_by_name, ViewCtx, .name = args->name, .required = "replace-all");
+    view_search(args);
+    if (view->find_seeks && (all || (view->current < 0LL)))
+    {
+        view_find_wait(view, all ? VIEW_FIND_WAITS_REPLACE_ALL : VIEW_FIND_WAITS_REPLACE_ONE);
+        return 1;
+    }
     const unsigned long long capacity = (view->replace_length * 4ULL) + 1ULL;
     char *const text = g_platform_guard->temporary_buf_alloc(capacity, g_views_owner);
     if (text == EMBED_NULL)
@@ -2724,8 +2868,7 @@ EMBED_INLINE int view_replace_run(const ViewCtx *args)
                    .count = view->replace_length);
         g_platform_guard->buf_release(units, g_views_owner);
     }
-    const int written = EMBED_CALL(view_by_name, ViewCtx, .name = args->name, .required = "replace-all")
-                            ? EMBED_CALL(view_matches_replace, ViewCtx, .view = view, .text = text, .length = line.at,
+    const int written = all ? EMBED_CALL(view_matches_replace, ViewCtx, .view = view, .text = text, .length = line.at,
                                          .err_msg = args->err_msg)
                             : EMBED_CALL(view_replace_one, ViewCtx, .view = view, .text = text, .length = line.at,
                                          .err_msg = args->err_msg);
@@ -2810,6 +2953,7 @@ EMBED_INLINE int view_find_toggle_key(const ViewCtx *args)
     view->find_case = case_key ? !view->find_case : view->find_case;
     view->find_word = word_key ? !view->find_word : view->find_word;
     view->find_regex = regex_key ? !view->find_regex : view->find_regex;
+    view->find_waits = VIEW_FIND_WAITS_NONE;
     view->find_stale = 1;
     return 1;
 }
@@ -7182,6 +7326,8 @@ static void cli_view_taken_step_job(void *context)
     CliViewsJobTakenStep *const call = (CliViewsJobTakenStep *)context;
     char key[NAME_MAX_LEN];
     PagesTakenPlace place;
+    // the read comes first, as a worker that ends after the look needs one more step
+    call->result = pages_taken_reads(EMBED_NULL);
     while (pages_taken_ended(key, &place))
     {
         if (place.copied)
@@ -7209,13 +7355,61 @@ static void cli_view_taken_step_job(void *context)
                           command_line_message(kept ? "view-write.text-taken-kept" : "view-write.text-taken-lost"));
         }
     }
-    call->result = pages_taken_reads(EMBED_NULL);
 }
 
 int view_taken_step(VerbaLinea *err_msg)
 {
     CliViewsJobTakenStep call = {err_msg, 0};
     cli_view_run(cli_view_taken_step_job, &call);
+    return call.result;
+}
+
+// one call of view_sought_step as a job of the views, with its results as the job ends
+typedef struct
+{
+    VerbaLinea *err_msg;
+    int edited;
+    int result;
+} CliViewsJobSoughtStep;
+
+// the job of view_sought_step, run by the thread that holds the claim of the views
+static void cli_view_sought_step_job(void *context)
+{
+    // Explicit cast reads the context as the call that the job runs
+    CliViewsJobSoughtStep *const call = (CliViewsJobSoughtStep *)context;
+    char key[NAME_MAX_LEN];
+    for (unsigned int at = 0u; at < PAGES_TAKEN_PLACES; at += 1u)
+    {
+        CliView copy;
+        if (!pages_sought_key(at, key))
+        {
+            continue;
+        }
+        CliView *const view = EMBED_CALL(view_get, ViewCtx, .key = key, .copy = &copy);
+        if ((view == EMBED_NULL) || !view->find_seeks)
+        {
+            pages_sought_left(key);
+            continue;
+        }
+        if (view_sought_taken(view, 0))
+        {
+            if ((view->find_waits != VIEW_FIND_WAITS_NONE) && !view->find_stale)
+            {
+                call->edited = view_find_waited(view, call->err_msg) || call->edited;
+            }
+            view->changed = 1;
+            EMBED_CALL(view_record_put, ViewCtx, .view = view);
+        }
+        // a search that another call stopped begins again at the next frame, and the step after it looks again
+        call->result = call->result || view->find_seeks || view->find_stale;
+    }
+}
+
+int view_sought_step(VerbaLinea *err_msg, int *edited)
+{
+    CliViewsJobSoughtStep call = {err_msg, 0, 0};
+    cli_view_run(cli_view_sought_step_job, &call);
+    *edited = call.edited;
     return call.result;
 }
 
@@ -9145,13 +9339,13 @@ static int cli_view_vim_find_run(const CliViewVimCfg *args)
         view->find_stale = 1;
     }
     g_platform_guard->buf_release(units, g_views_owner);
-    EMBED_CALL(view_search, ViewCtx, .view = view);
+    view_search_whole(view);
     if (!same && (view->matches == 0ULL) && view->find_regex)
     {
         // a text that reads as no pattern, or finds nothing as one, is sought as the text itself
         view->find_regex = 0;
         view->find_stale = 1;
-        EMBED_CALL(view_search, ViewCtx, .view = view);
+        view_search_whole(view);
     }
     if (view->matches == 0ULL)
     {

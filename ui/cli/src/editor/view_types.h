@@ -96,6 +96,15 @@ typedef struct
     unsigned long long other;
 } ViewFrameLayout;
 
+// The command of find that waits for the matches of a search on a worker
+typedef enum
+{
+    VIEW_FIND_WAITS_NONE,
+    VIEW_FIND_WAITS_STEP,
+    VIEW_FIND_WAITS_REPLACE_ONE,
+    VIEW_FIND_WAITS_REPLACE_ALL
+} ViewFindWaits;
+
 // A view. It holds the key of its text, and the path of its file, which names its language. Then the whole path the
 // view gave its language server, empty for none, and whether the text changed since the server last heard. Then
 // whether the pages hold the text, its lines read through them.
@@ -167,6 +176,13 @@ typedef struct
     int find_case;
     int find_word;
     int find_stale;
+    // Whether a worker searches the text (pages_taken.h). Then the command that waits for its matches, and the steps on
+    // or back that wait. Last, the cursor and the anchor as the command came
+    int find_seeks;
+    ViewFindWaits find_waits;
+    long long find_steps;
+    Position find_wait_cursor;
+    Position find_wait_anchor;
     // the replace field of find's bar: whether it shows, and its text in a movable cell taken once at
     // CLI_VIEW_FIND_UNITS units. Then its length and where its cursor is, in units
     int replace_open;

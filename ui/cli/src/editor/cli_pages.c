@@ -1630,6 +1630,96 @@ static void cli_page_match(const Found3Cfg *args)
     found->found += 1ULL;
 }
 
+// how the search of a block ended. AGAIN is a block too large for the cells, read again as half as many lines
+typedef enum
+{
+    PAGES_BLOCK_SOUGHT,
+    PAGES_BLOCK_AGAIN,
+    PAGES_BLOCK_REFUSED
+} PagesBlockSought;
+
+// The lines read, searched with the call `find`, which has all but the lines. `block_max` halves for a read AGAIN
+static PagesBlockSought pages_block_find(const FilePageLines *lines, unsigned long long *block_max,
+                                         const DocumentLinesCfg *find)
+{
+    const int whole = (lines->used <= CLI_PAGE_FIND_TEXT) || (*block_max <= 1ULL);
+    // the block's units and lines, a cell sized to the lines read, given back as the code searches the block
+    unsigned char *const storage =
+        whole ? g_platform_guard->temporary_buf_alloc(EMBED_CALL(cli_block_bytes, PagesEditCtx, .lines = lines),
+                                                      g_editor_owner)
+              : EMBED_NULL;
+    if (storage == EMBED_NULL)
+    {
+        const int again = *block_max > 1ULL;
+        *block_max /= again ? 2ULL : 1ULL;
+        mmgr_line_put(find->err_msg, again ? "" : command_line_message("pages-edit.not-enough-memory-find-2"));
+        return again ? PAGES_BLOCK_AGAIN : PAGES_BLOCK_REFUSED;
+    }
+    const Lines block = EMBED_CALL(cli_block_get, PagesEditCtx, .lines = lines, .storage = storage);
+    const int done =
+        EMBED_CALL(document_lines.find_each, DocumentLinesCfg, .lines = &block, .needle = find->needle,
+                   .max = find->max, .each = find->each, .context = find->context, .err_msg = find->err_msg);
+    g_platform_guard->buf_release(storage, g_editor_owner);
+    return done ? PAGES_BLOCK_SOUGHT : PAGES_BLOCK_REFUSED;
+}
+
+// the matches of a search on a worker so far, with the first line of the block
+typedef struct
+{
+    unsigned long long (*match)[3];
+    unsigned long long max;
+    unsigned long long from;
+    unsigned long long found;
+} CliPagesCopyFound;
+
+static void pages_copy_match(const Found3Cfg *args)
+{
+    // Explicit cast reads the context as the matches so far
+    CliPagesCopyFound *const found = (CliPagesCopyFound *)args->context;
+    if (found->found < found->max)
+    {
+        found->match[found->found][0] = found->from + args->line;
+        found->match[found->found][1] = args->from;
+        found->match[found->found][2] = args->to;
+        found->found += 1ULL;
+    }
+}
+
+void cli_pages_copy_find(const CliPagesCopyFindCfg *args)
+{
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    CliPagesCopyFound found = {args->match, args->max, 0ULL, 0ULL};
+    FilePageLines lines = {.owner = g_editor_owner};
+    unsigned long long block_max = FILE_PAGE_BLOCK;
+    unsigned long long longer = 0ULL;
+    int read = 1;
+    while (read && (found.from < args->total) && (found.found < found.max))
+    {
+        unsigned long long to = found.from;
+        read = (EMBED_ATOMIC_LOAD(args->stops) == 0u) &&
+               (EMBED_CALL(file_paging_block_read, FilePagingBlockCfg, .paged = args->copy, .from = found.from,
+                           .total = args->total, .block_max = &block_max, .to = &to, .line = &longer,
+                           .lines = &lines) == FILE_PAGE_DONE) &&
+               (to > found.from);
+        if (!read)
+        {
+            break;
+        }
+        const PagesBlockSought sought = pages_block_find(&lines, &block_max,
+                                                         &(DocumentLinesCfg){.needle = args->needle,
+                                                                             .max = found.max - found.found,
+                                                                             .each = pages_copy_match,
+                                                                             .context = &found,
+                                                                             .err_msg = &err_msg});
+        read = sought != PAGES_BLOCK_REFUSED;
+        found.from = (sought == PAGES_BLOCK_SOUGHT) ? to : found.from;
+        // Explicit cast keeps the count, which `max` bounds below 2^32
+        EMBED_ATOMIC_STORE(args->found, (unsigned int)found.found);
+    }
+    EMBED_CALL(file_paging_lines_free, FilePagingLinesCfg, .lines = &lines);
+}
+
 static int cli_pages_find_run(const CliPagesOutErrMsgNeedleCfg *args)
 {
     const DocNeedle *needle = args->needle;
@@ -1657,36 +1747,18 @@ static int cli_pages_find_run(const CliPagesOutErrMsgNeedleCfg *args)
         unsigned long long to = from;
         read = EMBED_CALL(cli_pages_lines_internal.page_block_read, CliPagesLinesCtx, .one = one, .from = from,
                           .total = total, .block_max = &block_max, .to = &to, .lines = &lines, .err_msg = err_msg);
-        // the code reads a block of more than CLI_PAGE_FIND_TEXT bytes again as half as many lines
-        if (read && (lines.used > CLI_PAGE_FIND_TEXT) && (block_max > 1ULL))
-        {
-            block_max /= 2ULL;
-            continue;
-        }
-        // the block's units and lines, a cell sized to the lines read, given back as the code searches the block. The
-        // code reads a block whose units the cells cannot meet again as half as many lines
-        unsigned char *const storage =
-            read ? g_platform_guard->temporary_buf_alloc(EMBED_CALL(cli_block_bytes, PagesEditCtx, .lines = &lines),
-                                                         g_editor_owner)
-                 : EMBED_NULL;
-        if (read && (storage == EMBED_NULL))
-        {
-            if (block_max > 1ULL)
-            {
-                block_max /= 2ULL;
-                continue;
-            }
-            mmgr_line_put(err_msg, command_line_message("pages-edit.not-enough-memory-find-2"));
-            read = 0;
-        }
         if (read)
         {
-            const Lines block = EMBED_CALL(cli_block_get, PagesEditCtx, .lines = &lines, .storage = storage);
             found.from = from;
-            read = EMBED_CALL(document_lines.find_each, DocumentLinesCfg, .lines = &block, .needle = needle,
-                              .max = max - found.found, .each = cli_page_match, .context = &found, .err_msg = err_msg);
+            const PagesBlockSought sought = pages_block_find(&lines, &block_max,
+                                                             &(DocumentLinesCfg){.needle = needle,
+                                                                                 .max = max - found.found,
+                                                                                 .each = cli_page_match,
+                                                                                 .context = &found,
+                                                                                 .err_msg = err_msg});
+            read = sought != PAGES_BLOCK_REFUSED;
+            to = (sought == PAGES_BLOCK_AGAIN) ? from : to;
         }
-        g_platform_guard->buf_release(storage, g_editor_owner);
         from = to;
     }
     if (read)
@@ -1972,6 +2044,8 @@ static CliPagesSave cli_pages_save_state_run(const CliPagesPathCfg *args)
     }
     if ((one->saving.state == FILE_SAVING_GOES_ON) && pages_taken_reads(args->key))
     {
+        // a search stops for the save, and its view begins it again after
+        pages_sought_stopped(args->key);
         // the end of the save would take the file from under the worker that reads it
         return CLI_PAGES_SAVE_GOES_ON;
     }

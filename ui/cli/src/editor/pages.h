@@ -39,6 +39,7 @@ typedef struct CliPagesCfg CliPagesCfg;
 typedef struct CliPagesViewCfg CliPagesViewCfg;
 typedef struct CliPagesUndoCfg CliPagesUndoCfg;
 typedef struct CliPagesTakenCfg CliPagesTakenCfg;
+typedef struct CliPagesCopyFindCfg CliPagesCopyFindCfg;
 
 // the file at `path`, opened as the paged text `key`, with its index read on a thread of its own. The code writes its
 // shape as `{"lines", "indexed", "size"}`. 1, or 0 with why given (cli_pages.c)
@@ -127,6 +128,8 @@ unsigned long long cli_pages_undo_table_put(const CliPagesUndoCfg *args);
 // With `ends`, the call puts nothing into the shadow. `ends` then gets two bytes: where the span starts in the first
 // line, and where it ends in the last line (cli_pages.c)
 PagesTakenAnswer cli_pages_taken_begin(const CliPagesTakenCfg *args);
+// the search of a copy of the pieces, for the worker of pages_taken.c. It takes no claim (cli_pages.c)
+void cli_pages_copy_find(const CliPagesCopyFindCfg *args);
 // the line ends in the text of `edit`. The caller of an edit whose text is in the shadow counted them (cli_pages.c)
 unsigned long long cli_pages_edit_lines(const Edit *edit);
 // the lines written since the read of the file, each run written as `[from, to]`. 1, or 0 with the reason written
@@ -200,6 +203,19 @@ struct CliPagesUndoCfg
     unsigned long long *at_out;
     FilePageTable *table;
     const CellOwner *owner;
+};
+
+// The search of a copy of the pieces, the first `total` lines of it. The matches go into `match`, `max` of them at
+// most, and `found` then tells how many are there. The search ends early where `stops` is not 0
+struct CliPagesCopyFindCfg
+{
+    const FilePaged *copy;
+    unsigned long long total;
+    const DocNeedle *needle;
+    unsigned long long (*match)[3];
+    unsigned long long max;
+    embed_atomic_u32 *found;
+    embed_atomic_u32 *stops;
 };
 
 struct CliPagesTakenCfg

@@ -15,6 +15,7 @@
 // the texts on their way at once. The caller keeps one more itself
 #define TAKEN_GOING_SHIFT 3u
 #define TAKEN_GOING (1u << TAKEN_GOING_SHIFT)
+EMBED_STATIC_ASSERT(TAKEN_GOING == PAGES_TAKEN_PLACES, "a place for each text");
 
 // the bit of a stand-in, which no byte of a file has
 #define TAKEN_STANDS_IN (1ULL << 63u)
@@ -29,7 +30,10 @@
 // `reads` is TAKEN_READS. `head` is the table as the worker gets it, with the first line and the last one alone.
 //
 // `copies` is the call of a text for the clipboard, and EMBED_NULL for one that an edit takes out. Such a text has the
-// lines from `from` to before `to`. `ends` has the bytes that it starts and ends at in the first and the last of them
+// lines from `from` to before `to`. `ends` has the bytes that it starts and ends at in the first and the last of them.
+//
+// `match` has the matches of a search, `match_bytes` of pages of the system with the query after the matches. It is
+// EMBED_NULL for each other text. The worker writes the matches, and `found` then tells how many are whole
 typedef struct
 {
     int taken;
@@ -43,6 +47,11 @@ typedef struct
     unsigned long long to;
     unsigned long long ends[2];
     PagesCopiedPut copies;
+    unsigned long long (*match)[3];
+    unsigned long long match_bytes;
+    unsigned long long match_max;
+    embed_atomic_u32 found;
+    DocNeedle needle;
     FilePaged copy;
     FilePageTable head;
     unsigned long long mark;
@@ -159,9 +168,22 @@ static int taken_ran(void *job)
         taken_read(one, TAKEN_ENDED);
         return 0;
     }
-    if (one->copies != EMBED_NULL)
+    if ((one->copies != EMBED_NULL) || (one->match != EMBED_NULL))
     {
-        one->place.copied = !taken_copied(one) && (EMBED_ATOMIC_LOAD(&one->stops) == 0u);
+        if (one->match != EMBED_NULL)
+        {
+            cli_pages_copy_find(&(CliPagesCopyFindCfg){.copy = &one->copy,
+                                                       .total = one->to,
+                                                       .needle = &one->needle,
+                                                       .match = one->match,
+                                                       .max = one->match_max,
+                                                       .found = &one->found,
+                                                       .stops = &one->stops});
+        }
+        else
+        {
+            one->place.copied = !taken_copied(one) && (EMBED_ATOMIC_LOAD(&one->stops) == 0u);
+        }
         EMBED_CALL(file_paging_copy_free, FilePagingCopyCfg, .copy = &one->copy);
         platform_pool_pass_left(&pass);
         taken_read(one, TAKEN_ENDED);
@@ -207,8 +229,42 @@ static int taken_of(const PagesTaken *one, const char *key)
 // the workers of the texts. A cut has two texts, the one for the clipboard and the one for undo
 #define TAKEN_WORKERS 2u
 
-// the text of the span begun in a free place. `copies` is the call of the clipboard, EMBED_NULL for a text of undo
-static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut copies)
+// the pages of a search taken, with its query after the room of its matches. 1, or 0 where the system gives none
+static int taken_match_taken(PagesTaken *one, const PagesSoughtCfg *seeks)
+{
+    const unsigned long long room = seeks->max * EMBED_SIZEOF(*one->match);
+    const unsigned long long query =
+        cellul.len(&(CatenaFinitaCfg){.src = seeks->needle->query, .cap = POOL_BYTES}) + 1ULL;
+    one->match_bytes = room + query;
+    one->match_max = seeks->max;
+    // Explicit cast reads the pages as the matches
+    one->match = (unsigned long long (*)[3])platform_pages_mapped(one->match_bytes);
+    if (one->match == EMBED_NULL)
+    {
+        return 0;
+    }
+    // Explicit cast reads the matches as the bytes that the query goes after
+    char *const text = (char *)one->match + room;
+    memor.cpy(&(MemoriaCfg){.dst = text, .src = seeks->needle->query, .bytes = query});
+    one->needle = *seeks->needle;
+    one->needle.query = text;
+    EMBED_ATOMIC_STORE(&one->found, 0u);
+    return 1;
+}
+
+// the pages of a search given back
+static void taken_match_left(PagesTaken *one)
+{
+    if (one->match != EMBED_NULL)
+    {
+        platform_pages_released(one->match, one->match_bytes);
+        one->match = EMBED_NULL;
+    }
+}
+
+// The text of the span begun in a free place. `copies` is the call of the clipboard, and `seeks` is a search. Both are
+// EMBED_NULL for a text of undo
+static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut copies, const PagesSoughtCfg *seeks)
 {
     if (job_workers_started(&s_taken_worker, TAKEN_WORKERS) == 0u)
     {
@@ -229,21 +285,27 @@ static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut co
     one->told = 0;
     one->place = (PagesTakenPlace){0};
     one->copies = copies;
+    if ((seeks != EMBED_NULL) && !taken_match_taken(one, seeks))
+    {
+        return PAGES_TAKEN_SHORT;
+    }
+    // a copy and a search read whole lines, and put nothing into the shadow
+    const int reads = (copies != EMBED_NULL) || (seeks != EMBED_NULL);
     EMBED_ATOMIC_STORE(&one->stops, 0u);
-    const PagesTakenAnswer answer =
-        cli_pages_taken_begin(&(CliPagesTakenCfg){.key = one->key,
-                                                  .from = args->from,
-                                                  .to = args->to,
-                                                  .copy = &one->copy,
-                                                  .table = &one->head,
-                                                  .ends = (copies != EMBED_NULL) ? one->ends : EMBED_NULL,
-                                                  .mark = &one->mark,
-                                                  .reads = &one->reads});
+    const PagesTakenAnswer answer = cli_pages_taken_begin(&(CliPagesTakenCfg){.key = one->key,
+                                                                              .from = args->from,
+                                                                              .to = args->to,
+                                                                              .copy = &one->copy,
+                                                                              .table = &one->head,
+                                                                              .ends = reads ? one->ends : EMBED_NULL,
+                                                                              .mark = &one->mark,
+                                                                              .reads = &one->reads});
     if (answer != PAGES_TAKEN_BEGUN)
     {
+        taken_match_left(one);
         return answer;
     }
-    if (copies != EMBED_NULL)
+    if (reads)
     {
         one->from = args->from.line;
         one->to = args->to.line + 1ULL;
@@ -266,13 +328,13 @@ static PagesTakenAnswer taken_begun(const PagesTakenCfg *args, PagesCopiedPut co
 
 PagesTakenAnswer pages_taken_begin(const PagesTakenCfg *args)
 {
-    return taken_begun(args, EMBED_NULL);
+    return taken_begun(args, EMBED_NULL, EMBED_NULL);
 }
 
 int pages_copied_begin(const PagesTakenCfg *args, PagesCopiedPut put)
 {
     pages_copied_stopped();
-    return taken_begun(args, put) == PAGES_TAKEN_BEGUN;
+    return taken_begun(args, put, EMBED_NULL) == PAGES_TAKEN_BEGUN;
 }
 
 int pages_taken_stands_in(unsigned long long table)
@@ -289,6 +351,7 @@ static void taken_forgotten(PagesTaken *one)
         EMBED_CALL(file_paging_copy_free, FilePagingCopyCfg, .copy = &one->copy);
         EMBED_ATOMIC_STORE(&one->reads, TAKEN_ENDED);
     }
+    taken_match_left(one);
     one->taken = 0;
 }
 
@@ -337,7 +400,7 @@ int pages_taken_ended(char *key, PagesTakenPlace *place)
     {
         PagesTaken *const one = &s_taken[at];
         const unsigned int reads = EMBED_ATOMIC_LOAD(&one->reads);
-        if (one->taken && !one->told && (reads != TAKEN_READS))
+        if (one->taken && !one->told && (one->match == EMBED_NULL) && (reads != TAKEN_READS))
         {
             (void)cellul.copy(&(CatenaFinitaCfg){.dst = key, .src = one->key, .cap = NAME_MAX_LEN});
             *place = one->place;
@@ -388,8 +451,9 @@ void pages_taken_settled(const char *key, int stops)
         PagesTaken *const one = &s_taken[at];
         unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_taken_wake);
         unsigned int reads = EMBED_ATOMIC_LOAD(&one->reads);
-        // a copy goes on to its end, as the clipboard outlives the view
-        if (stops && (reads != TAKEN_ENDED) && (one->copies == EMBED_NULL) && taken_of(one, key))
+        // A copy goes on to its end, as the clipboard outlives the view. A search always stops, as it can begin again
+        if ((stops || (one->match != EMBED_NULL)) && (reads != TAKEN_ENDED) && (one->copies == EMBED_NULL) &&
+            taken_of(one, key))
         {
             EMBED_ATOMIC_STORE(&one->stops, 1u);
         }
@@ -443,4 +507,79 @@ void pages_copied_waited(void)
 void pages_copied_stopped(void)
 {
     taken_copies_settled(1);
+}
+
+// the search of `key`, or EMBED_NULL
+static PagesTaken *taken_search(const char *key)
+{
+    PagesTaken *found = EMBED_NULL;
+    for (unsigned int at = 0u; (found == EMBED_NULL) && (at < TAKEN_GOING); at += 1u)
+    {
+        PagesTaken *const one = &s_taken[at];
+        found = (one->taken && (one->match != EMBED_NULL) && taken_of(one, key)) ? one : EMBED_NULL;
+    }
+    return found;
+}
+
+int pages_sought_begin(const PagesSoughtCfg *args)
+{
+    pages_sought_left(args->key);
+    if (args->lines == 0ULL)
+    {
+        return 0;
+    }
+    const PagesTakenCfg whole = {.key = args->key, .to = {args->lines - 1ULL, 0ULL}};
+    return taken_begun(&whole, EMBED_NULL, args) == PAGES_TAKEN_BEGUN;
+}
+
+int pages_sought_state(const char *key, int waits, PagesSought *sought)
+{
+    PagesTaken *const one = taken_search(key);
+    if (one == EMBED_NULL)
+    {
+        return 0;
+    }
+    if (waits)
+    {
+        job_workers_waited(&s_taken_worker, one->ticket);
+    }
+    // the state comes before the count, so that a search at its end has all its matches here
+    sought->goes_on = EMBED_ATOMIC_LOAD(&one->reads) == TAKEN_READS;
+    sought->stopped = !sought->goes_on && (EMBED_ATOMIC_LOAD(&one->stops) != 0u);
+    sought->count = EMBED_ATOMIC_LOAD(&one->found);
+    sought->match = one->match;
+    return 1;
+}
+
+void pages_sought_left(const char *key)
+{
+    PagesTaken *const one = taken_search(key);
+    if (one != EMBED_NULL)
+    {
+        EMBED_ATOMIC_STORE(&one->stops, 1u);
+        taken_forgotten(one);
+    }
+}
+
+int pages_sought_key(unsigned int at, char *key)
+{
+    const PagesTaken *const one = &s_taken[at];
+    if (!one->taken || (one->match == EMBED_NULL))
+    {
+        return 0;
+    }
+    (void)cellul.copy(&(CatenaFinitaCfg){.dst = key, .src = one->key, .cap = NAME_MAX_LEN});
+    return 1;
+}
+
+void pages_sought_stopped(const char *key)
+{
+    for (unsigned int at = 0u; at < TAKEN_GOING; at += 1u)
+    {
+        PagesTaken *const one = &s_taken[at];
+        if ((EMBED_ATOMIC_LOAD(&one->reads) == TAKEN_READS) && (one->match != EMBED_NULL) && taken_of(one, key))
+        {
+            EMBED_ATOMIC_STORE(&one->stops, 1u);
+        }
+    }
 }

@@ -35,6 +35,10 @@ extern void test_edits_after_a_long_delete_undo_with_it_in_their_order(void);
 extern void test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go(void);
 extern void test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on(void);
 extern void test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end(void);
+extern void test_a_worker_finds_each_match_of_a_long_text(void);
+extern void test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it(void);
+extern void test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is(void);
+extern void test_a_save_and_a_close_stop_a_search(void);
 extern void test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room(void);
 
 
@@ -145,6 +149,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_worker_finds_each_match_of_a_long_text");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_save_and_a_close_stop_a_search");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room");
       UNITY_PRINT_EOL();
       return 0;
@@ -173,7 +185,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go, "test_the_step_gives_a_long_delete_its_place_and_a_close_lets_its_worker_go", 735);
   run_test(test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on, "test_a_long_copy_has_the_text_of_its_time_while_edits_and_a_save_go_on", 789);
   run_test(test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end, "test_a_newer_copy_stops_a_long_one_and_a_close_lets_it_end", 817);
-  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 861);
+  run_test(test_a_worker_finds_each_match_of_a_long_text, "test_a_worker_finds_each_match_of_a_long_text", 908);
+  run_test(test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it, "test_a_step_waits_for_its_match_and_a_cursor_that_moves_drops_it", 931);
+  run_test(test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is, "test_a_replace_of_all_waits_for_the_whole_search_of_the_text_as_it_is", 964);
+  run_test(test_a_save_and_a_close_stop_a_search, "test_a_save_and_a_close_stop_a_search", 998);
+  run_test(test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room, "test_a_long_delete_that_the_shadow_refuses_comes_back_once_the_shadow_has_room", 1029);
 
   return UNITY_END();
 }
