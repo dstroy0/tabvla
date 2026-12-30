@@ -508,7 +508,8 @@ static unsigned long long shared_start(BackReader *one, BackReader *other, unsig
 static unsigned long long shared_end(BackReader *one, BackReader *other, unsigned long long most)
 {
     unsigned long long same = 0ULL;
-    while (same < most)
+    int alike = 1;
+    while (alike && (same < most))
     {
         const unsigned long long rest = most - same;
         const unsigned long long part = (rest < CLI_BACK_WINDOW) ? rest : CLI_BACK_WINDOW;
@@ -530,10 +531,7 @@ static unsigned long long shared_end(BackReader *one, BackReader *other, unsigne
             at += 1ULL;
         }
         same += at;
-        if (at < part)
-        {
-            break;
-        }
+        alike = at == part;
     }
     return same;
 }

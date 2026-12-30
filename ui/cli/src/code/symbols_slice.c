@@ -766,7 +766,8 @@ int symbols_slice_each(const SymbolsPathCfg *args)
     int cut = 0;
     // a walk its lists or texts fill goes again a scale up, in the same round; a refused walk cuts no line
     unsigned int scale = cli_effect_scale_first();
-    for (;;)
+    int goes_on = 1;
+    while (goes_on)
     {
         CliEffect *const effect =
             EMBED_CALL(cli_symbols_path_name_internal.effect_init, CliSymbolsPathNameCtx, .path = args->path,
@@ -799,11 +800,8 @@ int symbols_slice_each(const SymbolsPathCfg *args)
             scale += 1u;
             continue;
         }
-        if (!cut || !carry.again)
-        {
-            break;
-        }
-        carry.rounds_left -= 1u;
+        goes_on = cut && carry.again;
+        carry.rounds_left -= goes_on ? 1u : 0u;
     }
     g_platform_guard->buf_release(cell, g_code_owner);
     if (!cut)

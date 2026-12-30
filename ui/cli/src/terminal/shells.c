@@ -198,14 +198,13 @@ EMBED_INLINE int shells_pipe_read(const ShellsCtx *args)
     {
         const unsigned long long waiting = EMBED_CALL(capacity_pipe_handle_internal.spawn_waiting,
                                                       CapacityPipeHandleCtx, .pipe_handle = shell->spawned.out);
-        if (waiting == 0ULL)
-        {
-            break;
-        }
         unsigned char piece[SHELLS_PIECE];
-        const unsigned long long size = EMBED_CALL(
-            capacity_pipe_handle_internal.spawn_read, CapacityPipeHandleCtx, .pipe_handle = shell->spawned.out,
-            .piece = (char *)piece, .capacity = (waiting < EMBED_SIZEOF(piece)) ? waiting : EMBED_SIZEOF(piece));
+        const unsigned long long capacity = (waiting < EMBED_SIZEOF(piece)) ? waiting : EMBED_SIZEOF(piece);
+        const unsigned long long size =
+            (capacity != 0ULL)
+                ? EMBED_CALL(capacity_pipe_handle_internal.spawn_read, CapacityPipeHandleCtx,
+                             .pipe_handle = shell->spawned.out, .piece = (char *)piece, .capacity = capacity)
+                : 0ULL;
         if (size == 0ULL)
         {
             break;

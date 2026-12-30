@@ -5,5 +5,10 @@
 # checks reach for.
 
 FROM fedora:41
-RUN dnf install -y gcc clang llvm git python3 openssh-clients curl procps-ng && dnf clean all
+# the checks run as a user of their own, who owns /tree
+RUN dnf install -y clang curl gcc git llvm openssh-clients procps-ng python3 \
+ && dnf clean all \
+ && useradd --create-home checks \
+ && install -d -o checks /tree
+USER checks
 WORKDIR /tree

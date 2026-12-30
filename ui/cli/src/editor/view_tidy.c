@@ -219,20 +219,18 @@ static void view_replace_read(const EachTextLengthCfg *args)
     unsigned long long suffix = 0ULL;
     unsigned long long before_stop = size;
     unsigned long long after_stop = after_size;
-    while ((prefix + suffix < before_lines) && (prefix + suffix < after_lines))
+    int alike = 1;
+    while (alike && (prefix + suffix < before_lines) && (prefix + suffix < after_lines))
     {
         const unsigned long long before_start = EMBED_CALL(text_at_size_classes.back_any, TextAtSizeClassesCfg,
                                                            .text = before, .at = before_stop, .set = "\n");
         const unsigned long long after_start = EMBED_CALL(text_at_size_classes.back_any, TextAtSizeClassesCfg,
                                                           .text = after, .at = after_stop, .set = "\n");
-        if (((before_stop - before_start) != (after_stop - after_start)) ||
-            (memor.cmp(&(MemoriaCfg){.src = before + before_start,
-                                     .other = after + after_start,
-                                     .bytes = before_stop - before_start}) != 0))
-        {
-            break;
-        }
-        suffix += 1ULL;
+        alike = ((before_stop - before_start) == (after_stop - after_start)) &&
+                (memor.cmp(&(MemoriaCfg){.src = before + before_start,
+                                         .other = after + after_start,
+                                         .bytes = before_stop - before_start}) == 0);
+        suffix += alike ? 1ULL : 0ULL;
         if ((before_start == 0ULL) || (after_start == 0ULL))
         {
             break;

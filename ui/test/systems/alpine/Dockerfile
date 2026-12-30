@@ -5,5 +5,9 @@
 # archiver, and the git, Python and ssh the checks reach for.
 
 FROM alpine:3.20
-RUN apk add --no-cache build-base clang llvm curl git python3 openssh-client bash tar
+# the checks run as a user of their own, who owns /tree
+RUN apk add --no-cache bash build-base clang curl git llvm openssh-client python3 tar \
+ && adduser -D checks \
+ && install -d -o checks /tree
+USER checks
 WORKDIR /tree

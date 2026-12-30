@@ -445,19 +445,13 @@ EMBED_INLINE unsigned long long found_against(const ToolchainsChosenCtx *args)
 EMBED_INLINE unsigned int found_position(const ToolchainsChosenCtx *args)
 {
     unsigned int place = 0u;
-    for (;;)
+    int found = 0;
+    while (!found && (place < s_found.count))
     {
-        if (place >= s_found.count)
-        {
-            break;
-        }
         ToolFound tool;
         EMBED_CALL(found_read, ToolchainsChosenCtx, .place = place, .tool = &tool);
-        if (cellul.eq(&(CatenaFinitaCfg){.src = tool.id, .other = args->id, .cap = NAME_MAX_LEN}))
-        {
-            break;
-        }
-        place += 1u;
+        found = cellul.eq(&(CatenaFinitaCfg){.src = tool.id, .other = args->id, .cap = NAME_MAX_LEN});
+        place += found ? 0u : 1u;
     }
     return place;
 }

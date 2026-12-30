@@ -2079,7 +2079,7 @@ static void cli_db_pane_displayed_positioned_run(const CliDbPaneCtx *args)
     // node it is on
     const CarcerMovableEntry *displayed = EMBED_NULL;
     unsigned int count = 0u;
-    for (unsigned int walk = 0u; walk < 2u; walk += 1u)
+    for (unsigned int walk = 0u; (walk == 0u) || ((walk == 1u) && (displayed != EMBED_NULL)); walk += 1u)
     {
         unsigned int stack[CLI_DB_PANE_PATH + 2u];
         unsigned int ends[CLI_DB_PANE_PATH + 2u];
@@ -2122,15 +2122,6 @@ static void cli_db_pane_displayed_positioned_run(const CliDbPaneCtx *args)
         if ((walk == 0u) && (count != 0u))
         {
             displayed = g_platform_guard->movable_buf_alloc(TREE_DISPLAYED_AT(count), g_db_pane_owner);
-            if (displayed == EMBED_NULL)
-            {
-                count = 0u;
-                break;
-            }
-        }
-        if (displayed == EMBED_NULL)
-        {
-            break;
         }
     }
     if (pane->displayed != EMBED_NULL)

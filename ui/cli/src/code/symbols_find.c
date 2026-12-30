@@ -100,24 +100,26 @@ char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int
     unsigned long long got = 0ULL;
     unsigned int passed = 0u;
     int read = (text != EMBED_NULL);
-    while (read)
+    int placed = 0;
+    while (read && !placed)
     {
         read = EMBED_CALL(path_from_internal.file_read_at, PathFromCtx, .path = path, .from = from,
                           .bytes_bytes = (unsigned char *)text, .count_u64 = CLI_SYMBOL_LINES_MAX, .got = &got);
-        if (!read || (passed == line))
+        placed = passed == line;
+        if (!read || placed)
         {
-            break;
+            continue;
         }
         unsigned long long end = 0ULL;
         passed += symbols_lines_passed(text, got, line - passed, &end);
         from += end;
         read = (got != 0ULL);
         // a window that the file ends in has the lines already, and the call reads nothing again for them
-        if (read && (passed == line) && (got < CLI_SYMBOL_LINES_MAX))
+        placed = read && (passed == line) && (got < CLI_SYMBOL_LINES_MAX);
+        if (placed)
         {
             got -= end;
             memor.move_down(&(MemoriaCfg){.dst = text, .src = text + end, .bytes = got});
-            break;
         }
     }
     if (!read)

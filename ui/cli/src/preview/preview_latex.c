@@ -14769,7 +14769,7 @@ static unsigned int expand_ifcase(const ExpandCtx *args, unsigned int name_end)
                                         .size = to, .set = "\\");
         if (walk >= to)
         {
-            break;
+            continue;
         }
         const unsigned int name = walk + 1u;
         const unsigned int end = latex_name_end(name, to);

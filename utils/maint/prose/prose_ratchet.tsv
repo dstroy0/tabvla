@@ -15,8 +15,7 @@ ui/gui/src/orior.rc	2
 ui/test/docker/windows/Dockerfile	3
 ui/test/systems/alpine/Dockerfile	1
 ui/test/systems/arch/Dockerfile	1
-ui/test/systems/debian/Dockerfile	2
-ui/test/systems/ubuntu/Dockerfile	1
+ui/test/systems/debian/Dockerfile	1
 utils/maint/claims/claim_check.py	28
 utils/maint/engine/prose_mine.sh	1
 utils/maint/engine/prose_swap.py	3

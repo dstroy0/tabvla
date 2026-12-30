@@ -53,7 +53,8 @@ float gui_crumbs_draw(const GuiCrumbsCfg *args)
     const float right = (float)(args->clip.x + args->clip.width);
     const unsigned int rows = EMBED_CALL(cli_crumbs.rows, CliCrumbsCfg, .at = 0u);
     float x = args->x_f32;
-    for (unsigned int at = 0u; (at < rows) && (at < CLI_CRUMBS_MAX); at += 1u)
+    int fits = 1;
+    for (unsigned int at = 0u; fits && (at < rows) && (at < CLI_CRUMBS_MAX); at += 1u)
     {
         CliCrumbRow row;
         if (!EMBED_CALL(cli_crumbs.row, CliCrumbsCfg, .at = at, .row = &row))
@@ -64,9 +65,10 @@ float gui_crumbs_draw(const GuiCrumbsCfg *args)
         const float width = EMBED_CALL(glyphs_face_size.text_width, GlyphsFaceSizeCfg, .face = FACE_HEAD,
                                        .size = args->size, .text = row.text, .length = row.length);
         // a crumb that does not fit whole goes out, with every one after it
-        if (x + before + width > right)
+        fits = (x + before + width) <= right;
+        if (!fits)
         {
-            break;
+            continue;
         }
         if (at != 0u)
         {

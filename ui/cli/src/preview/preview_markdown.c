@@ -1476,32 +1476,28 @@ static unsigned int list_positioned(const MarkdownCtx *args)
         }
         const unsigned int indent = one.indent + one.width;
         unsigned int end = at + 1u;
-        while (end < args->count)
+        int goes_on = 1;
+        while (goes_on && (end < args->count))
         {
             const MarkdownLine *const next = &args->lines[end];
             if (EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = next))
             {
-                const int goes_on =
+                goes_on =
                     (end + 1u < args->count) &&
                     !EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = &args->lines[end + 1u]) &&
                     (EMBED_CALL(slice_indent, MarkdownCtx, .text = text, .slice = &args->lines[end + 1u]) >= indent);
-                if (!goes_on)
-                {
-                    break;
-                }
-                end += 1u;
-                continue;
             }
-            MarkdownItem nested;
-            const int deeper = EMBED_CALL(slice_indent, MarkdownCtx, .text = text, .slice = next) >= indent;
-            const int lazy = !EMBED_CALL(slice_interrupts, MarkdownCtx, .text = text, .slice = next) &&
-                             !EMBED_CALL(slice_item, MarkdownCtx, .text = text, .slice = next, .item_out = &nested) &&
-                             (text[next->from] != ' ') && (text[next->from] != '\t');
-            if (!deeper && !lazy)
+            else
             {
-                break;
+                MarkdownItem nested;
+                const int deeper = EMBED_CALL(slice_indent, MarkdownCtx, .text = text, .slice = next) >= indent;
+                const int lazy =
+                    !EMBED_CALL(slice_interrupts, MarkdownCtx, .text = text, .slice = next) &&
+                    !EMBED_CALL(slice_item, MarkdownCtx, .text = text, .slice = next, .item_out = &nested) &&
+                    (text[next->from] != ' ') && (text[next->from] != '\t');
+                goes_on = deeper || lazy;
             }
-            end += 1u;
+            end += goes_on ? 1u : 0u;
         }
         while ((end > at + 1u) && EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = &args->lines[end - 1u]))
         {
@@ -1621,19 +1617,14 @@ static unsigned int quote_positioned(const MarkdownCtx *args)
     const char *const text = args->text;
     int *const y = args->y;
     unsigned int end = args->at;
-    while (end < args->count)
+    int goes_on = 1;
+    while (goes_on && (end < args->count))
     {
         const MarkdownLine *const next = &args->lines[end];
-        if (EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = next))
-        {
-            break;
-        }
-        const int quoted = EMBED_CALL(slice_quote, MarkdownCtx, .text = text, .slice = next);
-        if (!quoted && ((end == args->at) || EMBED_CALL(slice_interrupts, MarkdownCtx, .text = text, .slice = next)))
-        {
-            break;
-        }
-        end += 1u;
+        goes_on = !EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = next) &&
+                  (EMBED_CALL(slice_quote, MarkdownCtx, .text = text, .slice = next) ||
+                   ((end != args->at) && !EMBED_CALL(slice_interrupts, MarkdownCtx, .text = text, .slice = next)));
+        end += goes_on ? 1u : 0u;
     }
     const int top = *y;
     const unsigned int bar = EMBED_CALL(item_put, MarkdownCtx, .items = args->items, .writing = args->writing,
@@ -1776,7 +1767,8 @@ static void blocks_positioned(const MarkdownCtx *args)
         {
             unsigned int end = at + 1u;
             unsigned int setext = 0u;
-            while ((end < args->count) &&
+            int goes_on = 1;
+            while (goes_on && (end < args->count) &&
                    !EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = &args->lines[end]))
             {
                 const MarkdownLine *const next = &args->lines[end];
@@ -1792,13 +1784,9 @@ static void blocks_positioned(const MarkdownCtx *args)
                     EMBED_CALL(slice_blank, MarkdownCtx, .text = text, .slice = &rest))
                 {
                     setext = (equals != 0u) ? 1u : 2u;
-                    break;
                 }
-                if (EMBED_CALL(slice_interrupts, MarkdownCtx, .text = text, .slice = next))
-                {
-                    break;
-                }
-                end += 1u;
+                goes_on = (setext == 0u) && !EMBED_CALL(slice_interrupts, MarkdownCtx, .text = text, .slice = next);
+                end += goes_on ? 1u : 0u;
             }
             const unsigned int size = (setext != 0u) ? s_heading_size[setext - 1u] : MARKDOWN_BODY;
             if ((setext != 0u) && args->writing)

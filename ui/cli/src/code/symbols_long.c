@@ -1134,12 +1134,9 @@ static int cli_long_ran(void *job)
         EMBED_ATOMIC_STORE(&s_long_going, 0u);
         return 0;
     }
-    for (;;)
+    int goes_on = cli_long_news_read(walk);
+    while (goes_on)
     {
-        if (!cli_long_news_read(walk))
-        {
-            break;
-        }
         cli_tree_run(cli_long_take_job, walk);
         // news that came after the look finds the worker at rest, or this worker takes the job again
         if (!walk->due && ((EMBED_ATOMIC_LOAD(&s_long_news) == 0u) || !cli_long_taken()))
@@ -1147,10 +1144,7 @@ static int cli_long_ran(void *job)
             platform_pool_pass_left(&walk->pass);
             return 1;
         }
-        if (walk->due && !cli_long_marked_walked(walk))
-        {
-            break;
-        }
+        goes_on = (!walk->due || cli_long_marked_walked(walk)) && cli_long_news_read(walk);
     }
     EMBED_ATOMIC_STORE(&s_long_going, 0u);
     return 0;

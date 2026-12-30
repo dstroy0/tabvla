@@ -1340,7 +1340,7 @@ int cli_vim_text(const CliVimCfg *args)
     const unsigned int prompt_part =
         EMBED_CALL(cli_vim_internal.part_of, CliVimCtx, .at = at, .part = CLI_VIM_PART_PROMPT);
     // each character a token. What follows a character that opens insert mode or the prompt goes into the view or the
-    // prompt. The call reads the view again after each token
+    // prompt, and is the last of the text. The call reads the view again after each token
     for (unsigned long long read = 0ULL; read < args->length;)
     {
         (void)g_platform_guard->movable_buf_read(
@@ -1352,14 +1352,16 @@ int cli_vim_text(const CliVimCfg *args)
         {
             (void)EMBED_CALL(vim_part_added, CliVimCtx, .part = prompt_part, .text = args->text + read,
                              .length = args->length - read);
-            break;
+            read = args->length;
+            continue;
         }
         if (view.mode == CLI_VIM_INSERT)
         {
             const ViewInput rest = {.type = VIEW_TEXT, .text = args->text + read, .length = args->length - read};
             (void)EMBED_CALL(view_input_table.input, ViewInputCfg, .key = args->key, .input = &rest,
                              .err_msg = args->err_msg);
-            break;
+            read = args->length;
+            continue;
         }
         unsigned long long bytes = 0ULL;
         const unsigned int character = EMBED_CALL(platform_text_at.character, TextAtCfg, .text = args->text,
@@ -2370,8 +2372,9 @@ EMBED_INLINE void objects_quoted(const CliVimCtx *args)
     const unsigned short *const units = EMBED_CALL(cli_vim_motions_internal.line, CliVimCtx, .key = args->key,
                                                    .line = args->from.line, .length_out = &length);
     int opened = 0;
+    int spanned = 0;
     unsigned long long open = 0ULL;
-    for (unsigned long long at = 0ULL; (units != EMBED_NULL) && (at < length); at += 1ULL)
+    for (unsigned long long at = 0ULL; !spanned && (units != EMBED_NULL) && (at < length); at += 1ULL)
     {
         if ((units[at] != args->character) || ((at > 0ULL) && (units[at - 1ULL] == '\\')))
         {
@@ -2388,10 +2391,11 @@ EMBED_INLINE void objects_quoted(const CliVimCtx *args)
         {
             continue;
         }
+        spanned = 1;
         if (args->how == 'i')
         {
             *args->span = (CliVimSpan){1, {args->from.line, open + 1ULL}, {args->from.line, at}, 0};
-            break;
+            continue;
         }
         unsigned long long start = open;
         unsigned long long end = at + 1ULL;
@@ -2407,7 +2411,6 @@ EMBED_INLINE void objects_quoted(const CliVimCtx *args)
             }
         }
         *args->span = (CliVimSpan){1, {args->from.line, start}, {args->from.line, end}, 0};
-        break;
     }
     EMBED_CALL(cli_vim_motions_internal.line_end, CliVimCtx, .units = units);
 }

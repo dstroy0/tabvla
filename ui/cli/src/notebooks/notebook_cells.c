@@ -1114,7 +1114,8 @@ EMBED_INLINE unsigned int tree_read(const NotebookCellsCtx *args)
     CfgJsonToken *const token = g_platform_guard->temporary_buf_alloc(
         (unsigned long long)tokens * EMBED_SIZEOF(CfgJsonToken), g_notebook_open_owner);
     unsigned int root = JSON_NONE;
-    for (unsigned int tried = 0u; (token != EMBED_NULL) && (root == JSON_NONE) && (tried < CELLS_READS); tried += 1u)
+    int goes_on = token != EMBED_NULL;
+    for (unsigned int tried = 1u; goes_on; tried += 1u)
     {
         g_platform_guard->buf_release(model->json.node, g_notebook_open_owner);
         model->json = (Json){0};
@@ -1127,15 +1128,12 @@ EMBED_INLINE unsigned int tree_read(const NotebookCellsCtx *args)
         root = EMBED_CALL(cli_notebook_path.read, CliNotebookPathCfg, .path = model->path, .text = args->text,
                           .size = args->size, .json = &model->json, .tokens = token, .tokens_max = tokens,
                           .err_msg = args->out);
-        if ((root == JSON_NONE) && model->json.full && (tried + 1u < CELLS_READS))
+        goes_on = (root == JSON_NONE) && model->json.full && (tried < CELLS_READS);
+        if (goes_on)
         {
             args->out->at = said;
             nodes *= 2u;
             text_max *= 2ULL;
-        }
-        else if (root == JSON_NONE)
-        {
-            break;
         }
     }
     g_platform_guard->buf_release(token, g_notebook_open_owner);

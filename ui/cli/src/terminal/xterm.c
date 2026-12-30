@@ -1607,7 +1607,8 @@ EMBED_INLINE unsigned long long xterm_text_run(const XtermCtx *args)
     const unsigned long long highs = 0x8080808080808080ULL;
     unsigned long long at = 0ULL;
     unsigned long long characters = 0ULL;
-    for (;;)
+    unsigned long long length = 1ULL;
+    while (length != 0ULL)
     {
         while ((at + 8ULL) <= args->size)
         {
@@ -1623,31 +1624,19 @@ EMBED_INLINE unsigned long long xterm_text_run(const XtermCtx *args)
             at += 8ULL;
             characters += 8ULL;
         }
-        if (at >= args->size)
+        // A control character ends the run, and so do the end of the bytes and a character that is not whole and
+        // well-formed. The read of a byte at a time writes that one as U+FFFD, or puts it together across writes
+        const unsigned char lead = (at < args->size) ? args->bytes[at] : 0u;
+        length = ((lead >= 0x20u) && (lead < 0x7fu)) ? 1ULL : 0ULL;
+        if (lead >= 0x80u)
         {
-            break;
-        }
-        const unsigned char lead = args->bytes[at];
-        if ((lead >= 0x20u) && (lead < 0x7fu))
-        {
-            at += 1ULL;
-            characters += 1ULL;
-            continue;
-        }
-        // a control character ends the run, and so does a character that is not whole and well-formed. The read of a
-        // byte at a time writes it as U+FFFD, or puts it together across writes.
-        // Explicit cast reads the output's bytes as the characters of the text that utf8_whole takes, each the same
-        // byte
-        const unsigned long long length =
-            (lead < 0x80u)
-                ? 0ULL
-                : EMBED_CALL(utf8_at.whole, Utf8AtCfg, .text = (const char *)args->bytes, .at = at, .size = args->size);
-        if (length == 0ULL)
-        {
-            break;
+            // Explicit cast reads the output's bytes as the characters of the text that utf8_whole takes, each the
+            // same byte
+            length =
+                EMBED_CALL(utf8_at.whole, Utf8AtCfg, .text = (const char *)args->bytes, .at = at, .size = args->size);
         }
         at += length;
-        characters += 1ULL;
+        characters += (length != 0ULL) ? 1ULL : 0ULL;
     }
     *args->characters_out = characters;
     return at;

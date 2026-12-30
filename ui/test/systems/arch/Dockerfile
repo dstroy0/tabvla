@@ -4,6 +4,11 @@
 # Arch Linux, the newest of each library, to run tabvla's C checks on: clang and llvm's archiver,
 # and the git, Python and ssh the checks reach for.
 
-FROM archlinux:latest
-RUN pacman -Syu --noconfirm base-devel clang llvm git python openssh curl && pacman -Scc --noconfirm
+FROM archlinux:base-20261227.0.654923
+# pacman -Syu brings each library to its newest version. The checks run as a user of their own, who owns /tree
+RUN pacman -Syu --noconfirm base-devel clang curl git llvm openssh python \
+ && pacman -Scc --noconfirm \
+ && useradd --create-home checks \
+ && install -d -o checks /tree
+USER checks
 WORKDIR /tree

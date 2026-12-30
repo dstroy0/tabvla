@@ -848,13 +848,12 @@ EMBED_INLINE int session_gathered(const SessionsOpCtx *args)
             EMBED_CALL(capacity_pipe_handle_internal.spawn_waiting, CapacityPipeHandleCtx,
                        .pipe_handle = session->child.out, .capacity = 0ULL, .piece = EMBED_NULL);
         const unsigned long long room = EMBED_SIZEOF(session->answer) - session->got;
-        if ((waiting == 0ULL) || (room == 0ULL))
-        {
-            break;
-        }
-        const unsigned long long piece = EMBED_CALL(
-            capacity_pipe_handle_internal.spawn_read, CapacityPipeHandleCtx, .pipe_handle = session->child.out,
-            .piece = (char *)session->answer + session->got, .capacity = (waiting < room) ? waiting : room);
+        const unsigned long long capacity = (waiting < room) ? waiting : room;
+        const unsigned long long piece =
+            (capacity != 0ULL) ? EMBED_CALL(capacity_pipe_handle_internal.spawn_read, CapacityPipeHandleCtx,
+                                            .pipe_handle = session->child.out,
+                                            .piece = (char *)session->answer + session->got, .capacity = capacity)
+                               : 0ULL;
         if (piece == 0ULL)
         {
             break;
