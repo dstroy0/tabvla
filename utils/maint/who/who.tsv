@@ -2719,3 +2719,6 @@ number	source
 0x0a9e	deps/export/utils/test/includes/platform/windows/test_platform_windows/test_platform_windows.c
 0x0a9f	deps/export/utils/test/includes/platform/windows/test_platform_windows/unity_runner.c
 0x0aa0	deps/base/utils/test/includes/formats/tiff/tiff_values_check.c
+0x0aa1	deps/LStar/includes/develop/runs/query_runs.h
+0x0aa2	deps/LStar/includes/program/command_line/query.h
+0x0aa3	deps/LStar/includes/program/command_line/query_loops.h
