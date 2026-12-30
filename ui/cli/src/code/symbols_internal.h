@@ -149,7 +149,7 @@ unsigned long long cli_symbols_byte_at(const CliSymbolsSizeCtx *args);
 // One leaf in a text's cell of leaves: its bytes in the text, from and to, what it is, and its line in the text. Also
 // how tightly it binds as an operator between two values, the number after a segment `binds`, 0 for none. Also the base
 // of its digits, the number after a segment `base`, 10 where it names none. Also the operation it does, a CLI_DOES_
-// one, 0 for none
+// one, 0 for none. Last, the number of the type that it declares, 0 for none (cli_leaf_type_text)
 typedef struct
 {
     unsigned long long from;
@@ -159,6 +159,7 @@ typedef struct
     unsigned char binds;
     unsigned char base;
     unsigned char does;
+    unsigned char type;
 } CliLeaf;
 
 // The max names of a grammar whose leaves a read keeps. A read works out a name past them at each leaf

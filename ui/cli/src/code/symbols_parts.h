@@ -6,6 +6,7 @@
 #ifndef CODE_SYMBOLS_PARTS_H
 #define CODE_SYMBOLS_PARTS_H
 #include "symbols_internal.h"
+#include "symbols_long.h"
 
 // the bytes that a read adds to a part, and the most bytes of a part, each a power of two
 #define CLI_PARTS_BATCH (1ULL << 18u)
@@ -20,6 +21,9 @@
 // The rest belongs to the read. The text comes from `source` where that is one, else from the open text of the file at
 // `full`, else from that file. `kept` leaves and `size` bytes are in the cells, and `from` is the next byte. The scan
 // reads each leaf once: `scanned` of them, and the last places where a part can end, `cut` and `forced`.
+//
+// `stored` is the last part that the walk of the file kept. Its leaves come from there where the text did not change,
+// and the colorer reads the other parts.
 //
 // `depth` is the regions open there, and `pending` is 1 after the first leaf of a statement that did not end. `heads`
 // is 1 where that statement declares a function, and `inside` where the open region is of one. `carried` is 1 where
@@ -52,6 +56,7 @@ typedef struct
     int carried;
     unsigned int outer[CLI_EFFECT_DEPTH];
     unsigned int conditions;
+    CliLongPartRead stored;
 } CliLeafParts;
 
 // whether the text of the file at the whole path `full` is one for parts: it is past CLI_SYMBOLS_LARGEST, or it is open
@@ -65,6 +70,9 @@ int cli_leaf_parts_begin(CliLeafParts *parts, const char *path, const char *full
 
 // the next part into `read`: 1, or 0 where the text has no more or `refused` is 1
 int cli_leaf_parts_next(CliLeafParts *parts);
+
+// the bytes that the parts colored since the process began, where the walk kept no leaves of them
+unsigned long long cli_leaf_parts_bytes(void);
 
 // the cells of the parts given back
 void cli_leaf_parts_end(CliLeafParts *parts);

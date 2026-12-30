@@ -6,12 +6,15 @@
 #ifndef CODE_SYMBOLS_LONG_LANES_H
 #define CODE_SYMBOLS_LONG_LANES_H
 #include "symbols_effect_walk.h"
+#include "symbols_long_leaves.h"
 
 // the most parts of one round
 #define CLI_LONG_ROUND 16u
 
 // One part: `size` bytes of whole lines at `text`, of the tree's file at `path`. The text ends with them where `ended`
 // is 1. The first line starts in the state `entered`, and `left` is the state after the last one.
+//
+// `packed` has its leaves with `leaves`, whose `bytes` are 0 where the part keeps none.
 //
 // `cells` has the declarations, their lines from 0 on, and `lines` counts those of the part. `colored` is 0 where the
 // grammar or the cells refused the part
@@ -23,6 +26,8 @@ typedef struct
     int ended;
     char entered[CLI_SYMBOLS_STATE];
     char left[CLI_SYMBOLS_STATE];
+    unsigned char *packed;
+    CliLongLeaves leaves;
     CliTreeWalk *cells;
     unsigned int lines;
     int colored;

@@ -65,7 +65,7 @@ int cli_long_marks_begun(CliLongMarks *marks, unsigned int capacity, unsigned in
         cli_long_marks_released(marks);
         return 0;
     }
-    marks->mark[0] = (CliLongMark){0u, 0u, 1, 0ULL};
+    marks->mark[0] = (CliLongMark){.due = 1};
     marks->count = 1u;
     return long_state_placed(marks, "root", &marks->mark[0].state);
 }
@@ -88,10 +88,11 @@ unsigned int cli_long_marks_due(const CliLongMarks *marks)
 }
 
 int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to, int ended, const char *state,
-                          unsigned long long bytes)
+                          unsigned long long bytes, const CliLongLeaves *leaves)
 {
     unsigned int place = 0u;
     marks->mark[at].due = 0;
+    marks->mark[at].leaves = (leaves != EMBED_NULL) ? *leaves : (CliLongLeaves){0};
     marks->mark[at].bytes = bytes;
     if (ended)
     {
@@ -112,8 +113,10 @@ int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to,
     // a text that gets a line at a time would else have a mark for each of them
     if ((at != 0u) && (next == marks->count) && ((marks->mark[at - 1u].bytes + bytes) <= CLI_LONG_PART))
     {
+        // the leaves of the two are not in one place, and a reader colors the part
+        marks->mark[at - 1u].leaves.bytes = 0u;
         marks->mark[at - 1u].bytes += bytes;
-        marks->mark[at] = (CliLongMark){to, place, 1, 0ULL};
+        marks->mark[at] = (CliLongMark){.line = to, .state = place, .due = 1};
         return 1;
     }
     if (marks->count == marks->capacity)
@@ -130,7 +133,7 @@ int cli_long_marks_walked(CliLongMarks *marks, unsigned int at, unsigned int to,
     memor.move_up(&(MemoriaCfg){.dst = marks->mark + next + 1u,
                                 .src = marks->mark + next,
                                 .bytes = (embed_word)(marks->count - next) * EMBED_SIZEOF(*marks->mark)});
-    marks->mark[next] = (CliLongMark){to, place, 1, 0ULL};
+    marks->mark[next] = (CliLongMark){.line = to, .state = place, .due = 1};
     marks->count += 1u;
     return 1;
 }
@@ -160,6 +163,7 @@ void cli_long_marks_edited(CliLongMarks *marks, const CliPagesEdit *edit)
     }
     marks->count = kept;
     marks->mark[within].due = 1;
+    marks->mark[within].leaves.bytes = 0u;
 }
 
 // the first of the first `count` declarations of `walk` at the line `line` or past it, or `count`

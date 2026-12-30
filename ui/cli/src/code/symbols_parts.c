@@ -8,8 +8,19 @@
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
 #include "embed_dispatch_layout.h"
+#include "embed_atomic.h"
+#include "platform/platform.h"
 #include "symbols_effect_walk.h"
+#include "symbols_stored.h"
 #include "text/text.h"
+
+// the bytes that the parts colored
+static embed_atomic_u64 s_parts_bytes;
+
+unsigned long long cli_leaf_parts_bytes(void)
+{
+    return EMBED_ATOMIC_LOAD(&s_parts_bytes);
+}
 
 int cli_leaf_parts_wanted(const char *full, unsigned long long source_size)
 {
@@ -49,6 +60,11 @@ int cli_leaf_parts_begin(CliLeafParts *parts, const char *path, const char *full
     parts->capacity = 2ULL * CLI_PARTS_BATCH;
     parts->text = g_platform_guard->temporary_buf_alloc(parts->capacity + FILE_SLACK, g_code_owner);
     parts->refused = parts->text == EMBED_NULL;
+    if (source == EMBED_NULL)
+    {
+        // the walk that goes on colors this very file, and its leaves come from there
+        cli_long_waited(path);
+    }
     parts->opened = !parts->refused && (source == EMBED_NULL) && cli_parts_text_edited(parts);
     return !parts->refused;
 }
@@ -79,6 +95,34 @@ static int cli_parts_text_grown(CliLeafParts *parts)
     return 1;
 }
 
+// The lines of the open text after those read, `room` bytes of them at most, into the cell after the text there. One
+// read of the pages gives some lines, and the call reads on until the room is full. A line that does not fit comes with
+// the next room. 1, or 0 where the text did not read
+static int cli_parts_lines_read(const CliLeafParts *parts, unsigned long long room, unsigned long long *got, int *ended)
+{
+    unsigned long long from = parts->read.lines;
+    int more = 1;
+    *got = 0ULL;
+    *ended = 0;
+    while (more)
+    {
+        CliPagesFollowRead lines = {.from = from,
+                                    .to = 0xffffffffULL,
+                                    .text = parts->text + parts->size + *got,
+                                    .capacity = room - *got,
+                                    .enough = room - *got};
+        if (!cli_pages_open_read(parts->full, &lines))
+        {
+            return 0;
+        }
+        *got += lines.size;
+        *ended = lines.ended && !lines.longer;
+        from += lines.lines;
+        more = !lines.ended && !lines.longer && (*got < room);
+    }
+    return 1;
+}
+
 // `room` bytes at most of the text after those read, into the cell after the text there, and how many into `got`. The
 // lines of an open text come whole, and the others end where the room does. 1, or 0 where the text did not read
 static int cli_parts_bytes_read(CliLeafParts *parts, unsigned long long room, unsigned long long *got)
@@ -101,23 +145,15 @@ static int cli_parts_bytes_read(CliLeafParts *parts, unsigned long long room, un
         parts->ended = *got < room;
         return read;
     }
-    CliPagesFollowRead lines = {
-        .from = parts->read.lines, .to = 0xffffffffULL, .text = there, .capacity = room, .enough = room};
-    if (!cli_pages_open_read(parts->full, &lines))
-    {
-        return 0;
-    }
-    *got = lines.size;
-    parts->ended = lines.ended;
-    // a line past the room comes with no bytes, and a larger cell can take it
-    return 1;
+    return cli_parts_lines_read(parts, room, got, &parts->ended);
 }
 
 // A batch of whole lines read into the cell after the text there, its bytes into `added`. The batch and the cell grow
-// for a line longer than a batch. 1, or 0 where the text did not read or the line has no room
+// for a line longer than a batch. A batch that starts at a part of the walk ends with it, as the next part can have its
+// leaves. 1, or 0 where the text did not read or the line has no room
 static int cli_parts_batch_read(CliLeafParts *parts, unsigned long long *added)
 {
-    for (unsigned long long room = CLI_PARTS_BATCH;; room *= 2ULL)
+    for (unsigned long long room = parts->stored.marked ? parts->stored.bytes : CLI_PARTS_BATCH;; room *= 2ULL)
     {
         while ((parts->capacity - parts->size) < room)
         {
@@ -145,14 +181,86 @@ static int cli_parts_batch_read(CliLeafParts *parts, unsigned long long *added)
     }
 }
 
+// The text of the stored part read into the cell after the text there: 1, or 0 where the text has other bytes
+static int cli_parts_stored_text(CliLeafParts *parts, int *ended)
+{
+    const CliLongPartRead *const stored = &parts->stored;
+    char *const there = parts->text + parts->size;
+    unsigned long long got = 0ULL;
+    *ended = 0;
+    if (parts->opened)
+    {
+        if (!cli_parts_lines_read(parts, stored->bytes, &got, ended))
+        {
+            return 0;
+        }
+    }
+    else if (!platform_file_read_at(parts->full, parts->from, there, stored->bytes, &got))
+    {
+        return 0;
+    }
+    return (got == stored->bytes) &&
+           (EMBED_CALL(cli_leaves_hash, CliLeavesTextCtx, .text = there, .size = got) == stored->leaves.hash);
+}
+
+// The next part put after those there with the leaves that the walk of the file kept. 1, or 0 where it kept none of
+// this text, and the colorer then reads it
+static int cli_parts_batch_stored(CliLeafParts *parts)
+{
+    CliLongPartRead *const stored = &parts->stored;
+    CliLeafRead *const read = &parts->read;
+    stored->full = parts->full;
+    stored->line = read->lines;
+    if ((parts->source != EMBED_NULL) || !cli_long_part_read(stored) ||
+        !cellul.eq(&(CatenaFinitaCfg){.src = stored->entered, .other = parts->state, .cap = CLI_SYMBOLS_STATE}))
+    {
+        return 0;
+    }
+    while ((parts->capacity - parts->size) < stored->bytes)
+    {
+        if (!cli_parts_text_grown(parts))
+        {
+            return 0;
+        }
+    }
+    int ended = 0;
+    read->count = parts->kept;
+    if (!cli_parts_stored_text(parts, &ended) || !cli_leaves_room(read, stored->leaves.count))
+    {
+        return 0;
+    }
+    unsigned char *const packed = g_platform_guard->temporary_buf_alloc(stored->leaves.bytes, g_code_owner);
+    const int leaved = (packed != EMBED_NULL) && cli_long_leaves_read(stored->file, &stored->leaves, packed);
+    if (leaved)
+    {
+        read->text = parts->text;
+        read->base = parts->size;
+        read->cut |= cli_leaves_cut(parts->text + parts->size, stored->bytes);
+        cli_leaves_unpacked(packed, stored->leaves.bytes, read);
+        parts->from += stored->bytes;
+        parts->size += stored->bytes;
+        parts->ended = ended;
+        parts->kept = read->count;
+        read->size = parts->size;
+        (void)cellul.copy(&(CatenaFinitaCfg){.dst = parts->state, .src = stored->left, .cap = CLI_SYMBOLS_STATE});
+    }
+    g_platform_guard->buf_release(packed, g_code_owner);
+    return leaved;
+}
+
 // one batch of lines read, and its leaves put after those there: 1, or 0 where the text or the leaves had no room
 static int cli_parts_batch_leaved(CliLeafParts *parts)
 {
     unsigned long long added = 0ULL;
+    if (cli_parts_batch_stored(parts))
+    {
+        return 1;
+    }
     if (!cli_parts_batch_read(parts, &added))
     {
         return 0;
     }
+    (void)EMBED_ATOMIC_ADD_64(&s_parts_bytes, added);
     CliLeafRead *const read = &parts->read;
     read->text = parts->text;
     read->count = parts->kept;

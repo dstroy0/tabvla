@@ -239,6 +239,12 @@ def suite_library_built(target, env):
     return os.path.join(ROOT, "build", "suites", target, "libsuites.a")
 
 
+def home_of_suites():
+    """The folder of settings that the suites use: one of the build, and never the folder of the user who runs them. A
+    folder that the caller set stays. Its name is short, as the path of a socket in it has 107 bytes at most."""
+    os.environ.setdefault("TABVLA_HOME", os.path.join(ROOT, "build", "home").replace("\\", "/"))
+
+
 def cmd_cli_test(a):
     if a.cases:
         return harness_unity.show_cases(ROOT, a.cases)
@@ -247,6 +253,7 @@ def cmd_cli_test(a):
         os.environ["ORIOR_CELLS_OWNERS"] = "1"
     # the suites that fake a tool in Python run it with the harness's own interpreter
     os.environ["TABVLA_TEST_PYTHON"] = sys.executable
+    home_of_suites()
 
     def library_built(target, window):
         """impero's library built for `target` through ui/cli/build.sh, and the window's archive where `window` is true:
@@ -295,6 +302,7 @@ def cmd_cli_coverage_build(a):
 
 
 def cmd_cli_coverage_test(a):
+    home_of_suites()
     code = harness_unity.coverage_ran(ROOT, a.names)
     if a.names:
         return code

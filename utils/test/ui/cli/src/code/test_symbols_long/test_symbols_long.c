@@ -10,6 +10,7 @@
 #include "ui/cli/src/code/symbols_effect_walk.h"
 #include "ui/cli/src/code/symbols_branch.h"
 #include "ui/cli/src/code/symbols_long.h"
+#include "ui/cli/src/code/symbols_parts.h"
 #include "ui/cli/src/editor/pages.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
@@ -465,6 +466,111 @@ static Opened long_text_opened(const char *folder, const char *path, unsigned lo
     }
     text_opened(&opened, path);
     return opened;
+}
+
+// one leaf put into `leaves`: its bytes, what it is and its line
+static void leaf_added(Names *leaves, const char *text, const CliLeaf *leaf)
+{
+    name_added(leaves, text + leaf->from, leaf->to - leaf->from);
+    leaves->hash = (leaves->hash ^ leaf->is ^ ((unsigned long long)leaf->does << 56u)) * 0x100000001b3ULL;
+    leaves->hash = (leaves->hash ^ leaf->line) * 0x100000001b3ULL;
+}
+
+// The parts that a search takes of the file at `path` have the leaves and the declarations of one read of s_text. The
+// return is how many bytes the search colored for them
+static unsigned long long search_is_whole(const char *path, unsigned long long size, const char *step)
+{
+    static CliLeafParts s_parts;
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = path, .joined = full);
+    const unsigned long long before = cli_leaf_parts_bytes();
+    Names found = {0u, 0ULL};
+    Branched declared = {.path = path};
+    TEST_ASSERT_TRUE_MESSAGE(cli_leaf_parts_begin(&s_parts, path, full, EMBED_NULL, 0ULL), step);
+    s_parts.read.declared = declaration_walked;
+    s_parts.read.declared_context = &declared;
+    while (cli_leaf_parts_next(&s_parts))
+    {
+        for (unsigned int at = 0u; at < s_parts.read.count; at += 1u)
+        {
+            leaf_added(&found, s_parts.read.text, &s_parts.read.leaf[at]);
+        }
+    }
+    TEST_ASSERT_FALSE_MESSAGE(s_parts.refused, step);
+    cli_leaf_parts_end(&s_parts);
+    const unsigned long long colored = cli_leaf_parts_bytes() - before;
+    CliLeafRead read;
+    Names whole = {0u, 0ULL};
+    Branched walk = {.path = path};
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_CALL(cli_symbols_path_internal.leaves_declare, CliSymbolsPathCtx, .path = path,
+                                        .state = "root", .text = s_text, .size = size, .read = &read,
+                                        .each = declaration_walked, .context = &walk),
+                             step);
+    for (unsigned int at = 0u; at < read.count; at += 1u)
+    {
+        leaf_added(&whole, s_text, &read.leaf[at]);
+    }
+    g_platform_guard->buf_release(read.leaf, g_leaves_owner);
+    TEST_ASSERT_GREATER_THAN_UINT_MESSAGE(1000u, whole.count, step);
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(whole.count, found.count, step);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(whole.hash, found.hash, step);
+    TEST_ASSERT_GREATER_THAN_UINT_MESSAGE(100u, walk.count, step);
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(walk.count, declared.count, step);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(walk.hash, declared.hash, step);
+    return colored;
+}
+
+void test_a_search_takes_the_leaves_of_the_walk_and_colors_nothing(void)
+{
+    Opened opened = long_text_opened("build/harness/symbols_long_search", "search.c", 2ULL << 20u, 1);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, search_is_whole("search.c", opened.size, "the walk is over"),
+                                     "the walk is over");
+    // a search that begins in the middle of the walk waits for it
+    const unsigned long long walked_before = cli_long_bytes();
+    tree_forgotten();
+    EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = s_tree);
+    TEST_ASSERT_FALSE(tree_unwalked_within(20000ULL));
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0ULL, search_is_whole("search.c", opened.size, "in the walk"), "in the walk");
+    TEST_ASSERT_GREATER_THAN_UINT64(walked_before, cli_long_bytes());
+    text_closed(&opened);
+    long_waited();
+    tree_forgotten();
+}
+
+void test_a_search_of_an_open_text_colors_the_part_of_the_edit_alone(void)
+{
+    Opened opened = long_text_opened("build/harness/symbols_long_search_edited", "typed.c", 2ULL << 20u, 1);
+    text_edited(&opened, 900ULL, 901ULL, "int typed_here(void);\nint and_here(void);\n", 42ULL);
+    long_waited();
+    const unsigned long long colored = search_is_whole("typed.c", opened.size, "an edit in the middle");
+    TEST_ASSERT_GREATER_THAN_UINT64_MESSAGE(0ULL, colored, "the part of the edit");
+    // a batch at a part of the walk ends with it, and the next part has its leaves
+    TEST_ASSERT_LESS_THAN_UINT64_MESSAGE(3ULL << 16u, colored, "the other parts");
+    text_closed(&opened);
+    long_waited();
+    tree_forgotten();
+}
+
+void test_a_last_line_longer_than_a_read_comes_whole_from_an_open_text(void)
+{
+    Opened opened = long_text_opened("build/harness/symbols_long_search_last", "last.c", 1200000ULL, 1);
+    static char s_line[300100u];
+    VerbaLinea line = {s_line, EMBED_SIZEOF(s_line), 0ULL};
+    mmgr_line_put(&line, "int last(void) { return 0");
+    while (line.at < 300000ULL)
+    {
+        mmgr_line_put(&line, " + 1234567890");
+    }
+    mmgr_line_put(&line, "; }");
+    TEST_ASSERT_TRUE(mmgr_line_ok(&line));
+    text_edited(&opened, text_lines(&opened) - 1ULL, text_lines(&opened) - 1ULL, s_line, line.at);
+    long_waited();
+    // with no walk the search has no parts to go by, and its first read of the line has too little room
+    tree_forgotten();
+    (void)search_is_whole("last.c", opened.size, "the last line");
+    text_closed(&opened);
+    long_waited();
+    tree_forgotten();
 }
 
 void test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing(void)

@@ -29,13 +29,16 @@ runs behind the window, and the branch keeps the declarations and the leaves of 
   and a file past that keeps its declarations alone.
 - **A long file does not delay the others.** A worker walks each file past 1 MiB by itself, and the names in it join
   the tree when it ends. The branch keeps the declarations of such a file, 2097152 of them and 32 MiB of names at most.
-  It does not keep the leaves yet.
 - **A long file gets its color on more than one core.** The worker cuts the file into parts of 64 KiB and colors up to
   16 of them at the same time. The setting `cores-reserved` tells how many cores stay free for you. A part that starts
   inside a long comment can get its color two times, as the worker learns that from the part before it.
 - **A search reads a long file a part at a time.** A part ends between two statements at the top of the file, and thus a
   function and its locals stay together. References and Rename read a file of any size that way, from the disk or from
-  an open text with its edits. They color a long file again for that, because its branch does not keep the leaves yet.
+  an open text with its edits.
+- **A search colors no part that the walk colored.** The walk of a long file puts the leaves of its parts into a file
+  under `leaves` in the folder of tabvla. That file takes about half the bytes of the text, and it goes when tabvla
+  closes. A search waits for a walk that goes on and takes its leaves. A hash of the text tells a part that changed
+  since, and the search colors that part alone.
 - **A search names what it could not read.** That is a file with the name and a function of more than 524,288 leaves, or
   a line of more than 524,288 characters. References names the file, and Rename then writes nothing.
 - **An edit of a long file joins its branch at once.** The walk marks a line about every 64 KiB, with the state of the

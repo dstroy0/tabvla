@@ -2501,6 +2501,7 @@ static CliPagesFollowAnswer pages_follow_lines(CliPaged *one, CliPagesFollowRead
     const unsigned long long most = read->from + CLI_PAGES_FOLLOW_LINES;
     read->size = 0ULL;
     read->lines = 0ULL;
+    read->longer = 0;
     read->ended = whole && (read->from >= total);
     VerbaLinea key = {read->key, EMBED_SIZEOF(read->key), 0ULL};
     mmgr_line_put(&key, one->key);
@@ -2543,7 +2544,8 @@ static CliPagesFollowAnswer pages_follow_lines(CliPaged *one, CliPagesFollowRead
     {
         return CLI_PAGES_FOLLOW_GONE;
     }
-    read->lines = (read->lines != 0ULL) ? read->lines : 1ULL;
+    read->longer = read->lines == 0ULL;
+    read->lines = read->longer ? 1ULL : read->lines;
     read->ended = (read->from + read->lines) >= total;
     return CLI_PAGES_FOLLOW_READ;
 }

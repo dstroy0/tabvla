@@ -38,7 +38,8 @@ typedef struct
 // The leaves of the file go packed at the end of the cell, after its `bytes`. Those are `leaves` bytes for `leaf_count`
 // leaves, 0 where the branch keeps none. The size and the hash tell the text that they are of (symbols_stored.h).
 //
-// A long file has a worker of its own (symbols_long.h). `awaits` is the mark for it, and `awaited` the stamp of the
+// A long file has a worker of its own (symbols_long.h). `awaits` is the mark for it, 2 where a search waits for that
+// file, and `awaited` the stamp of the
 // file at the last mark, 0 for none.
 //
 // `unread` tells why the last walk left the file with no names (SymbolsUnread).

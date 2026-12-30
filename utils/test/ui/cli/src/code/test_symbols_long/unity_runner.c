@@ -7,6 +7,7 @@
 #include "ui/cli/src/code/symbols_effect_walk.h"
 #include "ui/cli/src/code/symbols_branch.h"
 #include "ui/cli/src/code/symbols_long.h"
+#include "ui/cli/src/code/symbols_parts.h"
 #include "ui/cli/src/editor/pages.h"
 
 /*=======External Functions This Runner Calls=====*/
@@ -17,6 +18,9 @@ extern void test_a_part_that_starts_in_a_comment_has_the_right_names_and_costs_n
 extern void test_a_line_longer_than_a_window_hides_no_name_after_it(void);
 extern void test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file(void);
 extern void test_a_folder_let_go_ends_the_walk_of_its_long_file(void);
+extern void test_a_search_takes_the_leaves_of_the_walk_and_colors_nothing(void);
+extern void test_a_search_of_an_open_text_colors_the_part_of_the_edit_alone(void);
+extern void test_a_last_line_longer_than_a_read_comes_whole_from_an_open_text(void);
 extern void test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing(void);
 extern void test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again(void);
 extern void test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file(void);
@@ -104,6 +108,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_folder_let_go_ends_the_walk_of_its_long_file");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_search_takes_the_leaves_of_the_walk_and_colors_nothing");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_search_of_an_open_text_colors_the_part_of_the_edit_alone");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_last_line_longer_than_a_read_comes_whole_from_an_open_text");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again");
@@ -126,19 +136,22 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/code/test_symbols_long/test_symbols_long.c");
-  run_test(test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text, "test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text", 150);
-  run_test(test_a_part_that_starts_in_a_comment_has_the_right_names_and_costs_no_second_walk, "test_a_part_that_starts_in_a_comment_has_the_right_names_and_costs_no_second_walk", 179);
-  run_test(test_a_line_longer_than_a_window_hides_no_name_after_it, "test_a_line_longer_than_a_window_hides_no_name_after_it", 202);
-  run_test(test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file, "test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file", 229);
-  run_test(test_a_folder_let_go_ends_the_walk_of_its_long_file, "test_a_folder_let_go_ends_the_walk_of_its_long_file", 254);
-  run_test(test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing, "test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing", 470);
-  run_test(test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again, "test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again", 532);
-  run_test(test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file, "test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file", 554);
-  run_test(test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds, "test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds", 580);
-  run_test(test_the_worker_colors_each_byte_of_a_long_file_one_time, "test_the_worker_colors_each_byte_of_a_long_file_one_time", 609);
-  run_test(test_the_walk_tells_of_a_short_file_that_it_cannot_read_and_of_its_return, "test_the_walk_tells_of_a_short_file_that_it_cannot_read_and_of_its_return", 718);
-  run_test(test_the_walk_tells_of_a_long_file_that_it_cannot_read_and_of_its_return, "test_the_walk_tells_of_a_long_file_that_it_cannot_read_and_of_its_return", 723);
-  run_test(test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch, "test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch", 728);
+  run_test(test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text, "test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text", 151);
+  run_test(test_a_part_that_starts_in_a_comment_has_the_right_names_and_costs_no_second_walk, "test_a_part_that_starts_in_a_comment_has_the_right_names_and_costs_no_second_walk", 180);
+  run_test(test_a_line_longer_than_a_window_hides_no_name_after_it, "test_a_line_longer_than_a_window_hides_no_name_after_it", 203);
+  run_test(test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file, "test_a_save_in_the_middle_of_a_walk_leaves_the_names_of_the_new_file", 230);
+  run_test(test_a_folder_let_go_ends_the_walk_of_its_long_file, "test_a_folder_let_go_ends_the_walk_of_its_long_file", 255);
+  run_test(test_a_search_takes_the_leaves_of_the_walk_and_colors_nothing, "test_a_search_takes_the_leaves_of_the_walk_and_colors_nothing", 523);
+  run_test(test_a_search_of_an_open_text_colors_the_part_of_the_edit_alone, "test_a_search_of_an_open_text_colors_the_part_of_the_edit_alone", 540);
+  run_test(test_a_last_line_longer_than_a_read_comes_whole_from_an_open_text, "test_a_last_line_longer_than_a_read_comes_whole_from_an_open_text", 554);
+  run_test(test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing, "test_the_branch_of_an_open_text_follows_each_edit_and_a_save_walks_nothing", 576);
+  run_test(test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again, "test_a_text_saved_at_once_after_its_edit_has_a_branch_that_no_walk_makes_again", 638);
+  run_test(test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file, "test_a_text_closed_with_no_save_gives_its_branch_back_to_the_file", 660);
+  run_test(test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds, "test_the_branch_of_an_open_text_gets_the_lines_that_another_program_adds", 686);
+  run_test(test_the_worker_colors_each_byte_of_a_long_file_one_time, "test_the_worker_colors_each_byte_of_a_long_file_one_time", 715);
+  run_test(test_the_walk_tells_of_a_short_file_that_it_cannot_read_and_of_its_return, "test_the_walk_tells_of_a_short_file_that_it_cannot_read_and_of_its_return", 824);
+  run_test(test_the_walk_tells_of_a_long_file_that_it_cannot_read_and_of_its_return, "test_the_walk_tells_of_a_long_file_that_it_cannot_read_and_of_its_return", 829);
+  run_test(test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch, "test_edits_and_a_save_in_the_middle_of_the_first_walk_reach_the_branch", 834);
 
   return UNITY_END();
 }

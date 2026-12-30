@@ -131,7 +131,7 @@ static void offered(const DeclaredCfg *args)
 // a leaf of the line from `from` to `to`, what it is
 static void leaf_put(unsigned long long from, unsigned long long to, unsigned long long is)
 {
-    s_leaves[s_leaf_count] = (CliLeaf){from, to, is, 0u, 0u, 0u, 0u};
+    s_leaves[s_leaf_count] = (CliLeaf){.from = from, .to = to, .is = is};
     s_leaf_count += 1u;
 }
 

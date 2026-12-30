@@ -77,7 +77,7 @@ typedef enum
 // One read of whole lines from `from` to before `to`, each with its line end, into the `capacity` bytes at `text`. It
 // stops once it has `enough` bytes. `lines` of them are `size` bytes, and `ended` is 1 where the text ends with them.
 //
-// A line past the capacity gives one line of no bytes. The key of the text goes into `key`
+// A line past the capacity gives one line of no bytes, and `longer` is then 1. The key of the text goes into `key`
 typedef struct
 {
     unsigned long long serial;
@@ -89,6 +89,7 @@ typedef struct
     unsigned long long size;
     unsigned long long lines;
     int ended;
+    int longer;
     char key[NAME_MAX_LEN];
 } CliPagesFollowRead;
 

@@ -287,16 +287,18 @@ int cli_tree_goes_on(unsigned long long generation)
 unsigned int cli_tree_awaiting(unsigned long long *generation_out)
 {
     *generation_out = EMBED_ATOMIC_LOAD(&s_generation);
+    unsigned int first = BRANCHES_MAX;
     for (unsigned int at = 0u; at < s_cli_branch_count; at += 1u)
     {
         CliTreeBranch branch;
         EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = at, .branch_out = &branch);
-        if (branch.used && branch.awaits)
+        if (branch.used && (branch.awaits == 2))
         {
             return at;
         }
+        first = (branch.used && branch.awaits && (first == BRANCHES_MAX)) ? at : first;
     }
-    return BRANCHES_MAX;
+    return first;
 }
 
 int cli_tree_walk_joined(const char *path, unsigned long long written, const void *walk)
@@ -548,7 +550,7 @@ static int cli_branch_walk(const SymbolsCtx *args)
         const char *const id = (languages == cli_languages_generation()) ? grammar.id : EMBED_NULL;
         CliLeavesPack pack;
         EMBED_CALL(cli_leaves_pack_begun, CliLeavesPackCtx, .pack = &pack, .text = text, .size = read,
-                   .packed = args->walk->packed);
+                   .packed = args->walk->packed, .room = CLI_LEAVES_PACKED);
         EMBED_CALL(cli_symbols_path_read_languages_internal.declared_in, CliSymbolsPathReadLanguagesCtx, .path = path,
                    .text = text, .size = read, .each = cli_leaf_declare, .context = args->walk, .pack = &pack,
                    .id = id);

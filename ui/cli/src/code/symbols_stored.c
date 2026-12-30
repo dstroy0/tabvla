@@ -4,9 +4,9 @@
 // the low ones first. A byte that is in no leaf takes one byte, and those are the ends of the lines. The leaves of C
 // source take 2 bytes each, against the 32 of a CliLeaf.
 //
-// A class is what a leaf is, but not where. That is its roles, how tightly it binds, the base of its digits and what it
-// does. A source has under a hundred. The table of them grows and never changes an entry. Thus a class means the same
-// in each branch
+// A class is what a leaf is, but not where. That is its roles, how tightly it binds, the base of its digits, what it
+// does and the type that it declares. A source has under a hundred. The table of them grows and never changes an entry.
+// Thus a class means the same in each branch
 #include "symbols_stored.h"
 #include "../editor/highlight_internal.h"
 #include "../plugins/plugins_generation.h"
@@ -27,6 +27,68 @@
 static CliLeaf s_class[CLI_LEAF_CLASSES];
 static embed_atomic_u32 s_classes;
 
+// the texts of the types found, `s_types` of them. A job of the tree writes a text before the count, as for a class
+static char s_type[CLI_LEAF_TYPES][CLI_LEAF_TYPE_BYTES];
+static embed_atomic_u32 s_types;
+
+// one type that a job of the tree adds, and its number, CLI_LEAF_TYPE_NONE where the table is full
+typedef struct
+{
+    const char *text;
+    unsigned int number;
+} CliLeafTyped;
+
+static unsigned int cli_leaf_type_found(const char *type)
+{
+    const unsigned int count = EMBED_ATOMIC_LOAD(&s_types);
+    unsigned int at = 0u;
+    while ((at < count) && !cellul.eq(&(CatenaFinitaCfg){.src = s_type[at], .other = type, .cap = CLI_LEAF_TYPE_BYTES}))
+    {
+        at += 1u;
+    }
+    return (at < count) ? (at + 1u) : 0u;
+}
+
+static void cli_leaf_type_job(void *context)
+{
+    // Explicit cast reads the context as the type that the job adds
+    CliLeafTyped *const one = (CliLeafTyped *)context;
+    // another lane can add it after this one looked
+    one->number = cli_leaf_type_found(one->text);
+    const unsigned int count = EMBED_ATOMIC_LOAD(&s_types);
+    if (one->number != 0u)
+    {
+        return;
+    }
+    if (count == CLI_LEAF_TYPES)
+    {
+        one->number = CLI_LEAF_TYPE_NONE;
+        return;
+    }
+    (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_type[count], .src = one->text, .cap = CLI_LEAF_TYPE_BYTES});
+    EMBED_ATOMIC_STORE(&s_types, count + 1u);
+    one->number = count + 1u;
+}
+
+unsigned int cli_leaf_type_placed(const char *type)
+{
+    if (cellul.len(&(CatenaFinitaCfg){.src = type, .cap = CLI_LEAF_TYPE_BYTES}) >= CLI_LEAF_TYPE_BYTES)
+    {
+        return CLI_LEAF_TYPE_NONE;
+    }
+    CliLeafTyped one = {type, cli_leaf_type_found(type)};
+    if (one.number == 0u)
+    {
+        cli_tree_run(cli_leaf_type_job, &one);
+    }
+    return one.number;
+}
+
+const char *cli_leaf_type_text(unsigned int type)
+{
+    return ((type != 0u) && (type != CLI_LEAF_TYPE_NONE)) ? s_type[type - 1u] : EMBED_NULL;
+}
+
 // one leaf whose class a job of the tree adds, and its place, CLI_LEAF_CLASSES where the table is full
 typedef struct
 {
@@ -38,7 +100,7 @@ typedef struct
 EMBED_INLINE int cli_leaf_class_is(const CliLeaf *leaf, unsigned int at)
 {
     return (s_class[at].is == leaf->is) && (s_class[at].binds == leaf->binds) && (s_class[at].base == leaf->base) &&
-           (s_class[at].does == leaf->does);
+           (s_class[at].does == leaf->does) && (s_class[at].type == leaf->type);
 }
 
 EMBED_INLINE unsigned int cli_leaf_class_found(const CliLeaf *leaf)
@@ -63,8 +125,11 @@ static void cli_leaf_class_job(void *context)
     {
         return;
     }
-    s_class[count] =
-        (CliLeaf){.is = one->leaf->is, .binds = one->leaf->binds, .base = one->leaf->base, .does = one->leaf->does};
+    s_class[count] = (CliLeaf){.is = one->leaf->is,
+                               .binds = one->leaf->binds,
+                               .base = one->leaf->base,
+                               .does = one->leaf->does,
+                               .type = one->leaf->type};
     EMBED_ATOMIC_STORE(&s_classes, count + 1u);
     one->place = count;
 }
@@ -95,6 +160,7 @@ void cli_leaves_pack_begun(const CliLeavesPackCtx *args)
     pack->text = args->text;
     pack->size = args->size;
     pack->packed = args->packed;
+    pack->room = args->room;
     pack->bytes = 0u;
     pack->count = 0u;
     pack->byte = 0ULL;
@@ -107,7 +173,7 @@ static void cli_leaves_pack_gap(CliLeavesPack *pack, unsigned long long to)
 {
     while ((pack->byte < to) && !pack->refused)
     {
-        if (pack->bytes == CLI_LEAVES_PACKED)
+        if (pack->bytes == pack->room)
         {
             pack->refused = 1;
             return;
@@ -136,8 +202,8 @@ static void cli_leaves_pack_leaf(CliLeavesPack *pack, const CliLeaf *leaf)
         place = one.place;
     }
     // a leaf that starts before the end of the last has no place in a row of lengths
-    if ((place == CLI_LEAF_CLASSES) || (leaf->from != pack->byte) ||
-        ((CLI_LEAVES_PACKED - pack->bytes) < CLI_LEAF_BYTES))
+    if ((place == CLI_LEAF_CLASSES) || (leaf->type == CLI_LEAF_TYPE_NONE) || (leaf->from != pack->byte) ||
+        ((pack->room - pack->bytes) < CLI_LEAF_BYTES))
     {
         pack->refused = 1;
         return;
@@ -182,10 +248,9 @@ int cli_leaves_pack_ended(CliLeavesPack *pack)
     return !pack->refused;
 }
 
-// the leaves of `bytes` packed bytes into the cell of `read`, which has room for `count` of them
-static void cli_leaves_unpacked(const unsigned char *packed, unsigned int bytes, CliLeafRead *read)
+void cli_leaves_unpacked(const unsigned char *packed, unsigned int bytes, CliLeafRead *read)
 {
-    unsigned long long byte = 0ULL;
+    unsigned long long byte = read->base;
     unsigned int at = 0u;
     while (at < bytes)
     {
@@ -211,13 +276,15 @@ static void cli_leaves_unpacked(const unsigned char *packed, unsigned int bytes,
         leaf->to = byte;
         leaf->line = read->lines;
         read->count += 1u;
+        if ((leaf->type != 0u) && (read->declared != EMBED_NULL))
+        {
+            EMBED_CALL(read->declared, DeclaredCfg, .context = read->declared_context, .name = read->text + leaf->from,
+                       .length = leaf->to - leaf->from, .type = cli_leaf_type_text(leaf->type), .line = leaf->line);
+        }
     }
-    // a last line with no end is a line too
-    read->lines += ((read->size != 0ULL) && (read->text[read->size - 1ULL] != 0x0a)) ? 1u : 0u;
 }
 
-// whether a line of the text is longer than the colorer reads. A text that is no longer has no such line
-static int cli_leaves_cut(const char *text, unsigned long long size)
+int cli_leaves_cut(const char *text, unsigned long long size)
 {
     unsigned long long at = 0ULL;
     int cut = 0;
@@ -248,8 +315,15 @@ int cli_leaves_stored(const CliLeavesStoredCtx *args)
     const int found = (leaf != EMBED_NULL) && cli_tree_leaves_read(&kept);
     if (found)
     {
-        *args->read = (CliLeafRead){.text = args->text, .leaf = leaf, .capacity = kept.count + 1u, .size = args->size};
+        *args->read = (CliLeafRead){.text = args->text,
+                                    .leaf = leaf,
+                                    .capacity = kept.count + 1u,
+                                    .size = args->size,
+                                    .declared = args->each,
+                                    .declared_context = args->context};
         cli_leaves_unpacked(kept.packed, kept.bytes, args->read);
+        // a last line with no end is a line too
+        args->read->lines += ((args->size != 0ULL) && (args->text[args->size - 1ULL] != 0x0a)) ? 1u : 0u;
         args->read->cut = cli_leaves_cut(args->text, args->size);
     }
     else

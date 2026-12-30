@@ -137,6 +137,7 @@ static void cli_leaf_get(const SymbolsLeavesCtx *args)
     args->leaf->binds = 0u;
     args->leaf->base = 10u;
     args->leaf->does = 0u;
+    args->leaf->type = 0u;
     int operating = 0;
     const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = args->name, .cap = POOL_BYTES});
     if (length == 0ULL)
@@ -204,6 +205,14 @@ static void cli_leaf_get(const SymbolsLeavesCtx *args)
         from = to + 1ULL;
     }
     args->leaf->is = is;
+    const char *const type = ((is & CLI_LEAF_DECLARES) != 0u)
+                                 ? EMBED_CALL(cli_symbols_name_internal.declares, CliSymbolsNameCtx, .name = args->name)
+                                 : EMBED_NULL;
+    if ((type != EMBED_NULL) && (type[0] != '\0'))
+    {
+        // a number of a type is at most CLI_LEAF_TYPE_NONE
+        args->leaf->type = (unsigned char)cli_leaf_type_placed(type);
+    }
 }
 
 unsigned int symbols_name_roles(const SymbolsQueryCfg *args)
@@ -263,6 +272,18 @@ EMBED_INLINE int cli_leaves_alloc(const SymbolsLeavesCtx *args)
     return 1;
 }
 
+int cli_leaves_room(CliLeafRead *read, unsigned int count)
+{
+    while ((read->capacity - read->count) < count)
+    {
+        if (!EMBED_CALL(cli_leaves_alloc, SymbolsLeavesCtx, .read = read))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 // What a leaf of the name at the place `name` among the names of the line's grammar is, into `leaf`, its bytes and its
 // line left alone. The read keeps the answer for the next leaf of that name
 EMBED_INLINE void cli_leaf_named(const CliLeavesEachCfg *args, unsigned int name, CliLeaf *leaf)
@@ -284,6 +305,7 @@ EMBED_INLINE void cli_leaf_named(const CliLeavesEachCfg *args, unsigned int name
     leaf->binds = one->binds;
     leaf->base = one->base;
     leaf->does = one->does;
+    leaf->type = one->type;
 }
 
 // One line's leaves saved after those before, each at its bytes in the text, and a mark for a leaf of no bytes. The
@@ -349,10 +371,10 @@ void cli_symbols_leaves_line(const CliLeavesEachCfg *args)
 // the leaves of a whole text from its branch of the tree, where the branch keeps those of this very text
 EMBED_INLINE int cli_leaves_of_branch(const CliSymbolsPathCtx *args)
 {
-    return (args->path != EMBED_NULL) && (args->each == EMBED_NULL) &&
+    return (args->path != EMBED_NULL) &&
            cellul.eq(&(CatenaFinitaCfg){.src = args->state, .other = "root", .cap = POOL_BYTES}) &&
            EMBED_CALL(cli_leaves_stored, CliLeavesStoredCtx, .path = args->path, .text = args->text, .size = args->size,
-                      .read = args->read);
+                      .read = args->read, .each = args->each, .context = args->context);
 }
 
 int cli_symbols_leaves_save(const CliSymbolsPathCtx *args)

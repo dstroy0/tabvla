@@ -8,6 +8,7 @@
 #include "platform/platform.h"
 #include "symbols_branch.h"
 #include "symbols_internal.h"
+#include "symbols_stored.h"
 
 // the most lanes of a round, and the places of their ring, a power of two
 #define CLI_LONG_LANES 8u
@@ -47,6 +48,15 @@ static CliTreeWalk *cli_long_part_cells(void)
     return cells;
 }
 
+// The room for the packed leaves of `size` bytes: two a byte, as a leaf of one byte takes its class and its length. The
+// last leaf needs the most that a leaf can take
+static unsigned int cli_long_part_room(unsigned long long size)
+{
+    const unsigned long long room = (2ULL * size) + 16ULL;
+    // the value is at most CLI_LEAVES_PACKED
+    return (room < CLI_LEAVES_PACKED) ? (unsigned int)room : CLI_LEAVES_PACKED;
+}
+
 // each part that no lane took colored, up to the last
 static void cli_long_parts_taken(void)
 {
@@ -67,10 +77,20 @@ static void cli_long_parts_taken(void)
         }
         (void)cellul.copy(&(CatenaFinitaCfg){.dst = part->left, .src = part->entered, .cap = CLI_SYMBOLS_STATE});
         part->colored = 1;
+        const unsigned int room = cli_long_part_room(part->size);
+        part->packed = g_platform_guard->temporary_buf_alloc(room, g_code_owner);
+        // the hash goes first, as in the walk of a short file
+        part->leaves.hash = EMBED_CALL(cli_leaves_hash, CliLeavesTextCtx, .text = part->text, .size = part->size);
+        CliLeavesPack pack;
+        EMBED_CALL(cli_leaves_pack_begun, CliLeavesPackCtx, .pack = &pack, .text = part->text, .size = part->size,
+                   .packed = part->packed, .room = room);
         EMBED_CALL(cli_symbols_path_read_languages_internal.declared_in, CliSymbolsPathReadLanguagesCtx,
                    .path = part->path, .text = part->text, .size = part->size, .each = cli_leaf_declare,
                    .context = part->cells, .state = part->left, .line = &part->lines, .more = !part->ended,
-                   .colored = &part->colored);
+                   .colored = &part->colored, .pack = &pack);
+        const int packed = cli_leaves_pack_ended(&pack) && part->colored;
+        part->leaves.bytes = packed ? pack.bytes : 0u;
+        part->leaves.count = packed ? pack.count : 0u;
     }
 }
 
@@ -126,5 +146,7 @@ void cli_long_lanes_released(CliLongPart *part, unsigned int count)
             EMBED_CALL(cli_symbols_walk_released, SymbolsCtx, .walk = part[at].cells);
         }
         part[at].cells = EMBED_NULL;
+        g_platform_guard->buf_release(part[at].packed, g_code_owner);
+        part[at].packed = EMBED_NULL;
     }
 }
