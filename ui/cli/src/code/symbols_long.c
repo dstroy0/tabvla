@@ -5,8 +5,15 @@
 // The mark of a file is in its branch, and thus the tree is the queue. It has a place for each file that it can name,
 // and no caller waits for room. The worker takes the next marked branch until none has a mark.
 //
-// It walks a file once, a part at a time, and keeps the marks of the parts (symbols_long_marks.h). Between some parts
-// it lets its pass of the pool go. It also asks the tree whether the walk is still due.
+// It walks a file once, some parts at the same time (symbols_long_lanes.h), and keeps their marks
+// (symbols_long_marks.h). Between some parts it lets its pass of the pool go. It also asks the tree whether the walk
+// is still due.
+//
+// The state that a part starts in comes from the part before it. The lanes start each part after the first in the
+// state `root`, which code mostly has at the end of a line. The worker joins the parts in their order. It takes one
+// alone where the part before it ended in that state, and else it colors the part again. One such miss ends the round,
+// and the next round has one part. A round then doubles for as long as no part misses
+//
 //
 // An open text of the file lists its edits (pages_follow.h). The worker takes the list, moves the marks and the
 // declarations after each edit, and walks the parts of the edits alone. It reads their lines from the text. A save
@@ -16,6 +23,7 @@
 #include "platform/platform.h"
 #include "../editor/pages.h"
 #include "symbols_branch.h"
+#include "symbols_long_lanes.h"
 #include "symbols_long_marks.h"
 
 // the long files whose marks stay between two walks
@@ -73,8 +81,11 @@ typedef struct
 // file has the `read_size` bytes from the byte `read_at`, and `read_ends` is 1 where the file ends with them. `starts`
 // is the index of the file as the walk goes, and the open of the file takes it.
 //
-// Then its cells, its marks, the last news of a text, and its pass of the pool. `due` is 0 where a job found no walk
-// to go on with. `why` tells what a walk with no end did not get
+// Then its cells, its marks, and the parts of the round that goes on. `round` is the most parts of the next round, 0
+// for one a lane. `asked` counts the parts since the worker asked whether the walk is due.
+//
+// Last, the news of a text, and its pass of the pool. `due` is 0 where a job found no walk to go on with. `why` tells
+// what a walk with no end did not get
 typedef struct
 {
     char path[PATH_MAX_LEN];
@@ -90,6 +101,9 @@ typedef struct
     FilePageStarts starts;
     CliTreeWalk *cells;
     CliLongMarks marks;
+    CliLongPart part[CLI_LONG_ROUND];
+    unsigned int round;
+    unsigned int asked;
     CliPagesNews news;
     PlatformPoolPass pass;
     int due;
@@ -474,6 +488,16 @@ static void cli_long_attached(CliLongWalk *walk)
     }
 }
 
+// `put` is 1 where a part joined the walk. The walk else gets the reason, and a file of a language with no names has
+// none to miss
+static int cli_long_put(CliLongWalk *walk, int put)
+{
+    const int missed = !put && EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx,
+                                          .path = walk->path);
+    walk->why = missed ? SYMBOLS_UNREAD_ROOM : walk->why;
+    return put;
+}
+
 // The `size` bytes of whole lines at `text` colored as the part of the mark `at`, or as the
 // start of it. The text ends with them where `ended` is 1. 1, or 0 where the grammar or the cells refused them
 static int cli_long_colored(CliLongWalk *walk, unsigned int at, const char *text, unsigned long long size, int ended)
@@ -491,14 +515,10 @@ static int cli_long_colored(CliLongWalk *walk, unsigned int at, const char *text
                .text = text, .size = size, .each = cli_leaf_declare, .context = cells, .state = state, .line = &line,
                .more = !ended, .colored = &colored);
     (void)EMBED_ATOMIC_ADD_64(&s_long_bytes, size);
+    walk->asked += 1u;
     const unsigned int to = ended ? 0xffffffffu : line;
-    const int put = colored && cli_long_declared_joined(cells, before, from, to) &&
-                    cli_long_marks_walked(&walk->marks, at, to, ended, state, size);
-    // a file of a language with no names has none to miss
-    const int missed = !put && EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx,
-                                          .path = walk->path);
-    walk->why = missed ? SYMBOLS_UNREAD_ROOM : walk->why;
-    return put;
+    return cli_long_put(walk, colored && cli_long_declared_joined(cells, before, from, to) &&
+                                  cli_long_marks_walked(&walk->marks, at, to, ended, state, size));
 }
 
 // The lines of the mark `at` up to the line `to`, with no color for them. That is one line longer than a read, or none
@@ -534,6 +554,84 @@ static void cli_long_file_passed(CliLongWalk *walk, unsigned long long size)
     walk->from += size;
 }
 
+// The colored part `part` joined to `walk` as the start of the part of the mark `at`, with its lines in the index of
+// the file. 1, or 0 where the cells refused it
+static int cli_long_part_joined(CliLongWalk *walk, unsigned int at, const CliLongPart *part)
+{
+    CliTreeWalk *const cells = walk->cells;
+    const unsigned int before = cells->read_count;
+    const unsigned int from = walk->marks.mark[at].line;
+    const unsigned int to = part->ended ? 0xffffffffu : (from + part->lines);
+    const CliTreeWalk *const read = part->cells;
+    for (unsigned int one = 0u; part->colored && (one < read->read_count); one += 1u)
+    {
+        const CliDeclaration *const declared = &read->read_symbols[one];
+        EMBED_CALL(cli_leaf_declare, DeclaredCfg, .context = cells, .name = read->read_text + declared->name,
+                   .length = declared->length, .type = read->read_text + declared->type, .line = from + declared->line);
+    }
+    cli_long_file_passed(walk, part->size);
+    return cli_long_put(walk, part->colored && cli_long_declared_joined(cells, before, from, to) &&
+                                  cli_long_marks_walked(&walk->marks, at, to, part->ended, part->left, part->size));
+}
+
+// The parts of the next round, from the `rest` bytes at `text` and the state of the mark `at`. The return is their
+// count, 0 where no line ends in the bytes. A mark in another state than `root` gives one part. The start of a next
+// part would there be a wrong guess
+static unsigned int cli_long_round_cut(CliLongWalk *walk, unsigned int at, const char *text, unsigned long long rest)
+{
+    const char *const state = walk->marks.states + walk->marks.mark[at].state;
+    const int root = cellul.eq(&(CatenaFinitaCfg){.src = state, .other = "root", .cap = CLI_SYMBOLS_STATE});
+    const unsigned int most = !root ? 1u : ((walk->round != 0u) ? walk->round : cli_long_lanes());
+    unsigned int count = 0u;
+    unsigned long long used = 0ULL;
+    // the last bytes of a read that is not the end of the file belong to the next read
+    while ((count < most) &&
+           ((count == 0u) || (walk->read_ends ? (used < rest) : ((rest - used) >= (2ULL * CLI_LONG_PART)))))
+    {
+        const unsigned long long cut = cli_long_cut(text + used, rest - used, walk->read_ends);
+        if (cut == 0ULL)
+        {
+            break;
+        }
+        CliLongPart *const part = &walk->part[count];
+        part->path = walk->path;
+        part->text = text + used;
+        part->size = cut;
+        part->ended = walk->read_ends && (cut == (rest - used)) && (text[used + cut - 1ULL] != '\n');
+        part->cells = EMBED_NULL;
+        (void)cellul.copy(
+            &(CatenaFinitaCfg){.dst = part->entered, .src = (count == 0u) ? state : "root", .cap = CLI_SYMBOLS_STATE});
+        used += cut;
+        count += 1u;
+    }
+    return count;
+}
+
+// The `count` parts of the round colored, and joined up to the first that started in another state than the part before
+// it left. 1, or 0 where the grammar or the cells refused one
+static int cli_long_round_walked(CliLongWalk *walk, unsigned int count)
+{
+    cli_long_lanes_colored(walk->part, count);
+    int joined = 1;
+    int missed = 0;
+    for (unsigned int one = 0u; one < count; one += 1u)
+    {
+        const CliLongPart *const part = &walk->part[one];
+        (void)EMBED_ATOMIC_ADD_64(&s_long_bytes, part->size);
+        const unsigned int at = cli_long_marks_due(&walk->marks);
+        missed =
+            missed || (joined && !cellul.eq(&(CatenaFinitaCfg){.src = walk->marks.states + walk->marks.mark[at].state,
+                                                               .other = part->entered,
+                                                               .cap = CLI_SYMBOLS_STATE}));
+        joined = (joined && !missed) ? cli_long_part_joined(walk, at, part) : joined;
+    }
+    walk->asked += count;
+    // a round of the most parts stays one, and a round after a miss is of one part and doubles again
+    walk->round = missed ? 1u : ((count > (CLI_LONG_ROUND / 2u)) ? CLI_LONG_ROUND : (2u * count));
+    cli_long_lanes_released(walk->part, count);
+    return joined;
+}
+
 // The start of the part of the last mark walked from the file. A line longer than a read has no declaration that a
 // reader could show. The walk passes over it, and the next line starts in the state that it started in
 static int cli_long_file_walked(CliLongWalk *walk, unsigned int at)
@@ -550,12 +648,12 @@ static int cli_long_file_walked(CliLongWalk *walk, unsigned int at)
     }
     // the code reads the file's bytes as its text
     const char *const text = (const char *)walk->cells->file_bytes + (walk->from - walk->read_at);
-    const unsigned long long cut = cli_long_cut(text, rest, walk->read_ends);
-    if (cut != 0ULL)
+    const unsigned int count = cli_long_round_cut(walk, at, text, rest);
+    if (count != 0u)
     {
-        cli_long_file_passed(walk, cut);
-        return cli_long_colored(walk, at, text, cut, walk->read_ends && (cut == rest) && (text[cut - 1ULL] != '\n'));
+        return cli_long_round_walked(walk, count);
     }
+    walk->asked += 1u;
     const unsigned char *newline = EMBED_NULL;
     while (newline == EMBED_NULL)
     {
@@ -619,7 +717,7 @@ static int cli_long_text_walked(CliLongWalk *walk, unsigned int at)
 // and -1 where the pool refused a pass
 static int cli_long_parts_walked(CliLongWalk *walk)
 {
-    unsigned int asked = 0u;
+    walk->asked = 0u;
     for (;;)
     {
         if ((walk->serial == 0ULL) && (EMBED_ATOMIC_LOAD(&s_long_news) != 0u))
@@ -636,9 +734,9 @@ static int cli_long_parts_walked(CliLongWalk *walk)
         {
             return walked;
         }
-        asked += 1u;
-        if ((asked % CLI_LONG_ASKS) == 0u)
+        if (walk->asked >= CLI_LONG_ASKS)
         {
+            walk->asked = 0u;
             platform_pool_pass_left(&walk->pass);
             if (!platform_pool_pass_entered(&walk->pass))
             {
@@ -848,6 +946,7 @@ static int cli_long_marked_walked(CliLongWalk *walk)
     walk->read_at = 0ULL;
     walk->read_size = 0ULL;
     walk->read_ends = 0;
+    walk->round = 0u;
     walk->cells = EMBED_NULL;
     walk->marks = (CliLongMarks){0};
     // a walk with no room for the index goes on, and the open of the file then reads it

@@ -110,6 +110,9 @@ static void walked(void)
     long_waited();
 }
 
+// 1 where functions_put puts no comment, as in most code. Each part of such a text starts in the state `root`
+static int s_code;
+
 // Functions with comments of many lines between them, `bytes` of text at least. Most of the text is comment. Thus the
 // windows end in one, and a window that lost the state of the grammar would declare the names in it
 static void functions_put(VerbaLinea *line, unsigned int *next, unsigned long long bytes)
@@ -123,6 +126,10 @@ static void functions_put(VerbaLinea *line, unsigned int *next, unsigned long lo
             mmgr_line_decimal(line, *next, 6u);
             mmgr_line_put(line, "(int n)\n{\n    return n;\n}\n");
             *next += 1u;
+        }
+        if (s_code)
+        {
+            continue;
         }
         mmgr_line_put(line, "/*\n");
         for (unsigned int one = 0u; one < 60u; one += 1u)
@@ -166,6 +173,29 @@ void test_a_long_file_has_the_declarations_of_one_read_of_its_whole_text(void)
                      .max = 1u, .each = declaration_found, .context = &found);
     TEST_ASSERT_EQUAL_UINT(1u, found.count);
     TEST_ASSERT_EQUAL_UINT(lines, found.line);
+    tree_forgotten();
+}
+
+void test_a_part_that_starts_in_a_comment_has_the_right_names_and_costs_no_second_walk(void)
+{
+    tree_made("build/harness/symbols_long_comments");
+    VerbaLinea line = {s_text, EMBED_SIZEOF(s_text), 0ULL};
+    unsigned int next = 0u;
+    functions_put(&line, &next, 5ULL << 20u);
+    const unsigned long long size = line.at;
+    TEST_ASSERT_TRUE(mmgr_line_ok(&line));
+    written("comments.c", size);
+    const unsigned long long before = cli_long_bytes();
+    walked();
+    const unsigned long long colored = cli_long_bytes() - before;
+    const Names whole = names_whole("comments.c", size);
+    const Names stored = names_stored("comments.c");
+    TEST_ASSERT_EQUAL_UINT(next, whole.count);
+    TEST_ASSERT_EQUAL_UINT(whole.count, stored.count);
+    TEST_ASSERT_EQUAL_UINT64(whole.hash, stored.hash);
+    // the lanes guess the state of a part, and the parts after a wrong guess get their color again
+    TEST_ASSERT_GREATER_OR_EQUAL_UINT64(size, colored);
+    TEST_ASSERT_LESS_THAN_UINT64(2ULL * size, colored);
     tree_forgotten();
 }
 
@@ -580,7 +610,9 @@ void test_the_worker_colors_each_byte_of_a_long_file_one_time(void)
 {
     static const char *const s_paths[1] = {"once.c"};
     const unsigned long long none = cli_long_bytes();
+    s_code = 1;
     Opened opened = long_text_opened("build/harness/symbols_long_once", "once.c", 2ULL << 20u, 1);
+    s_code = 0;
     TEST_ASSERT_EQUAL_UINT64_MESSAGE(opened.size, cli_long_bytes() - none, "the first walk");
     // a line at a time, for more times than the worker waits for one text, with the watch before the text and after it
     for (unsigned int step = 0u; step < 60u; step += 1u)
