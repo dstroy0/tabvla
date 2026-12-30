@@ -18,22 +18,22 @@ on:
   push:
     branches: [main]
     paths:
-      - "ui/**"
-      - "includes/**"
+      - "src/**"
+      - "include/**"
+      - "share/**"
+      - "scripts/**"
       - "deps/**"
-      - "utils/test/**"
+      - "test/**"
       - ".github/workflows/build.yml"
-      - "!ui/**/*.md"
-      - "!includes/**/*.md"
   pull_request:
     paths:
-      - "ui/**"
-      - "includes/**"
+      - "src/**"
+      - "include/**"
+      - "share/**"
+      - "scripts/**"
       - "deps/**"
-      - "utils/test/**"
+      - "test/**"
       - ".github/workflows/build.yml"
-      - "!ui/**/*.md"
-      - "!includes/**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -82,16 +82,16 @@ jobs:
       # on a runner with none
       - name: The suites' services
         if: runner.os == 'Linux'
-        run: python utils/test/harness.py services up
+        run: python test/harness.py services up
 
       - name: The messages of each program
-        run: python utils/test/harness.py source messages
+        run: python test/harness.py source messages
 
       - name: The command line's checks
-        run: python utils/test/harness.py cli test --own
+        run: python test/harness.py cli test --own
 
       - name: The install bundle, installed and removed
-        run: python utils/test/harness.py package --check
+        run: python test/harness.py package --check
 
   window:
     strategy:
@@ -129,16 +129,16 @@ jobs:
           echo "CC=/usr/bin/clang" >> "$GITHUB_ENV"
 
       - name: The window's build
-        run: bash ui/cli/build.sh window
+        run: bash scripts/build.sh window
 
       # each system builds its own sources of the platform, and so each one reads the archives that it builds
       - name: No source of includes calls a program
-        run: python utils/test/harness.py source reaches
+        run: python test/harness.py source reaches
 
       - name: The window's checks
         if: runner.os == 'Linux'
-        run: xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' python utils/test/harness.py window check
+        run: xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' python test/harness.py window check
 
       - name: The window's checks
         if: runner.os != 'Linux'
-        run: python utils/test/harness.py window check
+        run: python test/harness.py window check

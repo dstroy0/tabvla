@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 """The path of a toolchain's program as this tree's imp finds it, for the scripts under utils/.
 
-imp finds a tool by the folder that the reader chose for it, the PATH, then the folders that includes/develop/toolchains/toolchains.json
-names (`imp file toolchains where`). The shell has the same call in ui/cli/toolchain_where.sh.
+imp finds a tool by the folder that the reader chose for it, the PATH, then the folders that share/toolchains.json
+names (`imp file toolchains where`). The shell has the same call in scripts/toolchain_where.sh.
 
     from utils.tools import toolchain_where
 
@@ -32,7 +32,7 @@ BUILT = threading.Lock()
 
 
 def host_named():
-    """(target, program suffix, imp's name) of this machine, as ui/cli/build.sh names them."""
+    """(target, program suffix, imp's name) of this machine, as scripts/build.sh names them."""
     system = platform.system()
     if system == "Windows" or sys.platform == "cygwin":
         host, suffix = "x86_64-pc-windows-msvc", ".exe"
@@ -78,13 +78,13 @@ def built():
 
 
 def imp():
-    """The imp of this tree for this machine, built by ui/cli/build.sh where the tree has none yet. Its output goes to
+    """The imp of this tree for this machine, built by scripts/build.sh where the tree has none yet. Its output goes to
     stderr, which leaves stdout to the path a caller reads."""
     with BUILT:
         found = built()
         if found is None:
             # Processes that start together share one build. The first to make the folder holds the lock, which
-            # ui/cli/toolchain_where.sh makes the same way. A process that waited finds the imp that the first built
+            # scripts/toolchain_where.sh makes the same way. A process that waited finds the imp that the first built
             lock = findroot.at("build", "cli", "imp_building")
             os.makedirs(os.path.dirname(lock), exist_ok=True)
             while True:
@@ -96,7 +96,7 @@ def imp():
             try:
                 if built() is None:
                     # each line of the build goes to sys.stderr as Python holds it, which the harness tees to its log
-                    with subprocess.Popen([bootstrap_bash(), "ui/cli/build.sh"], cwd=findroot.root(),
+                    with subprocess.Popen([bootstrap_bash(), "scripts/build.sh"], cwd=findroot.root(),
                                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                           text=True, errors="replace") as build:
                         for line in build.stdout:
@@ -105,7 +105,7 @@ def imp():
                 os.rmdir(lock)
             found = built()
     if found is None:
-        raise SystemExit("ui/cli/build.sh built no imp for this machine")
+        raise SystemExit("scripts/build.sh built no imp for this machine")
     return found
 
 

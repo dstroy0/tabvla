@@ -117,8 +117,8 @@ fi
 # [layout] tests key. A document may carry no more findings than $TOOLS/prose/ste_ratchet.tsv allows it, and a new
 # document none; the same command holds the checker's copies in MMgr and embedded_types to this one.
 #
-# To see the findings:                 python utils/test/harness.py docs ste --show [DOC ...]
-# To lower the ratchet after a repair: python utils/test/harness.py docs ste --lower
+# To see the findings:                 python test/harness.py docs ste --show [DOC ...]
+# To lower the ratchet after a repair: python test/harness.py docs ste --lower
 TESTS=$(sed -n 's/^[[:space:]]*tests[[:space:]]*=[[:space:]]*\[[[:space:]]*"\([^"]*\)".*/\1/p' \
     "$REPO/repotools.toml" 2>/dev/null | head -1)
 if [ -z "$TESTS" ] || [ ! -f "$REPO/$TESTS/harness.py" ]; then

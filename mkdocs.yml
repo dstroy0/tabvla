@@ -56,6 +56,10 @@ theme:
         icon: material/weather-night
         name: Dark
 
+# The pages for the developers of tabvla name files of the tree, and they stay out of the site
+exclude_docs: |
+  /development/
+
 plugins:
   - search
 

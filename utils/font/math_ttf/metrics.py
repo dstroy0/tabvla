@@ -9,7 +9,7 @@ table go in the order of their characters, for a search by halves."""
 HEADER = "\n".join((
     '// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>',
     '// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational',
-    '// latex_metrics.h: the measures of each character of the math face, ui/fonts/tabvla_math.ttf, and its MATH table. They',
+    '// latex_metrics.h: the measures of each character of the math face, share/fonts/tabvla_math.ttf, and its MATH table. They',
     '// come from the same run of utils/font/math_ttf that writes the face, and the face and the tables change together.',
     '#ifndef CLI_LATEX_METRICS_H',
     '#define CLI_LATEX_METRICS_H',

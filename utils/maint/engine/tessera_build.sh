@@ -25,7 +25,7 @@ TESSERA_INCLUDES=(-I "$TESSERA_FOLDER" -I "$TESSERA_BASE/codecs/obsignatio")
 # the daemon and tessera_run are programs of the platform, as every program is. They link its process stage, its pool
 # and system calls, and the carcer of the pool. TESSERA_PLATFORM holds the stage, the pool and the system calls, which
 # tessera_build compiles. The carcer comes with the line of the caller
-source "$HELPER_TOP/ui/cli/toolchain_where.sh"
+source "$HELPER_TOP/scripts/toolchain_where.sh"
 # the shared objects go into the build folder of this repository, and the cache of them follows its headers
 SHARED_OBJECTS_TOP="$HELPER_TOP"
 FILE_DEFS_OWN_FOLDERS=(-I "$HELPER_TOP/deps/tessera/includes")

@@ -1,0 +1,30 @@
+{
+  "_note": "Single source of truth for tabvla's test suites: one env per suite, run as a tessera job by test/harness.py run. NEVER rewrite this file with json.dump: mutate it with harness.py env add/update/remove, or from a script through harness.splice_replace + harness.write_verified.",
+  "envs": {
+    "cli": {
+      "desc": "orior's C side: the command line, the window's calls and every module under them.",
+      "harness": [
+        "cli",
+        "test"
+      ],
+      "src": [
+        "+<../ui/cli/*>"
+      ],
+      "tests": [
+        "src/cli"
+      ]
+    },
+    "x11_wire": {
+      "desc": "The X11 client with no C library against a headless Xvfb of its own and Xlib: every form of DISPLAY as xdpyinfo opens it, a refused cookie, the screen, every key in 14 states and the case of every keysym as Xlib translates them, PutImage read back through xwd, each request with a reply, and keys, motion and buttons sent through XTEST.",
+      "script": "test/platform/x11_wire_test.sh",
+      "src": [
+        "+<../deps/window/includes/platform/posix/linux/x11_wire*>",
+        "+<../deps/window/includes/platform/posix/linux/x11_case_tables.h>"
+      ],
+      "tests": [
+        "src/platform"
+      ],
+      "wsl": true
+    }
+  }
+}

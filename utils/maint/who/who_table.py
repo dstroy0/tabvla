@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 SUFFIXES = (".c", ".h", ".cu", ".cuh", ".cpp", ".hpp")
-ROOTS = ("src", "includes", "utils", "examples")
+ROOTS = ("src", "include", "test", "utils")
 HEAD = "number\tsource"
 
 

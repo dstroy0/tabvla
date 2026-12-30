@@ -1,0 +1,146 @@
+// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+// window_frame.h: the calls of window.c that keep no state. Each call reads its values from its arguments
+// alone. The state machine is in window.c.
+#ifndef GUI_WINDOW_FRAME_H
+#define GUI_WINDOW_FRAME_H
+#include "base/arith/arith.h"
+#include "base/callback_cfg/callback_cfg.h"
+#include "base/pool/pool.h"
+#include "base/system_calls/command_line_base.h"
+#include "base/system_calls/command_line_base_calls.h"
+#include "tabvla/develop/debug/debug_pane.h"
+#include "tabvla/develop/install/install.h"
+#include "tabvla/develop/runner/job_runs.h"
+#include "formats/png/png.h"
+#include "graphics/font/font_input.h"
+#include "network/comms/comms.h"
+#include "../cli/command_line/command_line_entry.h"
+#include "program/command_line/reader_menus.h"
+#include "program/command_line/saved_setting.h"
+#include "program/machine/overseer.h"
+#include "program/machine/reach.h"
+#include "program/machine/report.h"
+#include "program/machine/settings.h"
+#include "program/machine/state.h"
+#include "../cli/plugins/plugins_calls.h"
+#include "../cli/editor/document_calls.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
+#include "text/reply.h"
+#include "text/text.h"
+#include "window/backdrop.h"
+#include "window/controls.h"
+#include "window/faces.h"
+#include "window/lights.h"
+#include "window/pages.h"
+#include "window/top_menu.h"
+#include "window/window_ground.h"
+#include "../cli/builds/builds.h"
+#include "../cli/builds/maven.h"
+#include "../cli/builds/maven_internal.h"
+#include "../cli/code/crumbs.h"
+#include "../cli/code/diff_view.h"
+#include "../cli/code/forge_comments.h"
+#include "../cli/code/git.h"
+#include "../cli/code/line_history.h"
+#include "../cli/code/merge_view.h"
+#include "../cli/code/references.h"
+#include "../cli/code/review.h"
+#include "../cli/code/review_comments.h"
+#include "../cli/command_line/command_job.h"
+#include "../cli/command_line/pane_commands.h"
+#include "../cli/command_line/view_commands.h"
+#include "../cli/command_line/view_opens.h"
+#include "../cli/command_line/view_switches.h"
+#include "../cli/comms/link.h"
+#include "../cli/comms/macro.h"
+#include "../cli/comms/sessions.h"
+#include "../cli/databases/db_grid.h"
+#include "../cli/databases/db_pane.h"
+#include "../cli/debug/breakpoints.h"
+#include "../cli/debug/profile_pane.h"
+#include "../cli/deploy/containers_pane.h"
+#include "../cli/editor/bookmarks.h"
+#include "../cli/editor/code_page.h"
+#include "../cli/editor/definitions.h"
+#include "../cli/editor/document_changes.h"
+#include "../cli/editor/files.h"
+#include "../cli/editor/history.h"
+#include "../cli/editor/marks.h"
+#include "../cli/editor/view_edits.h"
+#include "../cli/editor/view_tidy.h"
+#include "../cli/machine/settings_sync.h"
+#include "../cli/machine/trust.h"
+#include "../cli/notebooks/notebook_cells.h"
+#include "../cli/notebooks/notebook_edit.h"
+#include "../cli/notebooks/notebook_kernel.h"
+#include "../cli/plugins/templates.h"
+#include "../cli/preview/latex_export.h"
+#include "../cli/preview/preview.h"
+#include "../cli/remote/remote_views.h"
+#include "../cli/runs/qry.h"
+#include "../cli/scripts/scripts.h"
+#include "../cli/tests/testing.h"
+#include "../cli/toolchains/format.h"
+#include "change_peek.h"
+#include "changes.h"
+#include "comms.h"
+#include "crumbs.h"
+#include "dbgrid.h"
+#include "definitions.h"
+#include "diffview.h"
+#include "explorer.h"
+#include "git.h"
+#include "gutter.h"
+#include "mergeview.h"
+#include "notebook.h"
+#include "plugin_panels.h"
+#include "preview.h"
+#include "printform.h"
+#include "quick.h"
+#include "reader_bar.h"
+#include "reference_peek.h"
+#include "reviewview.h"
+#include "run.h"
+#include "runs.h"
+#include "search.h"
+#include "structure.h"
+#include "window.h"
+#include "window_internal.h"
+#include "window_menus.h"
+#include "window_panes.h"
+#include "window_pointer.h"
+#include "window_settings.h"
+#include "window_texts.h"
+
+// the rows the editor shows, and the columns
+unsigned int window_rows(const GuiWindowCtx *args);
+
+int window_caret_cover(const GuiWindowCtx *args);
+
+void window_editor_bar_numbers(const GuiWindowCtx *args);
+
+WindowStatus window_status_read(const GuiWindowCtx *args);
+
+// The chosen theme's image over the editor's ground and the ground of its split, in the raster's clip. The base draws
+// first, and the frame keeps both as its base (window.c)
+void window_theme_image_draw(const GuiWindowCtx *args);
+
+// the lines the editor shows, with the fraction of the last
+float window_on_screen(const GuiWindowCtx *args);
+
+// The tabs are in one side_menu, and the tabs row is a window on it. Along the row's scrollbar: the side_menu's
+// width, the row's width and the pixels of the side_menu left of the row. The column down the side counts the same
+// along its height
+void window_tabs_bar_numbers(const GuiWindowCtx *args);
+
+// the editor's scrollbar down `on` 0 or across `on` 1 arranged where the frame puts it: the one across runs under
+// the text alone, from the gutter's right edge
+void window_editor_bar_layout(const GuiWindowCtx *args);
+
+// The tabs row's scrollbar hangs below the row, over the editor's top, a scrollbar's thickness tall, as the page hangs
+// it. The editor does not move for it. The column's scrollbar goes down the column's right edge, over its tabs
+void window_tabs_bar_layout(const GuiWindowCtx *args);
+
+#endif

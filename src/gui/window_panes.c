@@ -1,0 +1,234 @@
+// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+// window_panes.c: the calls of window_panes.h, with the steps that only they take
+#include "window_panes.h"
+#include "base/arith/arith.h"
+#include "base/callback_cfg/callback_cfg.h"
+#include "base/pool/pool.h"
+#include "base/system_calls/command_line_base.h"
+#include "base/system_calls/command_line_base_calls.h"
+#include "tabvla/develop/debug/debug_pane.h"
+#include "tabvla/develop/install/install.h"
+#include "tabvla/develop/runner/job_runs.h"
+#include "formats/png/png.h"
+#include "graphics/font/font_input.h"
+#include "network/comms/comms.h"
+#include "../cli/command_line/command_line_entry.h"
+#include "program/command_line/reader_menus.h"
+#include "program/command_line/saved_setting.h"
+#include "program/machine/overseer.h"
+#include "program/machine/reach.h"
+#include "program/machine/report.h"
+#include "program/machine/settings.h"
+#include "program/machine/state.h"
+#include "../cli/plugins/plugins_calls.h"
+#include "../cli/editor/document_calls.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
+#include "text/reply.h"
+#include "text/text.h"
+#include "window/backdrop.h"
+#include "window/controls.h"
+#include "window/faces.h"
+#include "window/lights.h"
+#include "window/pages.h"
+#include "window/top_menu.h"
+#include "window/window_ground.h"
+#include "../cli/builds/builds.h"
+#include "../cli/builds/maven.h"
+#include "../cli/builds/maven_internal.h"
+#include "../cli/code/crumbs.h"
+#include "../cli/code/diff_view.h"
+#include "../cli/code/forge_comments.h"
+#include "../cli/code/git.h"
+#include "../cli/code/line_history.h"
+#include "../cli/code/merge_view.h"
+#include "../cli/code/references.h"
+#include "../cli/code/review.h"
+#include "../cli/code/review_comments.h"
+#include "../cli/command_line/command_job.h"
+#include "../cli/command_line/pane_commands.h"
+#include "../cli/command_line/view_commands.h"
+#include "../cli/command_line/view_opens.h"
+#include "../cli/command_line/view_switches.h"
+#include "../cli/comms/link.h"
+#include "../cli/comms/macro.h"
+#include "../cli/comms/sessions.h"
+#include "../cli/databases/db_grid.h"
+#include "../cli/databases/db_pane.h"
+#include "../cli/debug/breakpoints.h"
+#include "../cli/debug/profile_pane.h"
+#include "../cli/deploy/containers_pane.h"
+#include "../cli/editor/bookmarks.h"
+#include "../cli/editor/code_page.h"
+#include "../cli/editor/definitions.h"
+#include "../cli/editor/document_changes.h"
+#include "../cli/editor/files.h"
+#include "../cli/editor/history.h"
+#include "../cli/editor/marks.h"
+#include "../cli/editor/view_edits.h"
+#include "../cli/editor/view_tidy.h"
+#include "../cli/machine/settings_sync.h"
+#include "../cli/machine/trust.h"
+#include "../cli/notebooks/notebook_cells.h"
+#include "../cli/notebooks/notebook_edit.h"
+#include "../cli/notebooks/notebook_kernel.h"
+#include "../cli/plugins/templates.h"
+#include "../cli/preview/latex_export.h"
+#include "../cli/preview/preview.h"
+#include "../cli/remote/remote_views.h"
+#include "../cli/runs/qry.h"
+#include "../cli/scripts/scripts.h"
+#include "../cli/tests/testing.h"
+#include "../cli/toolchains/format.h"
+#include "change_peek.h"
+#include "changes.h"
+#include "comms.h"
+#include "crumbs.h"
+#include "dbgrid.h"
+#include "definitions.h"
+#include "diffview.h"
+#include "explorer.h"
+#include "git.h"
+#include "gui_chrome.h"
+#include "gutter.h"
+#include "mergeview.h"
+#include "notebook.h"
+#include "plugin_panels.h"
+#include "preview.h"
+#include "printform.h"
+#include "quick.h"
+#include "reader_bar.h"
+#include "reference_peek.h"
+#include "reviewview.h"
+#include "run.h"
+#include "runs.h"
+#include "search.h"
+#include "structure.h"
+#include "window.h"
+#include "window_frame.h"
+#include "window_internal.h"
+#include "window_menus.h"
+#include "window_pointer.h"
+#include "window_settings.h"
+#include "window_texts.h"
+
+// The tool whose pane the side shows, EMBED_NULL where none. Then its table of pane, EMBED_NULL where it has none.
+// Last, the number of its pane record, the tool's place plus 1
+const Tool *window_tool(const GuiWindowCtx *args)
+{
+    (void)args;
+    // the tool displayed is among the tools, which are fewer than the pane records
+    return (gui_chrome_record.state()->side_menu.panes->displayed >= 0)
+               ? &cli_view_tools[gui_chrome_record.state()->side_menu.panes->displayed]
+               : EMBED_NULL;
+}
+
+unsigned int window_pane_number(const GuiWindowCtx *args)
+{
+    (void)args;
+    // the tool displayed is among the tools
+    return 1u + ((gui_chrome_record.state()->side_menu.panes->displayed >= 0)
+                     ? (unsigned int)gui_chrome_record.state()->side_menu.panes->displayed
+                     : 0u);
+}
+
+unsigned int window_right_pane_number(const GuiWindowCtx *args)
+{
+    (void)args;
+    // the tool is among the tools
+    return 1u + ((gui_chrome_record.state()->side_menu.panes->right >= 0)
+                     ? (unsigned int)gui_chrome_record.state()->side_menu.panes->right
+                     : 0u);
+}
+
+// Whether the side is in the work now. It is where the side_menu's tool on display has the side pane as its window, and
+// the pane is open. It is also where its width is the width it slides away at
+int window_side_show(const GuiWindowCtx *args)
+{
+    (void)args;
+    return EMBED_CALL(window_sides.is, SidesCfg, .sides_read = &gui_chrome_record.state()->sides,
+                      .side_menu_read = &gui_chrome_record.state()->side_menu, .time_ms = clock_milliseconds());
+}
+
+// whether the pane of the tool `at` shows in the main window
+int window_tool_shown(const GuiWindowCtx *args)
+{
+    return EMBED_CALL(cli_view_panes_table.shown, CliViewPanesCfg, .at = args->at);
+}
+
+const GuiPaneTable *window_pane_table(const GuiWindowCtx *args)
+{
+    const Tool *const tool = window_tool(args);
+    return (tool != EMBED_NULL) ? EMBED_CALL(gui_pane.table_of, GuiPaneCfg, .tool = tool->name) : EMBED_NULL;
+}
+
+// The footer tool whose pane is in the panel at the work's foot, EMBED_NULL where none is. Then its foot table. Last,
+// the number of its pane record, the tool's place plus 1
+const GuiPaneTable *window_foot_table(const GuiWindowCtx *args)
+{
+    (void)args;
+    const int at = gui_chrome_record.state()->side_menu.panes->foot;
+    // the tool is among the tools
+    const GuiPaneTable *const table =
+        (at >= 0) ? EMBED_CALL(gui_pane.table_of, GuiPaneCfg, .tool = cli_view_tools[at].name) : EMBED_NULL;
+    return ((table != EMBED_NULL) &&
+            (EMBED_CALL(window_side_menu.dock, SideMenuCfg, .side_menu_read = &gui_chrome_record.state()->side_menu,
+                        .at = (unsigned int)at) == TOOL_DOCK_BOTTOM))
+               ? table
+               : EMBED_NULL;
+}
+
+// The tool whose pane is in the side at the right of the work, EMBED_NULL where none is. Then its pane
+const GuiPaneTable *window_right_table(const GuiWindowCtx *args)
+{
+    (void)args;
+    const int at = gui_chrome_record.state()->side_menu.panes->right;
+    // the tool is among the tools
+    const GuiPaneTable *const table =
+        (at >= 0) ? EMBED_CALL(gui_pane.table_of, GuiPaneCfg, .tool = cli_view_tools[at].name) : EMBED_NULL;
+    return ((table != EMBED_NULL) &&
+            (EMBED_CALL(window_side_menu.dock, SideMenuCfg, .side_menu_read = &gui_chrome_record.state()->side_menu,
+                        .at = (unsigned int)at) == TOOL_DOCK_RIGHT))
+               ? table
+               : EMBED_NULL;
+}
+
+unsigned int window_foot_pane_number(const GuiWindowCtx *args)
+{
+    (void)args;
+    // the tool is among the tools
+    return 1u + ((gui_chrome_record.state()->side_menu.panes->foot >= 0)
+                     ? (unsigned int)gui_chrome_record.state()->side_menu.panes->foot
+                     : 0u);
+}
+
+// The Definitions pane's table where its column shows, EMBED_NULL where it does not
+const GuiPaneTable *window_definitions_table(const GuiWindowCtx *args)
+{
+    return args->window_read->frame.column_displayed ? gui_definitions_pane_table() : EMBED_NULL;
+}
+
+// the table of the tool in the floated window, EMBED_NULL where no tool floats
+const GuiPaneTable *window_floated_table(void)
+{
+    const int at = cli_view_panes()->floated;
+    // the floated tool is among the tools
+    return (at >= 0) ? EMBED_CALL(gui_pane.table_of, GuiPaneCfg, .tool = cli_view_tools[at].name) : EMBED_NULL;
+}
+
+// Whether the pane of `table_read` is in sight. It is where its tool's window is the side's and the side is open. It is
+// also where its tool's pane is in the panel at the foot, or in the side at the right
+int window_run_on_screen(const GuiWindowCtx *args)
+{
+    return !gui_chrome_record.state()->off_screen &&
+           ((window_floated_table() == gui_run_pane_table()) ||
+            EMBED_CALL(window_table_displayed, GuiWindowCtx, .window_read = args->window_read,
+                       .table_read = gui_run_pane_table()));
+}
+
+int window_table_displayed(const GuiWindowCtx *args)
+{
+    return ((window_pane_table(args) == args->table_read) && !gui_chrome_record.state()->side_menu.panes->collapsed) ||
+           (window_foot_table(args) == args->table_read) || (window_right_table(args) == args->table_read);
+}

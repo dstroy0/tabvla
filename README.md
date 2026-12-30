@@ -1,17 +1,24 @@
 # Tabvla
 
+[![build](https://github.com/dstroy0/tabvla/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dstroy0/tabvla/actions/workflows/build.yml)
+[![bounds](https://github.com/dstroy0/tabvla/actions/workflows/bounds.yml/badge.svg?branch=main)](https://github.com/dstroy0/tabvla/actions/workflows/bounds.yml)
+[![codeql](https://github.com/dstroy0/tabvla/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dstroy0/tabvla/actions/workflows/codeql.yml)
+[![docs](https://github.com/dstroy0/tabvla/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/dstroy0/tabvla/actions/workflows/docs.yml)
+[![sonarcloud](https://github.com/dstroy0/tabvla/actions/workflows/sonarcloud.yml/badge.svg?branch=main)](https://github.com/dstroy0/tabvla/actions/workflows/sonarcloud.yml)
+[![quality gate](https://sonarcloud.io/api/project_badges/measure?project=dstroy0_tabvla&metric=alert_status)](https://sonarcloud.io/summary/overall?id=dstroy0_tabvla)
+
 Tabvla is an IDE in C.
 
-![The Edit view with a coherence file open, the bridge beside it and the terminal under it](ui/docs/img/window.png)
+![The Edit view with a coherence file open, the bridge beside it and the terminal under it](docs/img/window.png)
 
 ## The IDE
 
 The IDE has two programs.
 
-- **impero** ([`ui/cli/`](ui/cli)), the program `imp`, is a command-line IDE. It also runs behind the
+- **impero** ([`src/cli/`](src/cli)), the program `imp`, is a command-line IDE. It also runs behind the
   window. It holds all commands, all state and all memory. It runs on Windows, macOS, Linux and other
   POSIX systems, on x86-64 and on AArch64.
-- **tabvla** ([`ui/gui/src/`](ui/gui/src)), the program `tab`, is the window. It is native C on each
+- **tabvla** ([`src/gui/`](src/gui)), the program `tab`, is the window. It is native C on each
   system: Win32 on Windows, Wayland or X11 on Linux, and AppKit on macOS. Each of its menu items runs an
   impero command.
 
@@ -101,13 +108,13 @@ makes it that long, unless the text has edits not saved. These limits remain:
 impero and tabvla need Clang, and `llvm-rc` on Windows. On Linux the window talks to the Wayland
 compositor or the X server directly, with no library of either. Where an X server answers, XWayland
 too, it takes X11, as its own pointer then stays on through a drag, as on Windows. It takes Wayland
-where no X server answers, or where a monitor has a scale over 1. [The app page](ui/README.md#running-it) lists the parts of impero and
+where no X server answers, or where a monitor has a scale over 1. [The app page](docs/development/README.md#running-it) lists the parts of impero and
 tabvla.
 
 ```sh
 git clone --recurse-submodules https://github.com/dstroy0/tabvla.git && cd tabvla
-ui/cli/build.sh                     # impero, into build/cli/<target>/
-ui/cli/build.sh window              # tabvla, into build/cli/<target>/
+scripts/build.sh                     # impero, into build/cli/<target>/
+scripts/build.sh window              # tabvla, into build/cli/<target>/
 ```
 
 The submodules are MMgr, embedded_types, export, base, window and tessera. On Windows, build impero and
@@ -121,7 +128,7 @@ git submodule update --init --checkout deps/LStar
 ```
 
 The tests are Unity unit tests for each module of impero, in
-[`utils/test/ui/cli/src/`](utils/test/ui/cli/src).
+[`test/unit/cli/`](test/unit/cli).
 
 ## Documentation
 

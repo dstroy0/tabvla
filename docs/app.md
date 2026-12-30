@@ -11,20 +11,20 @@ tabvla is one program with two faces. One, `tab`, is a window that runs each job
     imp.exe file install        # Windows
     ```
 
-    It shows the license and asks you to accept it, copies the programs into your programs folder (`~/.local/tabvla`, or `%LOCALAPPDATA%\Programs\tabvla` on Windows) or the folder you name after `install`, and puts `imp` and `tab` on your PATH: links in `~/.local/bin`, or shims in the install folder's `bin` on Windows. A name that already answers to another program is left to that program and said so; `--no-imp` and `--no-tab` leave a name out by choice, `--aliases` writes shell aliases in place of links, `--checks-host user@host` names the Linux host the window's checks run on, which Preferences holds under Window Checks, and `--accept` and `--yes` answer the questions on the command line. `imp file uninstall` takes everything the install made out again, and `--files` removes your settings, themes and terminal logs too. From a clone, `python utils/test/harness.py package` builds the archive.
+    It shows the license and asks you to accept it, copies the programs into your programs folder (`~/.local/tabvla`, or `%LOCALAPPDATA%\Programs\tabvla` on Windows) or the folder you name after `install`, and puts `imp` and `tab` on your PATH: links in `~/.local/bin`, or shims in the install folder's `bin` on Windows. A name that already answers to another program is left to that program and said so; `--no-imp` and `--no-tab` leave a name out by choice, `--aliases` writes shell aliases in place of links, `--checks-host user@host` names the Linux host the window's checks run on, which Preferences holds under Window Checks, and `--accept` and `--yes` answer the questions on the command line. `imp file uninstall` takes everything the install made out again, and `--files` removes your settings, themes and terminal logs too. From a clone, `python test/harness.py package` builds the archive.
 
     The programs are not signed. Windows warns before the first run; choose More info, then Run anyway. On macOS, right-click the program and choose Open the first time.
 
 2. **Open it and clone orior.** Started outside a tree, tabvla offers Open and Clone Repository. Clone Repository already holds orior's own address: choose the folder the clone goes in and press Clone. The window opens on the tree when the clone is complete. It needs [git](https://git-scm.com/downloads), and on Windows, Git for Windows, whose bash the jobs run in.
 
-    ![Clone Repository with orior's address, the folder to clone into, and the progress bar while git receives the objects](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/clone.png)
+    ![Clone Repository with orior's address, the folder to clone into, and the progress bar while git receives the objects](img/clone.png)
 
 3. **Run a job.** The Run view, from the chart icon at the foot of the tool strip, lists every job. Choose one, set its values and press F5.
 
 In a clone, it also runs with no install. The harness builds the two programs under `build/cli/<target>/`:
 
 ```sh
-python utils/test/harness.py build gui          # build impero and tabvla
+python test/harness.py build gui          # build impero and tabvla
 build/cli/x86_64-pc-windows-msvc/tab.exe        # open the window
 build/cli/x86_64-pc-windows-msvc/imp.exe run list   # the command line given words
 ```
@@ -37,11 +37,11 @@ The window works on the tree it starts in, or the one `TABVLA_ROOT` names. Start
 | Open | File (Ctrl+O), a file of the tree from the system's picker; Folder, another tree; and Repository, an address that is cloned into tabvla's own folder and opened, or opened as it is where it was cloned before |
 | Clone Repository | an address and the folder its clone goes in: beside the open tree, or somewhere else |
 
-[The app's own page](https://github.com/dstroy0/tabvla/blob/main/ui/README.md) covers the installers, what each platform needs, and where the window reads each job from.
+[The app's own page](https://github.com/dstroy0/tabvla/blob/main/docs/development/README.md) covers the installers, what each platform needs, and where the window reads each job from.
 
 ## The window
 
-![The Edit view with a coherence file open, the bridge beside it and the terminal under it, each part numbered as in the table](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/window.png)
+![The Edit view with a coherence file open, the bridge beside it and the terminal under it, each part numbered as in the table](img/window.png)
 
 | | part | what it holds |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ The panes at the sides collapse toward their edge a moment after the pointer lea
 2. Choose the job. The arrow keys move through the list, and a job's description is the opening comment of its own file.
 3. Set its values and press F5 to start it. Shift+F5 stops it.
 
-![A test job a minute into its run. Its output is above the fuse and the time ruler, and the pointer reads 34.55 s off the ruler.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/run.png)
+![A test job a minute into its run. Its output is above the fuse and the time ruler, and the pointer reads 34.55 s off the ruler.](img/run.png)
 
 The output streams as it comes. The fuse along its foot burns on the time ruler under it, with its head at the latest moment of the run. It flashes when the run ends well, and sputters dark when the run fails or you stop it. The ruler marks where each step started and where the output came, in red where it went to stderr.
 
@@ -121,7 +121,7 @@ Where the program stops, its file opens at the line, marked until it runs on. Th
 
 The lldb-dap of the LLVM release loads the library of Python 3.11, and tabvla gives it the install folder of Python 3.11. Where it does not start, File, Toolchains says what it lacks. debugpy goes into the Python tabvla uses with `python -m pip install debugpy`.
 
-![A C file with factor not declared: a red wave under it, and the hover with what clangd found](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/clangd.png)
+![A C file with factor not declared: a red wave under it, and the hover with what clangd found](img/clangd.png)
 
 clangd reads the compile flags of each file from `build/compile_commands.json`, which `python -I utils/maint/engine/clangd_database.py` writes. Run it once after a clone, and again after you add or move a file.
 
@@ -146,7 +146,7 @@ Ctrl+S saves the file displayed and File, Save All saves every one. File, Auto S
 
 ## Find your way
 
-![Go to File with wordmark typed, wordmark.c first and the characters each name matched marked](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/go_to_file.png)
+![Go to File with wordmark typed, wordmark.c first and the characters each name matched marked](img/go_to_file.png)
 
 | to go to | press |
 | --- | --- |
@@ -167,7 +167,7 @@ Ctrl+S saves the file displayed and File, Save All saves every one. File, Auto S
 
 Ctrl+F finds in the file and Ctrl+H replaces, with F3 and Shift+F3 for the next and the previous match. Ctrl+Shift+F opens Find in Files, the Search pane of the explorer. Case, whole words and regular expressions each turn on beside the field. The row of each file holds its count, and the row of a line opens the file at the match. `imp edit search <text>` searches the tree from the command line.
 
-![The Search pane with wordmark_moving found four times in two files, beside the open file](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/find_in_files.png)
+![The Search pane with wordmark_moving found four times in two files, beside the open file](img/find_in_files.png)
 
 ## Version control
 
@@ -177,7 +177,7 @@ In the editor, the gutter marks each line added or changed since the last commit
 
 The strip down the right edge of the minimap marks the whole file at once. The changes are in one lane, and the matches of find and the cursors in the other. A click on it goes there.
 
-![A changed line open under its gutter mark: the line the last commit had, the line there now, and Revert](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/change.png)
+![A changed line open under its gutter mark: the line the last commit had, the line there now, and Revert](img/change.png)
 
 The Timeline pane lists the commits that touched the open file. Open shows the file as a commit left it, read only, in a tab of its own.
 
@@ -191,7 +191,7 @@ File, Preferences (Ctrl+,) holds the zoom and each setting that the menus turn o
 
 To make a theme of your own, choose Light or Dark under Color Theme and press New. You can then change each color of the palette, from the editor and the menu bar to the fuse and the lattice. Search narrows the list, and ↺ puts one color back. Export copies the theme to the clipboard, and Import reads one from it. The app keeps themes between runs, and the chosen one shows from the first frame.
 
-![Preferences: the settings, the color theme and its palette](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/preferences.png)
+![Preferences: the settings, the color theme and its palette](img/preferences.png)
 
 File, User Stylesheet, Export writes the window colors of the theme that shows to `user.css` in tabvla's own folder, and opens it. Each color is a CSS variable with the name that Preferences lists, and `-` for each `.`: `--fuse-fire: #ff7a1a;` is the flame of the fuse. Import reads the file into a new theme and shows it. The file has no colors of a language.
 
@@ -205,11 +205,11 @@ A plugin is a folder with a `plugin.json`. It names the extensions that the plug
 
 Where two plugins name one extension, as MATLAB and Octave both name `.m`, yours comes first, then the first by id. The list strikes out an extension that another plugin opens, and with that plugin off, the extension passes on.
 
-![File, Plugins: each plugin with its extensions, Octave's .m struck out where MATLAB opens it](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/plugins.png)
+![File, Plugins: each plugin with its extensions, Octave's .m struck out where MATLAB opens it](img/plugins.png)
 
 File, New Language Plugin asks for a name, the extensions, the comments, the keywords, the types, the constants and the quotes. It can also start from a plugin already there: give its id, or step through them with the Up and Down keys. A sample on the right shows how the plugin colors code as you type, over the `plugin.json` it will write. Create writes it to your plugins folder, with a sample file beside it, and the editor opens those extensions in it at once. Open Folder then shows the folder.
 
-![File, New Language Plugin: the answers for a language, the sample in its colors, and the plugin.json that Create writes](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/new_language_plugin.png)
+![File, New Language Plugin: the answers for a language, the sample in its colors, and the plugin.json that Create writes](img/new_language_plugin.png)
 
 A plugin whose `type` is `tool` adds a check to languages it names, in place of a language of its own. The Lean checker above is one. Its `plugin.json` lists each limit with the words of the Lean stop, the option that raises it, its default and its ceiling. Then come the words to flag and the axioms to trust. File, Plugins shows such a plugin with the languages it checks.
 
@@ -217,7 +217,7 @@ A plugin whose `type` is `tool` adds a check to languages it names, in place of 
 
 tabvla installs no compiler or language of its own. File, Toolchains lists each one that the tree and the app use, with its purpose, where tabvla found it, and its version. The list runs from Git, Bash and Python through CUDA, MSVC, GCC, LLVM, Rust, Node.js, Ruby and R. It goes on through MATLAB, Octave, Lean, TeX, ngspice, LTspice, GHDL and CrossCore Embedded Studio, to the formatters Black, clang-format and Prettier.
 
-![File, Toolchains: OpenSSH, then the C, C++ and CUDA compilers. Each one found has its version and its folder.](https://github.com/dstroy0/tabvla/raw/main/ui/docs/img/toolchains.png)
+![File, Toolchains: OpenSSH, then the C, C++ and CUDA compilers. Each one found has its version and its folder.](img/toolchains.png)
 
 | displayed | means | what you can do |
 | --- | --- | --- |

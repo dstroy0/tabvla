@@ -14,9 +14,9 @@ BUILD_ROOT="$(git -C "$TOP" rev-parse --show-toplevel 2> /dev/null)"
 # once for its flags. A later build links that object until the source or a file that its compile read is newer. The
 # key names the roots of this project and of this file, and this file takes it once. COMPILE_CACHE=0 turns it off.
 #
-# This tree's imp finds the nvcc (ui/cli/toolchain_where.sh), and a CUDA toolchain off the PATH builds. Where imp
+# This tree's imp finds the nvcc (scripts/toolchain_where.sh), and a CUDA toolchain off the PATH builds. Where imp
 # finds none, no function of that name exists, and a build's own check of nvcc finds none
-source "$STAMP_TOP/ui/cli/toolchain_where.sh"
+source "$STAMP_TOP/scripts/toolchain_where.sh"
 COMPILE_CACHE_NVCC="${TOOLCHAIN_NVCC:-}"
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) COMPILE_CACHE_PYTHON="$(type -P python 2> /dev/null)" ;;

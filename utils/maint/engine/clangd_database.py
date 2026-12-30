@@ -9,7 +9,7 @@
 #
 # Each folder of the trees below that holds a header is on the include path. This path holds more than run.sh and
 # CMakeLists.txt name. For a source of an example, the folders of the example come first. For a source in a version
-# folder of an example, such as v2, the folders of that version come before them. Each program of ui, such as ui/cli,
+# folder of an example, such as v2, the folders of that version come before them. Each program of ui, such as src/cli,
 # is a scope of its own in the same way.
 #
 # Two headers of one program can have one name where each include of that name finds its header from its own folder.
@@ -34,7 +34,7 @@ while (ROOT != os.path.dirname(ROOT)) and not os.path.isfile(os.path.join(ROOT, 
 sys.path.insert(0, ROOT)
 
 from utils.tools import toolchain_where  # noqa: E402
-TREES = ("src", "includes", "deps", os.path.join("utils", "test"), os.path.join("utils", "bench"), "examples", "ui", "evidence")
+TREES = ("src", "include", "deps", "test")
 SKIPPED = {"python", "build", "node_modules", ".git"}
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.MULTILINE)
 OUT = os.path.join(ROOT, "build", "compile_commands.json")
@@ -44,7 +44,7 @@ OUT = os.path.join(ROOT, "build", "compile_commands.json")
 LIBRARIES = tuple(os.path.join(ROOT, "deps", name) for name in ("mmgr", "embedded_types"))
 MMGR_SETTINGS = ("-DMMGR_ENABLE_DMA=0", "-DMMGR_ENABLE_EXTRAM=0", "-DMMGR_ALIGN_BYTES=32")
 # the owners of a program, which its build includes ahead of every source (platform_places.h). A library has none
-OWNERS = os.path.join(ROOT, "ui", "cli", "src", "cli_owners.h")
+OWNERS = os.path.join(ROOT, "src", "cli", "cli_owners.h")
 
 
 def slashed(path):
@@ -69,11 +69,12 @@ def in_library(path):
     return any(slashed(path).startswith(slashed(library) + "/") for library in LIBRARIES)
 
 
-# The include folders that a program gives file_defs.sh: its own includes, then those of each dep
+# The include folders that a program gives file_defs.sh: its public headers, then the includes of each dep
 def own_folders():
     deps = os.path.join(ROOT, "deps")
     tops = [ROOT] + [os.path.join(deps, name) for name in (sorted(os.listdir(deps)) if os.path.isdir(deps) else [])]
-    return [os.path.join(top, "includes") for top in tops if os.path.isdir(os.path.join(top, "includes"))]
+    folders = [os.path.join(ROOT, "include")] + [os.path.join(top, "includes") for top in tops]
+    return [folder for folder in folders if os.path.isdir(folder)]
 
 
 # the folders of MMgr and of the embedded types, the settings of MMgr, and the includes of this repository and of each dep
@@ -105,8 +106,8 @@ VERSION_FOLDER = re.compile(r"^v[0-9]+$")
 # examples/miner/v2. For every other tree, the program is "".
 def scope_of(path):
     parts = os.path.relpath(path, ROOT).replace("\\", "/").split("/")
-    # each program of ui, such as ui/cli or ui/gui, is a scope: two programs can each have a header of one name
-    if (len(parts) > 2) and (parts[0] == "ui"):
+    # each program, src/cli and src/gui, is a scope: two programs can each have a header of one name
+    if (len(parts) > 2) and (parts[0] == "src") and (parts[1] in ("cli", "gui")):
         return "/".join(parts[:2])
     if (len(parts) <= 2) or (parts[0] != "examples"):
         return ""

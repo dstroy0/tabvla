@@ -1,7 +1,7 @@
 id	name	type	source	built_to	for
-cli	imp	program	ui/cli	build/cli/<target>/imp	the command line, impero, and the library the window links, libimp.a
-gui	tab	program	ui/gui/src	build/cli/<target>/tab	the window, tabvla
-plugins_bundle	tabvla_plugins_bundle	program	ui/cli/src/bundle	build/cli/<host>/bundle/tabvla_plugins_bundle	writes plugins_bundled.c as the command line is built
+cli	imp	program	src/cli	build/cli/<target>/imp	the command line, impero, and the library the window links, libimp.a
+gui	tab	program	src/gui	build/cli/<target>/tab	the window, tabvla
+plugins_bundle	tabvla_plugins_bundle	program	src/cli/bundle	build/cli/<host>/bundle/tabvla_plugins_bundle	writes plugins_bundled.c as the command line is built
 library_bundle	tabvla_library_bundle	program	deps/export/includes/program/bundle	build/cli/<host>/bundle/tabvla_library_bundle	writes what the code of includes reads from the program that is built
 qry_writer	orior_qry_writer	program	deps/base/includes/file_defs/qry	<programs>/orior_qry_writer	a run's writer, the one process that writes its .qry
 bus_clock	orior_bus_clock	program	deps/LStar/src/cu/transpiler/vendor_bin_layouts/nvidia	<programs>/orior_bus_clock	the clock asked of the bus

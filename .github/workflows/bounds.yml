@@ -14,20 +14,18 @@ on:
   push:
     branches: [main]
     paths:
-      - "includes/**/*.c"
-      - "includes/**/*.h"
-      - "ui/**/*.c"
-      - "ui/**/*.h"
+      - "src/**/*.c"
+      - "src/**/*.h"
+      - "include/**/*.h"
       - "utils/maint/source/bounds_check.py"
       - "utils/maint/source/bounds_read.tsv"
       - "utils/maint/engine/clangd_database.py"
       - ".github/workflows/bounds.yml"
   pull_request:
     paths:
-      - "includes/**/*.c"
-      - "includes/**/*.h"
-      - "ui/**/*.c"
-      - "ui/**/*.h"
+      - "src/**/*.c"
+      - "src/**/*.h"
+      - "include/**/*.h"
       - "utils/maint/source/bounds_check.py"
       - "utils/maint/source/bounds_read.tsv"
       - "utils/maint/engine/clangd_database.py"

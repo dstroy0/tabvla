@@ -1,0 +1,87 @@
+// tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+// view_units.h: the calls of view.c that keep no state. Each call reads its values from its arguments
+// alone. The state machine is in view.c.
+#ifndef EDITOR_VIEW_UNITS_H
+#define EDITOR_VIEW_UNITS_H
+#include "base/callback_cfg/callback_cfg.h"
+#include "base/job_ring/job_ring.h"
+#include "base/pool/pool.h"
+#include "base/system_calls/command_line_base.h"
+#include "base/system_calls/command_line_base_calls.h"
+#include "tabvla/develop/code/symbols.h"
+#include "tabvla/develop/editor/view.h"
+#include "../../develop/servers/servers_internal.h"
+#include "../command_line/command_line_entry.h"
+#include "../plugins/plugins_calls.h"
+#include "text/edits.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
+#include "text/regexp/regexp.h"
+#include "text/text.h"
+#include "../preview/preview.h"
+#include "../remote/remote_views.h"
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "document_internal.h"
+#include "editorconfig.h"
+#include "embed_types.h"
+#include "pages.h"
+#include "view_edits.h"
+#include "view_types.h"
+#include "vim.h"
+
+void *view_cell_copy(const ViewCtx *args);
+
+unsigned short *view_units_copy(const ViewCtx *args);
+
+// the first character of the string node `node` as a unit, 0 where the node is no string or it is empty
+unsigned int view_character_get(const ViewCtx *args);
+
+// 1 where the units from `from_u64` to before `to_u64` of `units_read` are spaces and tabs alone. They go into a
+// temporary cell as UTF-8, and a span of blanks measures them there
+int view_units_blank(const ViewCtx *args);
+
+// The units of the line `line` into a temporary cell, and their count into `capacity_pointer`. A paged text reads
+// the line through the pages. The caller gives the cell back. The call gives EMBED_NULL where no cell is there
+unsigned short *view_units_alloc(const ViewCtx *args);
+
+unsigned long long view_units_get(const ViewCtx *args);
+
+// The units of `size` bytes of `text`. A byte that starts no whole character is one unit, as the view shows U+FFFD
+// there
+unsigned long long view_text_units(const char *text, unsigned long long size);
+
+// Whether a character of `bytes` bytes at `text` is a byte that starts no whole character. An edit keeps such a byte
+int view_byte_alone(const char *text, unsigned long long bytes);
+
+// A part of a span of a paged text, with its bytes as they are. It is a whole line, or the piece of one at an end of
+// the span. `ends` is 1 where a line end follows it in the span
+typedef struct
+{
+    const char *text;
+    unsigned long long size;
+    int ends;
+    void *context;
+} ViewSpanPart;
+
+// The span from `from` to `to` of the paged text of `view`, a line at a time to `each` with `context`. The pages read
+// it a block of lines at a time. 1, or 0 where the pages do not give a line of it
+int view_span_paged(const CliView *view, const Position span[2], void (*each)(const ViewSpanPart *part), void *context);
+
+int view_word_unit(const ViewCtx *args);
+
+int view_blank_unit(const ViewCtx *args);
+
+Position view_position_end(const ViewCtx *args);
+
+// A character in its other case: with `upper` its capital, else its small character. This covers the characters of
+// ASCII, Latin-1, Latin Extended-A, Greek and Cyrillic, and any other stays as it is. Each stays as many bytes of UTF-8
+// as it was
+unsigned int view_unit_case(const ViewCtx *args);
+
+// whether a unit is a character, and whether it carries a title's word on, a character, a digit or an apostrophe
+int view_unit_character(const ViewCtx *args);
+
+int view_unit_word_on(const ViewCtx *args);
+
+#endif
