@@ -1575,6 +1575,8 @@
     "references.reference": "{count} reference",
     "references.references": "{count} references",
     "references.references-in-files": "{found} to {name} in {files}",
+    "references.rename-not-undone": "the rename stopped: {why}. {path} keeps the new name: {refused}",
+    "references.rename-undone": "nothing is renamed: {why}",
     "references.rename-file-not-read": "nothing is renamed: {path} has the name too, and tabvla cannot read that file whole",
     "references.view-gone": "the view of {path} is gone",
     "remote-host.cannot-find-tabvla-folder": "cannot find the tabvla folder for the remote mode host",

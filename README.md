@@ -41,6 +41,9 @@ runs behind the window, and the branch keeps the declarations and the leaves of 
   since, and the search colors that part alone.
 - **A search names what it could not read.** That is a file with the name and a function of more than 524,288 leaves, or
   a line of more than 524,288 characters. References names the file, and Rename then writes nothing.
+- **A rename writes each file or none.** The uses of a file go into its view as one step for each 4,096 of them. Where a
+  file refuses the write, tabvla puts the old name back into the files before it. A tab that was open gets its text back
+  by undo, and it shows no change. The message names the file that refused.
 - **An edit of a long file joins its branch at once.** The walk marks a line about every 64 KiB, with the state of the
   grammar there. An edit moves the marks and the names after it by its count of lines. The worker then colors from the
   mark before the edit to the first mark with the state that it had.

@@ -10,8 +10,8 @@ typedef struct CliViewEditsCfg CliViewEditsCfg;
 
 // the `count` edits at `edit`, in the order of their places in the text, with no two over the same text. Each has its
 // place against the text as it was before any. The call writes them into the view under `key`, from the last to the
-// first, as one step. It puts the cursor at the first edit's start. 1, or 0 with why written into `err_msg`. The edits
-// written before the refused one stay in the step
+// first, as one step. It puts the cursor at the first edit's start. 1, or 0 with why written into `err_msg`. The call
+// then undoes the edits before the refused one, and the text is as it was
 int cli_view_edits_apply(const CliViewEditsCfg *args);
 struct CliViewEditsCfg
 {

@@ -9213,6 +9213,10 @@ static int cli_view_edits_apply_run(const CliViewEditsCfg *args)
         step.cursor_after = view->cursor;
         step.anchor_after = view->anchor;
         EMBED_CALL(undo_steps.write, UndoStepsCfg, .steps = &view->undo, .at = step_at, .record_read = &step);
+        if (!written)
+        {
+            (void)EMBED_CALL(view_undone, ViewCtx, .view = view, .err_msg = args->err_msg);
+        }
     }
     (void)g_platform_guard->movable_buf_write(
         &(CarcerMovableCfg){.cell = s_views,

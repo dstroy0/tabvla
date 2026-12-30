@@ -20,6 +20,7 @@ extern void test_a_file_row_pressed_closes_and_opens_its_references(void);
 extern void test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows(void);
 extern void test_a_place_on_no_name_gives_no_references(void);
 extern void test_a_rename_writes_the_name_in_every_files_view(void);
+extern void test_a_rename_that_a_file_refuses_leaves_every_file_as_it_was(void);
 extern void test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing(void);
 extern void test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file(void);
 extern void test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name(void);
@@ -110,6 +111,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_rename_writes_the_name_in_every_files_view");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_rename_that_a_file_refuses_leaves_every_file_as_it_was");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file");
@@ -134,11 +137,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows, "test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows", 206);
   run_test(test_a_place_on_no_name_gives_no_references, "test_a_place_on_no_name_gives_no_references", 238);
   run_test(test_a_rename_writes_the_name_in_every_files_view, "test_a_rename_writes_the_name_in_every_files_view", 250);
-  run_test(test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing, "test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing", 315);
-  run_test(test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file, "test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file", 360);
-  run_test(test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name, "test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name", 459);
-  run_test(test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit, "test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit", 479);
-  run_test(test_a_rename_to_no_name_is_refused, "test_a_rename_to_no_name_is_refused", 525);
+  run_test(test_a_rename_that_a_file_refuses_leaves_every_file_as_it_was, "test_a_rename_that_a_file_refuses_leaves_every_file_as_it_was", 361);
+  run_test(test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing, "test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing", 415);
+  run_test(test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file, "test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file", 460);
+  run_test(test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name, "test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name", 559);
+  run_test(test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit, "test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit", 579);
+  run_test(test_a_rename_to_no_name_is_refused, "test_a_rename_to_no_name_is_refused", 625);
 
   return UNITY_END();
 }

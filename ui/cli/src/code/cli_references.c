@@ -3,8 +3,11 @@
 // cli_references.c: the references to the name at a place, and its rename, each the tree's answer (symbols.c).
 // The references come in the order of their files, lines and columns, and each file's text is the editor's where it
 // holds one. The references found go into one table in one movable cell. That is a record a file and a record a
-// reference, then the paths and the lines' texts. A rename edits each file's view, from the file's last reference to
-// its first. Thus each earlier place stays where the tree read it.
+// reference, then the paths and the lines' texts.
+//
+// A rename edits each file's view, from the file's last reference to
+// its first. Thus each earlier place stays where the tree read it. Where a file refuses the rename, the files before it
+// get the old name again.
 //
 // A worker of the servers' jobs searches the tree into a table of its own, and the thread of the window goes on. The
 // table then lands, and the window's thread puts it in the place of the one before
@@ -16,6 +19,8 @@
 #include "../../../../includes/develop/servers/servers.h"
 #include "../../../../includes/develop/servers/servers_internal.h"
 #include "../editor/pages.h"
+#include "../editor/view_edits.h"
+#include "../editor/vim.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
@@ -24,6 +29,10 @@
 
 // the max bytes the paths, the texts and the records each grow to as the tree answers
 #define CLI_REFERENCES_CAPACITY (8ULL << 20u)
+
+// The most uses of a name that go into a view as one step. A file with more of them takes a step for each such part.
+// The cell of the edits thus has one size for a file of any length
+#define REFERENCES_EDITS 4096u
 
 // the bytes of a count with its word, in the report
 #define REFERENCES_COUNT_TEXT 64u
@@ -689,24 +698,109 @@ EMBED_INLINE unsigned int references_view_of(const ReferencesCtx *args)
     return count;
 }
 
-// the references of the file `file_at` written over with the name, from the last to the first, in the file's view. A
-// file that no view holds opens as one first. The call gives how many it wrote, or -1 with why given
-EMBED_INLINE int references_file_rename(const ReferencesCtx *args)
+// One file of a rename: its place in the table, the tree's root, and the size of a view that opens. `name` goes over
+// each use. With `back`, the uses have `name` already, and the name before goes over them again
+typedef struct
+{
+    unsigned int file_at;
+    const char *root;
+    unsigned int rows;
+    unsigned int columns;
+    const char *name;
+    unsigned long long name_length;
+    int back;
+    VerbaLinea *err_msg;
+} ReferencesRename;
+
+// the record of the file `file_at` into `file`, and its path into `path`
+static void references_file_at(unsigned int file_at, ReferencesFile *file, char path[PATH_MAX_LEN])
+{
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+        .cell = s_references.cell, .offset = REFERENCES_FILE_AT(file_at), .dst = file, .bytes = EMBED_SIZEOF(*file)});
+    // the bytes at `file->path`, cut to the room, and a zero after them
+    const unsigned long long copied =
+        (file->path_length < PATH_MAX_LEN - 1ULL) ? file->path_length : PATH_MAX_LEN - 1ULL;
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_references.cell,
+                                                                 .offset = s_references.bytes_at + file->path,
+                                                                 .dst = path,
+                                                                 .bytes = (embed_word)copied});
+    path[copied] = '\0';
+}
+
+// The edits of `count` uses from the reference `first` on into `edit`. An edit back finds the new name at a use. Each
+// use before it on its line moved it by the difference of the two names
+static void references_edits_fill(const ReferencesRename *args, unsigned int first, unsigned int count, Edit *edit)
+{
+    unsigned int line = 0u;
+    unsigned long long before = 0ULL;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        Reference one;
+        (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_references.cell,
+                                                                     .offset = REFERENCES_ONE_AT((first + at)),
+                                                                     .dst = &one,
+                                                                     .bytes = EMBED_SIZEOF(one)});
+        before = ((at != 0u) && (one.line == line)) ? before + 1ULL : 0ULL;
+        line = one.line;
+        const unsigned long long was = (unsigned long long)one.to - one.from;
+        const unsigned long long from =
+            args->back ? (one.from + (before * args->name_length)) - (before * was) : one.from;
+        edit[at] = (Edit){.from = {one.line, from},
+                          .to = {one.line, args->back ? from + args->name_length : one.to},
+                          .text = args->back ? s_references.name : args->name,
+                          .length = args->back ? s_references.name_length : args->name_length};
+    }
+}
+
+// The uses of `file` written over in the view under `key`, REFERENCES_EDITS a step. A name goes in from the last use to
+// the first, and back from the first part to the last. Each part thus finds its uses where the table has them.
+// `steps_out` counts the steps that went in. 1, or 0 with why given
+static int references_file_put(const ReferencesRename *args, const ReferencesFile *file, const char *key,
+                               unsigned int *steps_out)
+{
+    *steps_out = 0u;
+    const unsigned int most = (file->count < REFERENCES_EDITS) ? file->count : REFERENCES_EDITS;
+    Edit *const edit =
+        g_platform_guard->temporary_buf_alloc((unsigned long long)most * EMBED_SIZEOF(Edit), g_code_owner);
+    if (edit == EMBED_NULL)
+    {
+        mmgr_line_put(args->err_msg, command_line_message("references.not-enough-memory-references"));
+        return 0;
+    }
+    int put = 1;
+    unsigned int some = 0u;
+    for (unsigned int done = 0u; put && (done < file->count); done += some)
+    {
+        some = ((file->count - done) < most) ? file->count - done : most;
+        const unsigned int begin = args->back ? done : file->count - done - some;
+        references_edits_fill(args, file->first + begin, some, edit);
+        put = EMBED_CALL(cli_view_edits.apply, CliViewEditsCfg, .key = key, .edit = edit, .count = some,
+                         .err_msg = args->err_msg);
+        *steps_out += put ? 1u : 0u;
+    }
+    g_platform_guard->buf_release(edit, g_code_owner);
+    return put;
+}
+
+// the last `steps` steps of the view under `key` undone: 1, or 0 with why given
+static int references_steps_undone(const char *key, unsigned int steps, VerbaLinea *err_msg)
+{
+    int undone = 1;
+    for (unsigned int at = 0u; undone && (at < steps); at += 1u)
+    {
+        undone = cli_view_vim_step(&(CliViewVimCfg){.key = key, .err_msg = err_msg});
+    }
+    return undone;
+}
+
+// One file of a rename written whole or not at all, in the file's view. A file that no view has opens as one first. The
+// call then saves it and closes it, as VS Code saves the files that a refactor changes. A view that was there
+// keeps its edits unsaved, and a rename back undoes them. How many uses it wrote, or -1 with why given
+static int references_file_rename(const ReferencesRename *args)
 {
     ReferencesFile file;
-    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_references.cell,
-                                                                 .offset = REFERENCES_FILE_AT(args->file_at),
-                                                                 .dst = &file,
-                                                                 .bytes = EMBED_SIZEOF(file)});
     char path[PATH_MAX_LEN];
-    // the bytes at `file.path`, cut to the room, and a zero after them
-    const unsigned long long path_copied =
-        (file.path_length < EMBED_SIZEOF(path) - 1ULL) ? file.path_length : EMBED_SIZEOF(path) - 1ULL;
-    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_references.cell,
-                                                                 .offset = s_references.bytes_at + file.path,
-                                                                 .dst = path,
-                                                                 .bytes = (embed_word)path_copied});
-    path[path_copied] = '\0';
+    references_file_at(args->file_at, &file, path);
     unsigned int at = EMBED_CALL(references_view_of, ReferencesCtx, .path = path);
     const int opened_here = at == editor_view_count();
     if (opened_here)
@@ -728,42 +822,66 @@ EMBED_INLINE int references_file_rename(const ReferencesCtx *args)
                                                .count = 1u});
         return -1;
     }
-    // a long file that opened just now has no index of its lines yet, and an edit needs the line that it goes to
-    unsigned long long lines = 0ULL;
-    (void)EMBED_CALL(cli_pages_whole, CliPagesCfg, .key = key, .lines = &lines);
+    unsigned int steps = 0u;
     int written = 0;
-    for (unsigned int back = file.count; (written >= 0) && (back > 0u); back -= 1u)
+    if (args->back && !opened_here)
     {
-        Reference one;
-        (void)g_platform_guard->movable_buf_read(
-            &(CarcerMovableCfg){.cell = s_references.cell,
-                                .offset = REFERENCES_ONE_AT((file.first + back - 1u)),
-                                .dst = &one,
-                                .bytes = EMBED_SIZEOF(one)});
-        const ViewInput replace = {.type = VIEW_REPLACE,
-                                   .text = args->name,
-                                   .length = args->name_length,
-                                   .from = {one.line, one.from},
-                                   .to = {one.line, one.to}};
-        written =
-            EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key, .input = &replace, .err_msg = args->err_msg)
-                ? written + 1
-                : -1;
+        steps = (file.count + REFERENCES_EDITS - 1u) / REFERENCES_EDITS;
+        written = references_steps_undone(key, steps, args->err_msg);
     }
-    // the code writes a file that no tab had open and closes its view again, as VS Code saves the files that a refactor
-    // changes
+    else
+    {
+        // a long file that opened just now has no index of its lines yet, and an edit needs the line that it goes to
+        unsigned long long lines = 0ULL;
+        (void)EMBED_CALL(cli_pages_whole, CliPagesCfg, .key = key, .lines = &lines);
+        written = references_file_put(args, &file, key, &steps);
+        if (!written && !opened_here)
+        {
+            (void)references_steps_undone(key, steps, args->err_msg);
+        }
+    }
     if (opened_here)
     {
         char full[PATH_MAX_LEN];
         EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->root, .relative = path, .joined = full);
-        if ((written >= 0) &&
-            !EMBED_CALL(view_save_table.save, ViewSaveCfg, .key = key, .full = full, .err_msg = args->err_msg))
-        {
-            written = -1;
-        }
+        written = written &&
+                  EMBED_CALL(view_save_table.save, ViewSaveCfg, .key = key, .full = full, .err_msg = args->err_msg);
         view_file_close(&(ViewAtCfg){.at = at});
     }
-    return written;
+    // an int counts more uses than the table has room for
+    return written ? (int)file.count : -1;
+}
+
+// The name before put back into the `files` first files of the table, after the rename stopped with `why`. The message
+// tells of a file that keeps the new name, where one refuses the way back too
+static void references_rename_back(const ReferencesRename *rename, unsigned int files, const char *why,
+                                   VerbaLinea *err_msg)
+{
+    char kept[PATH_MAX_LEN];
+    char kept_why[ERR_MSG_MAX_LEN];
+    kept[0] = '\0';
+    for (unsigned int at = files; at > 0u; at -= 1u)
+    {
+        char refused[ERR_MSG_MAX_LEN];
+        VerbaLinea line = {refused, EMBED_SIZEOF(refused), 0ULL};
+        ReferencesRename back = *rename;
+        back.file_at = at - 1u;
+        back.back = 1;
+        back.err_msg = &line;
+        if (references_file_rename(&back) < 0)
+        {
+            ReferencesFile file;
+            (void)mmgr_line_finish(&line);
+            references_file_at(at - 1u, &file, kept);
+            memor.cpy(&(MemoriaCfg){.dst = kept_why, .src = refused, .bytes = EMBED_SIZEOF(kept_why)});
+        }
+    }
+    const int whole = kept[0] == '\0';
+    command_line_message_put(&(MessageCfg){.id = whole ? "references.rename-undone" : "references.rename-not-undone",
+                                           .out = err_msg,
+                                           .names = (const char *const[]){"why", "path", "refused"},
+                                           .values = (const char *const[]){why, kept, whole ? "" : kept_why},
+                                           .count = whole ? 1u : 3u});
 }
 
 static int cli_references_rename_run(const CliReferencesPlaceCfg *args)
@@ -793,15 +911,28 @@ static int cli_references_rename_run(const CliReferencesPlaceCfg *args)
         return -1;
     }
     const int displayed = editor_view_displayed();
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea refused = {why, EMBED_SIZEOF(why), 0ULL};
+    ReferencesRename rename = {.root = args->root,
+                               .rows = args->rows,
+                               .columns = args->columns,
+                               .name = args->name,
+                               .name_length = name_length,
+                               .err_msg = &refused};
     int written = 0;
     for (unsigned int at = 0u; (written >= 0) && (at < s_references.files); at += 1u)
     {
-        const int file_written = EMBED_CALL(references_file_rename, ReferencesCtx, .file_at = at, .root = args->root,
-                                            .rows = args->rows, .columns = args->columns, .name = args->name,
-                                            .name_length = name_length, .err_msg = args->err_msg);
+        rename.file_at = at;
+        const int file_written = references_file_rename(&rename);
         written = (file_written < 0) ? -1 : written + file_written;
     }
-    *args->files_out = s_references.files;
+    if (written < 0)
+    {
+        // the refused file has none of the new name, and the files before it get the old one again
+        (void)mmgr_line_finish(&refused);
+        references_rename_back(&rename, rename.file_at, why, args->err_msg);
+    }
+    *args->files_out = (written < 0) ? 0u : s_references.files;
     // the view on display before shows again, the files opened for the rename behind it
     if ((displayed >= 0) && (editor_view_displayed() != displayed))
     {

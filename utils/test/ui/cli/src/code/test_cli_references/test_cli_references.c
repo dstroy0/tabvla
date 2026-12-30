@@ -297,6 +297,106 @@ void test_a_rename_writes_the_name_in_every_files_view(void)
     views_closed();
 }
 
+// whether the file at `path` of the tree has the bytes of `text` alone
+static int file_is(const char *path, const char *text)
+{
+    static char s_read[256u << 10u];
+    char full[PATH_MAX_LEN];
+    unsigned long long size = 0ULL;
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = path, .joined = full);
+    unsigned char *const bytes = EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full,
+                                            .size_pointer = &size, .owner = g_code_owner);
+    TEST_ASSERT_NOT_NULL_MESSAGE(bytes, path);
+    TEST_ASSERT_LESS_THAN_UINT64(EMBED_SIZEOF(s_read), size);
+    memor.cpy(&(MemoriaCfg){.dst = s_read, .src = bytes, .bytes = (embed_word)size});
+    s_read[size] = '\0';
+    g_platform_guard->buf_release(bytes, g_code_owner);
+    return cellul.eq(&(CatenaFinitaCfg){.src = s_read, .other = text, .cap = EMBED_SIZEOF(s_read)});
+}
+
+// a tree of a file under src/zone that takes no write, which the rename comes to after all the others
+static char s_many_text[200u << 10u];
+
+static void refused_tree_begun(int refused)
+{
+    char folder[PATH_MAX_LEN];
+    char file[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src/zone", .joined = folder);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src/zone/late.c", .joined = file);
+    if (refused)
+    {
+        s_begun = 0;
+        tree_begun();
+        (void)EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = folder);
+        cli_unity_file(s_tree, "src/zone/late.c", "#include \"../shape.h\"\nint late(void) { return area(9); }\n");
+        // more uses than one step has, and lines with more than one use
+        VerbaLinea line = {s_many_text, EMBED_SIZEOF(s_many_text), 0ULL};
+        mmgr_line_put(&line, "#include \"shape.h\"\nint many(void)\n{\n    int n = 0;\n");
+        for (unsigned int at = 0u; at < 2100u; at += 1u)
+        {
+            mmgr_line_put(&line, "    n += area(1) * area(area(2)); // of it\n");
+        }
+        mmgr_line_put(&line, "    return n;\n}\n");
+        TEST_ASSERT_TRUE(mmgr_line_ok(&line));
+        (void)mmgr_line_finish(&line);
+        cli_unity_file(s_tree, "src/many.c", s_many_text);
+        tree_forgotten();
+        EMBED_CALL(symbols_context.tree_list, SymbolsContextCfg, .root = s_tree);
+        EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = s_tree);
+        TEST_ASSERT_FALSE(tree_unwalked_within(20000ULL));
+    }
+    TEST_ASSERT_TRUE(platform_file_mode_set(file, refused ? 0400u : 0644u));
+    TEST_ASSERT_TRUE(platform_file_mode_set(folder, refused ? 0500u : 0755u));
+    if (!refused)
+    {
+        s_begun = 0;
+        tree_begun();
+        tree_forgotten();
+        EMBED_CALL(symbols_context.tree_list, SymbolsContextCfg, .root = s_tree);
+        EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = s_tree);
+        TEST_ASSERT_FALSE(tree_unwalked_within(20000ULL));
+    }
+}
+
+void test_a_rename_that_a_file_refuses_leaves_every_file_as_it_was(void)
+{
+#if defined(_WIN32)
+    TEST_IGNORE_MESSAGE("a mode of a folder refuses no write on Windows");
+#endif
+    views_closed();
+    refused_tree_begun(1);
+    TEST_ASSERT_TRUE(view_file_open(s_tree, "src/area.c", 20u, 80u, EMBED_NULL, &s_err_msg) >= 0);
+    unsigned int files = 9u;
+    s_err_msg.at = 0ULL;
+    const int renamed = cli_references_rename(&(CliReferencesPlaceCfg){.path = "src/use.c",
+                                                                       .line = 3u,
+                                                                       .col = 12u,
+                                                                       .name = "extent",
+                                                                       .root = s_tree,
+                                                                       .rows = 20u,
+                                                                       .columns = 80u,
+                                                                       .files_out = &files,
+                                                                       .err_msg = &s_err_msg});
+    (void)mmgr_line_finish(&s_err_msg);
+    char key[NAME_MAX_LEN];
+    const unsigned int open = editor_view_count();
+    const int there = editor_view_key(&(ViewAtCfg){.at = 0u, .key_out = key});
+    const int modified = there && EMBED_CALL(view_table.modified, ViewCfg, .key = key);
+    const int same = file_is("src/shape.h", s_shape_text) && file_is("src/area.c", s_area_text) &&
+                     file_is("src/use.c", s_use_text) && file_is("src/many.c", s_many_text);
+    // the modes go back before a check can end the case, or the next run cannot empty the folder
+    refused_tree_begun(0);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, renamed, s_why);
+    TEST_ASSERT_EQUAL_UINT(0u, files);
+    CLI_TEST_ASSERT_CONTAINS("nothing is renamed: ", s_why);
+    CLI_TEST_ASSERT_CONTAINS("late.c", s_why);
+    TEST_ASSERT_TRUE_MESSAGE(same, "each file has its old text");
+    TEST_ASSERT_EQUAL_UINT(1u, open);
+    TEST_ASSERT_TRUE(there);
+    TEST_ASSERT_FALSE_MESSAGE(modified, "the tab that was open has no change");
+    views_closed();
+}
+
 // a file of the tree with the name `area` on its first line and then more leaves than a walk holds
 static void long_file_written(void)
 {
