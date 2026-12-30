@@ -80,12 +80,30 @@ void cli_unity_git(const char *root, const char *const *words, unsigned int coun
     RunResult *const run_result = run_result_alloc();
     char why[256];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    const int run_result_well =
+    const int ran =
         EMBED_CALL(words_internal.run, WordsCtx, .words = line, .folder = root, .settings = EMBED_NULL, .count = 0u,
-                   .run_result = run_result, .err_msg = &err_msg) &&
-        (run_result->code == 0);
+                   .run_result = run_result, .err_msg = &err_msg);
+    const int run_result_well = ran && (run_result->code == 0);
+    // A failed run names its word, the reason of the run, the exit code and the start of what git wrote to its errors
+    char failure_text[512];
+    VerbaLinea failure = {failure_text, EMBED_SIZEOF(failure_text), 0ULL};
+    mmgr_line_put(&failure, words[0]);
+    if (!run_result_well)
+    {
+        (void)mmgr_line_finish(&err_msg);
+        mmgr_line_put(&failure, ": ");
+        mmgr_line_put(&failure, ran ? "ran" : why);
+        mmgr_line_put(&failure, ", code ");
+        mmgr_line_decimal_signed(&failure, ran ? run_result->code : -1LL);
+        if (ran && (run_result->err != EMBED_NULL) && (run_result->err_size > 0ULL))
+        {
+            mmgr_line_put(&failure, ", errors ");
+            mmgr_line_put_n(&failure, run_result->err, (run_result->err_size < 300ULL) ? run_result->err_size : 300ULL);
+        }
+    }
+    (void)mmgr_line_finish(&failure);
     EMBED_CALL(words_internal.run_result_free, WordsCtx, .run_result = run_result);
-    TEST_ASSERT_TRUE_MESSAGE(run_result_well, words[0]);
+    TEST_ASSERT_TRUE_MESSAGE(run_result_well, failure_text);
 }
 
 int cli_unity_completes(const Completions *items, const char *label)
