@@ -13,6 +13,7 @@
 // resizes or its keys go to another window
 void window_menus_close(const GuiWindowCtx *args)
 {
+    (void)args;
     if (menus_levels() != 0u)
     {
         menus_close(&(MenusCfg){.level = 0u});

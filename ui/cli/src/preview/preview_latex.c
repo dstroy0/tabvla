@@ -8517,7 +8517,7 @@ static void float_set(unsigned int kind, const unsigned int option[2], unsigned 
         s_lay.indent_after = indent_after;
         return;
     }
-    LayLaid *const laid = s_lay.laid;
+    const LayLaid *const laid = s_lay.laid;
     const unsigned int item = laid->items;
     const unsigned int block = laid->blocks;
     const long long pen = s_lay.pen;

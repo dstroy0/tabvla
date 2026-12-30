@@ -312,6 +312,7 @@ if [[ "$WINDOW" = 1 ]]; then
     GUI_LIBRARIES=(${WINDOW_LIBRARIES[@]+"${WINDOW_LIBRARIES[@]}"})
     case "$TARGET" in
         *windows*) GUI_LIBRARIES+=(-Wl,/SUBSYSTEM:WINDOWS,/ENTRY:mainCRTStartup) ;;
+        *) ;;
     esac
     # the archive leaves out the window's entry, since a suite that links it has an entry of its own
     while IFS= read -r source; do

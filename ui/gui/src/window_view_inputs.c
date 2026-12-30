@@ -58,6 +58,7 @@ void window_tab_show(const GuiWindowCtx *args)
 // went owes a frame. A caller that changed a panel displayed owes the frame itself.
 void window_panels_take(const GuiWindowCtx *args)
 {
+    (void)args;
     const int hovered = EMBED_CALL(gui_hover.shown, GuiHoverCfg) != EMBED_NULL;
     const int suggested = EMBED_CALL(gui_suggest.shown, GuiSuggestCfg) != EMBED_NULL;
     const int signature_displayed = EMBED_CALL(gui_signature.shown, GuiSignatureCfg) != EMBED_NULL;
@@ -86,6 +87,7 @@ void window_panels_hide(const GuiWindowCtx *args)
 // the tip gone, as a press, a key, the pointer's leave or the focus's loss takes it
 void window_tip_cleared(const GuiWindowCtx *args)
 {
+    (void)args;
     EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg,
                .on = EMBED_CALL(tip_pointer.point, TipPointCfg, .label = EMBED_NULL, .time_ms = clock_milliseconds()));
 }

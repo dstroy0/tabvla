@@ -694,8 +694,8 @@ typedef struct
 static int cli_lane_ran(void *job)
 {
     // Explicit cast reads the job as the lane that a work pushed
-    const CliLane *const lane = (const CliLane *)job;
-    lane->run(lane->context);
+    const CliLane *const pushed = (const CliLane *)job;
+    pushed->run(pushed->context);
     return 1;
 }
 
@@ -715,27 +715,27 @@ static unsigned int cli_lanes_others(unsigned int most)
     return (started < (lanes - 1u)) ? started : (lanes - 1u);
 }
 
-// the lane `lane` given to a worker
-static void cli_lane_pushed(CliLane *lane)
+// the lane `pushed` given to a worker
+static void cli_lane_pushed(CliLane *pushed)
 {
-    lane->ticket = job_workers_push(&s_lane_workers, lane);
+    pushed->ticket = job_workers_push(&s_lane_workers, pushed);
 }
 
-// the wait for the end of `lane`
-static void cli_lane_waited(const CliLane *lane)
+// the wait for the end of `pushed`
+static void cli_lane_waited(const CliLane *pushed)
 {
-    job_workers_waited(&s_lane_workers, lane->ticket);
+    job_workers_waited(&s_lane_workers, pushed->ticket);
 }
 
 // A lane of a walk. That is the storage that it reads each file through, the top of the tree and its generation, and
-// whether a request stopped it. `lane` is its place among the workers
+// whether a request stopped it. `pushed` is its place among the workers
 typedef struct
 {
     CliTreeWalk *walk;
     const char *root;
     unsigned long long generation;
     int stopped;
-    CliLane lane;
+    CliLane pushed;
 } CliWalkLane;
 
 // the place in the tree that the next file of the walk is at or after. Only a job of the tree moves it while lanes walk
@@ -743,16 +743,16 @@ static unsigned int s_walk_at;
 
 // The files that this lane takes, each the next one that no lane took, walked up to the last. The lane holds the
 // pass `pass`, lets it go after each file and takes a new one. 1, or 0 where the pool refused a pass
-static int cli_walk_lane_files(CliWalkLane *lane, PlatformPoolPass *pass)
+static int cli_walk_lane_files(CliWalkLane *walk_lane, PlatformPoolPass *pass)
 {
     char path[PATH_MAX_LEN];
-    while (!lane->stopped && EMBED_CALL(code_tree_next_file, SymbolsAtCfg, .at = &s_walk_at, .path_out = path))
+    while (!walk_lane->stopped && EMBED_CALL(code_tree_next_file, SymbolsAtCfg, .at = &s_walk_at, .path_out = path))
     {
         (void)EMBED_ATOMIC_ADD_64(&s_done, 1ULL);
-        lane->stopped = !EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = lane->walk, .root = lane->root, .path = path,
-                                    .generation = lane->generation, .changed = 0);
-        lane->stopped =
-            lane->stopped || EMBED_ATOMIC_LOAD(&s_stop) || (EMBED_ATOMIC_LOAD(&s_generation) != lane->generation);
+        walk_lane->stopped = !EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = walk_lane->walk, .root = walk_lane->root,
+                                         .path = path, .generation = walk_lane->generation, .changed = 0);
+        walk_lane->stopped = walk_lane->stopped || EMBED_ATOMIC_LOAD(&s_stop) ||
+                             (EMBED_ATOMIC_LOAD(&s_generation) != walk_lane->generation);
         platform_pool_pass_left(pass);
         if (!platform_pool_pass_entered(pass))
         {
@@ -767,22 +767,23 @@ static int cli_walk_lane_files(CliWalkLane *lane, PlatformPoolPass *pass)
 static void cli_walk_lane_ran(void *context)
 {
     // Explicit cast reads the context as the lane that the walk pushed
-    CliWalkLane *const lane = (CliWalkLane *)context;
+    CliWalkLane *const walk_lane = (CliWalkLane *)context;
     PlatformPoolPass pass;
     if (!platform_pool_pass_entered(&pass))
     {
         return;
     }
-    lane->walk = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(*lane->walk), g_code_owner);
-    if (lane->walk != EMBED_NULL)
+    walk_lane->walk = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(*walk_lane->walk), g_code_owner);
+    if (walk_lane->walk != EMBED_NULL)
     {
-        *lane->walk = (CliTreeWalk){0};
-        lane->walk->file_bytes = g_platform_guard->temporary_buf_alloc(CLI_SYMBOLS_LARGEST + FILE_SLACK, g_code_owner);
-        if ((lane->walk->file_bytes != EMBED_NULL) && !cli_walk_lane_files(lane, &pass))
+        *walk_lane->walk = (CliTreeWalk){0};
+        walk_lane->walk->file_bytes =
+            g_platform_guard->temporary_buf_alloc(CLI_SYMBOLS_LARGEST + FILE_SLACK, g_code_owner);
+        if ((walk_lane->walk->file_bytes != EMBED_NULL) && !cli_walk_lane_files(walk_lane, &pass))
         {
             return;
         }
-        EMBED_CALL(cli_symbols_walk_released, SymbolsCtx, .walk = lane->walk);
+        EMBED_CALL(cli_symbols_walk_released, SymbolsCtx, .walk = walk_lane->walk);
     }
     platform_pool_pass_left(&pass);
 }
@@ -799,8 +800,8 @@ static int cli_walk_lanes(CliWalkLane *own, PlatformPoolPass *pass)
     for (unsigned int at = 0u; at < others; at += 1u)
     {
         s_walk_lane[at] = (CliWalkLane){
-            .root = own->root, .generation = own->generation, .lane = {cli_walk_lane_ran, &s_walk_lane[at], 0u}};
-        cli_lane_pushed(&s_walk_lane[at].lane);
+            .root = own->root, .generation = own->generation, .pushed = {cli_walk_lane_ran, &s_walk_lane[at], 0u}};
+        cli_lane_pushed(&s_walk_lane[at].pushed);
     }
     if (!cli_walk_lane_files(own, pass))
     {
@@ -809,7 +810,7 @@ static int cli_walk_lanes(CliWalkLane *own, PlatformPoolPass *pass)
     platform_pool_pass_left(pass);
     for (unsigned int at = 0u; at < others; at += 1u)
     {
-        cli_lane_waited(&s_walk_lane[at].lane);
+        cli_lane_waited(&s_walk_lane[at].pushed);
         own->stopped = own->stopped || s_walk_lane[at].stopped;
     }
     return platform_pool_pass_entered(pass);
@@ -2602,17 +2603,17 @@ static void usages_search_walks_ran(void *context)
 // that have it. This thread is a lane of both. 1, or 0 with why
 static int usages_searched(UsagesSearch *search)
 {
-    CliLane lane[CLI_LANES];
+    CliLane pushed[CLI_LANES];
     unsigned int others = cli_lanes_others(CLI_LANES);
     for (unsigned int at = 0u; at < others; at += 1u)
     {
-        lane[at] = (CliLane){usages_search_finds_ran, search, 0u};
-        cli_lane_pushed(&lane[at]);
+        pushed[at] = (CliLane){usages_search_finds_ran, search, 0u};
+        cli_lane_pushed(&pushed[at]);
     }
     usages_search_finds(search);
     for (unsigned int at = 0u; at < others; at += 1u)
     {
-        cli_lane_waited(&lane[at]);
+        cli_lane_waited(&pushed[at]);
     }
     for (unsigned int at = 0u; at < search->count; at += 1u)
     {
@@ -2624,13 +2625,13 @@ static int usages_searched(UsagesSearch *search)
     others = (others < search->helds) ? others : search->helds;
     for (unsigned int at = 0u; at < others; at += 1u)
     {
-        lane[at] = (CliLane){usages_search_walks_ran, search, 0u};
-        cli_lane_pushed(&lane[at]);
+        pushed[at] = (CliLane){usages_search_walks_ran, search, 0u};
+        cli_lane_pushed(&pushed[at]);
     }
     usages_search_walks(search, search->args->usages_out);
     for (unsigned int at = 0u; at < others; at += 1u)
     {
-        cli_lane_waited(&lane[at]);
+        cli_lane_waited(&pushed[at]);
     }
     return EMBED_ATOMIC_LOAD(&search->failed) == 0u;
 }
@@ -3195,7 +3196,7 @@ static void cli_effect_parts_walk(const SymbolsEffectCtx *args, const char *full
     // the code reads the bytes as their text
     int more = cli_leaf_parts_begin(parts, args->path, full, (const char *)args->bytes, args->size);
     CliEffectDeclaring declaring = {effect, branch};
-    parts->read.declared = (effect->noted != EMBED_NULL) ? cli_effect_declaring : EMBED_NULL;
+    parts->read.declared = (effect->noted != EMBED_NULL) ? &cli_effect_declaring : EMBED_NULL;
     parts->read.declared_context = &declaring;
     while (more && !effect->refused && cli_leaf_parts_next(parts))
     {

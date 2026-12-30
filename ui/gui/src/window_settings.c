@@ -143,6 +143,7 @@ void window_hints_want(const GuiWindowCtx *args)
 // the session of the views saved in tabvla's folder, and the side_menu's group where the tool displayed has the side
 void window_session_save(const GuiWindowCtx *args)
 {
+    (void)args;
     view_session_save(&(ViewAtCfg){.root = command_line_root()});
     const int tool = gui_chrome_record.state()->side_menu.panes->displayed;
     // the tool displayed is among the tools

@@ -1095,7 +1095,7 @@ static int cli_long_text_awaited(CliLongWalk *walk)
 // stamp before the tree sees that file. 0 where the pool refused a pass
 static int cli_long_marked_walked(CliLongWalk *walk)
 {
-    CliLongKept *const kept = cli_long_kept_at(walk->path, EMBED_NULL);
+    const CliLongKept *const kept = cli_long_kept_at(walk->path, EMBED_NULL);
     cli_tree_full(walk->path, walk->full);
     if ((kept != EMBED_NULL) && ((kept->stamp == walk->written) || (kept->stamp == cli_long_stamp(walk->full))))
     {

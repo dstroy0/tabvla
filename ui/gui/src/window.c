@@ -87,7 +87,7 @@ static void window_ground_step(const GuiWindowCtx *args);
 static void window_editing(const GuiWindowCtx *args);
 static void window_menus_positioned(const GuiWindowCtx *args);
 static void window_save_all(void *context);
-static void window_saved_done(WindowWindow *window);
+static void window_saved_done(const WindowWindow *window);
 static void window_tool_toggle(const GuiWindowCtx *args);
 static void window_panes_follow(const GuiWindowCtx *args);
 static void window_reader_menus_read(const GuiWindowCtx *args);
@@ -542,7 +542,7 @@ void gui_window_motion_wish(const GuiWindowReducedCfg *args)
 void gui_window_scheme_wish(const GuiWindowReducedCfg *args)
 {
     window_own_frames_taken();
-    WindowWindow *const window = args->window;
+    const WindowWindow *const window = args->window;
     if (cli_theme_commands_system(args->light))
     {
         EMBED_CALL(window_theme_wish_done, GuiWindowCtx, .window_read = window);
@@ -885,7 +885,7 @@ void gui_window_input(const GuiWindowInputTypeCfg *args)
 // key has a model, where no other view is over the editor. It closes where the tab on display has no model
 static void window_notebook_follow(const GuiWindowCtx *args)
 {
-    WindowWindow *const window = args->window;
+    const WindowWindow *const window = args->window;
     cli_notebook_commands_width(window->frame.width);
     if (EMBED_CALL(cli_notebook_cells_step.step, CliNotebookCellsStepCfg, .woken = EMBED_NULL))
     {
@@ -1020,6 +1020,7 @@ static void window_colored(void)
 
 static void window_ground_step(const GuiWindowCtx *args)
 {
+    (void)args;
     EMBED_CALL(gui_redraw.owe_where, GuiRedrawCfg, .on = EMBED_CALL(gui_chrome.ground_shown, WindowChromeCfg));
     EMBED_CALL(gui_preferences.shown, WindowPreferencesViewCfg);
     EMBED_CALL(gui_dialog_window.shown, DialogWindowCfg);
@@ -1367,7 +1368,7 @@ static void window_menus_positioned(const GuiWindowCtx *args)
 }
 
 // the panes read the saved files again, after a save that they did not see yet
-static void window_saved_done(WindowWindow *window)
+static void window_saved_done(const WindowWindow *window)
 {
     if (cli_save_commands_saved_taken())
     {

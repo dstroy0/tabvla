@@ -554,7 +554,7 @@ int pages_sought_begin(const PagesSoughtCfg *args)
 
 int pages_sought_state(const char *key, int waits, PagesSought *sought)
 {
-    PagesTaken *const one = taken_search(key);
+    const PagesTaken *const one = taken_search(key);
     if (one == EMBED_NULL)
     {
         return 0;

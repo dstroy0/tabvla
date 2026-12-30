@@ -25,6 +25,7 @@
 
 void window_comments_step(const GuiWindowCtx *args)
 {
+    (void)args;
     char why[ERR_MSG_MAX_LEN];
     unsigned long long length = 0ULL;
     if (!EMBED_CALL(cli_forge_comments.step, CliForgeCommentsCfg, .why_out = why, .length_out = &length))
@@ -43,6 +44,7 @@ void window_comments_step(const GuiWindowCtx *args)
 // with no formatter, or no file, has no width
 void window_margin_step(const GuiWindowCtx *args)
 {
+    (void)args;
     static char s_margin_path[PATH_MAX_LEN];
     const GuiEditor *const editor = EMBED_CALL(gui_editor_table.state, GuiEditorCfg);
     const char *const path = (editor->path != EMBED_NULL) ? editor->path : "";
@@ -76,6 +78,7 @@ void window_margin_step(const GuiWindowCtx *args)
 // before, the Plugins tool opens in the panel at the work's foot
 void window_plugin_panels(const GuiWindowCtx *args)
 {
+    (void)args;
     const unsigned int changes = cli_scripts_panels_step();
     if (changes == 0u)
     {

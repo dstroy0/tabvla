@@ -127,7 +127,8 @@ EMBED_INLINE unsigned long long view_copied_units(const CliView *view, const Cli
     unsigned long long count = 0ULL;
     if (view->paged)
     {
-        (void)view_span_paged(view, (const Position[2]){from, to}, put ? view_copied_put : view_copied_counted, &count);
+        (void)view_span_paged(view, (const Position[2]){from, to}, put ? &view_copied_put : &view_copied_counted,
+                              &count);
         return count;
     }
     for (unsigned long long line = from.line; line <= to.line; line += 1ULL)

@@ -828,7 +828,7 @@ static void view_preferences_follow(void)
 // frame, and orders it to show, where one is due and none is on its way
 static void view_dialog_follow(void)
 {
-    WindowWindow *const window = &s_view.window;
+    const WindowWindow *const window = &s_view.window;
     const DialogWindow *const dialog = EMBED_CALL(gui_dialog_window.read, DialogWindowCfg);
     if (dialog->dialog.displayed && !s_view.dialog_opened)
     {
@@ -1117,7 +1117,7 @@ static void view_pointer_follow(void)
 // hand that is not in use is off its surface. A full ring leaves the order to the next pass
 static void view_hands_follow(void)
 {
-    WindowWindow *const window = &s_view.window;
+    const WindowWindow *const window = &s_view.window;
     const int scale = window->frame.scale;
     for (unsigned int at = 1u; at <= WINDOW_HANDS; at += 1u)
     {

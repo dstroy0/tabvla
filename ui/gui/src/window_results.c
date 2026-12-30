@@ -33,6 +33,7 @@ static void window_question_shown(void)
 // Preferences opened, or closed where it is open. As it opens, its rows take the settings as tabvla's folder has them
 static void window_preferences_turned(const GuiWindowCtx *args)
 {
+    (void)args;
     EMBED_CALL(window_preferences_toggle, GuiWindowCtx, .window_read = window_own_read());
     char folder[PATH_MAX_LEN];
     if (gui_preferences_record.state()->preferences.displayed &&
@@ -310,6 +311,7 @@ static void window_tool_wish_done(const GuiWindowCtx *args)
 // plugins read again
 static void window_project_wish_done(const GuiWindowCtx *args)
 {
+    (void)args;
     const unsigned int wish = cli_project_commands_wish_taken();
     if ((wish & CLI_PROJECT_WISH_REMOTE) != 0u)
     {

@@ -247,7 +247,7 @@ void view_order_begin(const ViewOrderCfg *args)
 {
     memor.set(&(MemoriaCfg){.dst = &s_order, .val = 0, .bytes = EMBED_SIZEOF(s_order)});
     s_order.cfg = *args;
-    s_order.compare = args->unique ? view_lines_bytes : view_lines_collated;
+    s_order.compare = args->unique ? &view_lines_bytes : &view_lines_collated;
     s_order.failed = job_workers_started(&s_order_worker, ORDER_WORKERS) == 0u;
 }
 

@@ -411,9 +411,9 @@ EMBED_INLINE void ruler_fuse_draw(const RulerCtx *args)
         for (unsigned int layer = 0u; layer < RULER_LAYERS; layer += 1u)
         {
             // the width and the height are positive counts of pixels
-            const RasterMask mask = {
+            const RasterMask layer_mask = {
                 .width = (unsigned int)width, .height = (unsigned int)height, .cover = s_layers[layer]};
-            EMBED_CALL(raster_xy_color.mask_bits, RasterXYColorCfg, .raster = ruler->raster, .mask_bits = &mask,
+            EMBED_CALL(raster_xy_color.mask_bits, RasterXYColorCfg, .raster = ruler->raster, .mask_bits = &layer_mask,
                        .x = rect.x + left, .y = rect.y, .color = FRAME_FADED(colors[layer], ruler->share),
                        .clip = ruler->clip);
         }

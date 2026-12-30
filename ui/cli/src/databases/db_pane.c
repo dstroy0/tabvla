@@ -2678,7 +2678,7 @@ static void password_answered(const CliPromptCfg *args)
 
 static int cli_db_pane_connected_run(const CliDbPaneCtx *args)
 {
-    CliDbPaneState *const pane = &s_cli_db_pane_state;
+    const CliDbPaneState *const pane = &s_cli_db_pane_state;
     if (pane->chosen == CLI_DB_PANE_NONE)
     {
         return 0;

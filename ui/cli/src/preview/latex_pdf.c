@@ -925,7 +925,7 @@ static int pdf_picture(PdfWrite *write, unsigned int at, unsigned int first)
 }
 
 // The page `page` drawn into `content`, each item that stands on it at its place, and its links into `annots`
-static void pdf_page_put(PdfWrite *write, unsigned int page, VerbaLinea *content, VerbaLinea *annots)
+static void pdf_page_put(const PdfWrite *write, unsigned int page, VerbaLinea *content, VerbaLinea *annots)
 {
     const CliPreviewItems *const items = write->items;
     // the page's foot down the column, the origin of the PDF's page

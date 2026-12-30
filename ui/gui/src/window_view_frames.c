@@ -29,6 +29,7 @@ EMBED_INLINE unsigned int window_columns(const GuiWindowCtx *args)
 // of its runs' tokens, taken anew in place of those it gave back
 void window_terminal_take(const GuiWindowCtx *args)
 {
+    (void)args;
     GuiTerminal terminal = *gui_terminal.state();
     terminal.panel = terminal_tabs_panel();
     for (unsigned int view = 0u; view < 2u; view += 1u)

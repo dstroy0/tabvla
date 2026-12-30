@@ -689,15 +689,13 @@ typedef struct
 // cell
 static int preview_laid(const char *text, unsigned long long size, const PreviewLooked *looked, CliPreviewItems *fresh)
 {
-    switch (s_preview.type)
+    if (s_preview.type == CLI_PREVIEW_LATEX)
     {
-    case CLI_PREVIEW_LATEX:
         return EMBED_CALL(cli_preview_latex.layout, CliPreviewLatexCfg, .text = text, .length = size,
                           .folder = looked->folder, .plugin = looked->plugin, .first_line = 0u, .items = fresh);
-    default:
-        return EMBED_CALL(cli_preview_markdown.layout, CliPreviewMarkdownCfg, .text = text, .length = size,
-                          .first_line = 0u, .width_px = looked->width, .items = fresh);
     }
+    return EMBED_CALL(cli_preview_markdown.layout, CliPreviewMarkdownCfg, .text = text, .length = size,
+                      .first_line = 0u, .width_px = looked->width, .items = fresh);
 }
 
 // The folder of the bound file under `root`, the tree's top, into `folder_out`, sized for PATH_MAX_LEN. A path

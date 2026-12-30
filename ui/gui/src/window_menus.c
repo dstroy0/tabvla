@@ -172,6 +172,7 @@ int window_strip_menu(const GuiWindowCtx *args)
 // Palette. Returns 1, or 0 where no view is on display
 int window_editor_menu(const GuiWindowCtx *args)
 {
+    (void)args;
     static const char *const s_items[] = {"definition",
                                           "peek-definition",
                                           "find-all-references",

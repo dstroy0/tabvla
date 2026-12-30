@@ -23,6 +23,7 @@
 // columns and rows on where the frame moved them
 static void window_floated_layout(const GuiWindowCtx *args)
 {
+    (void)args;
     EMBED_CALL(gui_floated.layout, GuiFloatedCfg, .part = 1);
     if (window_floated_terminal())
     {
@@ -241,6 +242,7 @@ static void window_floated_text(const InputHandlerCfg *args)
 // the pointer gone off the window: no row is under it, and the close mark dims
 static void window_floated_leave(const InputHandlerCfg *args)
 {
+    (void)args;
     const unsigned int pane_number = window_floated_pane_number();
     EMBED_CALL(gui_pane_record.pointed_set, GuiPaneCfg, .pane_number = pane_number, .pointed_row = GUI_PANE_NONE);
     gui_floated.owe();
@@ -248,11 +250,13 @@ static void window_floated_leave(const InputHandlerCfg *args)
 
 static void window_floated_focus(const InputHandlerCfg *args)
 {
+    (void)args;
     gui_floated.owe();
 }
 
 static void window_floated_blur(const InputHandlerCfg *args)
 {
+    (void)args;
     gui_floated.owe();
 }
 
@@ -446,11 +450,13 @@ static void window_floated_part_text(const InputHandlerCfg *args)
 // the pointer gone off the window: the close mark dims
 static void window_floated_part_leave(const InputHandlerCfg *args)
 {
+    (void)args;
     gui_floated.owe();
 }
 
 static void window_floated_part_focus(const InputHandlerCfg *args)
 {
+    (void)args;
     gui_floated.owe();
 }
 

@@ -98,7 +98,7 @@ static void act_words_found(const ActWords *read)
 
 // Each whole file rolled back to the last commit. The answer is 1 where git refuses some of them too, and `why` then
 // has a line for each
-static int act_rolled(ActWords *read)
+static int act_rolled(const ActWords *read)
 {
     for (unsigned int each = 0u; each < s_act.whole; each += 1u)
     {

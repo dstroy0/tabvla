@@ -644,7 +644,7 @@ typedef struct
 static void source_each(const EachTextLengthCfg *args)
 {
     const SheetSource *const source = args->context;
-    SheetWalk *const walk = source->walk;
+    const SheetWalk *const walk = source->walk;
     const int height = sheet_scaled(walk, GUI_SHEET_LINE);
     unsigned long long at = 0ULL;
     int y = source->y;

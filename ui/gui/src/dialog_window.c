@@ -263,6 +263,7 @@ void gui_window_dialog_draw(const DialogWindowCfg *args)
 
 void gui_window_dialog_close(const DialogWindowCfg *args)
 {
+    (void)args;
     if (!s_dialog_window.dialog.displayed)
     {
         return;
@@ -306,6 +307,7 @@ static void window_dialog_release(const InputHandlerCfg *args)
 
 static void window_dialog_leave(const InputHandlerCfg *args)
 {
+    (void)args;
     DialogChange change;
     EMBED_CALL(dialog_point.move, DialogPointCfg, .dialog = &s_dialog_window.dialog, .x = -1, .y = -1,
                .change = &change);
@@ -323,12 +325,14 @@ static void window_dialog_key(const InputHandlerCfg *args)
 // the focus come to the dialog or gone from it: the signal on its border and on the button with the keys follows it
 static void window_dialog_focus(const InputHandlerCfg *args)
 {
+    (void)args;
     s_dialog_window.dialog.focused = 1;
     s_dialog_window.pending = 1;
 }
 
 static void window_dialog_blur(const InputHandlerCfg *args)
 {
+    (void)args;
     s_dialog_window.dialog.focused = 0;
     s_dialog_window.pending = 1;
 }

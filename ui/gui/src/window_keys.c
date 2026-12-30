@@ -400,6 +400,7 @@ void window_blur(const InputHandlerCfg *args)
 // On the main window, the caret's blink begins again after the input rest.
 void window_focus(const InputHandlerCfg *args)
 {
+    (void)args;
     // the reader can change menus.json while the window is in the back
     EMBED_CALL(window_own_reader_menus_read, GuiWindowCtx);
     EMBED_CALL(gui_caret.blurred_set, GuiCaretCfg, .on = 0);

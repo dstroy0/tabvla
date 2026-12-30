@@ -26,6 +26,7 @@ void window_palette_rebuild(const GuiWindowCtx *args)
 // the row of Preferences that names the theme of the scheme that shows
 static void window_theme_row(const GuiWindowCtx *args)
 {
+    (void)args;
     const CliTheme *const theme = cli_theme_commands_displayed();
     EMBED_CALL(window_preference_row_value, GuiWindowCtx, .window_read = window_own_read(),
                .key = cli_theme_commands_key(), .value = (theme != EMBED_NULL) ? theme->name : CLI_THEME_BASE_NAME);

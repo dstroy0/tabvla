@@ -22,7 +22,8 @@ static int sheet_units(float points)
 }
 
 // the items of the `pages` pages with the sizes `sizes` written into `cell`, and the rows of `items` that name them
-static void sheets_placed(unsigned char *cell, const float (*sizes)[2], unsigned int path_bytes, CliPreviewItems *items)
+static void sheets_placed(unsigned char *cell, const float (*sizes)[2], unsigned int path_bytes,
+                          const CliPreviewItems *items)
 {
     CliPreviewItem *const item = (CliPreviewItem *)(void *)cell;
     CliPreviewBlock *const block = (CliPreviewBlock *)(void *)(cell + items->block_at);

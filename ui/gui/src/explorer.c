@@ -66,7 +66,7 @@ static unsigned int explorer_theme_mark(const FileMarkCfg *args)
 void gui_explorer_theme_set(const GuiExplorerThemeCfg *args)
 {
     s_theme = args->theme_read;
-    window_file_rows_marks_from((s_theme != EMBED_NULL) ? explorer_theme_mark : EMBED_NULL);
+    window_file_rows_marks_from((s_theme != EMBED_NULL) ? &explorer_theme_mark : EMBED_NULL);
 }
 
 // the pane's head: the tree's name
