@@ -43,7 +43,8 @@ typedef struct
 
 // The usages in the read: the name and its length. Also each walk's notes, their lines' texts and the definitions'
 // paths, and the regions of the branch noted last, each a line. Last, that branch's leaves, and whether the cells
-// refused a note. `scale` is the max scale that a walk with these notes needed, and the next one starts there
+// refused a note. `scale` is the max scale that a walk with these notes needed, and the next one starts there. `unread`
+// is the path of a file with the name that the last walk could not read, empty for none
 typedef struct
 {
     const char *name;
@@ -57,6 +58,7 @@ typedef struct
     unsigned int region_count;
     int refused;
     unsigned int scale;
+    char unread[PATH_MAX_LEN];
 } CliUsages;
 
 typedef struct
@@ -84,9 +86,11 @@ typedef struct
     int mapped_value;
     unsigned int col;
     char *name;
+    int *leaved_out;
     PlatformText *paths;
     int across;
     int definition;
+    char *unread;
 } SymbolsUsagesCtx;
 
 // the note at `at` of those read
@@ -106,7 +110,8 @@ void symbols_usages_dispatch(const SymbolsUsagesCtx *args);
 int symbols_usages_first_dispatch(const SymbolsUsagesCtx *args);
 
 // the name that the leaf at `line`, `col` names in `size` bytes of `text`, read in the language of the file at `path`.
-// It goes into `name`, sized for NAME_MAX_LEN. The call returns its length, 0 where the place names no name
+// It goes into `name`, sized for NAME_MAX_LEN. The call returns its length, 0 where the place names no name.
+// `leaved_out` takes whether the call could read the leaves of the text
 unsigned long long symbols_usages_name_at(const SymbolsUsagesCtx *args);
 
 #endif

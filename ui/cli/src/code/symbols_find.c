@@ -129,6 +129,35 @@ char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int
     return text;
 }
 
+int symbols_find_name_in_file(const char *path, const char *name, unsigned long long length)
+{
+    unsigned long long size = 0ULL;
+    if ((length == 0ULL) || !platform_file_size(path, &size) || (size < length))
+    {
+        return 0;
+    }
+    // two windows share the bytes of a name less one, and thus a name over their edge is whole in the second
+    const unsigned long long window = (size < CLI_SYMBOL_FIND_WINDOW) ? size : CLI_SYMBOL_FIND_WINDOW;
+    char *const text = g_platform_guard->temporary_buf_alloc(window + FILE_SLACK, g_code_owner);
+    int found = text == EMBED_NULL;
+    unsigned long long from = 0ULL;
+    int more = !found;
+    while (more)
+    {
+        unsigned long long got = 0ULL;
+        unsigned long long at = 0ULL;
+        more = EMBED_CALL(path_from_internal.file_read_at, PathFromCtx, .path = path, .from = from,
+                          .bytes_bytes = (unsigned char *)text, .count_u64 = window, .got = &got) &&
+               (got >= length);
+        found = more && EMBED_CALL(text_size_at.find, TextSizeAtCfg, .text = text, .length_value = got,
+                                   .required = name, .size = length, .at_pointer = &at);
+        more = more && !found && (got == window) && (window > (length - 1ULL));
+        from += window - (length - 1ULL);
+    }
+    g_platform_guard->buf_release(text, g_code_owner);
+    return found;
+}
+
 // two runs of bytes in two stored files' cells ordered by their first difference over the shorter
 int symbols_find_bytes_order(const SymbolsFindCtx *args)
 {

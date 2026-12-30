@@ -11,6 +11,8 @@ extern void tearDown(void);
 extern void test_the_lines_of_a_small_file(void);
 extern void test_a_file_that_is_not_there_gives_no_lines(void);
 extern void test_each_line_near_the_end_of_a_window_comes_whole(void);
+extern void test_a_name_is_found_at_each_place_around_the_end_of_a_window(void);
+extern void test_a_name_is_in_no_file_shorter_than_it_and_in_none_that_is_not_there(void);
 
 
 /*=======Mock Management=====*/
@@ -86,6 +88,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_each_line_near_the_end_of_a_window_comes_whole");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_name_is_found_at_each_place_around_the_end_of_a_window");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_name_is_in_no_file_shorter_than_it_and_in_none_that_is_not_there");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -95,6 +101,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_lines_of_a_small_file, "test_the_lines_of_a_small_file", 53);
   run_test(test_a_file_that_is_not_there_gives_no_lines, "test_a_file_that_is_not_there_gives_no_lines", 67);
   run_test(test_each_line_near_the_end_of_a_window_comes_whole, "test_each_line_near_the_end_of_a_window_comes_whole", 74);
+  run_test(test_a_name_is_found_at_each_place_around_the_end_of_a_window, "test_a_name_is_found_at_each_place_around_the_end_of_a_window", 110);
+  run_test(test_a_name_is_in_no_file_shorter_than_it_and_in_none_that_is_not_there, "test_a_name_is_in_no_file_shorter_than_it_and_in_none_that_is_not_there", 134);
 
   return UNITY_END();
 }

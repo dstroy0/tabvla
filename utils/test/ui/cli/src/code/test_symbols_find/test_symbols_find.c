@@ -106,3 +106,39 @@ void test_each_line_near_the_end_of_a_window_comes_whole(void)
     TEST_ASSERT_GREATER_THAN_UINT(8u, checked);
     lines_none(lines + 1u);
 }
+
+void test_a_name_is_found_at_each_place_around_the_end_of_a_window(void)
+{
+    static const char s_name[] = "wanted";
+    const unsigned long long length = EMBED_SIZEOF(s_name) - 1ULL;
+    const unsigned long long size = (2ULL * CLI_SYMBOL_FIND_WINDOW) + 40ULL;
+    // the name over the end of the first window and of the second, and at both ends of the file
+    const unsigned long long edges[4] = {0ULL, CLI_SYMBOL_FIND_WINDOW - 8ULL, (2ULL * CLI_SYMBOL_FIND_WINDOW) - 16ULL,
+                                         size - length - 9ULL};
+    for (unsigned int edge = 0u; edge < 4u; edge += 1u)
+    {
+        for (unsigned long long place = 0ULL; place < 10ULL; place += 1ULL)
+        {
+            memor.set(&(MemoriaCfg){.dst = s_text, .val = 32, .bytes = (embed_word)size});
+            memor.cpy(&(MemoriaCfg){.dst = s_text + edges[edge] + place, .src = s_name, .bytes = (embed_word)length});
+            written(size);
+            TEST_ASSERT_TRUE(symbols_find_name_in_file(s_full, s_name, length));
+            // the same name without its last byte is not the name
+            s_text[edges[edge] + place + length - 1ULL] = 32;
+            written(size);
+            TEST_ASSERT_FALSE(symbols_find_name_in_file(s_full, s_name, length));
+        }
+    }
+}
+
+void test_a_name_is_in_no_file_shorter_than_it_and_in_none_that_is_not_there(void)
+{
+    VerbaLinea line = {s_text, EMBED_SIZEOF(s_text), 0ULL};
+    mmgr_line_put(&line, "want");
+    written(line.at);
+    TEST_ASSERT_FALSE(symbols_find_name_in_file(s_full, "wanted", 6ULL));
+    TEST_ASSERT_TRUE(symbols_find_name_in_file(s_full, "want", 4ULL));
+    TEST_ASSERT_FALSE(symbols_find_name_in_file(s_full, "want", 0ULL));
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_folder, .relative = "none.txt", .joined = s_full);
+    TEST_ASSERT_FALSE(symbols_find_name_in_file(s_full, "want", 4ULL));
+}

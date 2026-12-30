@@ -53,7 +53,8 @@ typedef struct
 
 // The table: its cell, EMBED_NULL for none, how many files and references it holds, and where its bytes start in the
 // cell. Also how many rows it lists, the name of the search with its bytes, and the report with its bytes. Last,
-// whether its rows are the callers of a function in place of the references of a name
+// whether its rows are the callers of a function in place of the references of a name. `unread` is the path of a file
+// with the name that the search could not read, empty for none
 typedef struct
 {
     const CarcerMovableEntry *cell;
@@ -66,6 +67,7 @@ typedef struct
     char report[ERR_MSG_MAX_LEN];
     unsigned long long report_length;
     int callers;
+    char unread[PATH_MAX_LEN];
 } References;
 
 static References s_references;
@@ -306,7 +308,8 @@ EMBED_INLINE void references_layout(const ReferencesCtx *args)
     table->rows = rows;
 }
 
-// the report of `table` written: the references and files counted with the name, or that the tree found none
+// the report of `table` written: the references and files counted with the name, or that the tree found none. Then the
+// file that the search could not read
 EMBED_INLINE void references_report(const ReferencesCtx *args)
 {
     References *const table = args->table;
@@ -345,6 +348,15 @@ EMBED_INLINE void references_report(const ReferencesCtx *args)
                           .values = (const char *const[]){found, table->name, files},
                           .sizes = (const unsigned long long[]){MESSAGE_WHOLE, table->name_length, MESSAGE_WHOLE},
                           .count = 3u});
+    }
+    if (table->unread[0] != '\0')
+    {
+        mmgr_line_put(&line, ". ");
+        command_line_message_put(&(MessageCfg){.id = "references.file-not-read",
+                                               .out = &line,
+                                               .names = (const char *const[]){"path"},
+                                               .values = (const char *const[]){table->unread},
+                                               .count = 1u});
     }
     table->report_length = mmgr_line_finish(&line);
 }
@@ -396,13 +408,14 @@ EMBED_INLINE int references_collect(const ReferencesCtx *args)
     {
         found = EMBED_CALL(symbols_path_context_line.callers, SymbolsPathContextLineCfg, .path = args->path,
                            .line = args->line, .open_text = references_open_text, .each = references_caller,
-                           .context = &read, .err_msg = args->err_msg);
+                           .context = &read, .err_msg = args->err_msg, .unread = table->unread);
     }
     else
     {
-        found = EMBED_CALL(symbols_path_context.usages, SymbolsPathContextCfg, .path = args->path, .line = args->line,
-                           .col = args->col, .across = 1, .open_text = references_open_text,
-                           .each_usage = references_each, .context = &read, .err_msg = args->err_msg);
+        found =
+            EMBED_CALL(symbols_path_context.usages, SymbolsPathContextCfg, .path = args->path, .line = args->line,
+                       .col = args->col, .across = 1, .open_text = references_open_text, .each_usage = references_each,
+                       .context = &read, .err_msg = args->err_msg, .unread = table->unread);
     }
     table->callers = args->callers;
     if ((found == 1) && !read.whole)
@@ -763,6 +776,17 @@ static int cli_references_rename_run(const CliReferencesPlaceCfg *args)
     if (found != 1)
     {
         return found;
+    }
+    // a rename that leaves the old name in a file breaks the code, and thus it writes nothing
+    if (s_references.unread[0] != '\0')
+    {
+        command_line_message_put(&(MessageCfg){.id = "references.rename-file-not-read",
+                                               .out = args->err_msg,
+                                               .names = (const char *const[]){"path"},
+                                               .values = (const char *const[]){s_references.unread},
+                                               .count = 1u});
+        cli_references_end();
+        return -1;
     }
     const int displayed = editor_view_displayed();
     int written = 0;

@@ -64,6 +64,14 @@ void symbols_find_line_write(const SymbolsFindCtx *args);
 // A file open in a view with edits gives the lines of that text
 char *symbols_find_lines_alloc(const char *path, unsigned int line, unsigned int lines, unsigned long long *size_out);
 
+// the max bytes of a file that symbols_find_name_in_file reads at a time
+#define CLI_SYMBOL_FIND_WINDOW (1ULL << 20u)
+
+// whether the bytes of the file at `path` hold the `length` bytes of `name`. The call reads a window at a time, and
+// thus a file of any size takes one cell of CLI_SYMBOL_FIND_WINDOW. 0 where the call cannot open the file, and 1 where
+// the cells have no window for it, because the file can then have the name
+int symbols_find_name_in_file(const char *path, const char *name, unsigned long long length);
+
 // two runs of bytes in two stored files' cells ordered by their first difference over the shorter
 int symbols_find_bytes_order(const SymbolsFindCtx *args);
 

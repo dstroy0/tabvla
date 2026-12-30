@@ -2286,6 +2286,16 @@ int code_tree_declarations_each(const SymbolsQueryMaxCfg *args)
 // the bytes the notes, their texts, the definitions' paths, the regions and the tree's paths are each written in
 #define CLI_USAGES_CAPACITY (16ULL << 20u)
 
+// the path `path` of a file that a search could not read, kept in `unread` where that has none yet. EMBED_NULL for
+// `unread` keeps none
+static void usages_unread_kept(char *unread, const char *path)
+{
+    if ((unread != EMBED_NULL) && (unread[0] == '\0'))
+    {
+        (void)cellul.copy(&(CatenaFinitaCfg){.dst = unread, .src = path, .cap = PATH_MAX_LEN});
+    }
+}
+
 // the branch at `path`, `size` bytes of `text`, walked to its end. The call notes each of its leaves of the name in
 // place of those noted before. 1, or 0 with why where the cells cannot meet the walk
 EMBED_INLINE int usages_walk(const SymbolsUsagesCtx *args)
@@ -2320,6 +2330,12 @@ EMBED_INLINE int usages_walk(const SymbolsUsagesCtx *args)
         const unsigned int needed = effect->refused ? 0u : symbols_effect_scale_held(effect);
         args->usages_out->scale = (needed > args->usages_out->scale) ? needed : args->usages_out->scale;
         const int again = cli_effect_scale_again(effect);
+        args->usages_out->unread[0] = '\0';
+        if (effect->unread != JSON_NONE)
+        {
+            usages_unread_kept(args->usages_out->unread, EMBED_CALL(cli_symbols_internal.effect_text, CliSymbolsCtx,
+                                                                    .effect_read = effect, .at_value = effect->unread));
+        }
         EMBED_CALL(cli_symbols_text_length_internal.effect_input_back, CliSymbolsTextLengthCtx, .effect = effect);
         if (!again)
         {
@@ -2441,14 +2457,25 @@ static void usages_search_finds(UsagesSearch *search)
     for (unsigned int at = EMBED_ATOMIC_ADD_32(&search->next, 1u); at < search->count;
          at = EMBED_ATOMIC_ADD_32(&search->next, 1u))
     {
+        const SymbolsUsagesCtx *const args = search->args;
+        const char *const path = search->paths + search->path_at[at];
         unsigned long long size = 0ULL;
         unsigned long long found = 0ULL;
-        char *const text = usages_search_text(search, search->paths + search->path_at[at], &size);
-        search->has[at] =
-            (text != EMBED_NULL) && EMBED_CALL(text_size_at.find, TextSizeAtCfg, .text = text, .length_value = size,
-                                               .required = search->args->usages_out->name,
-                                               .size = search->args->usages_out->length, .at_pointer = &found);
-        g_platform_guard->buf_release(text, g_code_owner);
+        char *const text = (args->open_text != EMBED_NULL)
+                               ? EMBED_CALL(args->open_text, OpenTextCfg, .context = args->open_text_context,
+                                            .path = path, .size = &size)
+                               : EMBED_NULL;
+        if (text != EMBED_NULL)
+        {
+            search->has[at] =
+                EMBED_CALL(text_size_at.find, TextSizeAtCfg, .text = text, .length_value = size,
+                           .required = args->usages_out->name, .size = args->usages_out->length, .at_pointer = &found);
+            g_platform_guard->buf_release(text, g_code_owner);
+            continue;
+        }
+        char full[PATH_MAX_LEN];
+        cli_tree_full(path, full);
+        search->has[at] = symbols_find_name_in_file(full, args->usages_out->name, args->usages_out->length);
     }
 }
 
@@ -2480,6 +2507,9 @@ static void usages_search_walks(UsagesSearch *search, CliUsages *usages)
         unsigned long long size = 0ULL;
         const int goes = EMBED_ATOMIC_LOAD(&search->failed) == 0u;
         char *const text = goes ? usages_search_text(search, path, &size) : EMBED_NULL;
+        LanguageGrammar grammar;
+        const int unread = goes && (text == EMBED_NULL) &&
+                           cli_symbols_grammar_read(&(CliSymbolsGrammarReadCtx){.path = path, .grammar_out = &grammar});
         int walked = (text != EMBED_NULL) && EMBED_CALL(usages_walk, SymbolsUsagesCtx, .usages_out = usages,
                                                         .path = path, .text = text, .size = size, .err_msg = &err_msg);
         usages_search_turn(search, at);
@@ -2490,8 +2520,13 @@ static void usages_search_walks(UsagesSearch *search, CliUsages *usages)
             walked = EMBED_CALL(usages_walk, SymbolsUsagesCtx, .usages_out = usages, .path = path, .text = text,
                                 .size = size, .err_msg = &err_msg);
         }
+        if (unread)
+        {
+            usages_unread_kept(args->unread, path);
+        }
         if ((text != EMBED_NULL) && (EMBED_ATOMIC_LOAD(&search->failed) == 0u))
         {
+            usages_unread_kept(args->unread, usages->unread);
             EMBED_CALL(symbols_usages_dispatch, SymbolsUsagesCtx, .usages = usages, .path = path, .region = JSON_NONE,
                        .defined = args->defined, .line = args->line, .each = args->each, .context = args->context);
             if (!walked)
@@ -2683,6 +2718,7 @@ EMBED_INLINE int usages_read(const SymbolsUsagesCtx *args)
     {
         return -1;
     }
+    usages_unread_kept(args->unread, args->usages_out->unread);
     unsigned int place = 0u;
     CliUsageNoted at = {0u, 0u, 0u, JSON_NONE, 0ULL, 0ULL, JSON_NONE, 0u, 0};
     while (place < args->usages_out->noted)
@@ -2733,7 +2769,7 @@ EMBED_INLINE int usages_read(const SymbolsUsagesCtx *args)
     if (args->across && !EMBED_CALL(usages_across, SymbolsUsagesCtx, .usages_out = args->usages_out, .path = args->path,
                                     .defined = defined, .line = at.defined_line, .open_text = args->open_text,
                                     .open_text_context = args->open_text_context, .each = args->each,
-                                    .context = args->context, .err_msg = args->err_msg))
+                                    .context = args->context, .err_msg = args->err_msg, .unread = args->unread))
     {
         return -1;
     }
@@ -2750,10 +2786,16 @@ static int usages_request(const SymbolsUsagesCtx *args)
         EMBED_CALL(usages_text, SymbolsUsagesCtx, .path = args->path, .open_text = args->open_text,
                    .open_text_context = args->open_text_context, .size_pointer = &size, .mapped = &mapped);
     char name[NAME_MAX_LEN];
+    int leaved = 0;
     const unsigned long long length =
-        (text != EMBED_NULL) ? EMBED_CALL(symbols_usages_name_at, SymbolsUsagesCtx, .path = args->path, .text = text,
-                                          .size = size, .line = args->line, .col = args->col, .name = name)
-                             : 0ULL;
+        (text != EMBED_NULL)
+            ? EMBED_CALL(symbols_usages_name_at, SymbolsUsagesCtx, .path = args->path, .text = text, .size = size,
+                         .line = args->line, .col = args->col, .name = name, .leaved_out = &leaved)
+            : 0ULL;
+    // a file whose language has a grammar, and that the call could not read
+    LanguageGrammar grammar;
+    const int unread =
+        !leaved && cli_symbols_grammar_read(&(CliSymbolsGrammarReadCtx){.path = args->path, .grammar_out = &grammar});
     // the four lines begun where a name is at the place, each grown to what it holds
     CliUsages usages;
     memor.set(&(MemoriaCfg){.dst = &usages, .val = 0, .bytes = EMBED_SIZEOF(usages)});
@@ -2775,11 +2817,20 @@ static int usages_request(const SymbolsUsagesCtx *args)
                           .size = size, .line = args->line, .col = args->col, .across = args->across,
                           .definition = args->definition, .open_text = args->open_text,
                           .open_text_context = args->open_text_context, .each = args->each, .context = args->context,
-                          .err_msg = args->err_msg);
+                          .err_msg = args->err_msg, .unread = args->unread);
     }
     else if (length != 0ULL)
     {
         mmgr_line_put(args->err_msg, command_line_message("symbols-usages.not-enough-memory-usages"));
+        read = -1;
+    }
+    else if (unread)
+    {
+        command_line_message_put(&(MessageCfg){.id = "symbols-usages.file-not-read",
+                                               .out = args->err_msg,
+                                               .names = (const char *const[]){"path"},
+                                               .values = (const char *const[]){args->path},
+                                               .count = 1u});
         read = -1;
     }
     platform_text_ended(&usages.notes);
@@ -2802,7 +2853,7 @@ int symbols_usages(const SymbolsPathContextCfg *args)
     return EMBED_CALL(usages_request, SymbolsUsagesCtx, .path = args->path, .line = args->line, .col = args->col,
                       .across = args->across, .definition = 0, .open_text = args->open_text,
                       .open_text_context = args->open_text_context, .each = args->each_usage, .context = args->context,
-                      .err_msg = args->err_msg);
+                      .err_msg = args->err_msg, .unread = args->unread);
 }
 
 int symbols_definition(const SymbolsPathContextCfg *args)
@@ -3104,6 +3155,29 @@ EMBED_INLINE void cli_effect_leaves_walk(const SymbolsEffectCtx *args)
     }
 }
 
+// the branch at `path`, whose path is at `path_u32` among the texts, noted as one that the walk could not read. That is
+// for a walk that notes, where the language of the branch has a grammar and its bytes hold the name. `bytes` are the
+// `size` bytes of its text, EMBED_NULL where the cells could not hold the file
+EMBED_INLINE void cli_effect_unread_noted(const SymbolsEffectCtx *args)
+{
+    CliEffect *const effect = args->effect;
+    LanguageGrammar grammar;
+    if ((effect->noted == EMBED_NULL) || (effect->unread != JSON_NONE) ||
+        !cli_symbols_grammar_read(&(CliSymbolsGrammarReadCtx){.path = args->path, .grammar_out = &grammar}))
+    {
+        return;
+    }
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = effect->root, .relative = args->path, .joined = full);
+    unsigned long long at = 0ULL;
+    const int has = (args->bytes != EMBED_NULL)
+                        ? EMBED_CALL(text_size_at.find, TextSizeAtCfg, .text = (const char *)args->bytes,
+                                     .length_value = args->size, .required = effect->name, .size = effect->length,
+                                     .at_pointer = &at)
+                        : symbols_find_name_in_file(full, effect->name, effect->length);
+    effect->unread = has ? args->path_u32 : JSON_NONE;
+}
+
 // the branch at `path`, walked from its first line to before line `upto`, CLI_EFFECT_INPUT for all of it. The walk
 // takes it once, with its includes `depth` deep. For a slice's walk, its bytes and leaves stay in the walk's cell until
 // the code gives the walk back. The walk also meets each declaration that its leaves name on a line of an active region
@@ -3144,6 +3218,7 @@ static void cli_effect_walk(const SymbolsEffectCtx *args)
     if (bytes == EMBED_NULL)
     {
         effect->refused |= branch == EMBED_NULL;
+        EMBED_CALL(cli_effect_unread_noted, SymbolsEffectCtx, .effect = effect, .path = path, .path_u32 = path_at);
         g_platform_guard->buf_release(branch, g_code_owner);
         return;
     }
@@ -3172,6 +3247,11 @@ static void cli_effect_walk(const SymbolsEffectCtx *args)
     {
         EMBED_CALL(cli_effect_leaves_walk, SymbolsEffectCtx, .effect = effect, .branch = branch, .path_u32 = path_at,
                    .bytes = bytes, .upto = args->upto, .depth = args->depth);
+    }
+    else
+    {
+        EMBED_CALL(cli_effect_unread_noted, SymbolsEffectCtx, .effect = effect, .path = path, .path_u32 = path_at,
+                   .bytes = bytes, .size = size);
     }
     // a branch that a slice's walk read whole stays in the walk's cell until the code gives the walk back
     if (branch->read_at == JSON_NONE)
@@ -3278,6 +3358,7 @@ static CliEffect *cli_effect_init_run(const CliSymbolsPathNameCtx *args)
     effect->sift_length = EMBED_NULL;
     effect->sift_names = 0u;
     effect->sift_capacity = 0u;
+    effect->unread = JSON_NONE;
     return effect;
 }
 
@@ -3752,7 +3833,7 @@ static int cli_symbols_callers_run(const SymbolsPathContextLineCfg *args)
         found = (EMBED_CALL(symbols_path_context.usages, SymbolsPathContextCfg, .path = args->path, .line = name_line,
                             .col = name_col, .across = 1, .open_text = args->open_text,
                             .open_text_context = args->open_text_context, .each_usage = symbols_calls_usage_append,
-                            .context = &usages, .err_msg = args->err_msg) < 0)
+                            .context = &usages, .err_msg = args->err_msg, .unread = args->unread) < 0)
                     ? -1
                     : 1;
         // the usages of each file are together, in the order of their lines

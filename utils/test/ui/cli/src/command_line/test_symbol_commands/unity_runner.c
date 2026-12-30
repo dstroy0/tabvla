@@ -2,11 +2,11 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/system_calls/command_line_base.h"
 #include "includes/develop/editor/view.h"
 #include "includes/develop/servers/servers.h"
 #include "includes/develop/servers/servers_internal.h"
 #include "program/command_line/command_line.h"
-#include "base/system_calls/command_line_base.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/code/references.h"
 #include "ui/cli/src/command_line/symbol_commands.h"
@@ -122,16 +122,16 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_symbol_commands/test_symbol_commands.c");
-  run_test(test_each_command_needs_a_file_and_the_definition_a_name, "test_each_command_needs_a_file_and_the_definition_a_name", 331);
-  run_test(test_the_definition_opens_its_file_or_a_peek, "test_the_definition_opens_its_file_or_a_peek", 352);
-  run_test(test_a_definition_waits_for_the_first_reading_of_the_tree_and_the_window_goes_on, "test_a_definition_waits_for_the_first_reading_of_the_tree_and_the_window_goes_on", 374);
-  run_test(test_a_definition_that_waits_goes_with_the_cursor_or_the_view_it_was_for, "test_a_definition_that_waits_goes_with_the_cursor_or_the_view_it_was_for", 408);
-  run_test(test_the_references_show_in_their_pane_or_in_a_peek, "test_the_references_show_in_their_pane_or_in_a_peek", 428);
-  run_test(test_a_rename_takes_its_word_or_asks_for_the_box, "test_a_rename_takes_its_word_or_asks_for_the_box", 474);
-  run_test(test_the_fixes_are_the_rows_of_a_menu, "test_the_fixes_are_the_rows_of_a_menu", 498);
-  run_test(test_a_fix_writes_its_edits_and_says_what_it_did, "test_a_fix_writes_its_edits_and_says_what_it_did", 534);
-  run_test(test_a_text_that_changes_before_the_answer_gets_no_menu_and_no_edit, "test_a_text_that_changes_before_the_answer_gets_no_menu_and_no_edit", 575);
-  run_test(test_an_ask_waits_for_the_end_of_the_one_that_runs, "test_an_ask_waits_for_the_end_of_the_one_that_runs", 598);
+  run_test(test_each_command_needs_a_file_and_the_definition_a_name, "test_each_command_needs_a_file_and_the_definition_a_name", 332);
+  run_test(test_the_definition_opens_its_file_or_a_peek, "test_the_definition_opens_its_file_or_a_peek", 353);
+  run_test(test_a_definition_waits_for_the_first_reading_of_the_tree_and_the_window_goes_on, "test_a_definition_waits_for_the_first_reading_of_the_tree_and_the_window_goes_on", 375);
+  run_test(test_a_definition_that_waits_goes_with_the_cursor_or_the_view_it_was_for, "test_a_definition_that_waits_goes_with_the_cursor_or_the_view_it_was_for", 409);
+  run_test(test_the_references_show_in_their_pane_or_in_a_peek, "test_the_references_show_in_their_pane_or_in_a_peek", 429);
+  run_test(test_a_rename_takes_its_word_or_asks_for_the_box, "test_a_rename_takes_its_word_or_asks_for_the_box", 475);
+  run_test(test_the_fixes_are_the_rows_of_a_menu, "test_the_fixes_are_the_rows_of_a_menu", 499);
+  run_test(test_a_fix_writes_its_edits_and_says_what_it_did, "test_a_fix_writes_its_edits_and_says_what_it_did", 535);
+  run_test(test_a_text_that_changes_before_the_answer_gets_no_menu_and_no_edit, "test_a_text_that_changes_before_the_answer_gets_no_menu_and_no_edit", 576);
+  run_test(test_an_ask_waits_for_the_end_of_the_one_that_runs, "test_an_ask_waits_for_the_end_of_the_one_that_runs", 599);
 
   return UNITY_END();
 }

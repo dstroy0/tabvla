@@ -277,7 +277,8 @@ int symbols_usages_first_dispatch(const SymbolsUsagesCtx *args)
 }
 
 // the name that the leaf at `line`, `col` names in `size` bytes of `text`, read in the language of the file at `path`.
-// It goes into `name`, sized for NAME_MAX_LEN. The call returns its length, 0 where the place names no name
+// It goes into `name`, sized for NAME_MAX_LEN. The call returns its length, 0 where the place names no name.
+// `leaved_out` takes whether the call could read the leaves of the text
 unsigned long long symbols_usages_name_at(const SymbolsUsagesCtx *args)
 {
     const char *path = args->path;
@@ -288,6 +289,7 @@ unsigned long long symbols_usages_name_at(const SymbolsUsagesCtx *args)
     CliLeafRead read;
     const int leaved = EMBED_CALL(cli_symbols_path_internal.leaves_save, CliSymbolsPathCtx, .path = path,
                                   .state = "root", .text = text, .size = size, .read = &read);
+    *args->leaved_out = leaved;
     unsigned long long length = 0ULL;
     unsigned int leaf = 0u;
     while (leaved && (leaf < read.count) && (read.leaf[leaf].line < line))

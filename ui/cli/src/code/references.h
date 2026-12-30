@@ -68,7 +68,7 @@ int cli_references_reading(void);
 // the name renamed to `name` at every reference, with each file's view edited. The call first opens a file that no view
 // holds as one in the tree `root`, at `rows` and `columns`. It writes the references of a file from its last to its
 // first. How many it wrote, with the files into `files_out`. 0 where the tree knows no name there or `name` is no name,
-// or -1 with why given
+// or -1 with why given. The rename writes nothing where a file with the name is one that the search could not read
 int cli_references_rename(const CliReferencesPlaceCfg *args);
 // The lines around `line` of the file at `path` of the tree `root`, into `preview_out`. The call reads the editor's
 // text where it holds one, else the disk's. The line is the middle line, or nearer the top at the start of the file.

@@ -27,7 +27,10 @@ typedef char *(*OpenText)(const OpenTextCfg *args);
 // every file of the tree.
 //
 // 1, or 0 with nothing passed on where the place names no name. 0 also where the tree knows no definition of it. -1
-// with why where the cells cannot meet it (symbols.c)
+// with why where the cells cannot meet it (symbols.c).
+//
+// `unread`, PATH_MAX_LEN bytes that start empty, or EMBED_NULL, takes the path of the first file with the name that the
+// call could not read. The usages in that file are then not among those passed on
 int symbols_usages(const SymbolsPathContextCfg *args);
 // the definition in effect of the name at `line`, `col` in UTF-16 units of the tree's file at `path`, passed to `each`
 // as a usage. For a local or a parameter, it is the first leaf in the function that declares it. For any other name, it
@@ -158,6 +161,7 @@ struct SymbolsPathContextCfg
     OpenText open_text;
     void *open_text_context;
     CodeUsage each_usage;
+    char *unread;
 };
 
 struct SymbolsPathTextSizeContextCfg
@@ -193,6 +197,7 @@ struct SymbolsPathContextLineCfg
     OpenText open_text;
     void *open_text_context;
     CallReached each;
+    char *unread;
 };
 
 struct SymbolsPathTextSizeStateCfg

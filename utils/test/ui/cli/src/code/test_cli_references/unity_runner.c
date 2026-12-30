@@ -18,6 +18,7 @@ extern void test_a_file_row_pressed_closes_and_opens_its_references(void);
 extern void test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows(void);
 extern void test_a_place_on_no_name_gives_no_references(void);
 extern void test_a_rename_writes_the_name_in_every_files_view(void);
+extern void test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing(void);
 extern void test_a_rename_to_no_name_is_refused(void);
 
 
@@ -104,6 +105,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_rename_writes_the_name_in_every_files_view");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_rename_to_no_name_is_refused");
       UNITY_PRINT_EOL();
       return 0;
@@ -120,7 +123,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows, "test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows", 204);
   run_test(test_a_place_on_no_name_gives_no_references, "test_a_place_on_no_name_gives_no_references", 236);
   run_test(test_a_rename_writes_the_name_in_every_files_view, "test_a_rename_writes_the_name_in_every_files_view", 248);
-  run_test(test_a_rename_to_no_name_is_refused, "test_a_rename_to_no_name_is_refused", 298);
+  run_test(test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing, "test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing", 313);
+  run_test(test_a_rename_to_no_name_is_refused, "test_a_rename_to_no_name_is_refused", 358);
 
   return UNITY_END();
 }

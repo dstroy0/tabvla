@@ -390,7 +390,10 @@ typedef int (*CliEffectReached)(const CliEffectReachedCfg *args);
 // Also the first declaration, its branch and its line, and whether the walk reached one. Whether it is a slice's walk,
 // and if so each branch that it read whole and what it met, each list at its max. Also where each leaf of the name in
 // the start branch goes, EMBED_NULL for nowhere. Also where each line of that branch goes when the walk reaches it,
-// EMBED_NULL for nowhere. Also whether the cells refused it
+// EMBED_NULL for nowhere. Also whether the cells refused it.
+//
+// A walk that notes keeps the first branch with the name
+// that it could not read. That is a place among the texts, JSON_NONE for none
 typedef struct
 {
     char root[PATH_MAX_LEN];
@@ -436,6 +439,7 @@ typedef struct
     unsigned int sift_names;
     unsigned int sift_capacity;
     unsigned int scale;
+    unsigned int unread;
 } CliEffect;
 
 // the text at `at` among the walk's texts (symbols.c)
