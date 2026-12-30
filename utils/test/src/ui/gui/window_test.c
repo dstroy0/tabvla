@@ -4259,6 +4259,53 @@ static void side_bar_checked(void)
     cli_check((once != before) && (twice == before), "Ctrl+B hides the side pane and shows it again");
 }
 
+// A note of why clangd gave no error for the file `name` with the text `text`. A second open of the file gives back
+// why the server did not start. The note also names the bytes the servers store of the file and the rows of the problems
+static void clangd_noted(const char *name, const char *text)
+{
+    char why_text[PATH_MAX_LEN] = "";
+    VerbaLinea why = {why_text, EMBED_SIZEOF(why_text), 0ULL};
+    char path[PATH_MAX_LEN];
+    VerbaLinea path_line = {path, EMBED_SIZEOF(path), 0ULL};
+    mmgr_line_put(&path_line, s_root);
+    mmgr_line_ch(&path_line, '/');
+    mmgr_line_put(&path_line, name);
+    (void)mmgr_line_finish(&path_line);
+    const ServersSink sink = servers_problems_sink(&(ServersProblemsCfg){.root = s_root});
+    int served = 0;
+    const int opened =
+        EMBED_CALL(servers_root.open, ServersRootCfg, .root = s_root, .path = path, .language = "c", .text = text,
+                   .size = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = POOL_BYTES}), .sink = &sink,
+                   .served = &served, .err_msg = &why);
+    (void)mmgr_line_finish(&why);
+    EngineNote engine_note;
+    engine_note_begun(&engine_note);
+    mmgr_line_put(&engine_note.line, "  clangd ");
+    mmgr_line_put(&engine_note.line, name);
+    mmgr_line_put(&engine_note.line, ": open ");
+    mmgr_line_decimal_signed(&engine_note.line, opened);
+    mmgr_line_put(&engine_note.line, ", served ");
+    mmgr_line_decimal_signed(&engine_note.line, served);
+    mmgr_line_put(&engine_note.line, ", why ");
+    mmgr_line_put(&engine_note.line, (why_text[0] != '\0') ? why_text : "none");
+    unsigned long long published_size = 0ULL;
+    char *const published = EMBED_CALL(servers_published_alloc, ServersPathSizeCtx, .path = path,
+                                       .mapped_size = &published_size, .owner = g_checks_owner);
+    mmgr_line_put(&engine_note.line, ", stored bytes ");
+    mmgr_line_decimal(&engine_note.line, published_size, 1u);
+    g_platform_guard->buf_release(published, g_checks_owner);
+    unsigned int rows = 0u;
+    ProblemRow problem;
+    while (servers_problems_row(&(ServersProblemsCfg){.at = rows, .row = &problem}))
+    {
+        rows += 1u;
+    }
+    mmgr_line_put(&engine_note.line, ", problem rows ");
+    mmgr_line_decimal(&engine_note.line, rows, 1u);
+    mmgr_line_ch(&engine_note.line, '\n');
+    engine_note_written(&engine_note);
+}
+
 // Quick Fix at clangd's error on a line with no semicolon opens a menu of its fixes, and the fix applies. The window
 // passes a C file to clangd as its language server
 static void quick_fix_checked(void)
@@ -4282,49 +4329,11 @@ static void quick_fix_checked(void)
     }
     if (!other_reported)
     {
-        // A second open of the file gives back why the server did not start, for the failure below
-        char why_text[PATH_MAX_LEN] = "";
-        VerbaLinea why = {why_text, EMBED_SIZEOF(why_text), 0ULL};
-        char other_path[PATH_MAX_LEN];
-        VerbaLinea other_line = {other_path, EMBED_SIZEOF(other_path), 0ULL};
-        mmgr_line_put(&other_line, s_root);
-        mmgr_line_put(&other_line, "/other.c");
-        (void)mmgr_line_finish(&other_line);
-        static const char s_other_text[] = "int other(void)\n{\n    return 0\n}\n";
-        const ServersSink sink = servers_problems_sink(&(ServersProblemsCfg){.root = s_root});
-        int served = 0;
-        const int opened = EMBED_CALL(servers_root.open, ServersRootCfg, .root = s_root, .path = other_path,
-                                      .language = "c", .text = s_other_text, .size = EMBED_SIZEOF(s_other_text) - 1u,
-                                      .sink = &sink, .served = &served, .err_msg = &why);
-        (void)mmgr_line_finish(&why);
-        EngineNote engine_note;
-        engine_note_begun(&engine_note);
-        mmgr_line_put(&engine_note.line, "  clangd: open ");
-        mmgr_line_decimal_signed(&engine_note.line, opened);
-        mmgr_line_put(&engine_note.line, ", served ");
-        mmgr_line_decimal_signed(&engine_note.line, served);
-        mmgr_line_put(&engine_note.line, ", why ");
-        mmgr_line_put(&engine_note.line, (why_text[0] != '\0') ? why_text : "none");
-        // the diagnostics that the servers store of the file, and the rows of the problems
-        unsigned long long published_size = 0ULL;
-        char *const published = EMBED_CALL(servers_published_alloc, ServersPathSizeCtx, .path = other_path,
-                                           .mapped_size = &published_size, .owner = g_checks_owner);
-        mmgr_line_put(&engine_note.line, ", stored bytes ");
-        mmgr_line_decimal(&engine_note.line, published_size, 1u);
-        g_platform_guard->buf_release(published, g_checks_owner);
-        unsigned int rows = 0u;
-        ProblemRow problem;
-        while (servers_problems_row(&(ServersProblemsCfg){.at = rows, .row = &problem}))
-        {
-            rows += 1u;
-        }
-        mmgr_line_put(&engine_note.line, ", problem rows ");
-        mmgr_line_decimal(&engine_note.line, rows, 1u);
-        mmgr_line_ch(&engine_note.line, '\n');
-        engine_note_written(&engine_note);
+        clangd_noted("other.c", "int other(void)\n{\n    return 0\n}\n");
     }
     cli_check(other_reported, "clangd gives the error of another C file opened first");
-    file_written("fixed.c", "int main(void)\n{\n    int x = 1\n    return x;\n}\n");
+    static const char s_fixed_text[] = "int main(void)\n{\n    int x = 1\n    return x;\n}\n";
+    file_written("fixed.c", s_fixed_text);
     if (!tab_opened("fixed.c"))
     {
         cli_check(0, "fixed.c opens for the quick fix");
@@ -4343,6 +4352,10 @@ static void quick_fix_checked(void)
             reported = row.is_file && cellul.has(&(CatenaFinitaCfg){
                                           .src = row.path, .cap = PATH_MAX_LEN, .other = "fixed.c", .other_cap = 7u});
         }
+    }
+    if (!reported)
+    {
+        clangd_noted("fixed.c", s_fixed_text);
     }
     cli_check(reported, "clangd gives the error of the line with no semicolon");
     // the servers that no tab needs stopped with the file's tab closed, and the file opened again starts its server
