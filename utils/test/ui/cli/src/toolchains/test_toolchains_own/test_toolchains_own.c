@@ -99,8 +99,7 @@ static int file_write_given(const QueryPathBytesSizeCtx *args)
     return query_file_write(args);
 }
 
-static const QueryPathBytesSizeNs s_test_write = {
-    .file_write = file_write_given, .writer_file = query_writer_file, .writer_leave = query_writer_leave};
+static const QueryPathBytesSizeNs s_test_write = {.file_write = file_write_given};
 
 static int registry_given(const OutCapacityCtx *args)
 {

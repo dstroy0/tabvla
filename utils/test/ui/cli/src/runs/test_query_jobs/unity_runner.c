@@ -3,7 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "base/system_calls/query_loops.h"
+#include "base/system_calls/query_calls.h"
 #include "includes/develop/runner/runner.h"
 #include "program/command_line/catalog.h"
 #include "ui/cli/src/runs/protocol.h"
@@ -101,11 +101,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/runs/test_query_jobs/test_query_jobs.c");
-  run_test(test_the_courses_command_leaves_every_file, "test_the_courses_command_leaves_every_file", 116);
-  run_test(test_the_courses_command_starts_where_requested, "test_the_courses_command_starts_where_requested", 122);
-  run_test(test_a_query_with_no_part_names_the_bridge_alone, "test_a_query_with_no_part_names_the_bridge_alone", 128);
-  run_test(test_the_toolchains_find_the_c_compiler_or_report_error, "test_the_toolchains_find_the_c_compiler_or_report_error", 134);
-  run_test(test_every_program_runs_with_a_path, "test_every_program_runs_with_a_path", 158);
+  run_test(test_the_courses_command_leaves_every_file, "test_the_courses_command_leaves_every_file", 114);
+  run_test(test_the_courses_command_starts_where_requested, "test_the_courses_command_starts_where_requested", 120);
+  run_test(test_a_query_with_no_part_names_the_bridge_alone, "test_a_query_with_no_part_names_the_bridge_alone", 126);
+  run_test(test_the_toolchains_find_the_c_compiler_or_report_error, "test_the_toolchains_find_the_c_compiler_or_report_error", 132);
+  run_test(test_every_program_runs_with_a_path, "test_every_program_runs_with_a_path", 156);
 
   return UNITY_END();
 }

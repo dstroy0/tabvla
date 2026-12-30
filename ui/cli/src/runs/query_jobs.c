@@ -5,12 +5,13 @@
 #include "../../../../includes/develop/executables/executables.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "base/system_calls/query_loops.h"
 #include "program/command_line/catalog.h"
 #include "protocol.h"
 #include "text/messages/messages.h"
 
 #if CLI_PROTOCOL_PRESENT
+#include "program/command_line/query_loops.h"
+
 typedef struct
 {
     const char *tool;

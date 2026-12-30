@@ -4,10 +4,8 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/runs/run_file.c
 //
-// Its cases come from the first suite test_run_file.
-//
-// test_run_file.c: running a file: a path is quoted for the shell, every run line of the toolchain manifest closes its
-// placeholders, and a language with no run line is refused
+// The run of a file: the shell gets the path in quotes. Every run line of the toolchain manifest closes its
+// placeholders. The run refuses a language with no run line.
 #include "base/pool/pool.h"
 #include "base/system_calls/query_internal.h"
 #include "includes/develop/toolchains/toolchains.h"
@@ -113,7 +111,7 @@ static int folder_given(const QueryFolderContextCtx *args)
     return query_folder_init(args);
 }
 
-static const QueryFolderContextNs s_test_folder = {.folder_init = folder_given, .run_start = query_run_start};
+static const QueryFolderContextNs s_test_folder = {.folder_init = folder_given};
 
 // the source compiled here, with the test's manifest, searches and folders
 #define toolchains_json_nodes_more s_test_manifest

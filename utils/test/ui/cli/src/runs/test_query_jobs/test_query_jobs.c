@@ -4,12 +4,10 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/runs/query_jobs.c
 //
-// Its cases come from the first suite test_query_jobs.
-//
-// test_query_jobs.c: every command of the query is a job of the protocol group, a job's command line is its values, and
-// the toolchains find the C compiler where one is installed
+// Every command of the query is a job of the protocol group. The command line of a job is its values. The toolchains
+// find an installed C compiler.
 #include "base/callback_cfg/callback_cfg.h"
-#include "base/system_calls/query_loops.h"
+#include "base/system_calls/query_calls.h"
 #include "includes/develop/runner/runner.h"
 #include "program/command_line/catalog.h"
 #include "ui/cli/src/runs/protocol.h"

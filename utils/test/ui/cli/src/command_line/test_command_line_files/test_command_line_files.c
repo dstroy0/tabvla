@@ -285,8 +285,7 @@ static const WordsErrMsgSettingsNs s_test_spawn = {.spawn_share = spawn_given};
 static const CliValidateNs s_test_validate = {.tool_for = tool_for_given};
 static const CliValidatePathNs s_test_validate_path = {.validate = validate_given};
 static const CliFormatPathNs s_test_format_path = {.format = format_given};
-static const QueryPathBytesSizeNs s_test_bytes = {
-    .file_write = file_write_given, .writer_file = query_writer_file, .writer_leave = query_writer_leave};
+static const QueryPathBytesSizeNs s_test_bytes = {.file_write = file_write_given};
 
 // the source compiled here, with the test's output, tree, languages, runs, validator, formatter and writes
 #define command_line_internal s_test_command_line

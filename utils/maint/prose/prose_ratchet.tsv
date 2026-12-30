@@ -200,9 +200,7 @@ utils/test/ui/cli/src/requests/test_requests_ready/test_requests_ready.c	3
 utils/test/ui/cli/src/requests/test_requests_url/test_requests_url.c	4
 utils/test/ui/cli/src/requests/test_requests_values/test_requests_values.c	3
 utils/test/ui/cli/src/requests/test_requests_written/test_requests_written.c	3
-utils/test/ui/cli/src/runs/test_query_jobs/test_query_jobs.c	2
 utils/test/ui/cli/src/runs/test_ran/test_ran.c	3
-utils/test/ui/cli/src/runs/test_run_file/test_run_file.c	3
 utils/test/ui/cli/src/runs/test_runner/test_runner.c	4
 utils/test/ui/cli/src/runs/test_runner_start/test_runner_start.c	3
 utils/test/ui/cli/src/servers/test_servers_plugins_program/test_servers_plugins_program.c	2
