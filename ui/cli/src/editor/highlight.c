@@ -871,11 +871,21 @@ int cli_highlight_read(const CliHighlightJsonCtx *args)
             starts->other |= rule->first.other;
             starts->empty |= rule->first.empty;
         }
-        // the ASCII characters among them as the table the colorer's stride reads, one byte a character
+        // The ASCII characters among them as the table that the colorer reads, one byte a character. Each has the
+        // place of the first rule that can start there, a skip among them, as the rules go in order
         for (unsigned int byte = 0u; byte < 128u; byte += 1u)
         {
-            args->grammar_out->state[state].starts_at[byte] =
-                (unsigned char)((starts->ascii_set[byte / 64u] >> (byte % 64u)) & 1ULL);
+            const int starting = ((starts->ascii_set[byte / 64u] >> (byte % 64u)) & 1ULL) != 0ULL;
+            unsigned int before = 0u;
+            for (int found = 0; starting && !found && (before < (CLI_HIGHLIGHT_BEFORE - 1u)); before += found ? 0u : 1u)
+            {
+                const unsigned int listed = args->grammar_out->state[state].first + before;
+                const RegexpFirst *const first =
+                    &args->grammar_out->rule[args->grammar_out->list_entries[listed]].first;
+                found = first->empty || (((first->ascii_set[byte / 64u] >> (byte % 64u)) & 1ULL) != 0ULL);
+            }
+            // the place is below CLI_HIGHLIGHT_BEFORE, which a byte counts
+            args->grammar_out->state[state].starts_at[byte] = starting ? (unsigned char)(before + 1u) : 0u;
         }
     }
     if (!EMBED_CALL(cli_indent_read, HighlightCtx, .reading = reading, .grammar = args->grammar_out, .json = args->json,

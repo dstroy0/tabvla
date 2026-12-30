@@ -21,6 +21,8 @@ extern void test_the_store_holds_a_grammars_names_table_read_by_place_and_by_nam
 extern void test_a_grammar_stored_again_takes_a_new_names_table_at_a_new_serial(void);
 extern void test_a_lines_runs_are_written_as_columns_and_names(void);
 extern void test_a_rule_reads_its_groups_and_a_grammar_its_includes(void);
+extern void test_a_word_has_the_name_of_its_cases_each_time_that_it_comes(void);
+extern void test_the_first_rule_that_matches_wins_with_a_skip_or_hundreds_of_rules_before_it(void);
 extern void test_what_matches_no_rule_has_no_token(void);
 extern void test_a_hundred_grammars_are_stored_each_under_its_key(void);
 extern void test_a_grammars_leaves_are_returned_a_line_at_a_time(void);
@@ -124,6 +126,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_rule_reads_its_groups_and_a_grammar_its_includes");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_word_has_the_name_of_its_cases_each_time_that_it_comes");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_first_rule_that_matches_wins_with_a_skip_or_hundreds_of_rules_before_it");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_what_matches_no_rule_has_no_token");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_hundred_grammars_are_stored_each_under_its_key");
@@ -165,18 +171,20 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_grammar_stored_again_takes_a_new_names_table_at_a_new_serial, "test_a_grammar_stored_again_takes_a_new_names_table_at_a_new_serial", 452);
   run_test(test_a_lines_runs_are_written_as_columns_and_names, "test_a_lines_runs_are_written_as_columns_and_names", 466);
   run_test(test_a_rule_reads_its_groups_and_a_grammar_its_includes, "test_a_rule_reads_its_groups_and_a_grammar_its_includes", 491);
-  run_test(test_what_matches_no_rule_has_no_token, "test_what_matches_no_rule_has_no_token", 496);
-  run_test(test_a_hundred_grammars_are_stored_each_under_its_key, "test_a_hundred_grammars_are_stored_each_under_its_key", 501);
-  run_test(test_a_grammars_leaves_are_returned_a_line_at_a_time, "test_a_grammars_leaves_are_returned_a_line_at_a_time", 516);
-  run_test(test_a_plugins_grammar_is_stored_under_its_key_and_colors, "test_a_plugins_grammar_is_stored_under_its_key_and_colors", 537);
-  run_test(test_a_line_is_colored_while_a_coloring_under_way_waits_on_it, "test_a_line_is_colored_while_a_coloring_under_way_waits_on_it", 551);
-  run_test(test_a_grammar_stored_again_leaves_a_coloring_read_state_the_one_it_found_and_the_next_the_new, "test_a_grammar_stored_again_leaves_a_coloring_read_state_the_one_it_found_and_the_next_the_new", 563);
-  run_test(test_a_coloring_begun_within_another_on_its_thread_colors_and_the_other_goes_on, "test_a_coloring_begun_within_another_on_its_thread_colors_and_the_other_goes_on", 575);
-  run_test(test_a_grammars_indent_runs_its_block_each_close_a_mark, "test_a_grammars_indent_runs_its_block_each_close_a_mark", 593);
-  run_test(test_the_c_grammar_names_a_local_at_its_declaration_and_an_identifier_at_its_use, "test_the_c_grammar_names_a_local_at_its_declaration_and_an_identifier_at_its_use", 615);
-  run_test(test_the_tex_grammar_names_each_command_by_its_spec_list_and_each_mode_by_its_state, "test_the_tex_grammar_names_each_command_by_its_spec_list_and_each_mode_by_its_state", 651);
-  run_test(test_a_pattern_not_read_here_is_refused, "test_a_pattern_not_read_here_is_refused", 724);
-  run_test(test_the_grammars_report_the_max_they_and_their_capacities_used_of_the_series_cellularum, "test_the_grammars_report_the_max_they_and_their_capacities_used_of_the_series_cellularum", 730);
+  run_test(test_a_word_has_the_name_of_its_cases_each_time_that_it_comes, "test_a_word_has_the_name_of_its_cases_each_time_that_it_comes", 496);
+  run_test(test_the_first_rule_that_matches_wins_with_a_skip_or_hundreds_of_rules_before_it, "test_the_first_rule_that_matches_wins_with_a_skip_or_hundreds_of_rules_before_it", 541);
+  run_test(test_what_matches_no_rule_has_no_token, "test_what_matches_no_rule_has_no_token", 563);
+  run_test(test_a_hundred_grammars_are_stored_each_under_its_key, "test_a_hundred_grammars_are_stored_each_under_its_key", 568);
+  run_test(test_a_grammars_leaves_are_returned_a_line_at_a_time, "test_a_grammars_leaves_are_returned_a_line_at_a_time", 583);
+  run_test(test_a_plugins_grammar_is_stored_under_its_key_and_colors, "test_a_plugins_grammar_is_stored_under_its_key_and_colors", 604);
+  run_test(test_a_line_is_colored_while_a_coloring_under_way_waits_on_it, "test_a_line_is_colored_while_a_coloring_under_way_waits_on_it", 618);
+  run_test(test_a_grammar_stored_again_leaves_a_coloring_read_state_the_one_it_found_and_the_next_the_new, "test_a_grammar_stored_again_leaves_a_coloring_read_state_the_one_it_found_and_the_next_the_new", 630);
+  run_test(test_a_coloring_begun_within_another_on_its_thread_colors_and_the_other_goes_on, "test_a_coloring_begun_within_another_on_its_thread_colors_and_the_other_goes_on", 642);
+  run_test(test_a_grammars_indent_runs_its_block_each_close_a_mark, "test_a_grammars_indent_runs_its_block_each_close_a_mark", 660);
+  run_test(test_the_c_grammar_names_a_local_at_its_declaration_and_an_identifier_at_its_use, "test_the_c_grammar_names_a_local_at_its_declaration_and_an_identifier_at_its_use", 682);
+  run_test(test_the_tex_grammar_names_each_command_by_its_spec_list_and_each_mode_by_its_state, "test_the_tex_grammar_names_each_command_by_its_spec_list_and_each_mode_by_its_state", 718);
+  run_test(test_a_pattern_not_read_here_is_refused, "test_a_pattern_not_read_here_is_refused", 791);
+  run_test(test_the_grammars_report_the_max_they_and_their_capacities_used_of_the_series_cellularum, "test_the_grammars_report_the_max_they_and_their_capacities_used_of_the_series_cellularum", 797);
 
   return UNITY_END();
 }

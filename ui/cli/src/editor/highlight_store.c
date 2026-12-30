@@ -599,6 +599,9 @@ EMBED_INLINE unsigned long long cli_coloring_parts(const HighlightStoreCtx *args
     args->highlight_work_state_pointer->endings =
         EMBED_CALL(cli_work_state_part, HighlightStoreCtx, .cell = args->cell, .at_pointer = &at,
                    .bytes = args->highlight_work_state_pointer->endings_size);
+    args->highlight_work_state_pointer->pick =
+        EMBED_CALL(cli_work_state_part, HighlightStoreCtx, .cell = args->cell, .at_pointer = &at,
+                   .bytes = CLI_HIGHLIGHT_PICKS * EMBED_SIZEOF(CliHighlightPick));
     return at;
 }
 
@@ -631,6 +634,10 @@ EMBED_INLINE CliHighlightWorkState *cli_coloring_capacity(const HighlightStoreCt
     }
     (void)EMBED_CALL(cli_coloring_parts, HighlightStoreCtx,
                      .highlight_work_state_pointer = args->highlight_work_state_pointer, .cell = *cell);
+    for (unsigned int at = 0u; at < CLI_HIGHLIGHT_PICKS; at += 1u)
+    {
+        args->highlight_work_state_pointer->pick[at].token = CLI_HIGHLIGHT_NONE;
+    }
     return args->highlight_work_state_pointer;
 }
 

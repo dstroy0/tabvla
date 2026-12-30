@@ -493,6 +493,73 @@ void test_a_rule_reads_its_groups_and_a_grammar_its_includes(void)
     TEST_ASSERT_EQUAL_STRING("0 label|3 delimiter|4 |5 number", line_colored("test", "key: 1", "root"));
 }
 
+void test_a_word_has_the_name_of_its_cases_each_time_that_it_comes(void)
+{
+    static const char s_picks[] =
+        "{\"near\": [\"if\", \"a_word_of_more_than_twenty_bytes\"], \"far\": [\"if\"], \"tokenizer\": {\"root\": ["
+        "[\"#(?=[a-z])\", \"mark\", \"@far\"], [\"[a-z_0-9\u00e9]+\", {\"cases\": {\"@near\": \"near\", \"@default\": "
+        "\"\"}}],"
+        "[\" \", \"blank\"]],"
+        "\"far\": [[\"[a-z_0-9]+\", {\"cases\": {\"@far\": \"far\", \"@default\": \"other\"}}, \"@pop\"]]}}";
+    TEST_ASSERT_TRUE(grammar_stored("picks", s_picks, EMBED_SIZEOF(s_picks) - 1u, EMBED_NULL));
+    TEST_ASSERT_EQUAL_STRING("0 near|2 blank|3 mark|4 far|6 blank|7 near|9 blank|10 mark|11 other",
+                             line_colored("picks", "if #if if #no", "root"));
+    TEST_ASSERT_EQUAL_STRING(
+        "0 near|32 blank|33 near",
+        line_colored("picks", "a_word_of_more_than_twenty_bytes a_word_of_more_than_twenty_bytes", "root"));
+    TEST_ASSERT_EQUAL_STRING("0 |3 blank|4 near", line_colored("picks", "if\xc3\xa9 if", "root"));
+    // more words of two characters than the colorer keeps, none of them `if`, and `if` after each
+    static char s_many[1u << 14u];
+    static char s_wanted[1u << 16u];
+    VerbaLinea many = {s_many, EMBED_SIZEOF(s_many), 0ULL};
+    VerbaLinea wanted = {s_wanted, EMBED_SIZEOF(s_wanted), 0ULL};
+    unsigned int column = 0u;
+    for (unsigned int at = 0u; at < 780u; at += 1u)
+    {
+        // a letter and then a letter from g on or a digit
+        const unsigned int second = at % 30u;
+        mmgr_line_ch(&many, (char)('a' + (at / 30u)));
+        mmgr_line_ch(&many, (char)((second < 20u) ? ('g' + second) : ('0' + (second - 20u))));
+        mmgr_line_put(&many, " if ");
+        mmgr_line_put(&wanted, (at > 0u) ? "|" : "");
+        mmgr_line_decimal(&wanted, column, 1u);
+        mmgr_line_put(&wanted, " |");
+        mmgr_line_decimal(&wanted, column + 2u, 1u);
+        mmgr_line_put(&wanted, " blank|");
+        mmgr_line_decimal(&wanted, column + 3u, 1u);
+        mmgr_line_put(&wanted, " near|");
+        mmgr_line_decimal(&wanted, column + 5u, 1u);
+        mmgr_line_put(&wanted, " blank");
+        column += 6u;
+    }
+    TEST_ASSERT_TRUE(mmgr_line_ok(&many) && mmgr_line_ok(&wanted));
+    (void)mmgr_line_finish(&many);
+    (void)mmgr_line_finish(&wanted);
+    TEST_ASSERT_EQUAL_STRING(s_wanted, line_colored("picks", s_many, "root"));
+}
+
+void test_the_first_rule_that_matches_wins_with_a_skip_or_hundreds_of_rules_before_it(void)
+{
+    static const char s_skip[] =
+        "{\"tokenizer\": {\"root\": [[\"\\\\s\", \"\"], [\" x\", \"pair\"], [\"x\", \"one\"]]}}";
+    TEST_ASSERT_TRUE(grammar_stored("skip", s_skip, EMBED_SIZEOF(s_skip) - 1u, EMBED_NULL));
+    TEST_ASSERT_EQUAL_STRING("0 |1 one", line_colored("skip", " x", "root"));
+    static char s_rules[1u << 14u];
+    VerbaLinea rules = {s_rules, EMBED_SIZEOF(s_rules), 0ULL};
+    mmgr_line_put(&rules, "{\"tokenizer\": {\"root\": [");
+    for (unsigned int at = 0u; at < 300u; at += 1u)
+    {
+        mmgr_line_put(&rules, "[\"a");
+        mmgr_line_decimal(&rules, at, 3u);
+        mmgr_line_put(&rules, "\", \"early\"],");
+    }
+    mmgr_line_put(&rules, "[\"z\", \"late\"], [\"z\", \"later\"], [\"$\", \"end\"]]}}");
+    TEST_ASSERT_TRUE(mmgr_line_ok(&rules));
+    const unsigned long long size = mmgr_line_finish(&rules);
+    TEST_ASSERT_TRUE(grammar_stored("rules", s_rules, size, EMBED_NULL));
+    TEST_ASSERT_EQUAL_STRING("0 late|1 early|5 end", line_colored("rules", "za299", "root"));
+}
+
 void test_what_matches_no_rule_has_no_token(void)
 {
     TEST_ASSERT_EQUAL_STRING("0 ", line_colored("test", "#", "root"));

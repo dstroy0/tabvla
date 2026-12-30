@@ -76,20 +76,13 @@ EMBED_INLINE unsigned long long cli_text_get(const HighlightLineCtx *args)
     return mmgr_line_finish(&line);
 }
 
-// The name that a token takes for the matched text, from `from` to `to`. The code reads that text only where the token
-// picks by it
-static unsigned int cli_resolve(const HighlightLineCtx *args)
+static unsigned int cli_resolve(const HighlightLineCtx *args);
+
+// the name that a token of cases takes for the matched text, from `from` to `to`, by a search of its cases in order
+static unsigned int cli_cases_resolve(const HighlightLineCtx *args)
 {
     const CliGrammar *grammar = args->grammar;
-    if (args->token == CLI_HIGHLIGHT_NONE)
-    {
-        return 0u;
-    }
     const CliHighlightToken *const token_at = &grammar->token[args->token];
-    if (token_at->type != CLI_TOKEN_CASES)
-    {
-        return (token_at->type == CLI_TOKEN_NAME) ? token_at->name : 0u;
-    }
     // the matched text as UTF-8, and the key that the code searches the word lists with. That is the text itself, or
     // the text lowered where the grammar sets case aside
     const unsigned long long text_length =
@@ -132,6 +125,58 @@ static unsigned int cli_resolve(const HighlightLineCtx *args)
     }
     return EMBED_CALL(cli_resolve, HighlightLineCtx, .work_state = args->work_state, .grammar = grammar,
                       .token = fallback, .from = args->from, .to = args->to);
+}
+
+// The name that a token takes for the matched text, from `from` to `to`. The code reads that text only where the token
+// picks by it. It searches the cases once for a text that is among the last ones
+static unsigned int cli_resolve(const HighlightLineCtx *args)
+{
+    if (args->token == CLI_HIGHLIGHT_NONE)
+    {
+        return 0u;
+    }
+    const CliHighlightToken *const token_at = &args->grammar->token[args->token];
+    if (token_at->type != CLI_TOKEN_CASES)
+    {
+        return (token_at->type == CLI_TOKEN_NAME) ? token_at->name : 0u;
+    }
+    const unsigned int *const text = args->work_state->characters + args->from;
+    const unsigned long long length = args->to - args->from;
+    if (length > CLI_HIGHLIGHT_PICK)
+    {
+        return cli_cases_resolve(args);
+    }
+    unsigned int hash = args->token;
+    unsigned int every = 0u;
+    for (unsigned int at = 0u; at < length; at += 1u)
+    {
+        hash = (hash * 31u) + text[at];
+        every |= text[at];
+    }
+    if (every >= 128u)
+    {
+        return cli_cases_resolve(args);
+    }
+    // the high bits of the product take in each bit of the hash
+    CliHighlightPick *const pick = &args->work_state->pick[((hash * 0x9e3779b1u) >> 16u) % CLI_HIGHLIGHT_PICKS];
+    int same = (pick->token == args->token) && (pick->length == length);
+    for (unsigned int at = 0u; same && (at < length); at += 1u)
+    {
+        same = (unsigned char)pick->text[at] == text[at];
+    }
+    if (!same)
+    {
+        // a case can name a token of cases, and its search then takes places too
+        const unsigned int name = cli_cases_resolve(args);
+        pick->token = args->token;
+        pick->name = name;
+        pick->length = (unsigned int)length;
+        for (unsigned int at = 0u; at < length; at += 1u)
+        {
+            pick->text[at] = (char)text[at];
+        }
+    }
+    return pick->name;
 }
 
 // a run put at character `at` with `name`. Each token is a run of its own, but plain text joins the plain run before
@@ -375,7 +420,11 @@ EMBED_INLINE int cli_rule_taken(const HighlightLineCtx *args)
     const unsigned int *const characters = args->work_state->characters;
     const unsigned long long at = *args->at_pointer;
     RegexpSpan *const found = args->found;
-    for (unsigned int each = 0u; (rules != EMBED_NULL) && (each < rules->count); each += 1u)
+    // the rules before the first that can start at the character
+    const unsigned int before =
+        ((rules != EMBED_NULL) && (characters[at] < 128u)) ? rules->starts_at[characters[at]] : 0u;
+    for (unsigned int each = (before != 0u) ? before - 1u : 0u; (rules != EMBED_NULL) && (each < rules->count);
+         each += 1u)
     {
         const unsigned int index = args->grammar->list_entries[rules->first + each];
         const CliHighlightRule *const rule = &args->grammar->rule[index];
@@ -421,6 +470,11 @@ EMBED_INLINE void cli_line_ending(const HighlightLineCtx *args)
     {
         const unsigned int index = args->grammar->list_entries[ending->first + each];
         const CliHighlightRule *const rule = &args->grammar->rule[index];
+        // a pattern that takes a character at least matches at no line's end
+        if (!rule->first.empty)
+        {
+            continue;
+        }
         const unsigned int name =
             EMBED_CALL(cli_resolve, HighlightLineCtx, .work_state = args->work_state, .grammar = args->grammar,
                        .token = rule->token, .from = args->coloring->characters, .to = args->coloring->characters);

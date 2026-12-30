@@ -94,10 +94,14 @@ typedef struct
     unsigned int next;
 } CliHighlightRule;
 
+// the most that a byte of a state's table has
+#define CLI_HIGHLIGHT_BEFORE 255u
+
 // A state, or a list of words: its name's text, and its rules or its words, `count` of the list from `first`. For a
 // state, also the characters at which a match can start for any of its rules that colors or changes the state. That is
-// every such rule's first characters joined. Also a table of the ASCII ones, 1 at each byte where such a rule starts.
-// By it, the colorer strides over the characters that no rule takes, in one lookup a character.
+// every such rule's first characters joined. Also a table of the ASCII ones, 0 at each byte where no such rule starts.
+// By it, the colorer strides over the characters that no rule takes, in one lookup a character. A byte where one starts
+// has 1 more than the count of the rules that the colorer passes over there, CLI_HIGHLIGHT_BEFORE at most.
 //
 // For a state where the grammar's `indent` runs, the place among the names of the name that its close takes, none for
 // any other. Also whether a line that starts with it on top starts a statement
@@ -194,11 +198,25 @@ typedef struct
 // whose endings take more leaves them cut
 #define CLI_HIGHLIGHT_ENDING 256ULL
 
+// The names that the cases of a token gave to the last matched texts. A hash of the token and the text gives the place
+// among CLI_HIGHLIGHT_PICKS. A word comes many times in a text, and its first search of the word lists then serves them
+// all. Each has the token, the name, and the text, which is ASCII and no longer than CLI_HIGHLIGHT_PICK bytes. An empty
+// place has the token CLI_HIGHLIGHT_NONE
+#define CLI_HIGHLIGHT_PICKS 256u
+#define CLI_HIGHLIGHT_PICK 20u
+typedef struct
+{
+    unsigned int token;
+    unsigned int name;
+    unsigned int length;
+    char text[CLI_HIGHLIGHT_PICK];
+} CliHighlightPick;
+
 // The coloring work state. Its parts are in one cell that the store takes once and keeps, at twice the sizes of the
 // largest coloring so far. The store takes it again only where a larger one comes. That is a line's characters, `max`
 // of them for the longest line, and where each starts in UTF-16 units, with the line's end last. Also its runs, the
-// stacked states, and the text that picks a case, four bytes a character. Also the state that each of `count` lines
-// ends in, the endings in `endings_size` bytes
+// stacked states, and the text that picks a case, four bytes a character, with the last names picked. Also the state
+// that each of `count` lines ends in, the endings in `endings_size` bytes
 typedef struct
 {
     unsigned int *characters;
@@ -209,6 +227,7 @@ typedef struct
     char *picked;
     char *key;
     char *endings;
+    CliHighlightPick *pick;
     unsigned long long max;
     unsigned long long count;
     unsigned long long endings_size;
