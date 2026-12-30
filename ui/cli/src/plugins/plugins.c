@@ -7,6 +7,7 @@
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
+#include "base/sort/sort.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "embed_types.h"
 #include "plugins_generation.h"
@@ -23,12 +24,13 @@ typedef struct
 } CliUserPlugins;
 
 // One key an extension, whole name or pattern of paths opens by, and the id of the language it opens as. `user` is 1
-// where a plugin of the reader names the key
+// where a plugin of the reader names the key. `place` is its place in the walk over the plugins
 typedef struct
 {
     char key[NAME_MAX_LEN];
     char id[NAME_MAX_LEN];
     int user;
+    unsigned int place;
 } CliLanguagePair;
 // One language with a grammar, as the cell of the languages keeps it. The record holds its id, and the marks at the
 // start of a directive's line and of its next line. It holds whether the tokens name a declaration
@@ -39,11 +41,25 @@ typedef struct
     char directive_continued[LANGUAGE_MARK_MAX];
     int declares;
 } CliLanguageGrammarEntry;
-// The head of the languages' cell: the count of pairs after it, and the count of grammars after the pairs. Then the
-// generation of the cell, from 1, which no two builds share
+// One pattern of paths as the cell of the languages keeps it, read one time as the build of the cell ends. `regexp`
+// has the counts, and its arrays lie in the cell from `at`: the nodes, the items, the parts and their first characters.
+// `reads` is 0 for a pattern that does not read, and no path matches it
+typedef struct
+{
+    Regexp regexp;
+    unsigned long long at;
+    int reads;
+} CliLanguagePattern;
+// The head of the languages' cell: the count of pairs after it, and how many of them are patterns. Then the count of
+// grammars after the pairs, and the generation of the cell, from 1, which no two builds share.
+//
+// The patterns come first among the pairs, in the order of the walk over the plugins, as the first that matches names
+// the language. The other pairs follow in the order of their keys, and the grammars are in the order of their ids. A
+// lookup then halves its range at each step. The records of the patterns follow the grammars, and then their arrays
 typedef struct
 {
     unsigned int count;
+    unsigned int patterns;
     unsigned int grammars;
     unsigned int generation;
 } CliLanguagesHead;
@@ -53,6 +69,9 @@ typedef struct
 #define CLI_LANGUAGE_ID_AT(at) (CLI_LANGUAGE_KEY_AT(at) + EMBED_OFFSETOF(CliLanguagePair, id))
 #define CLI_LANGUAGE_GRAMMAR_AT(count, at)                                                                             \
     (CLI_LANGUAGE_KEY_AT(count) + ((unsigned long long)(at) * EMBED_SIZEOF(CliLanguageGrammarEntry)))
+// the offset of the record of the pattern `at`, after `count` pairs and `grammars` grammars
+#define CLI_LANGUAGE_PATTERN_AT(count, grammars, at)                                                                   \
+    (CLI_LANGUAGE_GRAMMAR_AT(count, grammars) + ((unsigned long long)(at) * EMBED_SIZEOF(CliLanguagePattern)))
 
 // The language that each extension, whole name and pattern of paths opens as, from the walk over the plugins. The
 // walk fills a cell of the temporary tier with `capacity` pairs, `count` of them in use. LANGUAGE_GRAMMARS grammars
@@ -252,6 +271,7 @@ EMBED_INLINE void cli_map(const PluginsCtx *args)
     if (at == args->languages->count)
     {
         memor.cpy(&(MemoriaCfg){.dst = pair[at].key, .src = name_buf, .bytes = key_bytes});
+        pair[at].place = at;
         args->languages->count += 1u;
     }
     else if (!args->languages->user || pair[at].user)
@@ -502,9 +522,117 @@ EMBED_INLINE void cli_languages_placed(const PluginsCtx *args)
     (void)g_platform_guard->movable_buf_release(before, g_plugins_owner);
 }
 
+// two names of NAME_MAX_LEN bytes at most in the order of their bytes, as the guard orders a cell's
+static int cli_language_name_order(const char *one, const char *other)
+{
+    const embed_iword order =
+        memor.cmp(&(MemoriaCfg){.src = one,
+                                .other = other,
+                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = one, .cap = NAME_MAX_LEN - 1u}) + 1u});
+    return (order > 0) - (order < 0);
+}
+
+// two pairs in the order of the languages' cell: the patterns by their places in the walk, then the others by their
+// keys
+static int cli_language_pair_order(const void *one, const void *other)
+{
+    const CliLanguagePair *const first = one;
+    const CliLanguagePair *const second = other;
+    const int patterns = (second->key[0] == '?') - (first->key[0] == '?');
+    if (patterns != 0)
+    {
+        return patterns;
+    }
+    return (first->key[0] == '?') ? ((first->place > second->place) - (first->place < second->place))
+                                  : cli_language_name_order(first->key, second->key);
+}
+
+static int cli_language_grammar_order(const void *one, const void *other)
+{
+    return cli_language_name_order(((const CliLanguageGrammarEntry *)one)->id,
+                                   ((const CliLanguageGrammarEntry *)other)->id);
+}
+
+// one array of a pattern: its place in memory and its bytes
+typedef struct
+{
+    void *array;
+    unsigned long long bytes;
+} CliPatternPart;
+#define CLI_PATTERN_PARTS 4u
+
+// the arrays of the pattern `regexp`, in the order that the languages' cell has them
+static void cli_pattern_parts(const Regexp *regexp, CliPatternPart *part)
+{
+    part[0] = (CliPatternPart){regexp->node, regexp->nodes * EMBED_SIZEOF(regexp->node[0])};
+    part[1] = (CliPatternPart){regexp->item, regexp->items * EMBED_SIZEOF(regexp->item[0])};
+    part[2] = (CliPatternPart){regexp->part, regexp->parts * EMBED_SIZEOF(regexp->part[0])};
+    part[3] = (CliPatternPart){regexp->part_first, regexp->parts * EMBED_SIZEOF(regexp->part_first[0])};
+}
+
+// The records of the `patterns` first pairs, and after them the arrays of each, as they go into the languages' cell
+// from the offset `from`. They lie in one cell of the temporary tier, which grows by each pattern, and `size` gets
+// their bytes. EMBED_NULL where the pool cannot meet it
+static unsigned char *cli_patterns_built(const CliLanguagePair *pair, unsigned int patterns, unsigned long long from,
+                                         unsigned long long *size)
+{
+    unsigned long long bytes = (unsigned long long)patterns * EMBED_SIZEOF(CliLanguagePattern);
+    unsigned char *cell = g_platform_guard->temporary_buf_alloc(bytes, g_plugins_owner);
+    RegexpWorkState *const work_state =
+        g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(*work_state), g_plugins_owner);
+    int met = (cell != EMBED_NULL) && (work_state != EMBED_NULL);
+    for (unsigned int at = 0u; met && (at < patterns); at += 1u)
+    {
+        CliLanguagePattern one;
+        memor.set(&(MemoriaCfg){.dst = &one, .val = 0, .bytes = EMBED_SIZEOF(one)});
+        EMBED_CALL(regexp_capacity.capacity, RegexpWorkStateCfg, .regexp_out = &one.regexp, .work_state = work_state);
+        char why[PATH_MAX_LEN];
+        VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+        one.reads = EMBED_CALL(regexp_source.read, RegexpSourceCfg, .regexp_out = &one.regexp,
+                               .source = pair[at].key + 1, .flags = "", .err_msg = &err_msg);
+        one.at = from + bytes;
+        CliPatternPart part[CLI_PATTERN_PARTS];
+        cli_pattern_parts(&one.regexp, part);
+        unsigned long long taken = 0ULL;
+        for (unsigned int each = 0u; one.reads && (each < CLI_PATTERN_PARTS); each += 1u)
+        {
+            taken += part[each].bytes;
+        }
+        unsigned char *const grown = g_platform_guard->temporary_buf_alloc(bytes + taken, g_plugins_owner);
+        met = grown != EMBED_NULL;
+        if (!met)
+        {
+            continue;
+        }
+        memor.cpy(&(MemoriaCfg){.dst = grown, .src = cell, .bytes = bytes});
+        g_platform_guard->buf_release(cell, g_plugins_owner);
+        cell = grown;
+        for (unsigned int each = 0u; one.reads && (each < CLI_PATTERN_PARTS); each += 1u)
+        {
+            memor.cpy(&(MemoriaCfg){.dst = cell + bytes, .src = part[each].array, .bytes = part[each].bytes});
+            bytes += part[each].bytes;
+        }
+        // the arrays of the record are those of the work state, and each lookup gives the record arrays of its own
+        one.regexp.node = EMBED_NULL;
+        one.regexp.item = EMBED_NULL;
+        one.regexp.part = EMBED_NULL;
+        one.regexp.part_first = EMBED_NULL;
+        memor.cpy(&(MemoriaCfg){
+            .dst = cell + ((unsigned long long)at * EMBED_SIZEOF(one)), .src = &one, .bytes = EMBED_SIZEOF(one)});
+    }
+    g_platform_guard->buf_release(work_state, g_plugins_owner);
+    if (!met)
+    {
+        g_platform_guard->buf_release(cell, g_plugins_owner);
+        return EMBED_NULL;
+    }
+    *size = bytes;
+    return cell;
+}
+
 // The walk over the plugins reads the pairs and the grammars into one cell of the temporary tier, at their max. The
-// call then writes them into a movable cell of their size, with a new generation. The token of that cell, or EMBED_NULL
-// where the cellblock cannot meet it
+// call then writes them into a movable cell of their size, in order and with a new generation. The token of that cell,
+// or EMBED_NULL where the cellblock cannot meet it
 static const CarcerMovableEntry *cli_languages_built(void)
 {
     // the call reads the settings again first, and then reads the languages from them
@@ -521,9 +649,26 @@ static const CarcerMovableEntry *cli_languages_built(void)
     CliLanguagesBuilt built = {pair, 0u, LANGUAGE_PAIRS, (CliLanguageGrammarEntry *)(void *)(pair + LANGUAGE_PAIRS),
                                0u};
     EMBED_CALL(plugins_each_table.each, PluginsEachCfg, .each = cli_language_each, .context = &built);
+    sort_records(&(SortRecordsCfg){built.pair, built.count, EMBED_SIZEOF(built.pair[0]), cli_language_pair_order});
+    sort_records(
+        &(SortRecordsCfg){built.grammar, built.grammars, EMBED_SIZEOF(built.grammar[0]), cli_language_grammar_order});
+    unsigned int patterns = 0u;
+    while ((patterns < built.count) && (built.pair[patterns].key[0] == '?'))
+    {
+        patterns += 1u;
+    }
+    const unsigned long long patterns_at = CLI_LANGUAGE_PATTERN_AT(built.count, built.grammars, 0u);
+    unsigned long long patterns_size = 0ULL;
+    unsigned char *const pattern =
+        (patterns != 0u) ? cli_patterns_built(built.pair, patterns, patterns_at, &patterns_size) : EMBED_NULL;
+    if ((patterns != 0u) && (pattern == EMBED_NULL))
+    {
+        g_platform_guard->buf_release(pair, g_plugins_owner);
+        return EMBED_NULL;
+    }
     const CarcerMovableEntry *const pairs =
-        g_platform_guard->movable_buf_alloc(CLI_LANGUAGE_GRAMMAR_AT(built.count, built.grammars), g_plugins_owner);
-    const CliLanguagesHead head = {built.count, built.grammars,
+        g_platform_guard->movable_buf_alloc(patterns_at + patterns_size, g_plugins_owner);
+    const CliLanguagesHead head = {built.count, patterns, built.grammars,
                                    EMBED_CALL(embed_atomic_u32_table.fetch_add, EmbedAtomicU32FetchAddCfg,
                                               .word = &s_languages_generation, .value = 1u) +
                                        1u};
@@ -539,6 +684,12 @@ static const CarcerMovableEntry *cli_languages_built(void)
                             .offset = CLI_LANGUAGE_GRAMMAR_AT(built.count, 0u),
                             .src = built.grammar,
                             .bytes = (unsigned long long)built.grammars * EMBED_SIZEOF(CliLanguageGrammarEntry)});
+    if (pattern != EMBED_NULL)
+    {
+        (void)g_platform_guard->movable_buf_write(
+            &(CarcerMovableCfg){.cell = pairs, .offset = patterns_at, .src = pattern, .bytes = patterns_size});
+        g_platform_guard->buf_release(pattern, g_plugins_owner);
+    }
     g_platform_guard->buf_release(pair, g_plugins_owner);
     return pairs;
 }
@@ -552,21 +703,52 @@ void plugins_languages_changed(void)
     }
 }
 
+// The place of the record that starts with the name `wanted`, among the records from `from` to `count` of the
+// languages' cell `pairs`. The first of all has the offset `offset`, each has `stride` bytes, and they are in the
+// order of their names. `count` where none starts with it
+typedef struct
+{
+    const CarcerMovableEntry *pairs;
+    unsigned long long offset;
+    unsigned long long stride;
+    unsigned int from;
+    unsigned int count;
+    const char *wanted;
+} CliLanguagesSought;
+
+static unsigned int cli_languages_found(const CliLanguagesSought *args)
+{
+    const unsigned long long bytes = cellul.len(&(CatenaFinitaCfg){.src = args->wanted, .cap = NAME_MAX_LEN}) + 1ULL;
+    unsigned int low = args->from;
+    unsigned int high = args->count;
+    while (low < high)
+    {
+        const unsigned int middle = low + ((high - low) / 2u);
+        const embed_iword order = g_platform_guard->movable_buf_compare(
+            &(CarcerMovableCfg){.cell = args->pairs,
+                                .offset = args->offset + ((unsigned long long)middle * args->stride),
+                                .src = args->wanted,
+                                .bytes = bytes});
+        if (order == 0)
+        {
+            return middle;
+        }
+        low = (order < 0) ? (middle + 1u) : low;
+        high = (order < 0) ? high : middle;
+    }
+    return args->count;
+}
+
 // the place of the grammar `wanted` among those of the languages' cell `pairs`, `head`'s count where it holds none
 static unsigned int cli_languages_grammar_found(const CarcerMovableEntry *pairs, const CliLanguagesHead *head,
                                                 const char *wanted)
 {
-    const unsigned long long wanted_bytes = cellul.len(&(CatenaFinitaCfg){.src = wanted, .cap = NAME_MAX_LEN}) + 1ULL;
-    unsigned int at = 0u;
-    while ((at < head->grammars) && (g_platform_guard->movable_buf_compare(
-                                         &(CarcerMovableCfg){.cell = pairs,
-                                                             .offset = CLI_LANGUAGE_GRAMMAR_AT(head->count, at),
-                                                             .src = wanted,
-                                                             .bytes = wanted_bytes}) != 0))
-    {
-        at += 1u;
-    }
-    return at;
+    return cli_languages_found(&(CliLanguagesSought){.pairs = pairs,
+                                                     .offset = CLI_LANGUAGE_GRAMMAR_AT(head->count, 0u),
+                                                     .stride = EMBED_SIZEOF(CliLanguageGrammarEntry),
+                                                     .from = 0u,
+                                                     .count = head->grammars,
+                                                     .wanted = wanted});
 }
 
 unsigned int cli_languages_generation(void)
@@ -698,58 +880,88 @@ EMBED_INLINE int cli_language_id_read(const PluginsCtx *args)
     return 1;
 }
 
-// the first byte of the pair `at`'s key in the cell `pairs`
-EMBED_INLINE char cli_language_key_first(const PluginsCtx *args)
+// The arrays of the pattern `one` read out of the languages' cell `pairs` into `work_state`, and the pattern pointed at
+// them
+static void cli_language_pattern_read(const CarcerMovableEntry *pairs, CliLanguagePattern *one,
+                                      RegexpWorkState *work_state)
 {
-    char first = '\0';
-    (void)g_platform_guard->movable_buf_read(
-        &(CarcerMovableCfg){.cell = args->pairs, .offset = CLI_LANGUAGE_KEY_AT(args->at), .dst = &first, .bytes = 1u});
-    return first;
+    one->regexp.node = work_state->node;
+    one->regexp.item = work_state->item;
+    one->regexp.part = work_state->part;
+    one->regexp.part_first = work_state->part_first;
+    CliPatternPart part[CLI_PATTERN_PARTS];
+    cli_pattern_parts(&one->regexp, part);
+    unsigned long long at = one->at;
+    for (unsigned int each = 0u; each < CLI_PATTERN_PARTS; each += 1u)
+    {
+        if (part[each].bytes != 0ULL)
+        {
+            (void)g_platform_guard->movable_buf_read(
+                &(CarcerMovableCfg){.cell = pairs, .offset = at, .dst = part[each].array, .bytes = part[each].bytes});
+        }
+        at += part[each].bytes;
+    }
 }
 
-// The first of the `count` pairs of the cell `pairs` whose key is a pattern that `path` matches, its id into `id_out`:
-// 1, or 0 where none matches. The path's characters and the pattern's work state are this call's own
-static int cli_language_pattern_for(const PluginsCtx *args)
+// The first pattern of the cell `pairs`, with the head `head`, that `path` matches, its id into `id_out`: 1, or 0 where
+// none matches. The path's characters and the pattern's work state are this call's own
+static int cli_language_pattern_for(const CarcerMovableEntry *pairs, const CliLanguagesHead *head, const char *path,
+                                    char *id_out)
 {
-    const unsigned long long whole = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = PATH_MAX_LEN});
+    const unsigned long long whole = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = PATH_MAX_LEN});
     unsigned int slashed[PATH_MAX_LEN + 1u];
     RegexpWorkState work_state;
-    const unsigned long long length = EMBED_CALL(regexp_text.characters, RegexpTextCfg, .text = args->path,
-                                                 .size = whole, .characters = slashed, .capacity_u64 = whole + 1ULL);
+    const unsigned long long length = EMBED_CALL(regexp_text.characters, RegexpTextCfg, .text = path, .size = whole,
+                                                 .characters = slashed, .capacity_u64 = whole + 1ULL);
     for (unsigned long long at = 0ULL; at < length; at += 1ULL)
     {
         slashed[at] = (slashed[at] == '\\') ? '/' : slashed[at];
     }
-    for (unsigned int at = 0u; at < args->count; at += 1u)
+    for (unsigned int at = 0u; at < head->patterns; at += 1u)
     {
-        if (EMBED_CALL(cli_language_key_first, PluginsCtx, .pairs = args->pairs, .at = at) != '?')
+        CliLanguagePattern one = {0};
+        (void)g_platform_guard->movable_buf_read(
+            &(CarcerMovableCfg){.cell = pairs,
+                                .offset = CLI_LANGUAGE_PATTERN_AT(head->count, head->grammars, at),
+                                .dst = &one,
+                                .bytes = EMBED_SIZEOF(one)});
+        // the arrays come out of the cell at the first place where a match can start, and most paths have none
+        int pointed = 0;
+        for (unsigned long long place = 0ULL; one.reads && (place < length); place += 1ULL)
         {
-            continue;
-        }
-        char key[NAME_MAX_LEN];
-        (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
-            .cell = args->pairs, .offset = CLI_LANGUAGE_KEY_AT(at), .dst = key, .bytes = EMBED_SIZEOF(key)});
-        Regexp pattern;
-        EMBED_CALL(regexp_capacity.capacity, RegexpWorkStateCfg, .regexp_out = &pattern, .work_state = &work_state);
-        char why[PATH_MAX_LEN];
-        VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-        if (!EMBED_CALL(regexp_source.read, RegexpSourceCfg, .regexp_out = &pattern, .source = key + 1, .flags = "",
-                        .err_msg = &err_msg))
-        {
-            continue;
-        }
-        RegexpSpan groups[REGEXP_GROUPS + 1u];
-        for (unsigned long long place = 0ULL; place < length; place += 1ULL)
-        {
-            if (EMBED_CALL(regexp_text_u_32s.match_into, RegexpTextU32sCfg, .regexp = &pattern, .text_u32s = slashed,
+            if (!one.regexp.first.empty && !EMBED_CALL(regexp_first_set.allows, RegexpCfg, .first = &one.regexp.first,
+                                                       .character = slashed[place]))
+            {
+                continue;
+            }
+            if (!pointed)
+            {
+                cli_language_pattern_read(pairs, &one, &work_state);
+                pointed = 1;
+            }
+            RegexpSpan groups[REGEXP_GROUPS + 1u];
+            if (EMBED_CALL(regexp_text_u_32s.match_into, RegexpTextU32sCfg, .regexp = &one.regexp, .text_u32s = slashed,
                            .length = length, .at = place, .groups = groups))
             {
-                return EMBED_CALL(cli_language_id_read, PluginsCtx, .pairs = args->pairs, .at = at,
-                                  .id_out = args->id_out);
+                return EMBED_CALL(cli_language_id_read, PluginsCtx, .pairs = pairs, .at = at, .id_out = id_out);
             }
         }
     }
     return 0;
+}
+
+// the id of the language with the key `key` in the cell `pairs`, into `id_out`: 1, or 0 where no pair has the key
+static int cli_language_key_for(const CarcerMovableEntry *pairs, const CliLanguagesHead *head, const char *key,
+                                char *id_out)
+{
+    const unsigned int at = cli_languages_found(&(CliLanguagesSought){.pairs = pairs,
+                                                                      .offset = CLI_LANGUAGE_KEY_AT(0u),
+                                                                      .stride = EMBED_SIZEOF(CliLanguagePair),
+                                                                      .from = head->patterns,
+                                                                      .count = head->count,
+                                                                      .wanted = key});
+    return (at < head->count) &&
+           EMBED_CALL(cli_language_id_read, PluginsCtx, .pairs = pairs, .at = at, .id_out = id_out);
 }
 
 // The language of the path, read from the languages' cell `pairs` inside the caller's pass
@@ -764,23 +976,9 @@ static int cli_language_for_read(const PluginsLanguagesPathCfg *args, const Carc
     char key[NAME_MAX_LEN];
     EMBED_CALL(cli_on_lower, PluginsCtx, .prefix = "/", .text = name,
                .length = cellul.len(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES}), .out = key);
-    unsigned long long key_bytes = cellul.len(&(CatenaFinitaCfg){.src = key, .cap = EMBED_SIZEOF(key)}) + 1ULL;
-    for (unsigned int at = 0u; at < head.count; at += 1u)
-    {
-        if (g_platform_guard->movable_buf_compare(&(CarcerMovableCfg){
-                .cell = pairs, .offset = CLI_LANGUAGE_KEY_AT(at), .src = key, .bytes = key_bytes}) == 0)
-        {
-            return EMBED_CALL(cli_language_id_read, PluginsCtx, .pairs = pairs, .at = at, .id_out = args->id_out);
-        }
-    }
-    // the call reads the path's characters and the work state of a pattern only where a key is a pattern
-    int patterned = 0;
-    for (unsigned int at = 0u; (at < head.count) && !patterned; at += 1u)
-    {
-        patterned = EMBED_CALL(cli_language_key_first, PluginsCtx, .pairs = pairs, .at = at) == '?';
-    }
-    if (patterned && cli_language_pattern_for(&(PluginsCtx){
-                         .pairs = pairs, .count = head.count, .path = args->path, .id_out = args->id_out}))
+    // the call reads the path's characters only where a key is a pattern
+    if (cli_language_key_for(pairs, &head, key, args->id_out) ||
+        ((head.patterns != 0u) && cli_language_pattern_for(pairs, &head, args->path, args->id_out)))
     {
         return 1;
     }
@@ -793,18 +991,8 @@ static int cli_language_for_read(const PluginsLanguagesPathCfg *args, const Carc
     }
     EMBED_CALL(cli_on_lower, PluginsCtx, .prefix = "", .text = dot + 1,
                .length = cellul.len(&(CatenaFinitaCfg){.src = dot + 1, .cap = POOL_BYTES}), .out = key);
-    key_bytes = cellul.len(&(CatenaFinitaCfg){.src = key, .cap = EMBED_SIZEOF(key)}) + 1ULL;
-    for (unsigned int at = 0u; at < head.count; at += 1u)
-    {
-        const char first = EMBED_CALL(cli_language_key_first, PluginsCtx, .pairs = pairs, .at = at);
-        if ((first != '/') && (first != '?') &&
-            (g_platform_guard->movable_buf_compare(&(CarcerMovableCfg){
-                 .cell = pairs, .offset = CLI_LANGUAGE_KEY_AT(at), .src = key, .bytes = key_bytes}) == 0))
-        {
-            return EMBED_CALL(cli_language_id_read, PluginsCtx, .pairs = pairs, .at = at, .id_out = args->id_out);
-        }
-    }
-    return 0;
+    // an extension has no slash in it, and thus it finds the key of no whole name
+    return cli_language_key_for(pairs, &head, key, args->id_out);
 }
 
 int plugins_language_for(const PluginsLanguagesPathCfg *args)

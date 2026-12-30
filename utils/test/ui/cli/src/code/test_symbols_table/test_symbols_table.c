@@ -5,11 +5,28 @@
 // ui/cli/src/code/symbols.c
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/code/symbols.h"
+#include "program/plugins/plugins.h"
+
+// the reads of a grammar that look for the language of a path
+static unsigned int s_path_reads;
+
+static int grammar_given(const PluginsGrammarOfCfg *args)
+{
+    s_path_reads += (args->id == EMBED_NULL) ? 1u : 0u;
+    return plugins_grammar_of(args);
+}
+
+static const PluginsLanguagesPathNs s_test_languages = {.language_for = plugins_language_for,
+                                                        .grammar_of = grammar_given};
+
+#define plugins_languages_path s_test_languages
 #include "ui/cli/src/code/symbols.c"
 #include "ui/cli/src/code/symbols_branch.c"
 #include "ui/cli/src/code/symbols_effect_walk.c"
 #include "ui/cli/src/code/symbols_ranks.c"
+#include "ui/cli/src/code/symbols_read.c"
 #include "ui/cli/src/code/symbols_signature.c"
+#undef plugins_languages_path
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 // the tree the cases over a walked tree read: a header, a definition and a file that calls it, walked once for the
@@ -113,6 +130,23 @@ void test_a_branchs_copy_gives_its_path_and_declarations_and_a_moved_stamp_is_re
                .context = EMBED_NULL);
     (void)mmgr_line_finish(&s_stamp_line);
     CLI_TEST_ASSERT_CONTAINS("src/use.c", s_stamps);
+}
+
+void test_the_walk_of_a_file_reads_its_language_one_time(void)
+{
+    static const char *const s_paths[2] = {"src/area.c", "src/none.zzz"};
+    tree_begun();
+    s_path_reads = 0u;
+    code_tree_branches_walk(&(SymbolsRootCfg){.root = s_tree, .paths = s_paths, .count = 1u});
+    TEST_ASSERT_EQUAL_UINT(1u, s_path_reads);
+    const unsigned int file = EMBED_CALL(cli_symbols_tree_path.branch_get, CliSymbolsTreePathCfg, .path = "src/area.c");
+    CliTreeBranch branch;
+    EMBED_CALL(cli_symbols_tree_at.branch_read, CliSymbolsTreeAtCfg, .file = file, .branch_out = &branch);
+    TEST_ASSERT_EQUAL_UINT(1u, branch.count);
+    TEST_ASSERT_NOT_EQUAL(0u, branch.leaf_count);
+    // a file of no language gets no branch
+    code_tree_branches_walk(&(SymbolsRootCfg){.root = s_tree, .paths = s_paths + 1u, .count = 1u});
+    TEST_ASSERT_EQUAL_UINT(2u, s_path_reads);
 }
 
 void test_a_branch_is_joined_read_counted_and_let_go_and_the_tree_cleared_last(void)

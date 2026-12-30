@@ -193,10 +193,11 @@ void cli_symbols_declared_in(const CliSymbolsPathReadLanguagesCtx *args)
                                  .context = args->context,
                                  .line = (args->line != EMBED_NULL) ? *args->line : 0u,
                                  .pack = args->pack};
-    const int colored = EMBED_CALL(
-        cli_symbols_path_read_languages_text_internal.leaves_in, CliSymbolsPathReadLanguagesTextCtx, .path = args->path,
-        .state = (args->state != EMBED_NULL) ? args->state : "root", .text = args->text, .size = args->size,
-        .each_leaves_each = cli_symbols_line, .context = &read_state, .more = args->more, .ended = args->state);
+    const int colored =
+        EMBED_CALL(cli_symbols_path_read_languages_text_internal.leaves_in, CliSymbolsPathReadLanguagesTextCtx,
+                   .path = args->path, .state = (args->state != EMBED_NULL) ? args->state : "root", .text = args->text,
+                   .size = args->size, .each_leaves_each = cli_symbols_line, .context = &read_state, .more = args->more,
+                   .ended = args->state, .id = args->id);
     if (args->line != EMBED_NULL)
     {
         *args->line = read_state.line;
@@ -304,7 +305,7 @@ static int cli_symbols_leaves_at(const SymbolsReadCtx *args)
 
 int cli_symbols_leaves_in(const CliSymbolsPathReadLanguagesTextCtx *args)
 {
-    return EMBED_CALL(cli_symbols_leaves_at, SymbolsReadCtx, .path = args->path, .id = EMBED_NULL, .state = args->state,
+    return EMBED_CALL(cli_symbols_leaves_at, SymbolsReadCtx, .path = args->path, .id = args->id, .state = args->state,
                       .text = args->text, .size = args->size, .each = args->each_leaves_each, .context = args->context,
                       .more = args->more, .ended = args->ended);
 }

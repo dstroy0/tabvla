@@ -535,6 +535,68 @@ void test_a_k_files_palette_is_the_palette_of_its_plugin(void)
     TEST_ASSERT_EQUAL_UINT(1u, counted);
 }
 
+void test_every_extension_and_name_of_a_bundled_language_opens_a_file(void)
+{
+    static const char *const s_lists[2] = {"extensions", "names"};
+    unsigned int keys = 0u;
+    for (unsigned int at = 0u; at < bundled_plugins_count(); at += 1u)
+    {
+        const unsigned int root = tree_read((const char *)bundled_plugins()[at].text, bundled_plugins()[at].size);
+        const char *const type =
+            EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = &s_json,
+                       .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &s_json,
+                                          .object = root, .name = "type"),
+                       .length_pointer = EMBED_NULL);
+        for (unsigned int list = 0u;
+             (list < 2u) && cellul.eq(&(CatenaFinitaCfg){.src = type, .other = "language", .cap = POOL_BYTES});
+             list += 1u)
+        {
+            const unsigned int items = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &s_json,
+                                                  .object = root, .name = s_lists[list]);
+            for (unsigned int item = (items != JSON_NONE) ? s_json.node[items].first : JSON_NONE; item != JSON_NONE;
+                 item = s_json.node[item].next)
+            {
+                char path[PATH_MAX_LEN];
+                VerbaLinea line = {path, EMBED_SIZEOF(path), 0ULL};
+                mmgr_line_put(&line, (list == 0u) ? "folder/file." : "folder/");
+                mmgr_line_put(&line, EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg,
+                                                .json_read = &s_json, .node = item, .length_pointer = EMBED_NULL));
+                (void)mmgr_line_finish(&line);
+                TEST_ASSERT_NOT_EQUAL_MESSAGE(0, language_of(path)[0], path);
+                keys += 1u;
+            }
+        }
+    }
+    TEST_ASSERT_GREATER_THAN_UINT(60u, keys);
+}
+
+void test_the_first_pattern_that_matches_names_the_language_and_one_that_does_not_read_names_none(void)
+{
+    char home[PATH_MAX_LEN];
+    cli_unity_folder("plugins_order_home", home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
+    file_written(home, "plugins/zz-one/plugin.json",
+                 "{\"id\": \"zz-one\", \"name\": \"One\", \"version\": \"1.0.0\", \"type\": \"language\", "
+                 "\"extensions\": [\"zzc\", \"zza\", \"zzb\"], \"names\": [\"Zzfile\"], \"paths\": [\"(\", "
+                 "\"^zz/\"]}");
+    file_written(home, "plugins/zz-two/plugin.json",
+                 "{\"id\": \"zz-two\", \"name\": \"Two\", \"version\": \"1.0.0\", \"type\": \"language\", "
+                 "\"extensions\": [\"zzd\"], \"paths\": [\"^zz/two/\", \"/last$\"]}");
+    plugins_languages_changed();
+    TEST_ASSERT_EQUAL_STRING("zz-one", language_of("a.zza"));
+    TEST_ASSERT_EQUAL_STRING("zz-one", language_of("a.ZZB"));
+    TEST_ASSERT_EQUAL_STRING("zz-one", language_of("a.zzc"));
+    TEST_ASSERT_EQUAL_STRING("zz-two", language_of("a.zzd"));
+    TEST_ASSERT_EQUAL_STRING("", language_of("a.zze"));
+    TEST_ASSERT_EQUAL_STRING("zz-one", language_of("b/zzfile"));
+    // both plugins have a pattern of the path, and the walk over the plugins comes to zz-one first
+    TEST_ASSERT_EQUAL_STRING("zz-one", language_of("zz/two/a.c"));
+    TEST_ASSERT_EQUAL_STRING("zz-two", language_of("b/last"));
+    // a whole name goes before a pattern, and a pattern before an extension
+    TEST_ASSERT_EQUAL_STRING("python", language_of("zz/SConscript"));
+    TEST_ASSERT_EQUAL_STRING("c", language_of("b/a.c"));
+}
+
 // ---- each first suite's fixture, by the cases that came from it ----
 
 static const char *const s_fixture_pool[] = {
@@ -551,6 +613,8 @@ static const char *const s_fixture_plugins[] = {
     "test_a_file_main_names_outside_its_folder_is_refused",
     "test_a_file_opens_by_its_complete_name",
     "test_a_file_opens_by_its_path",
+    "test_every_extension_and_name_of_a_bundled_language_opens_a_file",
+    "test_the_first_pattern_that_matches_names_the_language_and_one_that_does_not_read_names_none",
     "test_a_path_opens_whichever_way_its_slashes_lean",
     "test_a_file_opens_by_its_extension",
     "test_the_languages_are_one_cell_sized_to_their_keys",

@@ -512,6 +512,8 @@ struct CliSymbolsPathReadLanguagesTextCtx
     // CLI_SYMBOLS_STATE bytes, EMBED_NULL for nowhere
     int more;
     char *ended;
+    // the language of the path where the caller read it already, or EMBED_NULL
+    const char *id;
 };
 
 struct CliSymbolsPathReadLanguagesCtx
@@ -529,6 +531,8 @@ struct CliSymbolsPathReadLanguagesCtx
     unsigned int *line;
     int more;
     int *colored;
+    // the language of the path where the caller read it already, or EMBED_NULL
+    const char *id;
 };
 
 struct CliSymbolsSizeCtx

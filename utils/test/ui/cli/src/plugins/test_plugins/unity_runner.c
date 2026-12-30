@@ -43,6 +43,8 @@ extern void test_a_k_file_opens_as_the_k_file_language_of_its_folder(void);
 extern void test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword(void);
 extern void test_a_word_of_a_k_files_table_is_colored_as_a_keyword(void);
 extern void test_a_k_files_palette_is_the_palette_of_its_plugin(void);
+extern void test_every_extension_and_name_of_a_bundled_language_opens_a_file(void);
+extern void test_the_first_pattern_that_matches_names_the_language_and_one_that_does_not_read_names_none(void);
 
 
 /*=======Mock Management=====*/
@@ -164,6 +166,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_k_files_palette_is_the_palette_of_its_plugin");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_every_extension_and_name_of_a_bundled_language_opens_a_file");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_the_first_pattern_that_matches_names_the_language_and_one_that_does_not_read_names_none");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -196,6 +202,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword, "test_a_word_of_a_table_in_the_second_folder_of_a_list_is_colored_as_a_keyword", 490);
   run_test(test_a_word_of_a_k_files_table_is_colored_as_a_keyword, "test_a_word_of_a_k_files_table_is_colored_as_a_keyword", 505);
   run_test(test_a_k_files_palette_is_the_palette_of_its_plugin, "test_a_k_files_palette_is_the_palette_of_its_plugin", 529);
+  run_test(test_every_extension_and_name_of_a_bundled_language_opens_a_file, "test_every_extension_and_name_of_a_bundled_language_opens_a_file", 538);
+  run_test(test_the_first_pattern_that_matches_names_the_language_and_one_that_does_not_read_names_none, "test_the_first_pattern_that_matches_names_the_language_and_one_that_does_not_read_names_none", 573);
 
   return UNITY_END();
 }

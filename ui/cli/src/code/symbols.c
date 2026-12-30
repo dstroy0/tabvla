@@ -9,6 +9,7 @@
 #include "../../../../includes/develop/code/symbols.h"
 #include "../builds/compile_db.h"
 #include "../editor/files.h"
+#include "../plugins/plugins_generation.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/job_ring/job_ring.h"
 #include "base/job_ring/job_workers.h"
@@ -472,7 +473,8 @@ static void cli_tree_unread_gone(const char *under, int mounted, unsigned long l
 }
 
 // the branch at `path` of the tree, a path from its top or under a mount's name. The code walks it where its stamp
-// moved since the last walk, or where `changed` says it did, and stores its declarations. Returns 1, or 0 where a
+// moved since the last walk, or where `changed` says it did, and stores its declarations. A file whose language names
+// no declaration has no walk. Returns 1, or 0 where a
 // request stopped the walk or the code let go the tree that it walks. Each read and write of the table is a job of the
 // tree, and the stamp and the read of the file run between them
 static int cli_branch_walk(const SymbolsCtx *args)
@@ -483,6 +485,14 @@ static int cli_branch_walk(const SymbolsCtx *args)
     if (EMBED_ATOMIC_LOAD(&s_stop) || (EMBED_ATOMIC_LOAD(&s_generation) != args->generation))
     {
         return 0;
+    }
+    // The language of the file, which the colorer takes too. The generation of the languages comes first
+    const unsigned int languages = cli_languages_generation();
+    LanguageGrammar grammar;
+    if (!cli_symbols_grammar_read(&(CliSymbolsGrammarReadCtx){.path = path, .grammar_out = &grammar}) ||
+        !grammar.declares)
+    {
+        return 1;
     }
     char full[PATH_MAX_LEN];
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = root, .relative = path, .joined = full);
@@ -532,11 +542,14 @@ static int cli_branch_walk(const SymbolsCtx *args)
         // and no reader takes leaves of both
         args->walk->text_size = read;
         args->walk->text_hash = EMBED_CALL(cli_leaves_hash, CliLeavesTextCtx, .text = text, .size = read);
+        // where the languages changed after the read of the language, the colorer reads it again
+        const char *const id = (languages == cli_languages_generation()) ? grammar.id : EMBED_NULL;
         CliLeavesPack pack;
         EMBED_CALL(cli_leaves_pack_begun, CliLeavesPackCtx, .pack = &pack, .text = text, .size = read,
                    .packed = args->walk->packed);
         EMBED_CALL(cli_symbols_path_read_languages_internal.declared_in, CliSymbolsPathReadLanguagesCtx, .path = path,
-                   .text = text, .size = read, .each = cli_leaf_declare, .context = args->walk, .pack = &pack);
+                   .text = text, .size = read, .each = cli_leaf_declare, .context = args->walk, .pack = &pack,
+                   .id = id);
         const int packed = cli_leaves_pack_ended(&pack);
         args->walk->packed_bytes = packed ? pack.bytes : 0u;
         args->walk->packed_count = packed ? pack.count : 0u;
@@ -583,8 +596,7 @@ static void cli_mount_branch_walk(const EachPathLengthCfg *args)
     mmgr_line_put(&line, mount->name);
     mmgr_line_ch(&line, '/');
     mmgr_line_put_n(&line, path, args->length);
-    if (mount->stopped || (mmgr_line_finish(&line) == 0ULL) ||
-        !EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx, .path = named))
+    if (mount->stopped || (mmgr_line_finish(&line) == 0ULL))
     {
         return;
     }
@@ -733,10 +745,8 @@ static int cli_walk_lane_files(CliWalkLane *lane, PlatformPoolPass *pass)
     while (!lane->stopped && EMBED_CALL(code_tree_next_file, SymbolsAtCfg, .at = &s_walk_at, .path_out = path))
     {
         (void)EMBED_ATOMIC_ADD_64(&s_done, 1ULL);
-        lane->stopped =
-            EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx, .path = path) &&
-            !EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = lane->walk, .root = lane->root, .path = path,
-                        .generation = lane->generation, .changed = 0);
+        lane->stopped = !EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = lane->walk, .root = lane->root, .path = path,
+                                    .generation = lane->generation, .changed = 0);
         lane->stopped =
             lane->stopped || EMBED_ATOMIC_LOAD(&s_stop) || (EMBED_ATOMIC_LOAD(&s_generation) != lane->generation);
         platform_pool_pass_left(pass);
@@ -835,11 +845,9 @@ static void cli_tree_walk(void *context)
             VerbaLinea line = {named, EMBED_SIZEOF(named), 0ULL};
             mmgr_line_ch(&line, '@');
             mmgr_line_put(&line, mount.name);
-            mount.stopped =
-                (mmgr_line_finish(&line) != 0ULL) &&
-                EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx, .path = named) &&
-                !EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = walk, .root = root, .path = named,
-                            .generation = generation, .changed = 0);
+            mount.stopped = (mmgr_line_finish(&line) != 0ULL) &&
+                            !EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = walk, .root = root, .path = named,
+                                        .generation = generation, .changed = 0);
         }
         else
         {
@@ -1595,12 +1603,8 @@ void code_tree_branches_walk(const SymbolsRootCfg *args)
     walk->file_bytes = g_platform_guard->temporary_buf_alloc(CLI_SYMBOLS_LARGEST + FILE_SLACK, g_code_owner);
     for (unsigned int at = 0u; (EMBED_ATOMIC_LOAD(&s_generation) == generation) && (at < args->count); at += 1u)
     {
-        if (EMBED_CALL(cli_symbols_read_languages_internal.reads_in, CliSymbolsReadLanguagesCtx,
-                       .path = args->paths[at]))
-        {
-            (void)EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = walk, .root = args->root, .path = args->paths[at],
-                             .generation = generation, .changed = 1);
-        }
+        (void)EMBED_CALL(cli_branch_walk, SymbolsCtx, .walk = walk, .root = args->root, .path = args->paths[at],
+                         .generation = generation, .changed = 1);
     }
     EMBED_CALL(cli_symbols_walk_released, SymbolsCtx, .walk = walk);
 }
