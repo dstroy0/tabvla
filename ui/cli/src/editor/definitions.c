@@ -12,7 +12,7 @@
 #include "base/pool/pool.h"
 #include "bridge.h"
 #include "defs.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"

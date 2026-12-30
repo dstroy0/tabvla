@@ -15,7 +15,7 @@
 #include "includes/develop/servers/servers.h"
 #include "includes/develop/toolchains/toolchains.h"
 #include "platform/platform.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/text.h"
 #include "ui/cli/src/comms/link.h"
 #include "ui/cli/src/debug/debug_start.h"

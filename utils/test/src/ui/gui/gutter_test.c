@@ -10,7 +10,7 @@
 #include "base/arith/arith.h"
 #include "base/system_calls/query_internal.h"
 #include "network/comms/comms.h"
-#include "program/plugins/plugins.h"
+#include "../../../../../ui/cli/src/plugins/plugins_calls.h"
 #include "window/block.h"
 #include "window/frame.h"
 #include "../../../../../ui/cli/src/comms/entry.h"

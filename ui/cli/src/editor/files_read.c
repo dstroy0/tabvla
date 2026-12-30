@@ -3,8 +3,8 @@
 // files_read.c: a file read for the editor: its text where it is text, and its first bytes where it is not. Also a
 // larger text, read a window of whole lines at a time
 #include "base/pool/pool.h"
-#include "program/command_line/command_line.h"
-#include "text/document/document.h"
+#include "../command_line/command_line_entry.h"
+#include "document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"

@@ -13,7 +13,8 @@
 // of requests
 #include "../../../../../includes/develop/editor/view.h"
 #include "network/comms/comms.h"
-#include "program/command_line/command_line.h"
+#include "../../../../../ui/cli/src/comms/cli_comms_command.h"
+#include "../../../../../ui/cli/src/command_line/command_line_entry.h"
 #include "window/block.h"
 #include "../../../../../ui/cli/src/requests/requests.h"
 #include "../../../../../ui/gui/src/comms.h"

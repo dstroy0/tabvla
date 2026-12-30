@@ -10,7 +10,7 @@
 // The shape is the Containers pane's (containers_pane.c)
 #include "forge_comments.h"
 #include "base/sort/sort.h"
-#include "program/command_line/command_line.h"
+#include "../command_line/command_line_entry.h"
 #include "program/command_line/commands.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"

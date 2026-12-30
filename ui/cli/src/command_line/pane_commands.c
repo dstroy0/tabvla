@@ -35,7 +35,7 @@
 #include "../tests/testing.h"
 
 #include "../../../../includes/develop/servers/servers.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

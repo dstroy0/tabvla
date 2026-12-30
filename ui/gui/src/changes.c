@@ -6,8 +6,8 @@
 #include "changes.h"
 
 #include "base/system_calls/command_line_base.h"
-#include "program/command_line/command_line.h"
-#include "text/document/document.h"
+#include "../../cli/src/command_line/command_line_entry.h"
+#include "../../cli/src/editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "window/icons.h"

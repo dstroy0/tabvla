@@ -10,7 +10,7 @@
 // last drew them, which a press reads (change_peek.c)
 #ifndef GUI_WINDOW_CHANGE_PEEK_H
 #define GUI_WINDOW_CHANGE_PEEK_H
-#include "text/document/document.h"
+#include "../../cli/src/editor/document_calls.h"
 #include "window/glyphs.h"
 #include "window/icons.h"
 #include "window/palette.h"

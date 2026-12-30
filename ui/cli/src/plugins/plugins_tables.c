@@ -5,7 +5,7 @@
 // folder. A rule whose pattern is a word list takes the words of the list as its pattern. Also the folders of a plugin
 #include "../editor/defs.h"
 #include "base/pool/pool.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/regexp/regexp.h"
 #include "text/text.h"

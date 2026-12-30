@@ -8,7 +8,7 @@
 // are a file of a mount. A step with no problem leaves no file. The steps through the problems, and past a file that
 // does not open, are in window_test.c, which reports problems as a server does
 #include "base/system_calls/query_internal.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "ui/cli/src/command_line/view_opens.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

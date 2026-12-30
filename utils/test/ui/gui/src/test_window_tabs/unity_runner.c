@@ -3,7 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "program/command_line/commands.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/editor/document_changes.h"
 #include "ui/gui/src/gui_frames.h"
 #include "ui/gui/src/gui_work.h"

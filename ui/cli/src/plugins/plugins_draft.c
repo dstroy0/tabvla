@@ -4,7 +4,7 @@
 // answers name changed
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

@@ -16,7 +16,7 @@
 #include "includes/develop/runner/runner.h"
 #include "network/comms/comms.h"
 #include "network/comms/interface.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/command_line_internal.h"
 #include "program/command_line/commands.h"
 #include "text/text.h"

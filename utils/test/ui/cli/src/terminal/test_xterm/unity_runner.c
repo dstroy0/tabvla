@@ -3,7 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "embed_types.h"
 #include "base/pool/pool.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "includes/develop/editor/view.h"
 #include "includes/develop/terminal/shells.h"
 #include "includes/develop/terminal/terminal_tabs.h"

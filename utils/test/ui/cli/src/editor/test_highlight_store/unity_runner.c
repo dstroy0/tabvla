@@ -3,7 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/job_ring/job_ring.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/editor/highlight.h"
 

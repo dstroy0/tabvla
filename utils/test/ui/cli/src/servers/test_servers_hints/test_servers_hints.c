@@ -6,7 +6,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/code/symbols.h"
 #include "includes/develop/servers/servers_internal.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 // ---- stand-ins ----

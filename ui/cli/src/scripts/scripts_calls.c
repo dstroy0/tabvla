@@ -13,7 +13,7 @@
 #include "../../../../includes/develop/servers/servers.h"
 #include "program/machine/net.h"
 #include "program/machine/report.h"
-#include "text/document/document.h"
+#include "../editor/document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "../editor/files.h"

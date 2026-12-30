@@ -5,7 +5,7 @@
 // colors of their grammars (sheet_plugin.c)
 #ifndef CLI_SHEET_PLUGIN_H
 #define CLI_SHEET_PLUGIN_H
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "sheet.h"
 
 // the fields of the form, in their order

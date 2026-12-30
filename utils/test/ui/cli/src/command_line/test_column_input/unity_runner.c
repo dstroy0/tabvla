@@ -2,9 +2,9 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "base/system_calls/system_calls.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "includes/develop/editor/view.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "ui/cli/src/command_line/column_input.h"
 #include "ui/cli/src/command_line/view_switches.h"
 #include "unity.h"

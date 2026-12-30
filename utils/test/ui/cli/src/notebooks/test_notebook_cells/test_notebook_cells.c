@@ -18,6 +18,7 @@
 // its cells and outputs have the keys of their texts. The frame takes its place and the step releases it, with the
 // bytes of the owner back at their start. The top moves and stops at the last row
 #include "ui/cli/src/notebooks/notebook_cells_internal.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/notebooks/notebook_edit.h"
 #include "ui/cli/src/notebooks/notebook_kernel.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

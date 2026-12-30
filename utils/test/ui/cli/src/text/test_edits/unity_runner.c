@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "embed_atomic.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "includes/develop/servers/servers_internal.h"
@@ -111,13 +112,13 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/text/test_edits/test_edits.c");
-  run_test(test_edits_are_written_by_utf16_columns_the_line_ends_preserved, "test_edits_are_written_by_utf16_columns_the_line_ends_preserved", 91);
-  run_test(test_an_expression_placeholder_writes_its_text_back, "test_an_expression_placeholder_writes_its_text_back", 173);
-  run_test(test_a_name_placeholder_matches_one_name_and_the_same_both_times, "test_a_name_placeholder_matches_one_name_and_the_same_both_times", 179);
-  run_test(test_an_expression_named_twice_matches_the_same_text_both_times, "test_an_expression_named_twice_matches_the_same_text_both_times", 184);
-  run_test(test_statements_are_written_back_unchanged, "test_statements_are_written_back_unchanged", 189);
-  run_test(test_an_expression_last_in_a_pattern_allocs_the_remainder_of_its_statement, "test_an_expression_last_in_a_pattern_allocs_the_remainder_of_its_statement", 195);
-  run_test(test_a_place_and_an_edit_are_written_as_json_and_a_column_finds_its_byte, "test_a_place_and_an_edit_are_written_as_json_and_a_column_finds_its_byte", 221);
+  run_test(test_edits_are_written_by_utf16_columns_the_line_ends_preserved, "test_edits_are_written_by_utf16_columns_the_line_ends_preserved", 92);
+  run_test(test_an_expression_placeholder_writes_its_text_back, "test_an_expression_placeholder_writes_its_text_back", 174);
+  run_test(test_a_name_placeholder_matches_one_name_and_the_same_both_times, "test_a_name_placeholder_matches_one_name_and_the_same_both_times", 180);
+  run_test(test_an_expression_named_twice_matches_the_same_text_both_times, "test_an_expression_named_twice_matches_the_same_text_both_times", 185);
+  run_test(test_statements_are_written_back_unchanged, "test_statements_are_written_back_unchanged", 190);
+  run_test(test_an_expression_last_in_a_pattern_allocs_the_remainder_of_its_statement, "test_an_expression_last_in_a_pattern_allocs_the_remainder_of_its_statement", 196);
+  run_test(test_a_place_and_an_edit_are_written_as_json_and_a_column_finds_its_byte, "test_a_place_and_an_edit_are_written_as_json_and_a_column_finds_its_byte", 222);
 
   return UNITY_END();
 }

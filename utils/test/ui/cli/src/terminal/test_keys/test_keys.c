@@ -26,7 +26,7 @@
 #include "includes/develop/terminal/terminal_tabs.h"
 #include "includes/develop/terminal/xterm.h"
 #include "program/machine/state.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/editor/pages.h"
 #include "ui/cli/src/terminal/keys.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

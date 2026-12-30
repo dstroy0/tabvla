@@ -4,7 +4,7 @@
 // reads and writes the state
 #include "dialog_window.h"
 #include "base/system_calls/system_calls.h"
-#include "program/command_line/command_line.h"
+#include "../../cli/src/command_line/command_line_entry.h"
 #include "program/machine/reach.h"
 #include "text/messages/messages.h"
 #include "window/block.h"

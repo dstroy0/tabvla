@@ -5,8 +5,8 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/editor/view.h"
 #include "program/machine/state.h"
-#include "program/plugins/plugins.h"
-#include "text/document/document.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/editor/pages.h"
 

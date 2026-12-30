@@ -15,7 +15,7 @@
 // a language plugin under the key of its id. The grammars of C, Python, Rust and JavaScript name the parameters of a
 // function, their types and the locals of a body
 #include "base/job_ring/job_ring.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/editor/highlight.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

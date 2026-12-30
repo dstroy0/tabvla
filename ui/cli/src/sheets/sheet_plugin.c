@@ -6,7 +6,7 @@
 #include "sheet_plugin.h"
 
 #include "../plugins/plugins_preview.h"
-#include "text/document/document.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

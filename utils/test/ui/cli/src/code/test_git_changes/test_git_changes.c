@@ -12,7 +12,7 @@
 #include "base/pool/pool.h"
 #include "includes/develop/editor/view.h"
 #include "program/command_line/commands.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/typed.h"
 #include "ui/cli/src/code/git.h"
 #include "ui/cli/src/editor/files.h"

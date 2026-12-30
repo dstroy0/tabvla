@@ -4,7 +4,7 @@
 #include "unity.h"
 #include "base/system_calls/query_internal.h"
 #include "includes/develop/servers/servers.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "ui/cli/src/remote/remote_mode.h"
 
 /*=======External Functions This Runner Calls=====*/

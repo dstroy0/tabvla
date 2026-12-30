@@ -6,7 +6,7 @@
 //
 // The settings of the cases are in a folder of their own under build/
 #include "base/system_calls/system_calls.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/plugins/plugins_off.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

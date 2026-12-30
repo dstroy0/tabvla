@@ -11,7 +11,7 @@
 #include "../../cli/src/scripts/scripts.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
-#include "program/command_line/command_line.h"
+#include "../../cli/src/command_line/command_line_entry.h"
 #include "program/machine/overseer.h"
 #include "text/messages/messages.h"
 #include "thread.h"

@@ -13,6 +13,7 @@
 // over the lines that differ alone, to the text's end where the last lines differ, and nothing where the texts read
 // the same
 #include "base/pool/pool.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/edits.h"
 #include "ui/cli/src/editor/view_edits.h"
 #include "ui/cli/src/editor/view_tidy.h"

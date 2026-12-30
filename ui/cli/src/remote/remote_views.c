@@ -4,9 +4,9 @@
 // text and sends each input and save, and the far end opens, edits and saves the file (remote_views.h)
 #include "remote_views.h"
 #include "../../../../includes/develop/servers/servers.h"
-#include "program/command_line/command_line.h"
-#include "program/plugins/plugins.h"
-#include "text/document/document.h"
+#include "../command_line/command_line_entry.h"
+#include "../plugins/plugins_calls.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "remote_internal.h"
 #include "remote_mode.h"

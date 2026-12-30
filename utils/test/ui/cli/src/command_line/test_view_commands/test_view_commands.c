@@ -8,7 +8,7 @@
 // command saves is new once. A command that opens a view over the editor leaves that view once, and none where it
 // refuses
 #include "base/system_calls/query_internal.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/saved_setting.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/code/merge_view.h"

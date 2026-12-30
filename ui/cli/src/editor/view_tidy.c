@@ -5,7 +5,7 @@
 #include "view_tidy.h"
 
 #include "base/pool/pool.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "../toolchains/format.h"

@@ -5,7 +5,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/servers/servers_internal.h"
 #include "program/machine/settings.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/toolchains/checkers.h"
 
 /*=======External Functions This Runner Calls=====*/

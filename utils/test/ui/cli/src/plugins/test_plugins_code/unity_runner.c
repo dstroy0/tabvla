@@ -3,7 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/editor/highlight.h"
 #include "ui/cli/src/plugins/plugin_catalog.h"
 

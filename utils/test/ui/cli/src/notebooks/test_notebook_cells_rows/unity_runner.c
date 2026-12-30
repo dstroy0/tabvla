@@ -2,7 +2,7 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "ui/cli/src/notebooks/notebook_cells_internal.h"
 #include "ui/cli/src/notebooks/notebook_edit.h"

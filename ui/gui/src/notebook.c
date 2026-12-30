@@ -12,7 +12,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "program/command_line/commands.h"
 #include "source_line.h"
-#include "text/document/document.h"
+#include "../../cli/src/editor/document_calls.h"
 #include "text/text.h"
 
 // the key of the notebook that the view shows, empty for none

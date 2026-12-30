@@ -15,7 +15,7 @@
 #ifndef QUICK_H
 #define QUICK_H
 #include "program/command_line/commands.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "embed_dispatch_layout.h"
 
 typedef struct CliQuickCfg CliQuickCfg;

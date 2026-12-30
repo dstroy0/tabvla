@@ -5,7 +5,7 @@
 // time, with its findings in their own capacity
 #include "base/system_calls/command_line_base_calls.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
-#include "program/command_line/command_line.h"
+#include "../command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"

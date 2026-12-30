@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/pool/pool.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/edits.h"
 #include "ui/cli/src/editor/view_edits.h"
 #include "ui/cli/src/editor/view_tidy.h"
@@ -88,7 +89,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_completions/test_completions.c");
-  run_test(test_completion_items_are_put_after_each_other_and_made_unique_by_what_they_show, "test_completion_items_are_put_after_each_other_and_made_unique_by_what_they_show", 42);
+  run_test(test_completion_items_are_put_after_each_other_and_made_unique_by_what_they_show, "test_completion_items_are_put_after_each_other_and_made_unique_by_what_they_show", 43);
 
   return UNITY_END();
 }

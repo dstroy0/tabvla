@@ -14,7 +14,7 @@
 #define CRUMBS_H
 #include "base/system_calls/command_line_base.h"
 #include "program/machine/state.h"
-#include "text/document/document.h"
+#include "../editor/document_calls.h"
 #include "embed_dispatch_layout.h"
 
 typedef struct CliCrumbsCfg CliCrumbsCfg;

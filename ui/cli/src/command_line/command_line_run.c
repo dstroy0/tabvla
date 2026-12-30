@@ -9,6 +9,7 @@
 //
 // A word that names a file of the tree opens in the window
 #include "at_terminal.h"
+#include "command_line_entry.h"
 #include "base/system_calls/command_line_base.h"
 #include "command_help.h"
 #include "program/command_line/command_line_internal.h"

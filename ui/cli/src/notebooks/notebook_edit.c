@@ -4,6 +4,7 @@
 // keys. Also the cells laid out anew as the reader adds or deletes one, and their outputs moved with them as the reader
 // moves one. Last, a cell's menu
 #include "notebook_edit.h"
+#include "../editor/document_calls.h"
 
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"

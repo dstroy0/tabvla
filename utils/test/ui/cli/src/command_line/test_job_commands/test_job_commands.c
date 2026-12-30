@@ -7,7 +7,7 @@
 // The runs, the jobs, the clipboard, the question for words and the save of the views are stand-ins. Thus no case
 // starts a job or writes on the clipboard of the machine
 #include "includes/develop/runner/job_runs.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/job_commands.h"
 #include "ui/cli/src/command_line/save_commands.h"

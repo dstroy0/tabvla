@@ -22,7 +22,7 @@
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "program/machine/overseer.h"
 #include "program/machine/settings.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/keyed.h"
 #include "text/messages/messages.h"

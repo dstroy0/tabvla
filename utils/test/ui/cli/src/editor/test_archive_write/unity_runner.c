@@ -6,7 +6,7 @@
 #include "file_defs/qry/qry_read.h"
 #include "file_defs/qry/writer/qry_member.h"
 #include "includes/develop/runner/runner.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/editor/archive.h"
 #include "ui/cli/src/editor/files.h"
 

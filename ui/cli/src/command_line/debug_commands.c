@@ -13,8 +13,8 @@
 #include "../../../../includes/develop/debug/debug.h"
 #include "../../../../includes/develop/debug/debug_pane.h"
 #include "../../../../includes/develop/editor/view.h"
-#include "program/command_line/command_line.h"
-#include "program/plugins/plugins.h"
+#include "command_line_entry.h"
+#include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 

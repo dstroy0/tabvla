@@ -10,8 +10,8 @@
 #include "includes/develop/code/symbols.h"
 #include "includes/develop/editor/view.h"
 #include "includes/develop/servers/servers.h"
-#include "program/plugins/plugins.h"
-#include "text/document/document.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 static const char s_key[] = "check:panels";

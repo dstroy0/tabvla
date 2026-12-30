@@ -6,7 +6,7 @@
 //
 // Each case makes its own repository of two commits in a folder of the case. The pane lists them at once, or through
 // a worker and a later step
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/code/git_internal.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

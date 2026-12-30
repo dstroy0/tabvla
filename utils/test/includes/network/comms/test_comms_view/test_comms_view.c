@@ -18,6 +18,7 @@
 // the process, and run in order
 #include "network/comms/comms.h"
 #include "program/machine/net.h"
+#include "ui/cli/src/comms/cli_comms_command.h"
 #include "utils/test/support/suite.h"
 
 static char s_alpha[COMMS_KEY];

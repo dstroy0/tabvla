@@ -8,7 +8,7 @@
 #include "base/pool/pool.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "program/machine/state.h"
-#include "text/document/document.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "../editor/files.h"
 #include "../editor/history.h"

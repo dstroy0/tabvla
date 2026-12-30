@@ -8,7 +8,7 @@
 #include "../plugins/plugins_off.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 

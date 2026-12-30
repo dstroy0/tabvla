@@ -15,7 +15,7 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "base/system_calls/system_calls.h"
 #include "formats/png/png.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/machine/settings.h"
 #include "text/messages/messages.h"
 #include "text/reply.h"

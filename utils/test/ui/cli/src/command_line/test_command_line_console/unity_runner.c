@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "compute/tessera_service/tessera_service.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "includes/develop/deploy/devcontainer.h"
 #include "includes/develop/install/install.h"
 #include "includes/develop/runner/runner.h"
@@ -217,45 +218,45 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_command_line_console/test_command_line_console.c");
-  run_test(test_keys_and_about_print_what_they_name, "test_keys_and_about_print_what_they_name", 671);
-  run_test(test_auto_report_prints_set_or_refuses_its_word, "test_auto_report_prints_set_or_refuses_its_word", 684);
-  run_test(test_a_reason_or_a_word_past_its_room_prints_an_empty_line, "test_a_reason_or_a_word_past_its_room_prints_an_empty_line", 700);
-  run_test(test_each_command_that_passes_its_words_on_ends_with_its_part_s_code, "test_each_command_that_passes_its_words_on_ends_with_its_part_s_code", 713);
-  run_test(test_an_install_says_its_lines_and_asks_the_terminal, "test_an_install_says_its_lines_and_asks_the_terminal", 728);
-  run_test(test_an_install_whose_options_or_run_fail_says_why, "test_an_install_whose_options_or_run_fail_says_why", 748);
-  run_test(test_tessera_takes_one_job_on_a_tree, "test_tessera_takes_one_job_on_a_tree", 759);
-  run_test(test_the_dev_container_comes_up_and_prints_docker_and_its_address, "test_the_dev_container_comes_up_and_prints_docker_and_its_address", 772);
-  run_test(test_the_report_page_opens_with_its_category_and_title, "test_the_report_page_opens_with_its_category_and_title", 789);
-  run_test(test_the_far_host_and_serve_run_on_the_tree_that_they_name, "test_the_far_host_and_serve_run_on_the_tree_that_they_name", 808);
-  run_test(test_a_relay_runs_on_its_tree_or_clones_the_served_one, "test_a_relay_runs_on_its_tree_or_clones_the_served_one", 818);
-  run_test(test_a_relay_that_finds_no_tree_or_no_folder_or_ends_says_why, "test_a_relay_that_finds_no_tree_or_no_folder_or_ends_says_why", 831);
-  run_test(test_a_pull_prints_the_hash_of_the_state_that_it_checked_out, "test_a_pull_prints_the_hash_of_the_state_that_it_checked_out", 843);
-  run_test(test_a_pull_outside_any_tree_says_so, "test_a_pull_outside_any_tree_says_so", 854);
-  run_test(test_the_lists_of_the_tree_go_to_their_parts, "test_the_lists_of_the_tree_go_to_their_parts", 867);
-  run_test(test_a_job_runs_or_shows_by_its_name, "test_a_job_runs_or_shows_by_its_name", 877);
-  run_test(test_a_command_of_no_part_says_so_and_its_telemetry_says_none, "test_a_command_of_no_part_says_so_and_its_telemetry_says_none", 889);
-  run_test(test_the_console_with_no_cell_for_its_texts_ends_at_once, "test_the_console_with_no_cell_for_its_texts_ends_at_once", 904);
-  run_test(test_a_protocol_command_goes_to_the_window_open_on_the_tree, "test_a_protocol_command_goes_to_the_window_open_on_the_tree", 914);
-  run_test(test_the_window_of_another_program_takes_no_command_and_no_setting, "test_the_window_of_another_program_takes_no_command_and_no_setting", 941);
-  run_test(test_a_protocol_command_with_no_window_runs_here, "test_a_protocol_command_with_no_window_runs_here", 957);
-  run_test(test_a_reading_or_the_command_of_a_job_runs_here, "test_a_reading_or_the_command_of_a_job_runs_here", 973);
-  run_test(test_a_protocol_command_keeps_the_words_that_a_launch_takes, "test_a_protocol_command_keeps_the_words_that_a_launch_takes", 996);
-  run_test(test_a_setting_saved_goes_to_the_window_and_reads_back, "test_a_setting_saved_goes_to_the_window_and_reads_back", 1015);
-  run_test(test_a_setting_of_on_or_off_reads_as_true_or_false, "test_a_setting_of_on_or_off_reads_as_true_or_false", 1025);
-  run_test(test_a_setting_whose_words_repeat_keeps_one_to_a_line, "test_a_setting_whose_words_repeat_keeps_one_to_a_line", 1036);
-  run_test(test_a_setting_past_its_room_or_that_the_disk_refuses_says_why, "test_a_setting_past_its_room_or_that_the_disk_refuses_says_why", 1045);
-  run_test(test_a_setting_that_the_window_refuses_says_why, "test_a_setting_that_the_window_refuses_says_why", 1059);
-  run_test(test_a_setting_with_no_folder_or_no_cell_ends_at_once, "test_a_setting_with_no_folder_or_no_cell_ends_at_once", 1076);
-  run_test(test_a_word_names_a_file_of_the_tree_with_its_line_and_column, "test_a_word_names_a_file_of_the_tree_with_its_line_and_column", 1120);
-  run_test(test_a_word_that_names_no_file_answers_minus_one, "test_a_word_that_names_no_file_answers_minus_one", 1130);
-  run_test(test_a_file_outside_the_tree_answers_zero_with_why, "test_a_file_outside_the_tree_answers_zero_with_why", 1142);
-  run_test(test_a_tree_named_with_its_separator_holds_its_files, "test_a_tree_named_with_its_separator_holds_its_files", 1161);
-  run_test(test_a_tree_with_an_empty_name_holds_each_whole_path, "test_a_tree_with_an_empty_name_holds_each_whole_path", 1181);
-  run_test(test_a_file_whose_name_holds_the_separator_of_windows_lies_in_its_tree, "test_a_file_whose_name_holds_the_separator_of_windows_lies_in_its_tree", 1187);
-  run_test(test_a_word_whose_whole_path_passes_its_room_answers_minus_one, "test_a_word_whose_whole_path_passes_its_room_answers_minus_one", 1205);
-  run_test(test_a_setting_that_names_no_words_joins_its_words_with_spaces, "test_a_setting_that_names_no_words_joins_its_words_with_spaces", 1214);
-  run_test(test_a_command_past_the_room_of_a_line_prints_empty_lines, "test_a_command_past_the_room_of_a_line_prints_empty_lines", 1221);
-  run_test(test_a_console_command_that_no_part_runs_is_refused, "test_a_console_command_that_no_part_runs_is_refused", 1257);
+  run_test(test_keys_and_about_print_what_they_name, "test_keys_and_about_print_what_they_name", 672);
+  run_test(test_auto_report_prints_set_or_refuses_its_word, "test_auto_report_prints_set_or_refuses_its_word", 685);
+  run_test(test_a_reason_or_a_word_past_its_room_prints_an_empty_line, "test_a_reason_or_a_word_past_its_room_prints_an_empty_line", 701);
+  run_test(test_each_command_that_passes_its_words_on_ends_with_its_part_s_code, "test_each_command_that_passes_its_words_on_ends_with_its_part_s_code", 714);
+  run_test(test_an_install_says_its_lines_and_asks_the_terminal, "test_an_install_says_its_lines_and_asks_the_terminal", 729);
+  run_test(test_an_install_whose_options_or_run_fail_says_why, "test_an_install_whose_options_or_run_fail_says_why", 749);
+  run_test(test_tessera_takes_one_job_on_a_tree, "test_tessera_takes_one_job_on_a_tree", 760);
+  run_test(test_the_dev_container_comes_up_and_prints_docker_and_its_address, "test_the_dev_container_comes_up_and_prints_docker_and_its_address", 773);
+  run_test(test_the_report_page_opens_with_its_category_and_title, "test_the_report_page_opens_with_its_category_and_title", 790);
+  run_test(test_the_far_host_and_serve_run_on_the_tree_that_they_name, "test_the_far_host_and_serve_run_on_the_tree_that_they_name", 809);
+  run_test(test_a_relay_runs_on_its_tree_or_clones_the_served_one, "test_a_relay_runs_on_its_tree_or_clones_the_served_one", 819);
+  run_test(test_a_relay_that_finds_no_tree_or_no_folder_or_ends_says_why, "test_a_relay_that_finds_no_tree_or_no_folder_or_ends_says_why", 832);
+  run_test(test_a_pull_prints_the_hash_of_the_state_that_it_checked_out, "test_a_pull_prints_the_hash_of_the_state_that_it_checked_out", 844);
+  run_test(test_a_pull_outside_any_tree_says_so, "test_a_pull_outside_any_tree_says_so", 855);
+  run_test(test_the_lists_of_the_tree_go_to_their_parts, "test_the_lists_of_the_tree_go_to_their_parts", 868);
+  run_test(test_a_job_runs_or_shows_by_its_name, "test_a_job_runs_or_shows_by_its_name", 878);
+  run_test(test_a_command_of_no_part_says_so_and_its_telemetry_says_none, "test_a_command_of_no_part_says_so_and_its_telemetry_says_none", 890);
+  run_test(test_the_console_with_no_cell_for_its_texts_ends_at_once, "test_the_console_with_no_cell_for_its_texts_ends_at_once", 905);
+  run_test(test_a_protocol_command_goes_to_the_window_open_on_the_tree, "test_a_protocol_command_goes_to_the_window_open_on_the_tree", 915);
+  run_test(test_the_window_of_another_program_takes_no_command_and_no_setting, "test_the_window_of_another_program_takes_no_command_and_no_setting", 942);
+  run_test(test_a_protocol_command_with_no_window_runs_here, "test_a_protocol_command_with_no_window_runs_here", 958);
+  run_test(test_a_reading_or_the_command_of_a_job_runs_here, "test_a_reading_or_the_command_of_a_job_runs_here", 974);
+  run_test(test_a_protocol_command_keeps_the_words_that_a_launch_takes, "test_a_protocol_command_keeps_the_words_that_a_launch_takes", 997);
+  run_test(test_a_setting_saved_goes_to_the_window_and_reads_back, "test_a_setting_saved_goes_to_the_window_and_reads_back", 1016);
+  run_test(test_a_setting_of_on_or_off_reads_as_true_or_false, "test_a_setting_of_on_or_off_reads_as_true_or_false", 1026);
+  run_test(test_a_setting_whose_words_repeat_keeps_one_to_a_line, "test_a_setting_whose_words_repeat_keeps_one_to_a_line", 1037);
+  run_test(test_a_setting_past_its_room_or_that_the_disk_refuses_says_why, "test_a_setting_past_its_room_or_that_the_disk_refuses_says_why", 1046);
+  run_test(test_a_setting_that_the_window_refuses_says_why, "test_a_setting_that_the_window_refuses_says_why", 1060);
+  run_test(test_a_setting_with_no_folder_or_no_cell_ends_at_once, "test_a_setting_with_no_folder_or_no_cell_ends_at_once", 1077);
+  run_test(test_a_word_names_a_file_of_the_tree_with_its_line_and_column, "test_a_word_names_a_file_of_the_tree_with_its_line_and_column", 1121);
+  run_test(test_a_word_that_names_no_file_answers_minus_one, "test_a_word_that_names_no_file_answers_minus_one", 1131);
+  run_test(test_a_file_outside_the_tree_answers_zero_with_why, "test_a_file_outside_the_tree_answers_zero_with_why", 1143);
+  run_test(test_a_tree_named_with_its_separator_holds_its_files, "test_a_tree_named_with_its_separator_holds_its_files", 1162);
+  run_test(test_a_tree_with_an_empty_name_holds_each_whole_path, "test_a_tree_with_an_empty_name_holds_each_whole_path", 1182);
+  run_test(test_a_file_whose_name_holds_the_separator_of_windows_lies_in_its_tree, "test_a_file_whose_name_holds_the_separator_of_windows_lies_in_its_tree", 1188);
+  run_test(test_a_word_whose_whole_path_passes_its_room_answers_minus_one, "test_a_word_whose_whole_path_passes_its_room_answers_minus_one", 1206);
+  run_test(test_a_setting_that_names_no_words_joins_its_words_with_spaces, "test_a_setting_that_names_no_words_joins_its_words_with_spaces", 1215);
+  run_test(test_a_command_past_the_room_of_a_line_prints_empty_lines, "test_a_command_past_the_room_of_a_line_prints_empty_lines", 1222);
+  run_test(test_a_console_command_that_no_part_runs_is_refused, "test_a_console_command_that_no_part_runs_is_refused", 1258);
 
   return UNITY_END();
 }

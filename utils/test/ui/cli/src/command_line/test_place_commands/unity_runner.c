@@ -2,7 +2,7 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "includes/develop/editor/view.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "base/system_calls/command_line_base.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/place_commands.h"

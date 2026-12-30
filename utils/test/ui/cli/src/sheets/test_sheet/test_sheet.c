@@ -9,7 +9,7 @@
 // the cases are in a folder of their own under build/
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/toolchains/toolchains.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/project_commands.h"
 #include "ui/cli/src/sheets/sheet.h"

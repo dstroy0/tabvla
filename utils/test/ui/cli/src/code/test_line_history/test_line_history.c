@@ -8,8 +8,8 @@
 // display and whether git reads its file. The history takes one cell while it is on, and gives it back
 #include "includes/develop/editor/view.h"
 #include "platform/platform.h"
-#include "program/command_line/command_line.h"
-#include "text/document/document.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/code/line_history.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

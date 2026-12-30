@@ -8,6 +8,7 @@
 // Also the tree's jobs listed, shown and run, and its tests and its bridge listed. Then the words of `imp protocol`,
 // sent to a window open on the tree, or run here. Last, a word that names a file of the tree
 #include "../../../../includes/develop/deploy/devcontainer.h"
+#include "command_line_entry.h"
 #include "../../../../includes/develop/executables/executables.h"
 #include "../../../../includes/develop/install/install.h"
 #include "../../../../includes/develop/runner/runner.h"

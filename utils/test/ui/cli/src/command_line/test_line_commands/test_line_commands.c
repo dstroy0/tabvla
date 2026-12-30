@@ -8,7 +8,7 @@
 // in a tree of the case's own under build/. The notices and the guard of the pool are stand-ins
 #include "includes/develop/editor/view.h"
 #include "platform/platform.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/line_commands.h"

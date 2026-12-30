@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // plugins_text.c: a plugin arranged as its file arranges it, a sample in its language, and the plugin written to a
 // folder of its own
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/messages/messages.h"
 
 // the widest line of a plugin's file as the call lays it out

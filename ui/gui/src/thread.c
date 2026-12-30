@@ -17,7 +17,7 @@
 #include "base/job_ring/job_ring.h"
 #include "base/rings/rings.h"
 #include "base/system_calls/command_line_base.h"
-#include "program/command_line/command_line.h"
+#include "../../cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "window.h"
 #include "window/system.h"

@@ -5,6 +5,7 @@
 // Then the tree's jobs read, and a job found by the word that names it. Last, the values that a run's words give a job,
 // and a stage job's subject
 #include "base/callback_cfg/callback_cfg.h"
+#include "command_line_entry.h"
 #include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"

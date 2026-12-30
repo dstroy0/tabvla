@@ -14,7 +14,7 @@
 #ifndef PAGES_TAKEN_H
 #define PAGES_TAKEN_H
 #include "base/system_calls/system_calls.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "text/file_paging/file_paging.h"
 #include "text/messages/messages.h"
 

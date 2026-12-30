@@ -10,6 +10,7 @@
 // and naming every command, a run exiting as its program does, a job named by its id, the tail of its id or its title,
 // and the values a run's words set on a job
 #include "base/callback_cfg/callback_cfg.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "includes/develop/runner/runner.h"
 #include "network/comms/comms.h"
 #include "network/comms/interface.h"

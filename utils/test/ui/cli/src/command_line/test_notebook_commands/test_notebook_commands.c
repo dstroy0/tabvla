@@ -10,7 +10,7 @@
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/editor/view.h"
 #include "program/program_names.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/notebook_commands.h"
 #include "ui/cli/src/notebooks/notebook_cells.h"

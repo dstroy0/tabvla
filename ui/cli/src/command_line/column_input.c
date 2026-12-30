@@ -11,8 +11,8 @@
 
 #include "base/system_calls/system_calls.h"
 #include "platform/platform.h"
-#include "program/command_line/command_line.h"
-#include "text/document/document.h"
+#include "command_line_entry.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

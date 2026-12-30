@@ -13,7 +13,7 @@
 // off the top, with one state a tool
 #ifndef GUI_WINDOW_PANE_H
 #define GUI_WINDOW_PANE_H
-#include "text/document/document.h"
+#include "../../cli/src/editor/document_calls.h"
 #include "window/frame.h"
 #include "window/glyphs.h"
 #include "window/icons.h"

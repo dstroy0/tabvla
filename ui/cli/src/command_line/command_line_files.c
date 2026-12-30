@@ -6,6 +6,7 @@
 // `imp edit format`: each file formatted in place with its language's formatter. With --check, it names each that would
 // change
 #include "../../../../includes/develop/runner/runner.h"
+#include "command_line_entry.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "../code/git.h"
 #include "../plugins/validate.h"

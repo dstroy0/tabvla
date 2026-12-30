@@ -6,7 +6,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base.h"
 #include "../../../../includes/develop/code/symbols.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/regexp/regexp.h"
 #include "text/text.h"
 #include "../code/shape.h"

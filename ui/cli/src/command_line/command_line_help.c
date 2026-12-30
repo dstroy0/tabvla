@@ -11,6 +11,7 @@
 // are its commands and its jobs or their subjects. Last is the completion script for bash, zsh, fish or PowerShell. The
 // script queries impero itself for the words after the first
 #include "base/callback_cfg/callback_cfg.h"
+#include "command_line_entry.h"
 #include "command_help.h"
 #include "program/command_line/command_line_internal.h"
 #include "program/command_line/commands.h"

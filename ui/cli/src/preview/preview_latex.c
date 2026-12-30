@@ -24,7 +24,7 @@
 #include "base/sort/sort.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "graphics/font/font_families.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/text.h"
 #include "text/utf8/utf8.h"
 #include "latex_faces.h"

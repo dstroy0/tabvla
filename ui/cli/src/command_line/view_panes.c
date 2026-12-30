@@ -8,7 +8,7 @@
 #include "view_layout.h"
 
 #include "../../../../includes/develop/terminal/terminal_tabs.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "text/messages/messages.h"
 #include "window/frame.h"
 

@@ -3,6 +3,7 @@
 // command_line_search.c: `imp edit search`, every line in the tree's files that contains a text, written as grep
 // writes it
 #include "program/command_line/command_line_internal.h"
+#include "command_line_entry.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"

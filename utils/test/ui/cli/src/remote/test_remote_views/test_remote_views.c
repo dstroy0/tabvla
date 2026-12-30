@@ -9,7 +9,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "includes/develop/editor/view.h"
 #include "includes/develop/servers/servers.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/remote/remote_internal.h"
 #include "ui/cli/src/remote/remote_mode.h"

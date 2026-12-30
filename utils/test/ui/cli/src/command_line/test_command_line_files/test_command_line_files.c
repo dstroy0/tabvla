@@ -4,6 +4,7 @@
 // Each function of the source gets a case that shows what it does. The source:
 // ui/cli/src/command_line/command_line_files.c
 #include "base/pool/pool.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "includes/develop/runner/runner.h"
 #include "includes/develop/toolchains/toolchains.h"
 #include "program/command_line/command_line_internal.h"

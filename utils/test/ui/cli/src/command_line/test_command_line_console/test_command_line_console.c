@@ -7,6 +7,7 @@
 // Stand-ins take each part that a command of the console reaches, and each records its call. The messages, the
 // settings of a folder of the case and the paths of its files stay the tree's own
 #include "compute/tessera_service/tessera_service.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "includes/develop/deploy/devcontainer.h"
 #include "includes/develop/install/install.h"
 #include "includes/develop/runner/runner.h"

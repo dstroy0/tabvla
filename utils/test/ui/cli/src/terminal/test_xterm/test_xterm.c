@@ -7,7 +7,7 @@
 // Most cases read output onto an xterm whose text the document store holds, and read its rows back as units. A few
 // page the text over a file of the case. A stand-in guard refuses a temporary cell of one size
 #include "includes/develop/terminal/xterm.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/editor/pages.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

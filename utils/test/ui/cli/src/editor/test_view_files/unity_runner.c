@@ -7,7 +7,7 @@
 #include "includes/develop/editor/view.h"
 #include "platform/platform.h"
 #include "platform/posix/linux/linux_kernel.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/editor/pages.h"
 #include "ui/cli/src/editor/view_edits.h"

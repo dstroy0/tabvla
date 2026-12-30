@@ -20,9 +20,9 @@
 #include "network/comms/comms_internal.h"
 #include "network/comms/interface_internal.h"
 #include "network/comms/interface_serve.h"
-#include "program/command_line/command_line.h"
+#include "../command_line/command_line_entry.h"
 #include "program/machine/net.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
@@ -40,5 +40,23 @@ typedef struct
 // The step of the Channels view, and the step of the Requests view, which takes the end of a send at any time. 1 where
 // either changed what the pane draws (cli_comms_command.c)
 int cli_comms_step(const CliCommsStepCfg *args);
+
+// The Comms commands of the catalog run. They are send-request, copy-as-curl and private-environment
+// on the request that the displayed view's cursor is in. Also network, network-off, report, remote-rejoin and
+// remote-copy-address. A command that shows a view of the pane chooses it and answers 1 in `displayed_out`. One whose
+// text goes to the system's clipboard writes it into `clipboard`. One that opens a file writes its path in the tree
+// into `open_out`.
+//
+// The return is 1 where `name` is one of them. Else it is 0, and the run writes nothing
+int comms_command_run(const CommsCommandCfg *args);
+
+typedef struct
+{
+    int (*run)(const CommsCommandCfg *args);
+} CommsCommandNs;
+EMBED_TABLE_LAYOUT(CommsCommandNs, run);
+EMBED_TABLE_STORAGE CommsCommandNs comms_command EMBED_UNUSED = {
+    .run = comms_command_run,
+};
 
 #endif

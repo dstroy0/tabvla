@@ -25,9 +25,9 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "../../../../includes/develop/servers/servers.h"
 #include "../../../../includes/develop/terminal/terminal_tabs.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/command_line/reader_menus.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

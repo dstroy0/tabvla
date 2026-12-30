@@ -11,7 +11,7 @@
 // The head has the Write button and the field under it. The field takes the keys and the text. Backspace erases, and
 // Escape lets the keys go. Write saves every view first, then runs `write bridge`.
 #include "../../../../../includes/develop/editor/view.h"
-#include "text/document/document.h"
+#include "../../../../../ui/cli/src/editor/document_calls.h"
 #include "window/block.h"
 #include "../../../../../ui/cli/src/editor/bridge.h"
 #include "../../../../../ui/cli/src/editor/definitions.h"

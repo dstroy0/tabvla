@@ -5,7 +5,7 @@
 // ui/cli/src/code/symbols.c
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/code/symbols.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 
 // the reads of a grammar that look for the language of a path
 static unsigned int s_path_reads;

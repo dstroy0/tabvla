@@ -10,7 +10,7 @@
 // A name in braces takes its value in the order that the text gives, and a brace that names nothing stays. A locale
 // that no catalog has falls back to its language, then to English
 #include "base/system_calls/command_line_base.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

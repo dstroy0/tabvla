@@ -15,7 +15,7 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "../../../../includes/develop/servers/servers.h"
 #include "../../../../includes/develop/servers/servers_internal.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "text/messages/messages.h"
 
 // the max bytes of the titles that one ask of the actions gives, a line each, and of the edits of one action

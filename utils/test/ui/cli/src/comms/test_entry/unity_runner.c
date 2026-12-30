@@ -3,7 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "includes/develop/editor/view.h"
 #include "network/comms/comms.h"
 #include "ui/cli/src/comms/entry.h"

@@ -3,7 +3,7 @@
 // impero.c: impero, the command line alone, for a machine with no window to open. A command that acts in the
 // window specifies which program opens it
 #include "base/system_calls/command_line_base_calls.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/command_line/command_line_internal.h"
 #include "program/machine/overseer.h"
 #include "text/messages/messages.h"

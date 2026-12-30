@@ -4,8 +4,8 @@
 // follow the width of each character. Each run draws in the color of its name, and the draw stays inside its clip
 #include "../../../../../ui/gui/src/source_line.h"
 #include "../cli/cli_check.h"
-#include "program/plugins/plugins.h"
-#include "text/document/document.h"
+#include "../../../../../ui/cli/src/plugins/plugins_calls.h"
+#include "../../../../../ui/cli/src/editor/document_calls.h"
 #include "window/block.h"
 
 #define TEST_KEY "source_line_test"

@@ -4,7 +4,7 @@
 // that its hello names. The serve passes the standard streams of what ssh runs through to the host (remote.h)
 #include "codecs/blake3/blake3.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "../scripts/scripts.h"
 #include "remote_internal.h"

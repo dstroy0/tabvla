@@ -8,8 +8,9 @@
 // A kernel can take seconds to start and to stop. A thread does both, one job for a model at a time, and the step takes
 // its end. The cells that run in the meantime wait for the kernel
 #include "notebook_kernel.h"
+#include "../editor/document_calls.h"
 
-#include "program/command_line/command_line.h"
+#include "../command_line/command_line_entry.h"
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"
 #include "notebook_cells_internal.h"

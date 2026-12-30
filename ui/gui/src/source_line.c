@@ -4,7 +4,7 @@
 // its first column in UTF-16 units and the place of its name. The palette gives the color of the name
 #include "source_line.h"
 
-#include "text/document/document.h"
+#include "../../cli/src/editor/document_calls.h"
 #include "text/text.h"
 
 typedef struct

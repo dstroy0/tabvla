@@ -2,7 +2,7 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/text.h"
 #include "ui/cli/src/code/purpose.h"

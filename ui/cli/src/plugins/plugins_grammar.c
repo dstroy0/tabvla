@@ -7,7 +7,7 @@
 #include "../editor/highlight.h"
 #include "base/pool/pool.h"
 #include "plugins_preview.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

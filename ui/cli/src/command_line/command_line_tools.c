@@ -6,7 +6,7 @@
 // toolchain that it describes, with its name, then each flag and its value
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "program/command_line/command_line_internal.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

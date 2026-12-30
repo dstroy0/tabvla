@@ -6,7 +6,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/editor/view.h"
 #include "network/comms/comms.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/comms/entry.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

@@ -10,7 +10,7 @@
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/editor/view.h"
 #include "includes/develop/runner/job_runs.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "ui/cli/src/command_line/command_job.h"
 #include "ui/cli/src/command_line/item_commands.h"
 #include "ui/cli/src/command_line/job_commands.h"

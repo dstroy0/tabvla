@@ -18,7 +18,7 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "embed_dispatch_layout.h"
 #include "pages_taken.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "text/file_paging/file_paging.h"
 
 // how the save of a paged text stands: none, one that goes on, one at its end, or a refusal

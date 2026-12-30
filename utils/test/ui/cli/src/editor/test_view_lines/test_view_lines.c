@@ -11,8 +11,8 @@
 // case can fill the movable tier, and give it back
 #include "base/pool/pool.h"
 #include "includes/develop/editor/view.h"
-#include "program/plugins/plugins.h"
-#include "text/document/document.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/editor/pages.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

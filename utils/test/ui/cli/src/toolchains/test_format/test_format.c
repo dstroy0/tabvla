@@ -9,7 +9,7 @@
 // guard refuses the temporary cell that a case names, and a run's result can get no cell of the pool
 #include "base/pool/pool.h"
 #include "includes/develop/toolchains/toolchains.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "ui/cli/src/toolchains/format.h"
 #include "ui/cli/src/toolchains/format_internal.h"

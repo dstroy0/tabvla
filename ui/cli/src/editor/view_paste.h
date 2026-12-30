@@ -6,7 +6,7 @@
 #ifndef VIEW_PASTE_H
 #define VIEW_PASTE_H
 #include "base/system_calls/system_calls.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "text/file_paging/file_paging.h"
 
 // The bytes of a paste that the view waits for. A shorter paste is one edit, and the cell takes it whole

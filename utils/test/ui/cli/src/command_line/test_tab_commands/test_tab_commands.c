@@ -7,7 +7,7 @@
 // The tabs of a case are views of files in a tree of its own under build/. The marked files, the save of the session
 // and whether a view has changes not saved are stand-ins
 #include "includes/develop/editor/view.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/tab_commands.h"

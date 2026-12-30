@@ -7,7 +7,7 @@
 // A command moves a tool's dock, hides its icon, or moves an item of the status bar. Each change goes into the
 // settings, and the settings read back into the same layout
 #include "base/system_calls/query_internal.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/saved_setting.h"
 #include "ui/cli/src/command_line/view_layout.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

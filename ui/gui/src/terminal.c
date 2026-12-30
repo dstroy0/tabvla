@@ -4,6 +4,7 @@
 // are whole pixels. Each cell of a screen is at its column times the cell of the code face, rounded once. Its row is at
 // the row times the height of a row
 #include "terminal.h"
+#include "../../cli/src/editor/document_calls.h"
 #include "embed_types.h"
 #include "gui_hits.h"
 

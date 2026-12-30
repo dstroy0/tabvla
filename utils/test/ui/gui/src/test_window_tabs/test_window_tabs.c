@@ -7,7 +7,7 @@
 // The window of the case is zeros, and no part of it draws. The file on display and its language are stand-ins that
 // the case sets. The menus' items are records of the case
 #include "program/command_line/commands.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/editor/document_changes.h"
 #include "ui/gui/src/gui_frames.h"
 #include "ui/gui/src/gui_work.h"

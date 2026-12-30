@@ -12,7 +12,7 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "../../../../includes/develop/runner/job_runs.h"
 #include "base/system_calls/system_calls.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 
 static char s_key[LABEL_MAX_LEN];
 static int s_keyed;

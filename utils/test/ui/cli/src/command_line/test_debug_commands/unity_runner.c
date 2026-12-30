@@ -2,12 +2,12 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/system_calls/command_line_base.h"
 #include "includes/develop/debug/debug.h"
 #include "includes/develop/debug/debug_pane.h"
 #include "includes/develop/editor/view.h"
-#include "program/command_line/command_line.h"
-#include "base/system_calls/command_line_base.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/command_line/debug_commands.h"
@@ -147,24 +147,24 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_debug_commands/test_debug_commands.c");
-  run_test(test_the_debug_pane_shows_once_with_its_view, "test_the_debug_pane_shows_once_with_its_view", 358);
-  run_test(test_a_file_debugs_in_a_session_of_its_language_and_record_and_its_c_take_python_alone, "test_a_file_debugs_in_a_session_of_its_language_and_record_and_its_c_take_python_alone", 368);
-  run_test(test_a_session_that_starts_shows_the_debug_pane_and_its_c_follows_its_process, "test_a_session_that_starts_shows_the_debug_pane_and_its_c_follows_its_process", 400);
-  run_test(test_a_session_followed_that_ends_or_has_no_cell_goes, "test_a_session_followed_that_ends_or_has_no_cell_goes", 430);
-  run_test(test_a_session_with_no_cell_for_its_request_does_not_start, "test_a_session_with_no_cell_for_its_request_does_not_start", 442);
-  run_test(test_the_debug_panes_own_commands_ask_for_their_words_and_then_run_at_the_file_on_display, "test_the_debug_panes_own_commands_ask_for_their_words_and_then_run_at_the_file_on_display", 458);
-  run_test(test_an_attach_by_number_starts_python_for_a_python_program_and_c_for_any_other, "test_an_attach_by_number_starts_python_for_a_python_program_and_c_for_any_other", 487);
-  run_test(test_an_attach_with_no_words_lists_the_processes_in_a_menu_and_one_with_no_number_says_so, "test_an_attach_with_no_words_lists_the_processes_in_a_menu_and_one_with_no_number_says_so", 510);
-  run_test(test_an_attach_to_a_process_with_no_name_is_c_and_a_number_past_its_room_starts_nothing, "test_an_attach_to_a_process_with_no_name_is_c_and_a_number_past_its_room_starts_nothing", 533);
-  run_test(test_a_list_of_processes_or_sessions_past_its_cell_or_no_json_reads_as_none, "test_a_list_of_processes_or_sessions_past_its_cell_or_no_json_reads_as_none", 554);
-  run_test(test_a_start_whose_text_passes_its_room_starts_nothing, "test_a_start_whose_text_passes_its_room_starts_nothing", 571);
-  run_test(test_a_plain_debug_that_starts_follows_no_process_and_a_long_record_starts, "test_a_plain_debug_that_starts_follows_no_process_and_a_long_record_starts", 587);
-  run_test(test_a_request_that_the_pool_has_no_room_to_read_starts_nothing, "test_a_request_that_the_pool_has_no_room_to_read_starts_nothing", 603);
-  run_test(test_an_attach_to_an_address_starts_at_its_host_and_port_with_the_folder_of_its_tree, "test_an_attach_to_an_address_starts_at_its_host_and_port_with_the_folder_of_its_tree", 620);
-  run_test(test_an_attach_to_an_address_with_no_port_has_none_and_one_with_no_words_asks_for_them, "test_an_attach_to_an_address_with_no_port_has_none_and_one_with_no_words_asks_for_them", 637);
-  run_test(test_a_step_with_no_session_refuses_and_shows_the_console, "test_a_step_with_no_session_refuses_and_shows_the_console", 653);
-  run_test(test_restart_begins_the_last_start_again, "test_restart_begins_the_last_start_again", 660);
-  run_test(test_a_start_on_a_thread_keeps_the_events_of_the_pane_and_the_next_start_waits, "test_a_start_on_a_thread_keeps_the_events_of_the_pane_and_the_next_start_waits", 671);
+  run_test(test_the_debug_pane_shows_once_with_its_view, "test_the_debug_pane_shows_once_with_its_view", 359);
+  run_test(test_a_file_debugs_in_a_session_of_its_language_and_record_and_its_c_take_python_alone, "test_a_file_debugs_in_a_session_of_its_language_and_record_and_its_c_take_python_alone", 369);
+  run_test(test_a_session_that_starts_shows_the_debug_pane_and_its_c_follows_its_process, "test_a_session_that_starts_shows_the_debug_pane_and_its_c_follows_its_process", 401);
+  run_test(test_a_session_followed_that_ends_or_has_no_cell_goes, "test_a_session_followed_that_ends_or_has_no_cell_goes", 431);
+  run_test(test_a_session_with_no_cell_for_its_request_does_not_start, "test_a_session_with_no_cell_for_its_request_does_not_start", 443);
+  run_test(test_the_debug_panes_own_commands_ask_for_their_words_and_then_run_at_the_file_on_display, "test_the_debug_panes_own_commands_ask_for_their_words_and_then_run_at_the_file_on_display", 459);
+  run_test(test_an_attach_by_number_starts_python_for_a_python_program_and_c_for_any_other, "test_an_attach_by_number_starts_python_for_a_python_program_and_c_for_any_other", 488);
+  run_test(test_an_attach_with_no_words_lists_the_processes_in_a_menu_and_one_with_no_number_says_so, "test_an_attach_with_no_words_lists_the_processes_in_a_menu_and_one_with_no_number_says_so", 511);
+  run_test(test_an_attach_to_a_process_with_no_name_is_c_and_a_number_past_its_room_starts_nothing, "test_an_attach_to_a_process_with_no_name_is_c_and_a_number_past_its_room_starts_nothing", 534);
+  run_test(test_a_list_of_processes_or_sessions_past_its_cell_or_no_json_reads_as_none, "test_a_list_of_processes_or_sessions_past_its_cell_or_no_json_reads_as_none", 555);
+  run_test(test_a_start_whose_text_passes_its_room_starts_nothing, "test_a_start_whose_text_passes_its_room_starts_nothing", 572);
+  run_test(test_a_plain_debug_that_starts_follows_no_process_and_a_long_record_starts, "test_a_plain_debug_that_starts_follows_no_process_and_a_long_record_starts", 588);
+  run_test(test_a_request_that_the_pool_has_no_room_to_read_starts_nothing, "test_a_request_that_the_pool_has_no_room_to_read_starts_nothing", 604);
+  run_test(test_an_attach_to_an_address_starts_at_its_host_and_port_with_the_folder_of_its_tree, "test_an_attach_to_an_address_starts_at_its_host_and_port_with_the_folder_of_its_tree", 621);
+  run_test(test_an_attach_to_an_address_with_no_port_has_none_and_one_with_no_words_asks_for_them, "test_an_attach_to_an_address_with_no_port_has_none_and_one_with_no_words_asks_for_them", 638);
+  run_test(test_a_step_with_no_session_refuses_and_shows_the_console, "test_a_step_with_no_session_refuses_and_shows_the_console", 654);
+  run_test(test_restart_begins_the_last_start_again, "test_restart_begins_the_last_start_again", 661);
+  run_test(test_a_start_on_a_thread_keeps_the_events_of_the_pane_and_the_next_start_waits, "test_a_start_on_a_thread_keeps_the_events_of_the_pane_and_the_next_start_waits", 672);
 
   return UNITY_END();
 }

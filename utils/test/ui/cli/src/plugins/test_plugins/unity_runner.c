@@ -6,7 +6,7 @@
 #include "base/pool/pool.h"
 #include "embed_types.h"
 #include "includes/develop/code/symbols.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/code/symbols_internal.h"
 #include "ui/cli/src/editor/files.h"

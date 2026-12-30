@@ -3,7 +3,7 @@
 // plugins.c: the plugins found, those that come with tabvla and the reader's. Also the language that each file opens
 // as. Then a script plugin's code, read from its folder for the reader's plugin, and built into the program for one
 // that comes with tabvla. Last, a name as an id
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"

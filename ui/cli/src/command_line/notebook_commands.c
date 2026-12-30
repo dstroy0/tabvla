@@ -17,9 +17,9 @@
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/program_names.h"
-#include "text/document/document.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

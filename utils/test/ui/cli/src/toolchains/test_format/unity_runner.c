@@ -4,7 +4,7 @@
 #include "unity.h"
 #include "base/pool/pool.h"
 #include "includes/develop/toolchains/toolchains.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "ui/cli/src/toolchains/format.h"
 #include "ui/cli/src/toolchains/format_internal.h"

@@ -5,7 +5,7 @@
 // ui/cli/src/plugins/plugins_font.c
 #include "base/callback_cfg/callback_cfg.h"
 #include "graphics/font/font_input.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/comms/entry.h"
 #include "ui/cli/src/scripts/scripts.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

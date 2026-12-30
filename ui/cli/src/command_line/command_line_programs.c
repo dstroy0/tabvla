@@ -6,6 +6,7 @@
 // rolls back a deployment that the tree names. The word `libraries` reports what a program loads and from where. The
 // word `sea` builds a script into Node's single executable
 #include "base/callback_cfg/callback_cfg.h"
+#include "command_line_entry.h"
 #include "compute/tessera_service/tessera_service.h"
 #include "../../../../includes/develop/executables/executables.h"
 #include "../../../../includes/develop/sea/sea.h"

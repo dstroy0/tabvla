@@ -4,6 +4,7 @@
 #include "unity.h"
 #include "network/comms/comms.h"
 #include "program/machine/net.h"
+#include "ui/cli/src/comms/cli_comms_command.h"
 #include "utils/test/support/suite.h"
 
 /*=======External Functions This Runner Calls=====*/
@@ -111,15 +112,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/includes/network/comms/test_comms_view/test_comms_view.c");
-  run_test(test_no_parts_and_no_channels_list_two_empty_groups, "test_no_parts_and_no_channels_list_two_empty_groups", 76);
-  run_test(test_two_parts_and_a_channel_list_by_name_with_their_counts, "test_two_parts_and_a_channel_list_by_name_with_their_counts", 96);
-  run_test(test_a_part_refused_is_marked_and_one_with_none_is_not, "test_a_part_refused_is_marked_and_one_with_none_is_not", 135);
-  run_test(test_the_layer_is_listed_again_only_as_its_stamp_moves, "test_the_layer_is_listed_again_only_as_its_stamp_moves", 154);
-  run_test(test_a_channel_opened_lists_its_messages_the_oldest_first_and_closes, "test_a_channel_opened_lists_its_messages_the_oldest_first_and_closes", 163);
-  run_test(test_the_deadline_is_a_second_on_while_in_sight_and_none_while_not, "test_the_deadline_is_a_second_on_while_in_sight_and_none_while_not", 194);
-  run_test(test_a_view_chosen_is_the_view_displayed_and_channels_returns, "test_a_view_chosen_is_the_view_displayed_and_channels_returns", 201);
-  run_test(test_the_heads_labels_are_the_views_and_read_again, "test_the_heads_labels_are_the_views_and_read_again", 213);
-  run_test(test_the_eight_comms_commands_run_by_name_and_no_other, "test_the_eight_comms_commands_run_by_name_and_no_other", 225);
+  run_test(test_no_parts_and_no_channels_list_two_empty_groups, "test_no_parts_and_no_channels_list_two_empty_groups", 77);
+  run_test(test_two_parts_and_a_channel_list_by_name_with_their_counts, "test_two_parts_and_a_channel_list_by_name_with_their_counts", 97);
+  run_test(test_a_part_refused_is_marked_and_one_with_none_is_not, "test_a_part_refused_is_marked_and_one_with_none_is_not", 136);
+  run_test(test_the_layer_is_listed_again_only_as_its_stamp_moves, "test_the_layer_is_listed_again_only_as_its_stamp_moves", 155);
+  run_test(test_a_channel_opened_lists_its_messages_the_oldest_first_and_closes, "test_a_channel_opened_lists_its_messages_the_oldest_first_and_closes", 164);
+  run_test(test_the_deadline_is_a_second_on_while_in_sight_and_none_while_not, "test_the_deadline_is_a_second_on_while_in_sight_and_none_while_not", 195);
+  run_test(test_a_view_chosen_is_the_view_displayed_and_channels_returns, "test_a_view_chosen_is_the_view_displayed_and_channels_returns", 202);
+  run_test(test_the_heads_labels_are_the_views_and_read_again, "test_the_heads_labels_are_the_views_and_read_again", 214);
+  run_test(test_the_eight_comms_commands_run_by_name_and_no_other, "test_the_eight_comms_commands_run_by_name_and_no_other", 226);
 
   return UNITY_END();
 }

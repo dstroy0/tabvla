@@ -9,7 +9,7 @@
 // temporary cells are a stand-in that refuses the one a case names
 #include "base/callback_cfg/callback_cfg.h"
 #include "program/command_line/catalog.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/command_line_internal.h"
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"

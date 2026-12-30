@@ -10,7 +10,7 @@
 #include "../../../../../ui/gui/src/gui_sheet.h"
 #include "../cli/cli_check.h"
 #include "base/system_calls/system_calls.h"
-#include "program/plugins/plugins.h"
+#include "../../../../../ui/cli/src/plugins/plugins_calls.h"
 #include "window/block.h"
 #include "window/glyphs.h"
 #include "window/preferences_view.h"

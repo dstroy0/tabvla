@@ -8,7 +8,7 @@
 #include "item_commands.h"
 #include "pane_commands.h"
 
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 
 #define SWITCHES 24u
 

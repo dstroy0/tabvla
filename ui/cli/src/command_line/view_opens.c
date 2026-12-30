@@ -14,7 +14,7 @@
 #include "base/system_calls/system_calls.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "../../../../includes/develop/servers/servers.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/command_line/commands.h"
 #include "program/machine/settings.h"
 #include "text/messages/messages.h"

@@ -33,7 +33,7 @@
 #include "base/rings/rings.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "program/machine/state.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/text.h"
 #include "../editor/pages.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"

@@ -9,7 +9,7 @@
 // right of each plugin, and plugin_state/<id>.rights.json keeps the answers
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "../text/patterns.h"

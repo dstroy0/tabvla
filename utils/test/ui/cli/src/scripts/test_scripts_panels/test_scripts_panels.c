@@ -5,7 +5,7 @@
 // ui/cli/src/scripts/scripts_panels.c
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ui/cli/src/scripts/scripts_internal.h"

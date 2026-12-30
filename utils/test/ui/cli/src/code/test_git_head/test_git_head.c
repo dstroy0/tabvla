@@ -9,7 +9,7 @@
 // test_git.c: a clone is named as git names it, a partly staged file commits that part alone, a branch is made,
 // switched to, renamed, merged and deleted, a merged branch has its own column and joins where it began, a repository
 // owns the deepest folder that contains a path, and each status has one character
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/text.h"
 #include "ui/cli/src/code/git_internal.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

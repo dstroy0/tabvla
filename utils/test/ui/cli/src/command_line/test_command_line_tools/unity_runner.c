@@ -4,7 +4,7 @@
 #include "unity.h"
 #include "includes/develop/toolchains/toolchains.h"
 #include "program/command_line/command_line_internal.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

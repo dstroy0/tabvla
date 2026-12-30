@@ -5,7 +5,7 @@
 
 #include "base/system_calls/system_calls.h"
 #include "program/command_line/saved_setting.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 
 // the start of the key of the setting, before the id of the plugin
 #define PLUGINS_OFF_KEY "plugins.off."

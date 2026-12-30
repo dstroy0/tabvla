@@ -21,7 +21,7 @@
 //
 // A host past its memory ends, and the next ask starts it again. A quiet stops the host
 #include "base/callback_cfg/callback_cfg.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "ui/cli/src/scripts/scripts.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

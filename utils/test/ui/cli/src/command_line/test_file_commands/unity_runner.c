@@ -6,7 +6,8 @@
 #include "includes/develop/files/files_calls.h"
 #include "includes/develop/terminal/terminal_tabs.h"
 #include "network/comms/comms.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/comms/cli_comms_command.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/code/diff_view.h"
 #include "ui/cli/src/code/git.h"
@@ -118,14 +119,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_file_commands/test_file_commands.c");
-  run_test(test_a_name_of_no_command_is_not_taken, "test_a_name_of_no_command_is_not_taken", 213);
-  run_test(test_a_file_waits_for_the_view_and_a_folder_opens_in_the_explorer, "test_a_file_waits_for_the_view_and_a_folder_opens_in_the_explorer", 218);
-  run_test(test_a_path_an_id_and_a_message_go_on_the_clipboard, "test_a_path_an_id_and_a_message_go_on_the_clipboard", 231);
-  run_test(test_a_path_cut_moves_once_and_a_path_copied_pastes_again, "test_a_path_cut_moves_once_and_a_path_copied_pastes_again", 245);
-  run_test(test_a_terminal_opens_in_the_folder_of_the_row, "test_a_terminal_opens_in_the_folder_of_the_row", 268);
-  run_test(test_a_compare_takes_the_file_selected_or_the_second_one_named, "test_a_compare_takes_the_file_selected_or_the_second_one_named", 278);
-  run_test(test_the_explorer_lists_again_or_closes_and_a_commit_shows_its_files, "test_the_explorer_lists_again_or_closes_and_a_commit_shows_its_files", 295);
-  run_test(test_a_command_of_the_comms_shows_its_pane_and_gives_its_text_and_its_file, "test_a_command_of_the_comms_shows_its_pane_and_gives_its_text_and_its_file", 303);
+  run_test(test_a_name_of_no_command_is_not_taken, "test_a_name_of_no_command_is_not_taken", 214);
+  run_test(test_a_file_waits_for_the_view_and_a_folder_opens_in_the_explorer, "test_a_file_waits_for_the_view_and_a_folder_opens_in_the_explorer", 219);
+  run_test(test_a_path_an_id_and_a_message_go_on_the_clipboard, "test_a_path_an_id_and_a_message_go_on_the_clipboard", 232);
+  run_test(test_a_path_cut_moves_once_and_a_path_copied_pastes_again, "test_a_path_cut_moves_once_and_a_path_copied_pastes_again", 246);
+  run_test(test_a_terminal_opens_in_the_folder_of_the_row, "test_a_terminal_opens_in_the_folder_of_the_row", 269);
+  run_test(test_a_compare_takes_the_file_selected_or_the_second_one_named, "test_a_compare_takes_the_file_selected_or_the_second_one_named", 279);
+  run_test(test_the_explorer_lists_again_or_closes_and_a_commit_shows_its_files, "test_the_explorer_lists_again_or_closes_and_a_commit_shows_its_files", 296);
+  run_test(test_a_command_of_the_comms_shows_its_pane_and_gives_its_text_and_its_file, "test_a_command_of_the_comms_shows_its_pane_and_gives_its_text_and_its_file", 304);
 
   return UNITY_END();
 }

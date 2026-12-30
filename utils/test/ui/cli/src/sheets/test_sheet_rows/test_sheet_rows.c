@@ -7,7 +7,7 @@
 // The settings, the plugins and the toolchains of the reader are in a folder of the cases under build/
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/toolchains/toolchains.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/plugins/plugins_off.h"
 #include "ui/cli/src/sheets/sheet_rows.h"

@@ -10,7 +10,7 @@
 #include "embed_atomic.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/servers/servers_internal.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/keyed.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

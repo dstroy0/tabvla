@@ -5,7 +5,8 @@
 //
 // The character after keyword.foreground.1 is in the terminal's red. The character after keyword.reset is in the text's
 // color. The character after keyword.inverse has the text's color as its ground
-#include "program/plugins/plugins.h"
+#include "../../../../../ui/cli/src/plugins/plugins_calls.h"
+#include "../../../../../ui/cli/src/editor/document_calls.h"
 #include "window/block.h"
 #include "../../../../../ui/gui/src/terminal.h"
 #include "../cli/cli_check.h"

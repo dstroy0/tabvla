@@ -4,7 +4,7 @@
 #ifndef DOCUMENT_INTERNAL_H
 #define DOCUMENT_INTERNAL_H
 #include "base/pool/pool.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "embed_atomic.h"
 #include "embed_dispatch_layout.h"
 

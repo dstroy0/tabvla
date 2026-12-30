@@ -16,6 +16,7 @@
 // report of an attribute names it and its class; a completion is named by what it inserts; and the check slices a file
 // a view's height at a time
 #include "embed_atomic.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "includes/develop/servers/servers_internal.h"

@@ -10,7 +10,7 @@
 // as it does a build's output, shows in the tree, and the check passes over it.
 #include "base/sort/sort.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "save_commands.h"
 
 #include "base/pool/pool.h"
@@ -19,7 +19,7 @@
 #include "../../../../includes/develop/servers/servers.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "program/machine/reach.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "../code/git.h"

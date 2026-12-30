@@ -5,6 +5,7 @@
 // frame with their texts, runs and sentences. The top moves by a wheel or to a place. Last, the sentences that the rows
 // show, each written into a cell with its size
 #include "base/system_calls/command_line_base.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "notebook_cells_internal.h"
 

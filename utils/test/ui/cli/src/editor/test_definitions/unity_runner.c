@@ -4,7 +4,7 @@
 #include "unity.h"
 #include "base/pool/pool.h"
 #include "includes/develop/editor/view.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/editor/bridge.h"
 #include "ui/cli/src/editor/definitions.h"
 

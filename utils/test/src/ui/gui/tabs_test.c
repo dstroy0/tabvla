@@ -5,6 +5,7 @@
 // which is wider and still at the tab's right. A group's label goes before its tabs, and a folded group shows the label
 // alone. A tab moves to another place
 #include "window/block.h"
+#include "../../../../../ui/cli/src/editor/document_calls.h"
 #include "../../../../../ui/gui/src/tabs.h"
 #include "../cli/cli_check.h"
 

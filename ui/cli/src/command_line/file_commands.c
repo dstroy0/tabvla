@@ -18,7 +18,8 @@
 #include "../../../../includes/develop/files/files_calls.h"
 #include "../../../../includes/develop/terminal/terminal_tabs.h"
 #include "network/comms/comms.h"
-#include "program/command_line/command_line.h"
+#include "../comms/cli_comms_command.h"
+#include "command_line_entry.h"
 #include "text/messages/messages.h"
 
 // the bytes of a commit's message, or of the text of a Comms command, that go on the clipboard

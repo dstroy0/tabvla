@@ -5,7 +5,7 @@
 // ui/cli/src/command_line/command_line_tools.c
 #include "includes/develop/toolchains/toolchains.h"
 #include "program/command_line/command_line_internal.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

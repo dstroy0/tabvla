@@ -7,7 +7,7 @@
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "embed_dispatch_layout.h"
 #include "validate.h"

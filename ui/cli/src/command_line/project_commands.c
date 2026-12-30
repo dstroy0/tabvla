@@ -18,7 +18,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
 #include "base/ticket_order/ticket_order.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"

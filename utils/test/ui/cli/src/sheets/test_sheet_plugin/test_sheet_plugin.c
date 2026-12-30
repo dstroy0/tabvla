@@ -6,7 +6,7 @@
 //
 // The settings of the cases are in a folder of their own under build/, and each plugin that a case writes goes there
 #include "base/system_calls/system_calls.h"
-#include "text/document/document.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "ui/cli/src/sheets/sheet_plugin.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 

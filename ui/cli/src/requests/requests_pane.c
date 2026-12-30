@@ -16,8 +16,8 @@
 // through one word and a wake, and the step takes them in.
 #include "base/system_calls/command_line_base_calls.h"
 #include "../../../../includes/develop/editor/view.h"
-#include "program/command_line/command_line.h"
-#include "text/document/document.h"
+#include "../command_line/command_line_entry.h"
+#include "../editor/document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"

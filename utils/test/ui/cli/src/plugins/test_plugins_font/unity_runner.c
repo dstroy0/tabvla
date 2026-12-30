@@ -4,7 +4,7 @@
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "graphics/font/font_input.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/comms/entry.h"
 #include "ui/cli/src/scripts/scripts.h"
 

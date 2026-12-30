@@ -27,7 +27,7 @@
 #ifndef VIM_H
 #define VIM_H
 #include "program/machine/state.h"
-#include "text/document/document.h"
+#include "document_calls.h"
 #include "embed_dispatch_layout.h"
 
 typedef struct CliVimCfg CliVimCfg;

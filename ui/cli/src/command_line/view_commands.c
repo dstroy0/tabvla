@@ -18,7 +18,7 @@
 #include "../preview/preview.h"
 
 #include "../../../../includes/develop/servers/servers.h"
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/command_line/commands.h"
 #include "program/machine/state.h"
 #include "text/messages/messages.h"

@@ -11,7 +11,7 @@
 // creating writes once and replaces only when requested, a grammar is made whole from the tree's tables, and a plugin
 // serves each folder containing its table
 #include "base/callback_cfg/callback_cfg.h"
-#include "program/plugins/plugins.h"
+#include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/editor/highlight.h"
 #include "ui/cli/src/plugins/plugin_catalog.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

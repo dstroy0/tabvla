@@ -7,9 +7,9 @@
 #include "../comms/macro.h"
 #include "../comms/sessions.h"
 
-#include "program/command_line/command_line.h"
+#include "command_line_entry.h"
 #include "program/machine/reach.h"
-#include "text/document/document.h"
+#include "../editor/document_calls.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "window/input_event.h"

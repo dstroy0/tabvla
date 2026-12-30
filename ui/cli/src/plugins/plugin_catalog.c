@@ -21,7 +21,7 @@
 #include "plugin_catalog_internal.h"
 
 #include "program/machine/net.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/messages/messages.h"
 #include "../requests/requests.h"
 

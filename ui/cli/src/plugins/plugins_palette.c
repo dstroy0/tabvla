@@ -5,7 +5,7 @@
 // a time
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
-#include "program/plugins/plugins.h"
+#include "plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 
 // The plugin sought: where each color goes, and whether the plugin carries a palette

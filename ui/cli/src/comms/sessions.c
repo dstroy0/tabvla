@@ -6,7 +6,7 @@
 #include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base.h"
 #include "../../../../includes/develop/install/install.h"
-#include "program/command_line/command_line.h"
+#include "../command_line/command_line_entry.h"
 #include "program/machine/overseer.h"
 #include "program/machine/reach.h"
 #include "text/messages/messages.h"

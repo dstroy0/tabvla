@@ -6,7 +6,7 @@
 // off. A check of the projects as a whole builds them and runs the tree's own code
 #include "base/pool/pool.h"
 #include "../../../../includes/develop/servers/servers_internal.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "../machine/trust.h"
 
 // the max files of one batch queued, and the max languages it is of

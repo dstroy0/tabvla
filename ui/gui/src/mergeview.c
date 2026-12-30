@@ -6,7 +6,7 @@
 #include "mergeview.h"
 
 #include "graphics/glass/glass.h"
-#include "program/command_line/command_line.h"
+#include "../../cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "../../cli/src/code/merge_view.h"
 

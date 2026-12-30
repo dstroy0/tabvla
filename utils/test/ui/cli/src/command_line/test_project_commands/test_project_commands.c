@@ -9,7 +9,7 @@
 // runs its call at once. The files and the folders of a case are in a tree of its own under build/
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/system_calls.h"
-#include "program/command_line/command_line.h"
+#include "ui/cli/src/command_line/command_line_entry.h"
 #include "program/command_line/saved_setting.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/code/git.h"

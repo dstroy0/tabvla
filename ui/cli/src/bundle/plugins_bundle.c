@@ -11,7 +11,7 @@
 #include "base/sort/sort.h"
 #include "base/system_calls/command_line_base.h"
 #include "program/bundle/bundle.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "text/text.h"
 
@@ -370,7 +370,7 @@ int program_main(int count, char **words)
         "LicenseRef-Educational\n"
         "// plugins_bundled.c: the plugins that come with tabvla, each one's id and the bytes of its plugin.json, and "
         "the\n// bytes of scripts/host.js. bundle/plugins_bundle.c writes it as the program is built\n"
-        "#include \"program/plugins/plugins.h\"\n#include \"scripts/scripts.h\"\n\n";
+        "#include \"plugins/plugins_calls.h\"\n#include \"scripts/scripts.h\"\n\n";
     (void)pool_made(POOL_BYTES);
     if (count != 4)
     {

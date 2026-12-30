@@ -3,7 +3,7 @@
 // theme_image.c: the raster of the shown theme's image and the path of its file. Each call of this file reads and
 // writes them
 #include "theme_image.h"
-#include "program/command_line/command_line.h"
+#include "../../cli/src/command_line/command_line_entry.h"
 #include "text/messages/messages.h"
 #include "window/block.h"
 #include "../../cli/src/command_line/theme_commands.h"

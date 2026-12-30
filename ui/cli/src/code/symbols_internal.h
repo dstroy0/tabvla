@@ -6,7 +6,7 @@
 #ifndef SYMBOLS_INTERNAL_H
 #define SYMBOLS_INTERNAL_H
 #include "../../../../includes/develop/code/symbols.h"
-#include "program/plugins/plugins.h"
+#include "../plugins/plugins_calls.h"
 #include "../editor/highlight.h"
 #include "embed_dispatch_layout.h"
 
