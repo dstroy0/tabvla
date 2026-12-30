@@ -2839,11 +2839,24 @@ static void panels_symbols_unread(const char *path, SymbolsUnread why)
     }
 }
 
+// The walk of the tree begun, on a worker, as the call lists the tree first. The job has the path of the tree
+static void panels_walk_job(const ServersJobCfg *args)
+{
+    EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = (const char *)args->job);
+}
+
 void servers_panels_begin(const ServersPanelsCfg *args)
 {
     s_cli_servers_panels.root = args->root;
     symbols_unread_begin(panels_symbols_unread);
     panels_hover_ring_positioned();
+    // Each file of the tree gets its walk as the folder opens, and the first hover finds the names there. In the remote
+    // mode the far imp has the tree. Where the pool has no cell for the job, the first hover begins the walk
+    if ((args->root != EMBED_NULL) && !command_line_remote())
+    {
+        (void)EMBED_CALL(servers_run_internal.later, ServersRunCtx, .run = panels_walk_job, .job = args->root,
+                         .size = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = PATH_MAX_LEN}) + 1ULL);
+    }
     // the two list cells, the one displayed and the one built, each taken once at its max
     if (s_cli_servers_panels.completion == EMBED_NULL)
     {

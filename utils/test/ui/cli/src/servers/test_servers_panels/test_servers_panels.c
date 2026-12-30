@@ -249,6 +249,21 @@ static int later_given(const ServersRunCtx *args)
 
 static const ServersRunNs s_test_later = {.later = later_given};
 
+// the top of the tree that the last call for a walk named
+static char s_walk_root[PATH_MAX_LEN];
+
+static void tree_walk_given(const SymbolsRootCfg *args)
+{
+    if (!s_stand)
+    {
+        tree_on_walk(args);
+        return;
+    }
+    (void)cellul.copy(&(CatenaFinitaCfg){.dst = s_walk_root, .src = args->root, .cap = PATH_MAX_LEN});
+}
+
+static const SymbolsRootNs s_test_walk = {.tree_walk = tree_walk_given};
+
 static int language_given(const PluginsLanguagesPathCfg *args)
 {
     if (!s_stand)
@@ -362,6 +377,7 @@ static unsigned int problems_given(const ServersProblemsCfg *args)
 #define document_line s_test_line_units
 #define document_key s_test_key
 #define servers_run_internal s_test_later
+#define symbols_root s_test_walk
 #define plugins_languages_path s_test_language
 #define symbols_query_max s_test_declarations
 // whether the first reading of the tree still runs
@@ -391,6 +407,7 @@ static int unwalked_given(void)
 #undef document_line
 #undef document_key
 #undef servers_run_internal
+#undef symbols_root
 #undef plugins_languages_path
 #undef symbols_query_max
 #undef tree_unwalked
@@ -747,6 +764,22 @@ static void panels_given(void)
     s_cli_servers_panels.root = s_tree;
     s_cli_servers_panels.pointer_in_text = 0;
     (void)EMBED_ATOMIC_EXCHANGE_32(&s_waiting, 0u);
+}
+
+void test_the_open_of_a_folder_begins_the_walk_of_its_tree_on_a_worker(void)
+{
+    panels_given();
+    s_walk_root[0] = '\0';
+    // no folder has no tree, and the tree of a far folder is on the far host
+    servers_panels_begin(&(ServersPanelsCfg){.root = EMBED_NULL});
+    s_remote = 1;
+    servers_panels_begin(&(ServersPanelsCfg){.root = s_tree});
+    TEST_ASSERT_EQUAL_UINT(0u, s_jobs);
+    s_remote = 0;
+    servers_panels_begin(&(ServersPanelsCfg){.root = s_tree});
+    TEST_ASSERT_EQUAL_UINT(1u, s_jobs);
+    TEST_ASSERT_EQUAL_STRING(s_tree, s_walk_root);
+    servers_panels_end();
 }
 
 void test_the_hover_lingers_where_the_pointer_leaves_its_word_and_stays_where_it_comes_back(void)

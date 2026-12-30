@@ -19,8 +19,8 @@ The editor parses a file once, and parses it again only after the file changes.
 
 ## One tree
 
-The folder that you open is one tree, and each file is a branch of it. One walk reads each file, and the branch keeps
-its declarations and its leaves. A leaf is one token of the grammar, or the blanks between two.
+The folder that you open is one tree, and each file is a branch of it. One walk reads each file as the folder opens. It
+runs behind the window, and the branch keeps the declarations and the leaves of the file. A leaf is one token of the grammar, or the blanks between two.
 
 - **A reader takes the leaves from the branch.** Usages, Rename, the callers of a function, the hints and completion do
   not color a file again. They take leaves only for the text that the walk read, and a hash of the text tells them. The
