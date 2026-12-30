@@ -9,6 +9,7 @@
 #include "codecs/ed25519/x25519.h"
 #include "text/digest.h"
 #include "text/messages/messages.h"
+#include "platform/platform_streams.h"
 #include "../text/base64.h"
 
 // the messages of the protocol that the client sends or reads (RFC 4250, section 4.1.2)

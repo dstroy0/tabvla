@@ -25,6 +25,7 @@
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
+#include "text/document/document_lines.h"
 
 // how long the pointer rests before the panels ask for a hover, and stays off it before the hover goes. How long the
 // signature waits after a bracket or a comma; and how long the view rests before the panels tell its server where

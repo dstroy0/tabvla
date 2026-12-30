@@ -15,6 +15,7 @@
 #include "text/messages/messages.h"
 #include "document_internal.h"
 #include "pages.h"
+#include "text/document/document_lines.h"
 
 // the max units and lines of a text stored
 #define CLI_DOC_UNITS (1u << 22u)

@@ -10,6 +10,7 @@
 #include "base/pool/pool.h"
 #include "includes/develop/editor/view.h"
 #include "platform/platform.h"
+#include "platform/platform_services.h"
 #include "platform/posix/linux/linux_kernel.h"
 #include "ui/cli/src/editor/document_calls.h"
 #include "text/text.h"

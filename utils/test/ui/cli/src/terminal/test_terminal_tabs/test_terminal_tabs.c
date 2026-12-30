@@ -16,6 +16,7 @@
 #include "base/pool/pool.h"
 #include "base/rings/rings.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "includes/develop/editor/view.h"
 #include "includes/develop/terminal/shells.h"
 #include "includes/develop/terminal/terminal_tabs.h"

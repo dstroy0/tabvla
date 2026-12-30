@@ -22,6 +22,7 @@
 #include "ui/cli/src/remote/remote.h"
 #include "ui/cli/src/remote/remote_tree.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
+#include "platform/platform_streams.h"
 
 // One way of a transport in memory: its bytes, those put and those taken, and whether it ended. It holds 64 KiB at
 // most. A writer then meets a full way and waits, as on a socket

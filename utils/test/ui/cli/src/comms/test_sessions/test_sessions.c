@@ -17,6 +17,7 @@
 // case's own. They read frames that the case wrote, and write the answers into a buffer of the case's. The pool's
 // guard refuses the cell that a case names. Every other pipe and cell is the tree's own
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "ui/cli/src/comms/sessions.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
@@ -160,11 +161,6 @@ static int port_free_given(const ErrMsgPortCtx *args)
     return err_msg_port_internal.port_free(args);
 }
 
-static int listening_given(const ErrMsgPortCtx *args)
-{
-    return err_msg_port_internal.socket_listening(args);
-}
-
 // The job of a session on this machine, kept back where the case says, until the case runs it. A job kept back counts
 // as started, and its wait does nothing
 static int s_jobs_held;
@@ -222,7 +218,7 @@ static void run_result_free_given(const WordsCtx *args)
 
 static const WordsNs s_test_words = {.run = run_given, .run_result_free = run_result_free_given};
 static const WordsErrMsgNs s_test_spawn = {.spawn = daemon_given, .spawn_piped_as = spawn_piped_given};
-static const ErrMsgPortNs s_test_port = {.port_free = port_free_given, .socket_listening = listening_given};
+static const ErrMsgPortNs s_test_port = {.port_free = port_free_given};
 static const ThreadNs s_test_threads = {
     .thread_start = thread_start_given, .job_start = job_start_given, .job_waited = job_waited_given};
 static const CapacityPipeHandleNs s_test_read = {.spawn_read = read_given, .spawn_waiting = waiting_given};
@@ -1169,7 +1165,7 @@ void test_a_stranger_on_the_port_is_not_the_server(void)
     Socket stranger = {0ULL};
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea refused = {why, EMBED_SIZEOF(why), 0ULL};
-    TEST_ASSERT_TRUE(EMBED_CALL(err_msg_port_internal.socket_listening, ErrMsgPortCtx, .port_pointer = &s_port_held,
+    TEST_ASSERT_TRUE(EMBED_CALL(err_msg_listening_internal.socket_listening, ErrMsgPortCtx, .port_pointer = &s_port_held,
                                 .listener = &stranger, .err_msg = &refused));
     s_daemon_hangs = 1;
     const int served = asked(cli_sessions_served, (CliSessionsCfg){.root = s_tree, .out = &out});

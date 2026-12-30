@@ -13,6 +13,7 @@
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "../../../../includes/develop/code/symbols.h"
 #include "../../../../includes/develop/servers/servers_internal.h"
@@ -48,6 +49,7 @@
 #include "view_tidy.h"
 #include "view_types.h"
 #include "view_units.h"
+#include "text/document/document_lines.h"
 
 // the cells that the cursor stands past its line's end at max
 #define CLI_VIEW_PAST_MAX 1024ULL

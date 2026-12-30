@@ -7,6 +7,7 @@
 // The clipboard, the PNG reader and the folder of the settings are stand-ins. The settings go into a folder of the
 // test, and no case writes the settings of the reader
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "formats/png/png.h"
 #include "ui/cli/src/command_line/command_line_entry.h"

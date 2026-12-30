@@ -15,6 +15,7 @@
 #include "view_layout.h"
 
 #include "base/system_calls/system_calls.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/files/files_calls.h"
 #include "../../../../includes/develop/terminal/terminal_tabs.h"
 #include "network/comms/comms.h"

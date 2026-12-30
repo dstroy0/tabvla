@@ -10,6 +10,7 @@
 #include "deploy_internal.h"
 #include "embed_types.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/json_tree/json_text.h"
 
 typedef struct
 {

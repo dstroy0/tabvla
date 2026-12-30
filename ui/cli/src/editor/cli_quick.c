@@ -11,6 +11,7 @@
 
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/code/symbols.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "program/command_line/commands.h"

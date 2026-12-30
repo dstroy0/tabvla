@@ -2,10 +2,11 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "formats/png/png.h"
 #include "ui/cli/src/command_line/command_line_entry.h"
-#include "base/system_calls/command_line_base.h"
 #include "program/command_line/saved_setting.h"
 #include "program/machine/settings.h"
 #include "text/messages/messages.h"
@@ -127,18 +128,18 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_theme_commands/test_theme_commands.c");
-  run_test(test_a_new_theme_shows_and_its_name_is_in_the_setting, "test_a_new_theme_shows_and_its_name_is_in_the_setting", 206);
-  run_test(test_a_change_of_the_scheme_alone_is_a_refusal, "test_a_change_of_the_scheme_alone_is_a_refusal", 231);
-  run_test(test_the_themes_read_back_from_the_settings, "test_the_themes_read_back_from_the_settings", 242);
-  run_test(test_the_themes_are_full_at_their_bound, "test_the_themes_are_full_at_their_bound", 255);
-  run_test(test_a_color_goes_into_the_theme_or_into_its_setting, "test_a_color_goes_into_the_theme_or_into_its_setting", 267);
-  run_test(test_an_icon_goes_into_a_theme_and_out, "test_an_icon_goes_into_a_theme_and_out", 287);
-  run_test(test_an_image_reads_before_the_theme_takes_it, "test_an_image_reads_before_the_theme_takes_it", 299);
-  run_test(test_a_theme_goes_to_the_clipboard_and_comes_back, "test_a_theme_goes_to_the_clipboard_and_comes_back", 327);
-  run_test(test_the_window_colors_go_to_user_css_and_come_back, "test_the_window_colors_go_to_user_css_and_come_back", 343);
-  run_test(test_a_user_css_that_does_not_read_adds_no_theme, "test_a_user_css_that_does_not_read_adds_no_theme", 370);
-  run_test(test_the_scheme_turns_and_each_scheme_has_its_theme, "test_the_scheme_turns_and_each_scheme_has_its_theme", 383);
-  run_test(test_the_scheme_of_the_system_shows_only_while_the_window_follows_it, "test_the_scheme_of_the_system_shows_only_while_the_window_follows_it", 402);
+  run_test(test_a_new_theme_shows_and_its_name_is_in_the_setting, "test_a_new_theme_shows_and_its_name_is_in_the_setting", 207);
+  run_test(test_a_change_of_the_scheme_alone_is_a_refusal, "test_a_change_of_the_scheme_alone_is_a_refusal", 232);
+  run_test(test_the_themes_read_back_from_the_settings, "test_the_themes_read_back_from_the_settings", 243);
+  run_test(test_the_themes_are_full_at_their_bound, "test_the_themes_are_full_at_their_bound", 256);
+  run_test(test_a_color_goes_into_the_theme_or_into_its_setting, "test_a_color_goes_into_the_theme_or_into_its_setting", 268);
+  run_test(test_an_icon_goes_into_a_theme_and_out, "test_an_icon_goes_into_a_theme_and_out", 288);
+  run_test(test_an_image_reads_before_the_theme_takes_it, "test_an_image_reads_before_the_theme_takes_it", 300);
+  run_test(test_a_theme_goes_to_the_clipboard_and_comes_back, "test_a_theme_goes_to_the_clipboard_and_comes_back", 328);
+  run_test(test_the_window_colors_go_to_user_css_and_come_back, "test_the_window_colors_go_to_user_css_and_come_back", 344);
+  run_test(test_a_user_css_that_does_not_read_adds_no_theme, "test_a_user_css_that_does_not_read_adds_no_theme", 371);
+  run_test(test_the_scheme_turns_and_each_scheme_has_its_theme, "test_the_scheme_turns_and_each_scheme_has_its_theme", 384);
+  run_test(test_the_scheme_of_the_system_shows_only_while_the_window_follows_it, "test_the_scheme_of_the_system_shows_only_while_the_window_follows_it", 403);
 
   return UNITY_END();
 }

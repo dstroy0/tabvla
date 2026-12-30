@@ -6,6 +6,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
@@ -312,7 +313,7 @@ EMBED_INLINE int wire_body_valid(const LspWireCtx *args)
     char tiny[1];
     VerbaLinea checked = {tiny, EMBED_SIZEOF(tiny), 0ULL};
     return EMBED_CALL(json_tree_size.utf8_valid, JsonTreeSizeCfg, .bytes = args->body, .size = args->length_value) &&
-           EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = args->body, .size = args->length_value,
+           EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = args->body, .size = args->length_value,
                       .out = &checked);
 }
 

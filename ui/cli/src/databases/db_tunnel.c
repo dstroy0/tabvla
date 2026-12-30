@@ -4,6 +4,7 @@
 // with the reader's config, keys and agent. It forwards a port of this machine's loopback, and the call waits until the
 // port answers
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/runner/runner.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "text/messages/messages.h"
@@ -129,7 +130,7 @@ static int cli_db_tunnel_open_with(const CliDbHostCtx *args, CliDbTunnelOpenCell
             return 0;
         }
         Socket probe;
-        if (EMBED_CALL(err_msg_internal.socket_connected_within, ErrMsgCtx, .sock_out = &probe, .host = "127.0.0.1",
+        if (EMBED_CALL(err_msg_connected_internal.socket_connected_within, ErrMsgCtx, .sock_out = &probe, .host = "127.0.0.1",
                        .port = local, .milliseconds = 200u, .err_msg = &err_msg))
         {
             EMBED_CALL(err_msg_internal.socket_close, ErrMsgCtx, .sock_out = &probe);

@@ -13,6 +13,7 @@
 #include "../../../../includes/develop/executables/executables.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "../machine/cores.h"
@@ -2685,7 +2686,7 @@ EMBED_INLINE void cover_read(const TestCoverageCtx *args)
     CliCoverRead read = {text, size, 0ULL};
     EMBED_CALL(cover_white, TestCoverageCtx, .read = &read);
     // Whole JSON holds a value past its spaces. The text's first byte decides whether it is an object
-    if (!EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = text, .size = size, .out = &checked) ||
+    if (!EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = text, .size = size, .out = &checked) ||
         (read.at >= size) || (text[read.at] != '{')) // GCOVR_EXCL_BR_WITHOUT_HIT: 1/2
     {
         return;

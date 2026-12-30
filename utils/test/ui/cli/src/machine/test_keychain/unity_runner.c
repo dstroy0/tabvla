@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "program/program_names.h"
 
@@ -87,7 +88,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/machine/test_keychain/test_keychain.c");
-  run_test(test_a_secret_under_the_second_name_reads_until_the_first_has_one, "test_a_secret_under_the_second_name_reads_until_the_first_has_one", 63);
+  run_test(test_a_secret_under_the_second_name_reads_until_the_first_has_one, "test_a_secret_under_the_second_name_reads_until_the_first_has_one", 64);
 
   return UNITY_END();
 }

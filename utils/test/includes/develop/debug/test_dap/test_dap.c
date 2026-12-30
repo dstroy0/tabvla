@@ -6,6 +6,7 @@
 #include "base/pool/pool.h"
 #include "includes/develop/debug/dap_internal.h"
 #include "text/messages/messages.h"
+#include "program/command_line/spawn_lines.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 // The messages that the test's adapter writes, read one at a time. The read gives the reason at their end, EMBED_NULL

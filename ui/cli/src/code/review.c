@@ -15,6 +15,7 @@
 // A worker reads the change into a record of its own, and the thread of the window goes on. At the end, the window's
 // thread puts that record in the place of the open review
 #include "../editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "text/messages/messages.h"
 #include "text/reply.h"
 #include "git.h"

@@ -34,6 +34,7 @@
 #include "view_types.h"
 #include "view_units.h"
 #include "vim.h"
+#include "text/document/document_lines.h"
 
 static void view_match_save(const Found3Cfg *args);
 EMBED_INLINE void view_matches_read(const ViewCtx *args);

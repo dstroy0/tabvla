@@ -10,9 +10,11 @@
 #include "../editor/view_edits.h"
 
 #include "base/system_calls/system_calls.h"
+#include "platform/platform_services.h"
 #include "platform/platform.h"
 #include "command_line_entry.h"
 #include "../editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 

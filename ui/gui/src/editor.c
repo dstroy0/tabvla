@@ -10,6 +10,7 @@
 #include "../../../includes/develop/code/symbols.h"
 #include "program/command_line/commands.h"
 #include "../../cli/src/plugins/plugins_calls.h"
+#include "graphics/font/font_line.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "window/frame.h"

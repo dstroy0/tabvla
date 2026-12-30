@@ -6,6 +6,7 @@
 //
 // The diff view, git, the saves and the clipboard are stand-ins. They keep what they get and give what the case says
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/editor/view.h"
 #include "ui/cli/src/command_line/command_line_entry.h"

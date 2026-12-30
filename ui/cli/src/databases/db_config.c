@@ -5,6 +5,7 @@
 // It writes each as the window reads it, with whether it is open
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"

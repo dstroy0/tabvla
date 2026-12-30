@@ -6,6 +6,7 @@
 #include "includes/develop/code/symbols.h"
 #include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "ui/cli/src/editor/document_internal.h"
 #include "ui/cli/src/editor/highlight.h"
 #include "ui/cli/src/editor/pages.h"
@@ -139,23 +140,23 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/editor/test_document/test_document.c");
-  run_test(test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units, "test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units", 106);
-  run_test(test_find_with_case, "test_find_with_case", 115);
-  run_test(test_find_without_case, "test_find_without_case", 121);
-  run_test(test_find_complete_words, "test_find_complete_words", 127);
-  run_test(test_find_folds_the_long_s_and_the_kelvin_sign, "test_find_folds_the_long_s_and_the_kelvin_sign", 133);
-  run_test(test_the_line_that_reaches_the_max_is_searched_complete, "test_the_line_that_reaches_the_max_is_searched_complete", 139);
-  run_test(test_find_without_case_finds_a_character_outside_ascii_in_either_case, "test_find_without_case_finds_a_character_outside_ascii_in_either_case", 152);
-  run_test(test_complete_words_adjacent_text_outside_ascii_a_mark_ends_a_word_a_character_does_not, "test_complete_words_adjacent_text_outside_ascii_a_mark_ends_a_word_a_character_does_not", 158);
-  run_test(test_a_pattern_is_found_by_the_regular_expressions_the_colorer_reads, "test_a_pattern_is_found_by_the_regular_expressions_the_colorer_reads", 163);
-  run_test(test_a_patterns_cols_are_in_utf16_units_end_a_character_outside_the_basic_plane, "test_a_patterns_cols_are_in_utf16_units_end_a_character_outside_the_basic_plane", 170);
-  run_test(test_a_pattern_that_does_not_read_is_refused, "test_a_pattern_that_does_not_read_is_refused", 177);
-  run_test(test_a_finds_cols_are_in_utf16_units, "test_a_finds_cols_are_in_utf16_units", 186);
-  run_test(test_a_find_without_case_finds_an_underscored_prefix, "test_a_find_without_case_finds_an_underscored_prefix", 193);
-  run_test(test_nothing_found_runs_over_a_lines_end, "test_nothing_found_runs_over_a_lines_end", 198);
-  run_test(test_find_each_passes_every_match_with_its_line_and_cols, "test_find_each_passes_every_match_with_its_line_and_cols", 203);
-  run_test(test_the_shape_of_lines_counts_their_lines_and_units, "test_the_shape_of_lines_counts_their_lines_and_units", 226);
-  run_test(test_utf16_units_read_as_characters_and_write_as_utf8_and_json, "test_utf16_units_read_as_characters_and_write_as_utf8_and_json", 234);
+  run_test(test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units, "test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units", 107);
+  run_test(test_find_with_case, "test_find_with_case", 116);
+  run_test(test_find_without_case, "test_find_without_case", 122);
+  run_test(test_find_complete_words, "test_find_complete_words", 128);
+  run_test(test_find_folds_the_long_s_and_the_kelvin_sign, "test_find_folds_the_long_s_and_the_kelvin_sign", 134);
+  run_test(test_the_line_that_reaches_the_max_is_searched_complete, "test_the_line_that_reaches_the_max_is_searched_complete", 140);
+  run_test(test_find_without_case_finds_a_character_outside_ascii_in_either_case, "test_find_without_case_finds_a_character_outside_ascii_in_either_case", 153);
+  run_test(test_complete_words_adjacent_text_outside_ascii_a_mark_ends_a_word_a_character_does_not, "test_complete_words_adjacent_text_outside_ascii_a_mark_ends_a_word_a_character_does_not", 159);
+  run_test(test_a_pattern_is_found_by_the_regular_expressions_the_colorer_reads, "test_a_pattern_is_found_by_the_regular_expressions_the_colorer_reads", 164);
+  run_test(test_a_patterns_cols_are_in_utf16_units_end_a_character_outside_the_basic_plane, "test_a_patterns_cols_are_in_utf16_units_end_a_character_outside_the_basic_plane", 171);
+  run_test(test_a_pattern_that_does_not_read_is_refused, "test_a_pattern_that_does_not_read_is_refused", 178);
+  run_test(test_a_finds_cols_are_in_utf16_units, "test_a_finds_cols_are_in_utf16_units", 187);
+  run_test(test_a_find_without_case_finds_an_underscored_prefix, "test_a_find_without_case_finds_an_underscored_prefix", 194);
+  run_test(test_nothing_found_runs_over_a_lines_end, "test_nothing_found_runs_over_a_lines_end", 199);
+  run_test(test_find_each_passes_every_match_with_its_line_and_cols, "test_find_each_passes_every_match_with_its_line_and_cols", 204);
+  run_test(test_the_shape_of_lines_counts_their_lines_and_units, "test_the_shape_of_lines_counts_their_lines_and_units", 227);
+  run_test(test_utf16_units_read_as_characters_and_write_as_utf8_and_json, "test_utf16_units_read_as_characters_and_write_as_utf8_and_json", 235);
 
   return UNITY_END();
 }

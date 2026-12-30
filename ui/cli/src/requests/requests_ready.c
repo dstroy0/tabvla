@@ -6,6 +6,7 @@
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/messages/messages.h"
 #include "requests_internal.h"
 

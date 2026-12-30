@@ -7,6 +7,7 @@
 // The source compiles here with stand-ins for the clipboard, the paste, the explorer, the terminal, git, the compare
 // and the Comms pane. Thus no case changes the clipboard of the machine, moves a file or starts a shell
 #include "base/system_calls/system_calls.h"
+#include "platform/platform_services.h"
 #include "includes/develop/files/files_calls.h"
 #include "includes/develop/terminal/terminal_tabs.h"
 #include "network/comms/comms.h"

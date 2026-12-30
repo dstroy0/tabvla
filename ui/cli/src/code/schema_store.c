@@ -11,6 +11,7 @@
 
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "text/json_tree/json_text.h"
 
 // the texts of `schemas/2020-12.json`, `schemas/draft-04.json` and `schemas/draft-07.json` as they are
 static const char s_2020_12[] =

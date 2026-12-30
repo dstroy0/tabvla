@@ -8,6 +8,7 @@
 
 #include "text/messages/messages.h"
 #include "text/text.h"
+#include "text/json_tree/json_text.h"
 
 CliValidateWorkState *cli_validate_work_taken(void)
 {

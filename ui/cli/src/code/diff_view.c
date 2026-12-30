@@ -9,6 +9,7 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "program/machine/state.h"
 #include "../editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "text/messages/messages.h"
 #include "../editor/files.h"
 #include "../editor/history.h"

@@ -2724,3 +2724,13 @@ number	source
 0x0aa3	deps/LStar/includes/program/command_line/query_loops.h
 0x0aa4	utils/test/ui/cli/src/code/test_symbols_parts/test_symbols_parts.c
 0x0aa5	utils/test/ui/cli/src/code/test_symbols_parts/unity_runner.c
+0x0aa6	deps/base/includes/codecs/zstd/zstd_libzstd.h
+0x0aa7	deps/base/includes/graphics/font/font_features.h
+0x0aa8	deps/base/includes/graphics/font/font_line.h
+0x0aa9	deps/base/includes/platform/platform_services.h
+0x0aaa	deps/base/includes/platform/platform_streams.h
+0x0aab	deps/base/includes/platform/posix/posix_desktop.h
+0x0aac	deps/base/includes/program/command_line/spawn_lines.h
+0x0aad	deps/base/includes/program/machine/settings_written.h
+0x0aae	deps/base/includes/text/document/document_lines.h
+0x0aaf	deps/base/includes/text/json_tree/json_text.h

@@ -13,6 +13,7 @@
 #include "../editor/history.h"
 
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "command_line_entry.h"

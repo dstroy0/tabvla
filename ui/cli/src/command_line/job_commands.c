@@ -9,6 +9,7 @@
 #include "view_opens.h"
 
 #include "base/system_calls/system_calls.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/runner/job_runs.h"
 #include "command_line_entry.h"
 #include "text/messages/messages.h"

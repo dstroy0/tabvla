@@ -7,6 +7,7 @@
 #include "base/pool/pool.h"
 #include "base/sort/sort.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/text.h"
 #include "../code/symbols_internal.h"
 #include "../editor/files.h"

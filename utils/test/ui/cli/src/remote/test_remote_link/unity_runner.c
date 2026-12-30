@@ -6,6 +6,7 @@
 #include "codecs/zstd/zstd.h"
 #include "ui/cli/src/remote/remote.h"
 #include "ui/cli/src/remote/remote_tree.h"
+#include "platform/platform_streams.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -109,14 +110,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/remote/test_remote_link/test_remote_link.c");
-  run_test(test_a_link_joins_and_its_bodies_come_in_order_on_their_channels, "test_a_link_joins_and_its_bodies_come_in_order_on_their_channels", 334);
-  run_test(test_a_link_whose_transport_ends_goes_on_over_a_new_one_with_each_body_once_in_order, "test_a_link_whose_transport_ends_goes_on_over_a_new_one_with_each_body_once_in_order", 351);
-  run_test(test_a_payload_comes_whole_in_pieces_and_a_second_send_goes_as_its_name, "test_a_payload_comes_whole_in_pieces_and_a_second_send_goes_as_its_name", 385);
-  run_test(test_a_far_end_with_no_session_of_the_token_begins_a_new_one_and_the_near_end_hears_it, "test_a_far_end_with_no_session_of_the_token_begins_a_new_one_and_the_near_end_hears_it", 415);
-  run_test(test_a_link_held_past_its_grace_is_lost_and_refuses_a_send, "test_a_link_held_past_its_grace_is_lost_and_refuses_a_send", 437);
-  run_test(test_the_host_takes_each_connection_to_the_session_that_its_hello_names_and_echoes_each_body_once, "test_the_host_takes_each_connection_to_the_session_that_its_hello_names_and_echoes_each_body_once", 449);
-  run_test(test_a_connection_that_says_no_hello_leaves_the_next_free_place_to_a_second_connection, "test_a_connection_that_says_no_hello_leaves_the_next_free_place_to_a_second_connection", 498);
-  run_test(test_the_far_tree_crosses_the_link_and_the_near_end_lists_each_folder_from_it, "test_the_far_tree_crosses_the_link_and_the_near_end_lists_each_folder_from_it", 536);
+  run_test(test_a_link_joins_and_its_bodies_come_in_order_on_their_channels, "test_a_link_joins_and_its_bodies_come_in_order_on_their_channels", 336);
+  run_test(test_a_link_whose_transport_ends_goes_on_over_a_new_one_with_each_body_once_in_order, "test_a_link_whose_transport_ends_goes_on_over_a_new_one_with_each_body_once_in_order", 353);
+  run_test(test_a_payload_comes_whole_in_pieces_and_a_second_send_goes_as_its_name, "test_a_payload_comes_whole_in_pieces_and_a_second_send_goes_as_its_name", 387);
+  run_test(test_a_far_end_with_no_session_of_the_token_begins_a_new_one_and_the_near_end_hears_it, "test_a_far_end_with_no_session_of_the_token_begins_a_new_one_and_the_near_end_hears_it", 417);
+  run_test(test_a_link_held_past_its_grace_is_lost_and_refuses_a_send, "test_a_link_held_past_its_grace_is_lost_and_refuses_a_send", 439);
+  run_test(test_the_host_takes_each_connection_to_the_session_that_its_hello_names_and_echoes_each_body_once, "test_the_host_takes_each_connection_to_the_session_that_its_hello_names_and_echoes_each_body_once", 451);
+  run_test(test_a_connection_that_says_no_hello_leaves_the_next_free_place_to_a_second_connection, "test_a_connection_that_says_no_hello_leaves_the_next_free_place_to_a_second_connection", 500);
+  run_test(test_the_far_tree_crosses_the_link_and_the_near_end_lists_each_folder_from_it, "test_the_far_tree_crosses_the_link_and_the_near_end_lists_each_folder_from_it", 538);
 
   return UNITY_END();
 }

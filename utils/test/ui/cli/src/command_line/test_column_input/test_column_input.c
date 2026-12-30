@@ -6,6 +6,7 @@
 //
 // The view and the switch are the tree's own. The clipboard is a stand-in that keeps the text it gets
 #include "base/system_calls/system_calls.h"
+#include "platform/platform_services.h"
 #include "includes/develop/editor/view.h"
 #include "ui/cli/src/command_line/command_line_entry.h"
 #include "ui/cli/src/editor/document_calls.h"

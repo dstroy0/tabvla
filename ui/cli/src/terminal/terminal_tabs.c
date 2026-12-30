@@ -26,6 +26,7 @@
 #include "../../../../includes/develop/terminal/terminal_tabs.h"
 #include "../../../../includes/develop/rings/rings_own.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "text/messages/messages.h"
 #include "embed_types.h"
 

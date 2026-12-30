@@ -27,6 +27,7 @@
 #include "view_edits.h"
 #include "view_types.h"
 #include "vim.h"
+#include "text/document/document_lines.h"
 
 EMBED_INLINE int view_unit_small(const ViewCtx *args);
 EMBED_INLINE int view_unit_capital(const ViewCtx *args);

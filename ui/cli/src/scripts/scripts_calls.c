@@ -8,6 +8,7 @@
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "../../../../includes/develop/servers/lsp.h"
 #include "../../../../includes/develop/servers/servers.h"

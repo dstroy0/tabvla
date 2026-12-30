@@ -7,6 +7,7 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "text/digest.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "requests_internal.h"
@@ -137,7 +138,7 @@ EMBED_INLINE int history_read(const RequestsHistoryCtx *args)
             ? cellul.span(&(CatenaFinitaCfg){.src = (const char *)*bytes, .cap = *size, .other = HISTORY_WHITE})
             : 0ULL;
     if ((*bytes != EMBED_NULL) && ((at == *size) || ((*bytes)[at] != '[') ||
-                                   !EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg,
+                                   !EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg,
                                                .text = (const char *)*bytes, .size = *size, .out = &none)))
     {
         g_platform_guard->buf_release((void *)(embed_word)(*bytes), g_requests_owner);
@@ -162,7 +163,7 @@ EMBED_INLINE int history_before(const RequestsHistoryCtx *args)
             return 1;
         }
         mmgr_line_ch(args->piece, ',');
-        if (!EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = (const char *)args->bytes_bytes + at,
+        if (!EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = (const char *)args->bytes_bytes + at,
                         .size = end - at, .out = args->piece) ||
             !mmgr_line_ok(args->piece))
         {
@@ -266,7 +267,7 @@ int cli_requests_answers(const CliRequestsTextCfg *args)
     if (EMBED_CALL(history_read, RequestsHistoryCtx, .file_read = file, .bytes_u8s = &bytes,
                    .size_pointer = &byte_count, .first = &first))
     {
-        (void)EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = (const char *)bytes, .size = byte_count,
+        (void)EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = (const char *)bytes, .size = byte_count,
                          .out = args->out);
         g_platform_guard->buf_release((void *)(embed_word)bytes, g_requests_owner);
     }

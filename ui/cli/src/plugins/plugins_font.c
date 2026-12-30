@@ -9,6 +9,7 @@
 // load before it
 #include "base/pool/pool.h"
 #include "graphics/font/font_input.h"
+#include "graphics/font/font_line.h"
 #include "network/comms/comms.h"
 #include "../command_line/command_line_entry.h"
 #include "plugins_calls.h"

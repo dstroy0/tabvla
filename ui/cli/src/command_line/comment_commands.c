@@ -12,6 +12,7 @@
 #include "../editor/pages_taken.h"
 
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "command_line_entry.h"
 #include "text/messages/messages.h"
 

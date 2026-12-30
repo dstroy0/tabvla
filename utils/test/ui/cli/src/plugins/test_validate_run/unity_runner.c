@@ -3,9 +3,9 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/pool/pool.h"
-#include "includes/develop/toolchains/toolchains.h"
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "includes/develop/toolchains/toolchains.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ui/cli/src/plugins/validate_internal.h"

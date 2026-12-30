@@ -5,6 +5,7 @@
 // ui/cli/src/remote/remote_mode.c
 #include "base/pool/pool.h"
 #include "text/messages/messages.h"
+#include "platform/platform_streams.h"
 #include "ui/cli/src/comms/link.h"
 #include "ui/cli/src/remote/remote_mode.h"
 #include "ui/cli/src/remote/remote_programs.h"

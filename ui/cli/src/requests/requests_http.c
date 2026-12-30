@@ -6,6 +6,7 @@
 // part took
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "network/tls/tls.h"
 #include "program/machine/net.h"
 #include "text/json_tree/json_tree.h"
@@ -474,7 +475,7 @@ int cli_requests_once(const CliRequestsErrMsgWorkStateCtx *args)
     HttpConnection connection = {{0ULL}, EMBED_NULL, work_state};
     unsigned long long resolved = 0ULL;
     unsigned long long step = clock_microseconds();
-    if (!EMBED_CALL(err_msg_internal.socket_connected_time, ErrMsgCtx, .sock_out = &connection.socket, .host = host,
+    if (!EMBED_CALL(err_msg_connected_internal.socket_connected_time, ErrMsgCtx, .sock_out = &connection.socket, .host = host,
                     .port = work_state->address.port, .milliseconds = CLI_REQUESTS_CONNECTING, .resolved = &resolved,
                     .err_msg = args->err_msg))
     {

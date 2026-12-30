@@ -6,6 +6,7 @@
 // The source compiles here a second time, as a program whose name is the second name of tabvla. Its calls put a secret
 // under that name into the keychain of the system. The cases then read the secret with the calls of tabvla
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "program/program_names.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

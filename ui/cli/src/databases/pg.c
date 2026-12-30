@@ -5,6 +5,7 @@
 // stopped by a cancel request
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "program/machine/net.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
@@ -287,7 +288,7 @@ CliPg *cli_pg_connect(const CliPgHostCfg *args)
     pg->has_failed = 0;
     // the wait is at max what a socket's wait counts, in milliseconds
     const unsigned int within = (args->wait > 0xffffffffULL) ? 0xffffffffu : (unsigned int)args->wait;
-    if (!EMBED_CALL(err_msg_internal.socket_connected_within, ErrMsgCtx, .sock_out = &pg->socket, .host = args->host,
+    if (!EMBED_CALL(err_msg_connected_internal.socket_connected_within, ErrMsgCtx, .sock_out = &pg->socket, .host = args->host,
                     .port = args->port, .milliseconds = within, .err_msg = &err_msg))
     {
         mmgr_line_finish(&err_msg);

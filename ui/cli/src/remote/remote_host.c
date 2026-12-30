@@ -6,6 +6,7 @@
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "../plugins/plugins_calls.h"
 #include "text/messages/messages.h"
+#include "platform/platform_streams.h"
 #include "../scripts/scripts.h"
 #include "remote_internal.h"
 #include "remote_programs.h"

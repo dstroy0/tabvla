@@ -4,6 +4,7 @@
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "includes/develop/toolchains/toolchains_internal.h"
 #include "text/text.h"
 

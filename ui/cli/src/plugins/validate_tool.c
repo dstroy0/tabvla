@@ -8,6 +8,7 @@
 
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "text/json_tree/json_text.h"
 
 // the max tool plugins looked over
 

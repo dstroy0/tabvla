@@ -9,6 +9,7 @@
 #include "jupyter_internal.h"
 
 #include "text/text.h"
+#include "text/json_tree/json_text.h"
 
 typedef struct
 {

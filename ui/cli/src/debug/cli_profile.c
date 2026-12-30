@@ -8,6 +8,7 @@
 #include "../../../../includes/develop/servers/lsp.h"
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
@@ -262,7 +263,7 @@ static void profile_line(const CliProfileLineSizeCfg *args)
     VerbaLinea out = {json_buf, capacity, 0ULL};
     mmgr_line_put(&out, "{\"type\":\"counts\",\"counts\":");
     if (!EMBED_CALL(json_tree_size.utf8_valid, JsonTreeSizeCfg, .bytes = json, .size = length) ||
-        !EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = json, .size = length, .out = &out))
+        !EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = json, .size = length, .out = &out))
     {
         mmgr_line_put(&out, "null");
     }

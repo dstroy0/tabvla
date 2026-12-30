@@ -16,6 +16,7 @@
 // - the PATH of a step, which begins with the folders ahead of it
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "includes/develop/toolchains/toolchains_internal.h"
 #include "text/text.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
@@ -133,8 +134,7 @@ static int registry_set_given(const ErrMsgNameCtx *args)
     return 1;
 }
 
-static const ErrMsgNameNs s_test_registry_set = {.registry_set_user_value = registry_set_given,
-                                                 .unmount = command_line_unmount};
+static const ErrMsgRegistryNs s_test_registry_set = {.registry_set_user_value = registry_set_given};
 
 static void announce_given(void)
 {
@@ -217,7 +217,7 @@ static void *temporary_given(embed_word size, const CellOwner *owner)
 #define query_name_value_internal s_test_environment
 #define query_path_bytes_size_internal s_test_write
 #define out_capacity_internal s_test_registry
-#define err_msg_name_internal s_test_registry_set
+#define err_msg_registry_internal s_test_registry_set
 #define registry_announce announce_given
 #define toolchains_json s_test_find
 #define toolchains_json_nodes_more s_test_manifest
@@ -229,7 +229,7 @@ static void *temporary_given(embed_word size, const CellOwner *owner)
 #undef query_name_value_internal
 #undef query_path_bytes_size_internal
 #undef out_capacity_internal
-#undef err_msg_name_internal
+#undef err_msg_registry_internal
 #undef registry_announce
 #undef toolchains_json
 #undef toolchains_json_nodes_more

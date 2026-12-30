@@ -9,9 +9,12 @@
 #include "base/pool/pool.h"
 #include "base/rings/rings.h"
 #include "base/system_calls/command_line_base.h"
+#include "program/command_line/spawn_lines.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "program/machine/net.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "../servers/lsp.h"
@@ -866,7 +869,7 @@ Dap *dap_connect(const DapEndsProgramCfg *args)
         mmgr_line_put(args->err_msg, command_line_message("dap-start.no-more-debug-adapters"));
         return EMBED_NULL;
     }
-    if (!EMBED_CALL(err_msg_internal.socket_connected_within, ErrMsgCtx, .sock_out = &dap->socket, .host = args->host,
+    if (!EMBED_CALL(err_msg_connected_internal.socket_connected_within, ErrMsgCtx, .sock_out = &dap->socket, .host = args->host,
                     .port = args->port, .milliseconds = DAP_CONNECTING, .err_msg = args->err_msg))
     {
         dap->reserved = 0;
@@ -1212,7 +1215,7 @@ static int within_request_complete(void)
         (void)g_platform_guard->movable_buf_read(
             &(CarcerMovableCfg){.cell = request, .offset = DAP_BYTES_AT, .dst = bytes, .bytes = (embed_word)size});
     }
-    const int json = (bytes != EMBED_NULL) && EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = bytes,
+    const int json = (bytes != EMBED_NULL) && EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = bytes,
                                                          .size = size, .out = &checked);
     g_platform_guard->buf_release(bytes, g_debug_owner);
     if (!json)

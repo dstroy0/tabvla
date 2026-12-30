@@ -16,6 +16,7 @@
 #include "includes/develop/code/symbols.h"
 #include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "ui/cli/src/editor/document_internal.h"
 #include "ui/cli/src/editor/highlight.h"
 #include "ui/cli/src/editor/pages.h"

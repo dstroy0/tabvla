@@ -29,6 +29,7 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "program/command_line/commands.h"
 #include "../editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "text/typed.h"
 #include "../editor/files.h"
 #include "embed_atomic.h"

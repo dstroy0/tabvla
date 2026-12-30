@@ -22,8 +22,10 @@
 #include "../../../../includes/develop/toolchains/toolchains.h"
 #include "program/machine/overseer.h"
 #include "program/machine/settings.h"
+#include "program/machine/settings_written.h"
 #include "../plugins/plugins_calls.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/keyed.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
@@ -3966,7 +3968,7 @@ void servers_checkers_named(void)
     EMBED_CALL(settings_root.layers, SettingsRootCfg, .reader = &read->reader, .tree = &read->none, .root = "",
                .layers = &read->layers);
     // the setting over the reader's own, else their own settings.json's, else under it
-    const char *const over = EMBED_CALL(settings_key.layer, SettingsKeyCfg, .layers_read = &read->layers,
+    const char *const over = EMBED_CALL(settings_layered.layer, SettingsKeyCfg, .layers_read = &read->layers,
                                         .key = CLI_SERVERS_CHECKERS_KEY, .over = 1);
     if (over != EMBED_NULL)
     {
@@ -3977,7 +3979,7 @@ void servers_checkers_named(void)
         servers_checkers_own_put(read);
     }
     const char *const under = ((over == EMBED_NULL) && (read->count == 0u))
-                                  ? EMBED_CALL(settings_key.layer, SettingsKeyCfg, .layers_read = &read->layers,
+                                  ? EMBED_CALL(settings_layered.layer, SettingsKeyCfg, .layers_read = &read->layers,
                                                .key = CLI_SERVERS_CHECKERS_KEY, .over = 0)
                                   : EMBED_NULL;
     if (under != EMBED_NULL)

@@ -12,6 +12,7 @@
 #include "codecs/ed25519/x25519.h"
 #include "text/digest.h"
 #include "text/messages/messages.h"
+#include "platform/platform_streams.h"
 #include "ui/cli/src/remote/remote_ssh.h"
 #include "ui/cli/src/text/base64.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"

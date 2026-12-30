@@ -3,6 +3,7 @@
 // toolchains_own.c: tabvla's own folder, and whether it is on the PATH. Also a folder added to the reader's own PATH
 // and taken off it again. Last, a line of the reader's shell profiles, put in and taken out
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "toolchains_internal.h"
@@ -265,7 +266,7 @@ EMBED_INLINE int registry_path_folder_cut_with(const ToolchainsOwnCtx *args, Reg
         from = place + 1ULL;
     }
     (void)mmgr_line_finish(&next);
-    if (cut && !EMBED_CALL(err_msg_name_internal.registry_set_user_value, ErrMsgNameCtx, .name = "Path",
+    if (cut && !EMBED_CALL(err_msg_registry_internal.registry_set_user_value, ErrMsgNameCtx, .name = "Path",
                            .value = cell->next, .err_msg = args->err_msg))
     {
         return 0;
@@ -322,7 +323,7 @@ EMBED_INLINE int add_folder_with(const ToolchainsOwnCtx *args, AddFolderCell *ce
     if (EMBED_CALL(toolchains_folder.join, ToolchainsFolderCfg, .path_read = cell->now, .folder_read = folder,
                    .out_capacity = cell->next, .size = EMBED_SIZEOF(cell->next)))
     {
-        if (!EMBED_CALL(err_msg_name_internal.registry_set_user_value, ErrMsgNameCtx, .name = "Path",
+        if (!EMBED_CALL(err_msg_registry_internal.registry_set_user_value, ErrMsgNameCtx, .name = "Path",
                         .value = cell->next, .err_msg = err_msg))
         {
             return 0;

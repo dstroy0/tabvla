@@ -13,6 +13,7 @@
 // takes the keys. A right press away closes that menu.
 #include "base/error_frame/error_note.h"
 #include "base/system_calls/query_internal.h"
+#include "platform/platform_services.h"
 #include "../../../../../includes/develop/editor/view.h"
 #include "../../../../../includes/develop/runner/job_runs.h"
 #include "../../../../../includes/develop/servers/servers.h"

@@ -6,6 +6,7 @@
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "validate_internal.h"
+#include "text/json_tree/json_text.h"
 
 typedef struct
 {

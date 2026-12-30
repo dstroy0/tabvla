@@ -13,6 +13,7 @@
 #include "base/pool/pool.h"
 #include "cargo_tests.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 
 #include "text/text.h"
 

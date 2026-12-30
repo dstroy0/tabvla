@@ -9,6 +9,7 @@
 #include "base/job_ring/job_ring.h"
 #include "text/digest.h"
 #include "jupyter_internal.h"
+#include "text/json_tree/json_text.h"
 
 // the mark between a message's routing frames and its own. Then the frames of its own: the signature, the header, the
 // parent's header, the metadata and the content
@@ -388,7 +389,7 @@ int jupyter_kernel_message_write(const JupyterOutCtx *args)
     const int whole = parented &&
                       EMBED_CALL(json_tree_size.utf8_valid, JsonTreeSizeCfg, .bytes = (const char *)parts[4].bytes,
                                  .size = parts[4].size) &&
-                      EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = (const char *)parts[4].bytes,
+                      EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = (const char *)parts[4].bytes,
                                  .size = parts[4].size, .out = args->out);
     mmgr_line_ch(args->out, '}');
     if (!whole || !mmgr_line_ok(args->out))

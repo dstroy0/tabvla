@@ -5,6 +5,7 @@
 // requires the whole password over a connection with no encryption, the call seals it by the server's RSA key
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "program/machine/net.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
@@ -434,7 +435,7 @@ CliMysql *cli_mysql_connect(const CliMysqlHostCfg *args)
     mysql->cancel.id = 0u;
     // the wait is at max what a socket's wait counts, in milliseconds
     const unsigned int within = (args->wait > 0xffffffffULL) ? 0xffffffffu : (unsigned int)args->wait;
-    int connected = EMBED_CALL(err_msg_internal.socket_connected_within, ErrMsgCtx, .sock_out = &mysql->socket,
+    int connected = EMBED_CALL(err_msg_connected_internal.socket_connected_within, ErrMsgCtx, .sock_out = &mysql->socket,
                                .host = args->host, .port = port, .milliseconds = within, .err_msg = &err_msg);
     if (!connected)
     {

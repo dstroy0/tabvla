@@ -11,6 +11,7 @@
 // cell it passes through, and every connection closed is released to the cellblock. The cases on a SQLite database are
 // ignored on a machine with no Python
 #include "text/messages/messages.h"
+#include "platform/platform_services.h"
 #include "ui/cli/src/databases/db.h"
 #include "ui/cli/src/databases/db_internal.h"
 #include "ui/cli/src/databases/db_pane.h"

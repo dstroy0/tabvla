@@ -6,6 +6,7 @@
 #include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base.h"
 #include "text/messages/messages.h"
+#include "platform/platform_streams.h"
 #include "ui/cli/src/remote/remote_internal.h"
 #include "ui/cli/src/remote/remote_mode.h"
 #include "ui/cli/src/remote/remote_programs.h"

@@ -10,6 +10,7 @@
 #include "text/text.h"
 #include "db_internal.h"
 #include "sql.h"
+#include "text/json_tree/json_text.h"
 
 typedef struct
 {
@@ -151,7 +152,7 @@ void cli_db_history(const CliDbOutCountCfg *args)
         start = EMBED_CALL(text_at_size_classes.back_any, TextAtSizeClassesCfg, .text = (const char *)bytes,
                            .at = start, .set = "\n");
         VerbaLinea none = {EMBED_NULL, 0ULL, 0ULL};
-        if ((end > start) && EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg,
+        if ((end > start) && EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg,
                                         .text = (const char *)bytes + start, .size = end - start, .out = &none))
         {
             mmgr_line_put(args->out, (written > 0u) ? "," : "");

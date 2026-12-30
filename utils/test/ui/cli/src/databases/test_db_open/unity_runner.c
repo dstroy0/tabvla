@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "text/messages/messages.h"
+#include "platform/platform_services.h"
 #include "ui/cli/src/databases/db.h"
 #include "ui/cli/src/databases/db_internal.h"
 #include "ui/cli/src/databases/db_pane.h"
@@ -189,40 +190,40 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/databases/test_db_open/test_db_open.c");
-  run_test(test_the_keychain_stores_a_password_and_forgets_it, "test_the_keychain_stores_a_password_and_forgets_it", 189);
-  run_test(test_a_sqlite_database_opens_with_its_version, "test_a_sqlite_database_opens_with_its_version", 213);
-  run_test(test_an_insert_reports_what_it_did, "test_an_insert_reports_what_it_did", 219);
-  run_test(test_a_querys_first_page_comes_the_remainder_waiting, "test_a_querys_first_page_comes_the_remainder_waiting", 225);
-  run_test(test_a_numbers_column_is_numeric, "test_a_numbers_column_is_numeric", 238);
-  run_test(test_each_value_is_written_as_the_window_shows_it, "test_each_value_is_written_as_the_window_shows_it", 251);
-  run_test(test_a_later_page_is_read_from_the_run, "test_a_later_page_is_read_from_the_run", 262);
-  run_test(test_a_delete_of_every_row_prompts_first_with_its_count_and_does_nothing, "test_a_delete_of_every_row_prompts_first_with_its_count_and_does_nothing", 285);
-  run_test(test_a_transaction_is_open_until_it_is_rolled_back, "test_a_transaction_is_open_until_it_is_rolled_back", 303);
-  run_test(test_a_failure_reports_error, "test_a_failure_reports_error", 317);
-  run_test(test_the_schema_is_main, "test_the_schema_is_main", 324);
-  run_test(test_the_schema_lists_its_objects, "test_the_schema_lists_its_objects", 334);
-  run_test(test_a_table_lists_its_columns_and_indexes, "test_a_table_lists_its_columns_and_indexes", 346);
-  run_test(test_each_column_has_its_type_and_default, "test_each_column_has_its_type_and_default", 367);
-  run_test(test_a_csv_export_writes_every_row_with_its_head, "test_a_csv_export_writes_every_row_with_its_head", 378);
-  run_test(test_a_json_export_writes_each_row_an_object_of_its_columns, "test_a_json_export_writes_each_row_an_object_of_its_columns", 403);
-  run_test(test_each_statement_is_recorded_in_the_history, "test_each_statement_is_recorded_in_the_history", 420);
-  run_test(test_a_statement_that_shapes_the_schema_names_its_object, "test_a_statement_that_shapes_the_schema_names_its_object", 430);
-  run_test(test_a_slow_statement_is_stopped_at_once_and_the_connection_answers_after, "test_a_slow_statement_is_stopped_at_once_and_the_connection_answers_after", 440);
-  run_test(test_a_refused_postgres_connection_stores_no_password_in_a_cell, "test_a_refused_postgres_connection_stores_no_password_in_a_cell", 476);
-  run_test(test_a_refused_mysql_connection_stores_no_password_in_a_cell, "test_a_refused_mysql_connection_stores_no_password_in_a_cell", 481);
-  run_test(test_every_connection_closed_is_released, "test_every_connection_closed_is_released", 486);
-  run_test(test_postgres_reads_the_sessions_zone, "test_postgres_reads_the_sessions_zone", 643);
-  run_test(test_postgres_reads_the_schemas, "test_postgres_reads_the_schemas", 651);
-  run_test(test_postgres_reads_a_schemas_tables, "test_postgres_reads_a_schemas_tables", 657);
-  run_test(test_postgres_reads_a_tables_columns, "test_postgres_reads_a_tables_columns", 664);
-  run_test(test_an_update_of_every_row_prompts_with_its_count, "test_an_update_of_every_row_prompts_with_its_count", 672);
-  run_test(test_a_connection_that_matters_prompts_before_a_write, "test_a_connection_that_matters_prompts_before_a_write", 682);
-  run_test(test_a_connection_that_matters_does_not_prompt_before_a_read, "test_a_connection_that_matters_does_not_prompt_before_a_read", 692);
-  run_test(test_a_read_only_connections_server_refuses_a_write, "test_a_read_only_connections_server_refuses_a_write", 703);
-  run_test(test_mysql_reads_the_sessions_zone, "test_mysql_reads_the_sessions_zone", 710);
-  run_test(test_mysql_reads_the_databases, "test_mysql_reads_the_databases", 719);
-  run_test(test_mysql_reads_a_tables_columns_and_indexes, "test_mysql_reads_a_tables_columns_and_indexes", 726);
-  run_test(test_a_password_past_its_room_opens_nothing_and_says_why, "test_a_password_past_its_room_opens_nothing_and_says_why", 813);
+  run_test(test_the_keychain_stores_a_password_and_forgets_it, "test_the_keychain_stores_a_password_and_forgets_it", 190);
+  run_test(test_a_sqlite_database_opens_with_its_version, "test_a_sqlite_database_opens_with_its_version", 214);
+  run_test(test_an_insert_reports_what_it_did, "test_an_insert_reports_what_it_did", 220);
+  run_test(test_a_querys_first_page_comes_the_remainder_waiting, "test_a_querys_first_page_comes_the_remainder_waiting", 226);
+  run_test(test_a_numbers_column_is_numeric, "test_a_numbers_column_is_numeric", 239);
+  run_test(test_each_value_is_written_as_the_window_shows_it, "test_each_value_is_written_as_the_window_shows_it", 252);
+  run_test(test_a_later_page_is_read_from_the_run, "test_a_later_page_is_read_from_the_run", 263);
+  run_test(test_a_delete_of_every_row_prompts_first_with_its_count_and_does_nothing, "test_a_delete_of_every_row_prompts_first_with_its_count_and_does_nothing", 286);
+  run_test(test_a_transaction_is_open_until_it_is_rolled_back, "test_a_transaction_is_open_until_it_is_rolled_back", 304);
+  run_test(test_a_failure_reports_error, "test_a_failure_reports_error", 318);
+  run_test(test_the_schema_is_main, "test_the_schema_is_main", 325);
+  run_test(test_the_schema_lists_its_objects, "test_the_schema_lists_its_objects", 335);
+  run_test(test_a_table_lists_its_columns_and_indexes, "test_a_table_lists_its_columns_and_indexes", 347);
+  run_test(test_each_column_has_its_type_and_default, "test_each_column_has_its_type_and_default", 368);
+  run_test(test_a_csv_export_writes_every_row_with_its_head, "test_a_csv_export_writes_every_row_with_its_head", 379);
+  run_test(test_a_json_export_writes_each_row_an_object_of_its_columns, "test_a_json_export_writes_each_row_an_object_of_its_columns", 404);
+  run_test(test_each_statement_is_recorded_in_the_history, "test_each_statement_is_recorded_in_the_history", 421);
+  run_test(test_a_statement_that_shapes_the_schema_names_its_object, "test_a_statement_that_shapes_the_schema_names_its_object", 431);
+  run_test(test_a_slow_statement_is_stopped_at_once_and_the_connection_answers_after, "test_a_slow_statement_is_stopped_at_once_and_the_connection_answers_after", 441);
+  run_test(test_a_refused_postgres_connection_stores_no_password_in_a_cell, "test_a_refused_postgres_connection_stores_no_password_in_a_cell", 477);
+  run_test(test_a_refused_mysql_connection_stores_no_password_in_a_cell, "test_a_refused_mysql_connection_stores_no_password_in_a_cell", 482);
+  run_test(test_every_connection_closed_is_released, "test_every_connection_closed_is_released", 487);
+  run_test(test_postgres_reads_the_sessions_zone, "test_postgres_reads_the_sessions_zone", 644);
+  run_test(test_postgres_reads_the_schemas, "test_postgres_reads_the_schemas", 652);
+  run_test(test_postgres_reads_a_schemas_tables, "test_postgres_reads_a_schemas_tables", 658);
+  run_test(test_postgres_reads_a_tables_columns, "test_postgres_reads_a_tables_columns", 665);
+  run_test(test_an_update_of_every_row_prompts_with_its_count, "test_an_update_of_every_row_prompts_with_its_count", 673);
+  run_test(test_a_connection_that_matters_prompts_before_a_write, "test_a_connection_that_matters_prompts_before_a_write", 683);
+  run_test(test_a_connection_that_matters_does_not_prompt_before_a_read, "test_a_connection_that_matters_does_not_prompt_before_a_read", 693);
+  run_test(test_a_read_only_connections_server_refuses_a_write, "test_a_read_only_connections_server_refuses_a_write", 704);
+  run_test(test_mysql_reads_the_sessions_zone, "test_mysql_reads_the_sessions_zone", 711);
+  run_test(test_mysql_reads_the_databases, "test_mysql_reads_the_databases", 720);
+  run_test(test_mysql_reads_a_tables_columns_and_indexes, "test_mysql_reads_a_tables_columns_and_indexes", 727);
+  run_test(test_a_password_past_its_room_opens_nothing_and_says_why, "test_a_password_past_its_room_opens_nothing_and_says_why", 814);
 
   return UNITY_END();
 }

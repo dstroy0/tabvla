@@ -11,6 +11,7 @@
 
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "text/json_tree/json_text.h"
 
 // the max characters of a string that the call matches a pattern against, and the max bytes of a pattern. Also the
 // bytes that the call writes a value in before it cuts it short

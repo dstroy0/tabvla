@@ -8,6 +8,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "../../cli/src/command_line/command_line_entry.h"
 #include "../../cli/src/editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "text/messages/messages.h"
 #include "../../cli/src/code/diff_view.h"
 #include "../../cli/src/code/review_comments.h"

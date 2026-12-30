@@ -2,8 +2,8 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
-#include "ui/cli/src/tests/testing.h"
 #include "text/text.h"
+#include "ui/cli/src/tests/testing.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -96,9 +96,9 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 #endif
   UnityBegin("utils/test/ui/cli/src/tests/test_testing_found/test_testing_found.c");
   run_test(test_tests_are_found_as_pytest_and_unittest_find_them, "test_tests_are_found_as_pytest_and_unittest_find_them", 86);
-  run_test(test_a_found_test_reports_the_line_of_its_name, "test_a_found_test_reports_the_line_of_its_name", 95);
-  run_test(test_a_trees_tests_are_found_and_its_environment_is_skipped, "test_a_trees_tests_are_found_and_its_environment_is_skipped", 102);
-  run_test(test_only_the_folders_a_trees_rules_name_are_searched, "test_only_the_folders_a_trees_rules_name_are_searched", 110);
+  run_test(test_a_found_test_reports_the_line_of_its_name, "test_a_found_test_reports_the_line_of_its_name", 96);
+  run_test(test_a_trees_tests_are_found_and_its_environment_is_skipped, "test_a_trees_tests_are_found_and_its_environment_is_skipped", 104);
+  run_test(test_only_the_folders_a_trees_rules_name_are_searched, "test_only_the_folders_a_trees_rules_name_are_searched", 113);
 
   return UNITY_END();
 }

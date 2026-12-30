@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "base/system_calls/system_calls.h"
 #include "includes/develop/editor/view.h"
 #include "ui/cli/src/command_line/command_line_entry.h"
@@ -115,13 +116,13 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/command_line/test_history_commands/test_history_commands.c");
-  run_test(test_a_commit_compares_with_the_file_or_a_second_commit, "test_a_commit_compares_with_the_file_or_a_second_commit", 232);
-  run_test(test_a_file_of_a_commit_opens_from_a_file_of_its_own, "test_a_file_of_a_commit_opens_from_a_file_of_its_own", 281);
-  run_test(test_a_save_compares_by_its_stamp, "test_a_save_compares_by_its_stamp", 302);
-  run_test(test_a_save_of_a_long_file_opens_in_a_file_of_its_own, "test_a_save_of_a_long_file_opens_in_a_file_of_its_own", 314);
-  run_test(test_a_save_goes_over_the_view_as_one_step, "test_a_save_goes_over_the_view_as_one_step", 370);
-  run_test(test_the_saves_of_the_file_go_in_a_menu, "test_the_saves_of_the_file_go_in_a_menu", 396);
-  run_test(test_the_clipboard_compares_with_the_file, "test_the_clipboard_compares_with_the_file", 424);
+  run_test(test_a_commit_compares_with_the_file_or_a_second_commit, "test_a_commit_compares_with_the_file_or_a_second_commit", 233);
+  run_test(test_a_file_of_a_commit_opens_from_a_file_of_its_own, "test_a_file_of_a_commit_opens_from_a_file_of_its_own", 282);
+  run_test(test_a_save_compares_by_its_stamp, "test_a_save_compares_by_its_stamp", 303);
+  run_test(test_a_save_of_a_long_file_opens_in_a_file_of_its_own, "test_a_save_of_a_long_file_opens_in_a_file_of_its_own", 315);
+  run_test(test_a_save_goes_over_the_view_as_one_step, "test_a_save_goes_over_the_view_as_one_step", 371);
+  run_test(test_the_saves_of_the_file_go_in_a_menu, "test_the_saves_of_the_file_go_in_a_menu", 397);
+  run_test(test_the_clipboard_compares_with_the_file, "test_the_clipboard_compares_with_the_file", 425);
 
   return UNITY_END();
 }

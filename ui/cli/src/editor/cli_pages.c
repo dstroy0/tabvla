@@ -19,6 +19,7 @@
 #include "pages_starts.h"
 
 #include "embed_dispatch_layout.h"
+#include "text/document/document_lines.h"
 
 typedef struct CliPagesLinesCtx CliPagesLinesCtx;
 typedef struct CliPagesLinesErrMsgCtx CliPagesLinesErrMsgCtx;

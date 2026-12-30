@@ -3,9 +3,9 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "base/pool/pool.h"
-#include "ui/cli/src/editor/document_calls.h"
 #include "includes/develop/editor/view.h"
 #include "program/command_line/commands.h"
+#include "ui/cli/src/editor/document_calls.h"
 #include "text/typed.h"
 #include "ui/cli/src/code/git.h"
 #include "ui/cli/src/editor/files.h"
@@ -196,10 +196,10 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_parts_past_their_max_open_no_more, "test_parts_past_their_max_open_no_more", 599);
   run_test(test_a_branch_that_follows_a_remote_counts_its_commits_and_pushes_and_pulls, "test_a_branch_that_follows_a_remote_counts_its_commits_and_pushes_and_pulls", 638);
   run_test(test_a_part_closed_before_another_moves_the_other_up, "test_a_part_closed_before_another_moves_the_other_up", 666);
-  run_test(test_a_part_whose_file_goes_from_the_tree_closes_and_the_commit_takes_the_file_out, "test_a_part_whose_file_goes_from_the_tree_closes_and_the_commit_takes_the_file_out", 696);
-  run_test(test_a_head_with_no_cell_opens_nothing_and_all_taken_with_no_list_does_nothing, "test_a_head_with_no_cell_opens_nothing_and_all_taken_with_no_list_does_nothing", 716);
-  run_test(test_an_act_goes_on_while_the_window_does_and_no_second_one_begins, "test_an_act_goes_on_while_the_window_does_and_no_second_one_begins", 726);
-  run_test(test_a_roll_back_names_each_file_that_it_rolled, "test_a_roll_back_names_each_file_that_it_rolled", 761);
+  run_test(test_a_part_whose_file_goes_from_the_tree_closes_and_the_commit_takes_the_file_out, "test_a_part_whose_file_goes_from_the_tree_closes_and_the_commit_takes_the_file_out", 697);
+  run_test(test_a_head_with_no_cell_opens_nothing_and_all_taken_with_no_list_does_nothing, "test_a_head_with_no_cell_opens_nothing_and_all_taken_with_no_list_does_nothing", 717);
+  run_test(test_an_act_goes_on_while_the_window_does_and_no_second_one_begins, "test_an_act_goes_on_while_the_window_does_and_no_second_one_begins", 727);
+  run_test(test_a_roll_back_names_each_file_that_it_rolled, "test_a_roll_back_names_each_file_that_it_rolled", 762);
 
   return UNITY_END();
 }

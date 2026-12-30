@@ -13,6 +13,7 @@
 #include "window/frame.h"
 #include "window/panel.h"
 #include "../../cli/src/editor/change_shown.h"
+#include "text/document/document_lines.h"
 
 // The peek as last positioned: its box, empty for none, and each control's square, revert first
 typedef struct

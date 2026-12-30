@@ -9,6 +9,7 @@
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 #include "ui/cli/src/scripts/scripts_calls.c"
+#include "platform/platform_services.h"
 
 void setUp(void)
 {
@@ -499,7 +500,7 @@ void test_a_request_goes_out_with_its_headers_and_its_answer_comes_back_whole(vo
     unsigned int port = 0u;
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    TEST_ASSERT_TRUE(EMBED_CALL(err_msg_port_internal.socket_listening, ErrMsgPortCtx, .err_msg = &err_msg,
+    TEST_ASSERT_TRUE(EMBED_CALL(err_msg_listening_internal.socket_listening, ErrMsgPortCtx, .err_msg = &err_msg,
                                 .port_pointer = &port, .listener = &s_served.listener));
     static Thread s_thread = {served_once, EMBED_NULL};
     TEST_ASSERT_TRUE(EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &s_thread));

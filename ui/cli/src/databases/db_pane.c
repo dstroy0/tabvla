@@ -14,6 +14,7 @@
 #include "db_pane.h"
 #include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "text/typed.h"

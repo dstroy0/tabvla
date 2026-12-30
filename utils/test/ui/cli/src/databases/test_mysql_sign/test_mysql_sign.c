@@ -9,6 +9,7 @@
 // key are the case's too
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "program/machine/net.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
@@ -120,8 +121,8 @@ static const CliMysqlFailureNsTable s_test_wire = {
     .packet = packet_given, .send = send_given, .failure_get = failure_get_given};
 static const CliMysqlSizeNs s_test_seal = {.rsa_seal = rsa_seal_given};
 static const NetAddressNs s_test_reach = {.reach = reach_given};
-static const ErrMsgNs s_test_socket = {.socket_close = socket_close_given,
-                                       .socket_connected_within = connected_within_given};
+static const ErrMsgNs s_test_socket = {.socket_close = socket_close_given};
+static const ErrMsgConnectedNs s_test_connected = {.socket_connected_within = connected_within_given};
 static const SockNs s_test_wait = {.socket_wait = socket_wait_given};
 
 // the source compiled here, with the case's server, seal, reach and socket
@@ -129,12 +130,14 @@ static const SockNs s_test_wait = {.socket_wait = socket_wait_given};
 #define cli_mysql_size_internal s_test_seal
 #define net_address s_test_reach
 #define err_msg_internal s_test_socket
+#define err_msg_connected_internal s_test_connected
 #define sock_internal s_test_wait
 #include "ui/cli/src/databases/mysql_sign.c"
 #undef cli_mysql_failure_internal
 #undef cli_mysql_size_internal
 #undef net_address
 #undef err_msg_internal
+#undef err_msg_connected_internal
 #undef sock_internal
 
 // ---- the fixture ----

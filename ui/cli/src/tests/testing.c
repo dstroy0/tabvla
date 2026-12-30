@@ -6,6 +6,7 @@
 #include "testing.h"
 #include "base/pool/pool.h"
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "text/text.h"
 
 void cli_test_write(const CliTestingCfg *args)

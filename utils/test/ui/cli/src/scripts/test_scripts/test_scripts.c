@@ -31,6 +31,7 @@
 #include "text/json_tree/json_tree.h"
 #include "ui/cli/src/scripts/scripts.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
+#include "platform/platform_services.h"
 
 // The plugin's code: a count that it keeps, and a growth past its memory. A read of a file that reads lists, and a
 // read of a file that it does not list. A write of a file that writes lists. The tree's files in order, and the path

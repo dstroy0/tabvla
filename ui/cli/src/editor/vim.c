@@ -15,6 +15,7 @@
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
+#include "text/document/document_lines.h"
 
 typedef struct CliVimCtx CliVimCtx;
 

@@ -5,6 +5,7 @@
 #include "sessions.h"
 #include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/install/install.h"
 #include "../command_line/command_line_entry.h"
 #include "program/machine/overseer.h"
@@ -1171,7 +1172,7 @@ static int cli_sessions_served_run(const CliSessionsCfg *args)
             Socket probe;
             char why[ERR_MSG_MAX_LEN];
             VerbaLinea probe_err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-            if (EMBED_CALL(err_msg_internal.socket_connected_within, ErrMsgCtx, .sock_out = &probe, .host = "127.0.0.1",
+            if (EMBED_CALL(err_msg_connected_internal.socket_connected_within, ErrMsgCtx, .sock_out = &probe, .host = "127.0.0.1",
                            .port = port, .milliseconds = 200u, .err_msg = &probe_err_msg))
             {
                 const int answered = sessions_tree_answered(&probe, name);

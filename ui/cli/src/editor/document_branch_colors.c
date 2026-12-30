@@ -14,6 +14,7 @@
 #include "document_internal.h"
 #include "highlight.h"
 #include "pages.h"
+#include "text/document/document_lines.h"
 
 #define CLI_DOC_BATCH 64u
 

@@ -4,6 +4,7 @@
 // from_utf8_lossy reads it, or as base64 where it is not text. The call cuts it where it is longer than the room that
 // the writer has
 #include "text/json_tree/json_tree.h"
+#include "text/json_tree/json_text.h"
 #include "../text/base64.h"
 #include "requests_internal.h"
 

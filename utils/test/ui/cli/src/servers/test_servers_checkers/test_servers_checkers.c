@@ -10,6 +10,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "includes/develop/servers/servers_internal.h"
 #include "program/machine/settings.h"
+#include "program/machine/settings_written.h"
 #include "ui/cli/src/plugins/plugins_calls.h"
 #include "ui/cli/src/toolchains/checkers.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
@@ -192,7 +193,7 @@ static const ServersPathKeyNs s_test_key_get = {.key_get = key_get_given};
 static const ServersRunNs s_test_run = {.later = later_given};
 static const SettingsPathNs s_test_reader = {.reader = reader_given};
 static const SettingsRootNs s_test_layers = {.layers = layers_given};
-static const SettingsKeyNs s_test_layer = {.layer = layer_given};
+static const SettingsLayerNs s_test_layer = {.layer = layer_given};
 
 // A stand-in of a function of the source has the name of that function. The macro gives the function of the
 // source another name, and the table of the source then takes the stand-in
@@ -206,7 +207,7 @@ static void(servers_findings_store)(const ServersSizeCtx *args);
 #define servers_run_internal s_test_run
 #define settings_path_table s_test_reader
 #define settings_root s_test_layers
-#define settings_key s_test_layer
+#define settings_layered s_test_layer
 #define g_platform_guard s_test_guard
 #define servers_findings_store(args_) servers_findings_store_source(args_)
 #include "ui/cli/src/servers/servers_changed.c"
@@ -227,7 +228,7 @@ static void(servers_findings_store)(const ServersSizeCtx *args);
 #undef servers_run_internal
 #undef settings_path_table
 #undef settings_root
-#undef settings_key
+#undef settings_layered
 #undef g_platform_guard
 
 static void servers_findings_store(const ServersSizeCtx *args)

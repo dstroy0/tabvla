@@ -15,9 +15,11 @@
 // compare change. A send runs on a worker of its own. The worker passes the answers that it read to the view's thread
 // through one word and a wake, and the step takes them in.
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "../../../../includes/develop/editor/view.h"
 #include "../command_line/command_line_entry.h"
 #include "../editor/document_calls.h"
+#include "text/document/document_lines.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"

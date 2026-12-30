@@ -29,6 +29,7 @@
 #include "base/system_calls/query_internal.h"
 #include "includes/develop/toolchains/toolchains.h"
 #include "platform/platform.h"
+#include "platform/platform_streams.h"
 #include "ui/cli/src/plugins/plugins_calls.h"
 #include "text/messages/messages.h"
 #include "ui/cli/src/remote/remote_internal.h"

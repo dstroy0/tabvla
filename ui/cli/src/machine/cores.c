@@ -4,6 +4,7 @@
 // may take
 #include "cores.h"
 #include "program/machine/settings.h"
+#include "program/machine/settings_written.h"
 #include "program/machine/state.h"
 #include "text/text.h"
 
@@ -82,7 +83,7 @@ unsigned int cli_cores_on_reserve(void)
     // the setting over the reader's own, else their own settings.json's, else under it
     char own[PATH_MAX_LEN];
     const char *set =
-        EMBED_CALL(settings_key.layer, SettingsKeyCfg, .layers_read = &read->layers, .key = CLI_CORES_KEY, .over = 1);
+        EMBED_CALL(settings_layered.layer, SettingsKeyCfg, .layers_read = &read->layers, .key = CLI_CORES_KEY, .over = 1);
     if ((set == EMBED_NULL) && (read->reader.files != 0u))
     {
         const Json *const json = &read->reader.json;
@@ -98,7 +99,7 @@ unsigned int cli_cores_on_reserve(void)
         }
     }
     set = (set != EMBED_NULL) ? set
-                              : EMBED_CALL(settings_key.layer, SettingsKeyCfg, .layers_read = &read->layers,
+                              : EMBED_CALL(settings_layered.layer, SettingsKeyCfg, .layers_read = &read->layers,
                                            .key = CLI_CORES_KEY, .over = 0);
     unsigned int reserved = CLI_CORES_RESERVED_MIN;
     if ((set == EMBED_NULL) || !EMBED_CALL(cli_count, CoresCtx, .text = set, .value = &reserved))

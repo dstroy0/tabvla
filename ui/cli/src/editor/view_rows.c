@@ -30,6 +30,7 @@
 #include "view_types.h"
 #include "view_units.h"
 #include "vim.h"
+#include "text/document/document_lines.h"
 
 EMBED_INLINE void view_frame_stored_read(const ViewCtx *args);
 static void view_frame_stored_job(void *context);

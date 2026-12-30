@@ -7,6 +7,7 @@
 
 #include "base/pool/pool.h"
 #include "text/messages/messages.h"
+#include "text/document/document_lines.h"
 
 // A reader of one pass. It holds the line it looks for and whether it looks for a line, and the place it looks for.
 // Then the change found and its place, how many changes passed, the last change passed, and the run of lines marked

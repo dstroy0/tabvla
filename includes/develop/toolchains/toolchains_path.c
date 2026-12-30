@@ -6,6 +6,7 @@
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "platform/platform_services.h"
 #include "text/text.h"
 #include "toolchains_internal.h"
 

@@ -11,6 +11,7 @@
 #include "text/text.h"
 #include "../tests/test_runs.h"
 #include "db_internal.h"
+#include "text/json_tree/json_text.h"
 
 // the shim of SQLite, a program of Python. It reads one request a line and answers one a line, in JSON. A thread of
 // its own takes an interrupt to the statement that runs
@@ -206,7 +207,7 @@ EMBED_INLINE int lite_query(const DbLiteCtx *args)
     }
     unsigned long long start = 0ULL;
     unsigned long long length = 0ULL;
-    if (!EMBED_CALL(json_tree_text.json_compact, JsonTreeTextCfg, .text = args->lite->line, .size = args->lite->size,
+    if (!EMBED_CALL(json_tree_compact.json_compact, JsonTreeTextCfg, .text = args->lite->line, .size = args->lite->size,
                     .out = &(VerbaLinea){EMBED_NULL, 0ULL, 0ULL}))
     {
         EMBED_CALL(cli_db_wire.db_failure_set, CliDbWireCfg, .failure = failure,

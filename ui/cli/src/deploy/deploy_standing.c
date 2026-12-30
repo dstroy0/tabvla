@@ -9,6 +9,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "deploy_internal.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/json_tree/json_text.h"
 
 // The lines of a text: the text, and where each line starts and its length
 typedef struct

@@ -6,6 +6,7 @@
 #include "remote_mode.h"
 #include "base/system_calls/command_line_base.h"
 #include "text/messages/messages.h"
+#include "platform/platform_streams.h"
 #include "../comms/link.h"
 #include "remote_programs.h"
 #include "remote_symbols.h"

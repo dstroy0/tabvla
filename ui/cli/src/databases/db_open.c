@@ -9,6 +9,7 @@
 // the connection opens, and its release gives it back as it closes. A stop goes inside a pass of the connection's
 // turnstiles. A link's stop goes to 0 and the passes drain before the link closes. Thus no stop reaches a closed link
 #include "base/system_calls/command_line_base.h"
+#include "platform/platform_services.h"
 #include "text/messages/messages.h"
 #include "db_internal.h"
 
