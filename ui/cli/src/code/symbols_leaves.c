@@ -8,6 +8,7 @@
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
+#include "../editor/highlight_internal.h"
 #include "symbols_internal.h"
 #include "symbols_stored.h"
 
@@ -301,8 +302,9 @@ void cli_symbols_leaves_line(const CliLeavesEachCfg *args)
         mmgr_buf_zero(read->names->known, EMBED_SIZEOF(read->names->known));
     }
     // the line is in the copy at or past its first byte
-    const unsigned long long start = (unsigned long long)(line - read->first);
+    const unsigned long long start = read->base + (unsigned long long)(line - read->first);
     const unsigned long long size = cellul.len(&(CatenaFinitaCfg){.src = line, .cap = POOL_BYTES});
+    read->cut |= size > CLI_HIGHLIGHT_CHARACTERS;
     unsigned long long byte = 0ULL;
     unsigned int at = 0u;
     for (unsigned int run = 0u; !read->refused && (run < args->leaves->runs); run += 1u)

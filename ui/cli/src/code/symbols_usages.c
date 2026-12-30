@@ -20,6 +20,7 @@
 #include "symbols_find.h"
 #include "symbols_hints.h"
 #include "symbols_internal.h"
+#include "symbols_parts.h"
 #include "symbols_tree.h"
 
 // One top-level region of a branch's leaves: the first leaf of the statement that its opening bracket closes over, and
@@ -67,6 +68,7 @@ EMBED_INLINE void usages_regions_read(const SymbolsUsagesCtx *args)
     platform_text_reset(&args->usages_out->regions);
     args->usages_out->region_count = 0u;
     args->usages_out->read = read;
+    args->usages_out->part = read->part;
     unsigned int depth = 0u;
     unsigned int statement = 0u;
     unsigned int open = 0u;
@@ -168,7 +170,7 @@ void symbols_usages_note(const CliEffectNotedCfg *args)
     const CliLeafRead *read = args->read;
     unsigned int leaf = args->leaf;
     CliUsages *const usages = (CliUsages *)args->context;
-    if (usages->read != read)
+    if ((usages->read != read) || (usages->part != read->part))
     {
         EMBED_CALL(usages_regions_read, SymbolsUsagesCtx, .usages_out = usages, .read = read);
     }
@@ -199,8 +201,9 @@ void symbols_usages_note(const CliEffectNotedCfg *args)
         read->leaf[leaf].line,
         units,
         units + width,
-        (region != JSON_NONE) ? EMBED_CALL(usages_region_at, SymbolsUsagesCtx, .usages = usages, .at = region)->head
-                              : JSON_NONE,
+        (region != JSON_NONE)
+            ? (read->passed + EMBED_CALL(usages_region_at, SymbolsUsagesCtx, .usages = usages, .at = region)->head)
+            : JSON_NONE,
         platform_text_size(&usages->texts),
         end - start,
         (args->path != EMBED_NULL) ? (unsigned int)platform_text_size(&usages->paths) : JSON_NONE,
@@ -276,66 +279,94 @@ int symbols_usages_first_dispatch(const SymbolsUsagesCtx *args)
     return 0;
 }
 
-// the name that the leaf at `line`, `col` names in `size` bytes of `text`, read in the language of the file at `path`.
-// It goes into `name`, sized for NAME_MAX_LEN. The call returns its length, 0 where the place names no name.
-// `leaved_out` takes whether the call could read the leaves of the text
-unsigned long long symbols_usages_name_at(const SymbolsUsagesCtx *args)
+// the name that the leaf at `line`, `col` of `read` names, into `name`, sized for NAME_MAX_LEN. The call returns its
+// length, 0 where the place names no name
+static unsigned long long usages_name_in(const CliLeafRead *read, unsigned int line, unsigned int col, char *name)
 {
-    const char *path = args->path;
-    const char *text = args->text;
-    unsigned long long size = args->size;
-    unsigned int line = args->line;
-    unsigned int col = args->col;
-    CliLeafRead read;
-    const int leaved = EMBED_CALL(cli_symbols_path_internal.leaves_save, CliSymbolsPathCtx, .path = path,
-                                  .state = "root", .text = text, .size = size, .read = &read);
-    *args->leaved_out = leaved;
+    const char *const text = read->text;
     unsigned long long length = 0ULL;
     unsigned int leaf = 0u;
-    while (leaved && (leaf < read.count) && (read.leaf[leaf].line < line))
+    while ((leaf < read->count) && (read->leaf[leaf].line < line))
     {
         leaf += 1u;
     }
-    if (leaved && (leaf < read.count) && (read.leaf[leaf].line == line))
+    if ((leaf < read->count) && (read->leaf[leaf].line == line))
     {
-        const unsigned long long start = read.leaf[leaf].from;
-        unsigned long long end = start;
-        end = EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text, .at = end, .size = size,
-                         .set = "\n");
+        const unsigned long long start = read->leaf[leaf].from;
+        const unsigned long long end = EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text,
+                                                  .at = start, .size = read->size, .set = "\n");
         unsigned long long byte = 0ULL;
         unsigned int units = 0u;
         const unsigned long long at =
             start + EMBED_CALL(cli_symbols_size_internal.byte_at, CliSymbolsSizeCtx, .line = text + start,
                                .size = end - start, .col = col, .byte = &byte, .at = &units);
         // the leaf the place is in, else the one it ends where that one is a name
-        while ((leaf < read.count) && (read.leaf[leaf].line == line) && (read.leaf[leaf].to <= at))
+        while ((leaf < read->count) && (read->leaf[leaf].line == line) && (read->leaf[leaf].to <= at))
         {
             leaf += 1u;
         }
         const unsigned long long names = CLI_LEAF_NAME;
         const unsigned long long words = CLI_LEAF_COMMENT | CLI_LEAF_STRING;
-        const int in = (leaf < read.count) && (read.leaf[leaf].line == line) && (read.leaf[leaf].from <= at) &&
-                       ((read.leaf[leaf].is & names) != 0u) && ((read.leaf[leaf].is & words) == 0u);
-        const int after = !in && (leaf > 0u) && (read.leaf[leaf - 1u].line == line) &&
-                          (read.leaf[leaf - 1u].to == at) && ((read.leaf[leaf - 1u].is & names) != 0u) &&
-                          ((read.leaf[leaf - 1u].is & words) == 0u);
+        const int in = (leaf < read->count) && (read->leaf[leaf].line == line) && (read->leaf[leaf].from <= at) &&
+                       ((read->leaf[leaf].is & names) != 0u) && ((read->leaf[leaf].is & words) == 0u);
+        const int after = !in && (leaf > 0u) && (read->leaf[leaf - 1u].line == line) &&
+                          (read->leaf[leaf - 1u].to == at) && ((read->leaf[leaf - 1u].is & names) != 0u) &&
+                          ((read->leaf[leaf - 1u].is & words) == 0u);
         leaf -= after ? 1u : 0u;
         const int named = in || after;
         const char *const word_text = named
                                           ? EMBED_CALL(cli_symbols_read_leaf_internal.leaf_text, CliSymbolsReadLeafCtx,
-                                                       .read_read = &read, .leaf = leaf, .length_pointer = &length)
+                                                       .read_read = read, .leaf = leaf, .length_pointer = &length)
                                           : "";
         length = (length < NAME_MAX_LEN) ? length : 0ULL;
         // a name below NAME_MAX_LEN bytes
-        memor.cpy(&(MemoriaCfg){.dst = args->name, .src = word_text, .bytes = (embed_word)length});
+        memor.cpy(&(MemoriaCfg){.dst = name, .src = word_text, .bytes = (embed_word)length});
     }
-    args->name[length] = '\0';
-    if (leaved)
+    name[length] = '\0';
+    return length;
+}
+
+// The name at a place in a text that comes in parts, as usages_name_in gives it. The parts after its line stay unread
+static unsigned long long usages_name_in_parts(const SymbolsUsagesCtx *args)
+{
+    CliLeafParts *const parts = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(CliLeafParts), g_code_owner);
+    if (parts == EMBED_NULL)
     {
-        g_platform_guard->buf_release(read.leaf, g_leaves_owner);
-        read.leaf = EMBED_NULL;
-        read.count = 0u;
-        read.capacity = 0u;
+        return 0ULL;
     }
+    unsigned long long length = 0ULL;
+    int reached = 0;
+    if (cli_leaf_parts_begin(parts, args->path, args->full, args->text, args->size))
+    {
+        while (!reached && cli_leaf_parts_next(parts))
+        {
+            reached = parts->read.leaf[parts->read.count - 1u].line >= args->line;
+            length = reached ? usages_name_in(&parts->read, args->line, args->col, args->name) : 0ULL;
+        }
+    }
+    *args->leaved_out = !parts->refused;
+    cli_leaf_parts_end(parts);
+    g_platform_guard->buf_release(parts, g_code_owner);
+    return length;
+}
+
+unsigned long long symbols_usages_name_at(const SymbolsUsagesCtx *args)
+{
+    args->name[0] = '\0';
+    *args->leaved_out = 0;
+    if (cli_leaf_parts_wanted(args->full, args->size))
+    {
+        return usages_name_in_parts(args);
+    }
+    CliLeafRead read;
+    *args->leaved_out = (args->text != EMBED_NULL) &&
+                        EMBED_CALL(cli_symbols_path_internal.leaves_save, CliSymbolsPathCtx, .path = args->path,
+                                   .state = "root", .text = args->text, .size = args->size, .read = &read);
+    if (!*args->leaved_out)
+    {
+        return 0ULL;
+    }
+    const unsigned long long length = usages_name_in(&read, args->line, args->col, args->name);
+    g_platform_guard->buf_release(read.leaf, g_leaves_owner);
     return length;
 }

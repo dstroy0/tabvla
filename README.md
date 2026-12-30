@@ -30,9 +30,11 @@ runs behind the window, and the branch keeps the declarations and the leaves of 
 - **A long file does not delay the others.** A worker walks each file past 1 MiB by itself, and the names in it join
   the tree when it ends. The branch keeps the declarations of such a file, 2097152 of them and 32 MiB of names at most.
   It does not keep the leaves yet.
-- **A search names what it could not read.** A walk takes at max 524,288 leaves of a file, about 2 MB of C. References
-  names a longer file that has the name, and Rename then writes nothing. The first look for the name reads each file
-  in windows of 1 MiB.
+- **A search reads a long file a part at a time.** A part ends between two statements at the top of the file, and thus a
+  function and its locals stay together. References and Rename read a file of any size that way, from the disk or from
+  an open text with its edits. They color a long file again for that, because its branch does not keep the leaves yet.
+- **A search names what it could not read.** That is a file with the name and a function of more than 524,288 leaves, or
+  a line of more than 524,288 characters. References names the file, and Rename then writes nothing.
 - **An edit of a long file joins its branch at once.** The walk marks a line about every 64 KiB, with the state of the
   grammar there. An edit moves the marks and the names after it by its count of lines. The worker then colors from the
   mark before the edit to the first mark with the state that it had.

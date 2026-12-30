@@ -6,6 +6,8 @@
 #include "includes/develop/code/symbols.h"
 #include "includes/develop/editor/view.h"
 #include "ui/cli/src/code/references.h"
+#include "ui/cli/src/editor/pages.h"
+#include "ui/cli/src/editor/pages_follow.h"
 
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
@@ -19,6 +21,9 @@ extern void test_the_table_stays_until_a_search_ends_and_the_last_search_alone_s
 extern void test_a_place_on_no_name_gives_no_references(void);
 extern void test_a_rename_writes_the_name_in_every_files_view(void);
 extern void test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing(void);
+extern void test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file(void);
+extern void test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name(void);
+extern void test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit(void);
 extern void test_a_rename_to_no_name_is_refused(void);
 
 
@@ -107,6 +112,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name");
+      UNITY_PRINT_EOL();
+      UnityPrint("  test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_rename_to_no_name_is_refused");
       UNITY_PRINT_EOL();
       return 0;
@@ -115,16 +126,19 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("utils/test/ui/cli/src/code/test_cli_references/test_cli_references.c");
-  run_test(test_the_references_of_a_name_are_listed_by_file, "test_the_references_of_a_name_are_listed_by_file", 111);
-  run_test(test_a_reference_row_names_its_place_and_marks_the_name, "test_a_reference_row_names_its_place_and_marks_the_name", 131);
-  run_test(test_the_callers_of_a_function_are_listed_by_file_with_each_callers_line, "test_the_callers_of_a_function_are_listed_by_file_with_each_callers_line", 146);
-  run_test(test_the_lines_around_a_place_are_read_for_its_preview, "test_the_lines_around_a_place_are_read_for_its_preview", 171);
-  run_test(test_a_file_row_pressed_closes_and_opens_its_references, "test_a_file_row_pressed_closes_and_opens_its_references", 187);
-  run_test(test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows, "test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows", 204);
-  run_test(test_a_place_on_no_name_gives_no_references, "test_a_place_on_no_name_gives_no_references", 236);
-  run_test(test_a_rename_writes_the_name_in_every_files_view, "test_a_rename_writes_the_name_in_every_files_view", 248);
-  run_test(test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing, "test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing", 313);
-  run_test(test_a_rename_to_no_name_is_refused, "test_a_rename_to_no_name_is_refused", 358);
+  run_test(test_the_references_of_a_name_are_listed_by_file, "test_the_references_of_a_name_are_listed_by_file", 113);
+  run_test(test_a_reference_row_names_its_place_and_marks_the_name, "test_a_reference_row_names_its_place_and_marks_the_name", 133);
+  run_test(test_the_callers_of_a_function_are_listed_by_file_with_each_callers_line, "test_the_callers_of_a_function_are_listed_by_file_with_each_callers_line", 148);
+  run_test(test_the_lines_around_a_place_are_read_for_its_preview, "test_the_lines_around_a_place_are_read_for_its_preview", 173);
+  run_test(test_a_file_row_pressed_closes_and_opens_its_references, "test_a_file_row_pressed_closes_and_opens_its_references", 189);
+  run_test(test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows, "test_the_table_stays_until_a_search_ends_and_the_last_search_alone_shows", 206);
+  run_test(test_a_place_on_no_name_gives_no_references, "test_a_place_on_no_name_gives_no_references", 238);
+  run_test(test_a_rename_writes_the_name_in_every_files_view, "test_a_rename_writes_the_name_in_every_files_view", 250);
+  run_test(test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing, "test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_nothing", 315);
+  run_test(test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file, "test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file", 360);
+  run_test(test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name, "test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name", 459);
+  run_test(test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit, "test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit", 479);
+  run_test(test_a_rename_to_no_name_is_refused, "test_a_rename_to_no_name_is_refused", 525);
 
   return UNITY_END();
 }

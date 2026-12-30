@@ -14,6 +14,8 @@
 #include "includes/develop/code/symbols.h"
 #include "includes/develop/editor/view.h"
 #include "ui/cli/src/code/references.h"
+#include "ui/cli/src/editor/pages.h"
+#include "ui/cli/src/editor/pages_follow.h"
 #include "utils/test/src/ui/cli/unit/support/cli_unity.h"
 
 static const char s_shape_text[] = "#ifndef SHAPE_H\n#define SHAPE_H\nint area(int side);\n#define SIDES 4\n#endif\n";
@@ -351,6 +353,171 @@ void test_a_file_that_the_search_cannot_read_is_named_and_a_rename_then_writes_n
     (void)mmgr_line_finish(&s_err_msg);
     TEST_ASSERT_EQUAL_STRING("tabvla cannot read src/long.c whole", s_why);
     // the other cases read the tree of three files
+    tree_forgotten();
+    s_begun = 0;
+}
+
+void test_a_use_past_the_end_of_what_the_colorer_reads_of_a_line_names_its_file(void)
+{
+    views_closed();
+    s_begun = 0;
+    tree_begun();
+    static char s_far[700000u];
+    VerbaLinea line = {s_far, EMBED_SIZEOF(s_far), 0ULL};
+    mmgr_line_put(&line, "#include \"shape.h\"\nint near(void) { return area(4); }\nint far(void) { return /*");
+    while (line.at < 600000ULL)
+    {
+        mmgr_line_put(&line, " a long comment");
+    }
+    mmgr_line_put(&line, "*/ area(5); }\n");
+    (void)mmgr_line_finish(&line);
+    cli_unity_file(s_tree, "src/far.c", s_far);
+    tree_forgotten();
+    EMBED_CALL(symbols_context.tree_list, SymbolsContextCfg, .root = s_tree);
+    EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = s_tree);
+    TEST_ASSERT_FALSE(tree_unwalked_within(20000ULL));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, area_found(), s_why);
+    unsigned long long length = 0ULL;
+    char copied[ERR_MSG_MAX_LEN];
+    const char *const report =
+        cli_references_report(&(CliReferencesLengthCfg){.length_out = &length, .text_out = copied});
+    // the use before that end comes with the others
+    CLI_TEST_ASSERT_TEXT("5 references to area in 4 files. src/far.c has the name too, and tabvla cannot read that "
+                         "file whole",
+                         report, length);
+    tree_forgotten();
+    s_begun = 0;
+}
+
+// a file past 1 MiB: a use of `area` on its first lines, one in its middle and one on its last lines. A function
+// before the last use has a local of that name. The bytes of the file go to `s_wide`, and their count is the result
+#define WIDE_MAX (4u << 20u)
+static char s_wide[WIDE_MAX];
+static unsigned long long wide_file_written(void)
+{
+    VerbaLinea line = {s_wide, EMBED_SIZEOF(s_wide), 0ULL};
+    mmgr_line_put(&line, "#include \"shape.h\"\nint early(void)\n{\n    return area(1);\n}\n");
+    int middle = 0;
+    for (unsigned int at = 0u; line.at < (3ULL << 20u); at += 1u)
+    {
+        mmgr_line_put(&line, "int fill_");
+        mmgr_line_decimal(&line, at, 1u);
+        const int here = !middle && (line.at > (3ULL << 19u));
+        mmgr_line_put(&line, here ? "(int one)\n{\n    return one + area(2);\n}\n"
+                                  : "(int one)\n{\n    /* a comment on area */\n    return one + 1;\n}\n");
+        middle |= here;
+    }
+    mmgr_line_put(&line, "int shadow(int area)\n{\n    return area + 1;\n}\n");
+    mmgr_line_put(&line, "int late(void)\n{\n    return area(3);\n}\n");
+    (void)mmgr_line_finish(&line);
+    cli_unity_file(s_tree, "src/wide.c", s_wide);
+    return line.at;
+}
+
+// how many times `text` is in the `size` bytes of `bytes`
+static unsigned int times_in(const char *bytes, unsigned long long size, const char *text)
+{
+    const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = 64u});
+    unsigned int times = 0u;
+    for (unsigned long long at = 0ULL; (at + length) <= size; at += 1ULL)
+    {
+        times +=
+            (memor.cmp(&(MemoriaCfg){.src = bytes + at, .other = text, .bytes = (embed_word)length}) == 0) ? 1u : 0u;
+    }
+    return times;
+}
+
+// the name `area` renamed to `extent` from its call in use.c, and how many places it wrote
+static int extent_written(unsigned int *files)
+{
+    s_err_msg.at = 0ULL;
+    const int wrote = cli_references_rename(&(CliReferencesPlaceCfg){.path = "src/use.c",
+                                                                     .line = 3u,
+                                                                     .col = 12u,
+                                                                     .name = "extent",
+                                                                     .root = s_tree,
+                                                                     .rows = 20u,
+                                                                     .columns = 80u,
+                                                                     .files_out = files,
+                                                                     .err_msg = &s_err_msg});
+    (void)mmgr_line_finish(&s_err_msg);
+    return wrote;
+}
+
+static void wide_tree_begun(void)
+{
+    views_closed();
+    s_begun = 0;
+    tree_begun();
+    (void)wide_file_written();
+    tree_forgotten();
+    EMBED_CALL(symbols_context.tree_list, SymbolsContextCfg, .root = s_tree);
+    EMBED_CALL(symbols_root.tree_walk, SymbolsRootCfg, .root = s_tree);
+    TEST_ASSERT_FALSE(tree_unwalked_within(20000ULL));
+}
+
+void test_a_rename_writes_each_use_in_a_long_file_and_no_local_of_the_name(void)
+{
+    wide_tree_begun();
+    unsigned int files = 0u;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(7, extent_written(&files), s_why);
+    TEST_ASSERT_EQUAL_UINT(4u, files);
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src/wide.c", .joined = full);
+    unsigned long long size = 0ULL;
+    TEST_ASSERT_TRUE(platform_file_read_at(full, 0ULL, (unsigned char *)s_wide, EMBED_SIZEOF(s_wide), &size));
+    TEST_ASSERT_EQUAL_UINT(3u, times_in(s_wide, size, "extent"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return extent(1);"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return one + extent(2);"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return extent(3);"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "int shadow(int area)\n{\n    return area + 1;"));
+    views_closed();
+    tree_forgotten();
+    s_begun = 0;
+}
+
+void test_a_rename_writes_the_right_places_of_a_long_file_open_with_an_edit(void)
+{
+    wide_tree_begun();
+    s_err_msg.at = 0ULL;
+    const int opened = view_file_open(s_tree, "src/wide.c", 20u, 80u, EMBED_NULL, &s_err_msg);
+    TEST_ASSERT_TRUE(opened >= 0);
+    char key[NAME_MAX_LEN];
+    TEST_ASSERT_TRUE(editor_view_key(&(ViewAtCfg){.at = (unsigned int)opened, .key_out = key}));
+    unsigned long long lines = 0ULL;
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_pages_whole, CliPagesCfg, .key = key, .lines = &lines));
+    // two lines that the file on the disk does not have, and the second one uses the name
+    const ViewInput edit = {.type = VIEW_REPLACE,
+                            .text = "int new_one(void) {\n    return area(9); }\n",
+                            .length = 42ULL,
+                            .from = {1ULL, 0ULL},
+                            .to = {1ULL, 0ULL}};
+    TEST_ASSERT_TRUE(
+        EMBED_CALL(view_input_table.input, ViewInputCfg, .key = key, .input = &edit, .err_msg = &s_err_msg));
+    unsigned int files = 0u;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(8, extent_written(&files), s_why);
+    TEST_ASSERT_EQUAL_UINT(4u, files);
+    char full[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_tree, .relative = "src/wide.c", .joined = full);
+    // the open text comes a run of lines at a time
+    unsigned long long size = 0ULL;
+    CliPagesFollowRead read = {.from = 0ULL, .to = 0xffffffffULL};
+    while (!read.ended)
+    {
+        read.text = s_wide + size;
+        read.capacity = WIDE_MAX - size;
+        read.enough = read.capacity;
+        TEST_ASSERT_TRUE(cli_pages_open_read(full, &read));
+        TEST_ASSERT_TRUE(read.ended || (read.lines != 0ULL));
+        size += read.size;
+        read.from += read.lines;
+    }
+    TEST_ASSERT_EQUAL_UINT(4u, times_in(s_wide, size, "extent"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return extent(9);"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return extent(1);"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return one + extent(2);"));
+    TEST_ASSERT_EQUAL_UINT(1u, times_in(s_wide, size, "return extent(3);"));
+    views_closed();
     tree_forgotten();
     s_begun = 0;
 }

@@ -176,6 +176,12 @@ typedef struct
 // lines read. Also whether the cells refused a leaf, and where each declaration that a leaf names goes when the code
 // saves it, EMBED_NULL for nowhere. Also whether the leaves' first cell is on the lane that the thread is on. That is
 // for a read that the code gives back before it rewinds the lane. Last, the names of its grammar while the read goes on
+//
+// For a text that comes in parts (symbols_parts.h), `base` is the byte of the text where the lines of the colorer
+// start. `part` counts the parts before this one, and `passed` their leaves.
+//
+// `cut` is 1 after a line longer than the colorer reads. The rest of that line is one leaf, and it gives none of its
+// names
 typedef struct
 {
     const char *text;
@@ -190,6 +196,10 @@ typedef struct
     int temporary;
     unsigned long long size;
     CliLeafNames *names;
+    unsigned long long base;
+    unsigned int part;
+    unsigned int passed;
+    int cut;
 } CliLeafRead;
 
 // the leaves of `size` bytes of `text` in the language of the file at `path`, the first line in `state`, saved in

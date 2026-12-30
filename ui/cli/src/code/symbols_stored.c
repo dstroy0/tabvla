@@ -8,6 +8,7 @@
 // does. A source has under a hundred. The table of them grows and never changes an entry. Thus a class means the same
 // in each branch
 #include "symbols_stored.h"
+#include "../editor/highlight_internal.h"
 #include "../plugins/plugins_generation.h"
 #include "base/pool/pool.h"
 #include "embed_atomic.h"
@@ -215,6 +216,21 @@ static void cli_leaves_unpacked(const unsigned char *packed, unsigned int bytes,
     read->lines += ((read->size != 0ULL) && (read->text[read->size - 1ULL] != 0x0a)) ? 1u : 0u;
 }
 
+// whether a line of the text is longer than the colorer reads. A text that is no longer has no such line
+static int cli_leaves_cut(const char *text, unsigned long long size)
+{
+    unsigned long long at = 0ULL;
+    int cut = 0;
+    while (!cut && ((size - at) > CLI_HIGHLIGHT_CHARACTERS))
+    {
+        const char *const end = cellul.chr(&(CatenaFinitaCfg){.src = text + at, .cap = size - at, .byte = '\n'});
+        const unsigned long long next = (end != EMBED_NULL) ? (unsigned long long)(end - text) : size;
+        cut = (next - at) > CLI_HIGHLIGHT_CHARACTERS;
+        at = (end != EMBED_NULL) ? (next + 1ULL) : size;
+    }
+    return cut;
+}
+
 int cli_leaves_stored(const CliLeavesStoredCtx *args)
 {
     CliTreeLeaves kept = {.path = args->path, .size = args->size};
@@ -234,6 +250,7 @@ int cli_leaves_stored(const CliLeavesStoredCtx *args)
     {
         *args->read = (CliLeafRead){.text = args->text, .leaf = leaf, .capacity = kept.count + 1u, .size = args->size};
         cli_leaves_unpacked(kept.packed, kept.bytes, args->read);
+        args->read->cut = cli_leaves_cut(args->text, args->size);
     }
     else
     {

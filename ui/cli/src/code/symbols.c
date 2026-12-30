@@ -9,6 +9,7 @@
 #include "../../../../includes/develop/code/symbols.h"
 #include "../builds/compile_db.h"
 #include "../editor/files.h"
+#include "../editor/pages_follow.h"
 #include "../plugins/plugins_generation.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/job_ring/job_ring.h"
@@ -18,6 +19,7 @@
 #include "base/system_calls/command_line_base.h"
 #include "symbols_internal.h"
 #include "symbols_long.h"
+#include "symbols_parts.h"
 #include "symbols_tree.h"
 #include "text/edits.h"
 #include "text/json_tree/json_tree.h"
@@ -2349,24 +2351,29 @@ EMBED_INLINE int usages_walk(const SymbolsUsagesCtx *args)
     return !refused;
 }
 
-// the text of the tree's file at `path`, `open_text`'s, else the disk's mapped, its size into `size`, `*mapped` 1 where
-// it is the disk's: EMBED_NULL where neither has it
+// the text of the tree's file at `path`, `open_text`'s, else the disk's, its size into `size`. EMBED_NULL where neither
+// has it. A long file of the disk gives no text and 1 into `parted`, because its walk reads it a part at a time
 EMBED_INLINE char *usages_text(const SymbolsUsagesCtx *args)
 {
     const char *path = args->path;
     unsigned long long *size = args->size_pointer;
-    int *mapped = args->mapped;
     char *const supplied =
         (args->open_text != EMBED_NULL)
             ? EMBED_CALL(args->open_text, OpenTextCfg, .context = args->open_text_context, .path = path, .size = size)
             : EMBED_NULL;
-    *mapped = supplied == EMBED_NULL;
+    *args->parted = 0;
     if (supplied != EMBED_NULL)
     {
         return supplied;
     }
     char full[PATH_MAX_LEN];
     cli_tree_full(path, full);
+    *size = 0ULL;
+    *args->parted = cli_leaf_parts_wanted(full, 0ULL);
+    if (*args->parted)
+    {
+        return EMBED_NULL;
+    }
     // the call maps the text for a read, and never writes it
     return (char *)EMBED_CALL(path_internal.file_alloc, CommandLinePathCtx, .path = full, .size_pointer = size,
                               .owner = g_code_owner);
@@ -2442,12 +2449,12 @@ typedef struct
     unsigned int scale;
 } UsagesSearch;
 
-// the text of the tree's file at `path` for the search, its size into `size`. The caller gives the cell back
-static char *usages_search_text(const UsagesSearch *search, const char *path, unsigned long long *size)
+// the text of the tree's file at `path` for the search, its size into `size`, as usages_text gives it. The caller gives
+// the cell back
+static char *usages_search_text(const UsagesSearch *search, const char *path, unsigned long long *size, int *parted)
 {
-    int mapped = 0;
     return EMBED_CALL(usages_text, SymbolsUsagesCtx, .path = path, .open_text = search->args->open_text,
-                      .open_text_context = search->args->open_text_context, .size_pointer = size, .mapped = &mapped);
+                      .open_text_context = search->args->open_text_context, .size_pointer = size, .parted = parted);
 }
 
 // The files that this lane takes read for the name. A file whose bytes hold it nowhere has no leaf of it, and no lane
@@ -2475,7 +2482,9 @@ static void usages_search_finds(UsagesSearch *search)
         }
         char full[PATH_MAX_LEN];
         cli_tree_full(path, full);
-        search->has[at] = symbols_find_name_in_file(full, args->usages_out->name, args->usages_out->length);
+        // the edits of an open text can have the name, and its walk tells
+        search->has[at] =
+            cli_pages_opened(full) || symbols_find_name_in_file(full, args->usages_out->name, args->usages_out->length);
     }
 }
 
@@ -2506,14 +2515,16 @@ static void usages_search_walks(UsagesSearch *search, CliUsages *usages)
         VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
         unsigned long long size = 0ULL;
         const int goes = EMBED_ATOMIC_LOAD(&search->failed) == 0u;
-        char *const text = goes ? usages_search_text(search, path, &size) : EMBED_NULL;
+        int parted = 0;
+        char *const text = goes ? usages_search_text(search, path, &size, &parted) : EMBED_NULL;
+        const int walks = (text != EMBED_NULL) || parted;
         LanguageGrammar grammar;
-        const int unread = goes && (text == EMBED_NULL) &&
+        const int unread = goes && !walks &&
                            cli_symbols_grammar_read(&(CliSymbolsGrammarReadCtx){.path = path, .grammar_out = &grammar});
-        int walked = (text != EMBED_NULL) && EMBED_CALL(usages_walk, SymbolsUsagesCtx, .usages_out = usages,
-                                                        .path = path, .text = text, .size = size, .err_msg = &err_msg);
+        int walked = walks && EMBED_CALL(usages_walk, SymbolsUsagesCtx, .usages_out = usages, .path = path,
+                                         .text = text, .size = size, .err_msg = &err_msg);
         usages_search_turn(search, at);
-        if ((text != EMBED_NULL) && !walked && (EMBED_ATOMIC_LOAD(&search->failed) == 0u))
+        if (walks && !walked && (EMBED_ATOMIC_LOAD(&search->failed) == 0u))
         {
             err_msg.at = 0ULL;
             usages->refused = 0;
@@ -2524,7 +2535,7 @@ static void usages_search_walks(UsagesSearch *search, CliUsages *usages)
         {
             usages_unread_kept(args->unread, path);
         }
-        if ((text != EMBED_NULL) && (EMBED_ATOMIC_LOAD(&search->failed) == 0u))
+        if (walks && (EMBED_ATOMIC_LOAD(&search->failed) == 0u))
         {
             usages_unread_kept(args->unread, usages->unread);
             EMBED_CALL(symbols_usages_dispatch, SymbolsUsagesCtx, .usages = usages, .path = path, .region = JSON_NONE,
@@ -2681,24 +2692,17 @@ EMBED_INLINE int usages_definition_dispatch(const SymbolsUsagesCtx *args)
     if (!cellul.eq(&(CatenaFinitaCfg){.src = args->path, .other = args->defined, .cap = POOL_BYTES}))
     {
         unsigned long long size = 0ULL;
-        int mapped = 0;
+        int parted = 0;
         char *const text =
             EMBED_CALL(usages_text, SymbolsUsagesCtx, .path = args->defined, .open_text = args->open_text,
-                       .open_text_context = args->open_text_context, .size_pointer = &size, .mapped = &mapped);
-        if (text == EMBED_NULL)
+                       .open_text_context = args->open_text_context, .size_pointer = &size, .parted = &parted);
+        if ((text == EMBED_NULL) && !parted)
         {
             return 0;
         }
         const int walked = EMBED_CALL(usages_walk, SymbolsUsagesCtx, .usages_out = args->usages_out,
                                       .path = args->defined, .text = text, .size = size, .err_msg = args->err_msg);
-        if (mapped && (text != EMBED_NULL))
-        {
-            g_platform_guard->buf_release((void *)(embed_word)((const unsigned char *)text), g_code_owner);
-        }
-        else
-        {
-            g_platform_guard->buf_release(text, g_code_owner);
-        }
+        g_platform_guard->buf_release(text, g_code_owner);
         if (!walked)
         {
             return -1;
@@ -2781,16 +2785,18 @@ EMBED_INLINE int usages_read(const SymbolsUsagesCtx *args)
 static int usages_request(const SymbolsUsagesCtx *args)
 {
     unsigned long long size = 0ULL;
-    int mapped = 0;
+    int parted = 0;
     char *const text =
         EMBED_CALL(usages_text, SymbolsUsagesCtx, .path = args->path, .open_text = args->open_text,
-                   .open_text_context = args->open_text_context, .size_pointer = &size, .mapped = &mapped);
+                   .open_text_context = args->open_text_context, .size_pointer = &size, .parted = &parted);
+    char full[PATH_MAX_LEN];
+    cli_tree_full(args->path, full);
     char name[NAME_MAX_LEN];
     int leaved = 0;
     const unsigned long long length =
-        (text != EMBED_NULL)
-            ? EMBED_CALL(symbols_usages_name_at, SymbolsUsagesCtx, .path = args->path, .text = text, .size = size,
-                         .line = args->line, .col = args->col, .name = name, .leaved_out = &leaved)
+        ((text != EMBED_NULL) || parted)
+            ? EMBED_CALL(symbols_usages_name_at, SymbolsUsagesCtx, .path = args->path, .full = full, .text = text,
+                         .size = size, .line = args->line, .col = args->col, .name = name, .leaved_out = &leaved)
             : 0ULL;
     // a file whose language has a grammar, and that the call could not read
     LanguageGrammar grammar;
@@ -2837,14 +2843,7 @@ static int usages_request(const SymbolsUsagesCtx *args)
     platform_text_ended(&usages.texts);
     platform_text_ended(&usages.paths);
     platform_text_ended(&usages.regions);
-    if (mapped && (text != EMBED_NULL))
-    {
-        g_platform_guard->buf_release((void *)(embed_word)((const unsigned char *)text), g_code_owner);
-    }
-    else
-    {
-        g_platform_guard->buf_release(text, g_code_owner);
-    }
+    g_platform_guard->buf_release(text, g_code_owner);
     return read;
 }
 
@@ -3178,6 +3177,42 @@ EMBED_INLINE void cli_effect_unread_noted(const SymbolsEffectCtx *args)
     effect->unread = has ? args->path_u32 : JSON_NONE;
 }
 
+// The branch at `path`, a long text, walked as cli_effect_walk walks a branch, with one part of its leaves at a time.
+// `bytes` are the `size` bytes of its text, EMBED_NULL for that of the disk or of an open text. The walk copies what it
+// takes from a part, and thus no part stays. The conditions and the needles of the branch go on from part to part
+static void cli_effect_parts_walk(const SymbolsEffectCtx *args, const char *full)
+{
+    CliEffect *const effect = args->effect;
+    CliEffectBranch *const branch = args->branch;
+    CliLeafParts *const parts = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(CliLeafParts), g_code_owner);
+    if (parts == EMBED_NULL)
+    {
+        effect->refused = 1;
+        return;
+    }
+    // the code reads the bytes as their text
+    int more = cli_leaf_parts_begin(parts, args->path, full, (const char *)args->bytes, args->size);
+    CliEffectDeclaring declaring = {effect, branch};
+    parts->read.declared = (effect->noted != EMBED_NULL) ? cli_effect_declaring : EMBED_NULL;
+    parts->read.declared_context = &declaring;
+    while (more && !effect->refused && cli_leaf_parts_next(parts))
+    {
+        memor.cpy(&(MemoriaCfg){.dst = &branch->read, .src = &parts->read, .bytes = EMBED_SIZEOF(branch->read)});
+        EMBED_CALL(cli_effect_leaves_walk, SymbolsEffectCtx, .effect = effect, .branch = branch,
+                   .path_u32 = args->path_u32, .bytes = (const unsigned char *)parts->read.text, .upto = args->upto,
+                   .depth = args->depth);
+        more = parts->read.leaf[parts->read.count - 1u].line < args->upto;
+    }
+    if (parts->refused || parts->read.cut)
+    {
+        EMBED_CALL(cli_effect_unread_noted, SymbolsEffectCtx, .effect = effect, .path = args->path,
+                   .path_u32 = args->path_u32, .bytes = args->bytes, .size = args->size);
+    }
+    memor.set(&(MemoriaCfg){.dst = &branch->read, .val = 0, .bytes = EMBED_SIZEOF(branch->read)});
+    cli_leaf_parts_end(parts);
+    g_platform_guard->buf_release(parts, g_code_owner);
+}
+
 // the branch at `path`, walked from its first line to before line `upto`, CLI_EFFECT_INPUT for all of it. The walk
 // takes it once, with its includes `depth` deep. For a slice's walk, its bytes and leaves stay in the walk's cell until
 // the code gives the walk back. The walk also meets each declaration that its leaves name on a line of an active region
@@ -3201,6 +3236,28 @@ static void cli_effect_walk(const SymbolsEffectCtx *args)
     const int from_disk = (effect->start_text == EMBED_NULL) ||
                           !cellul.eq(&(CatenaFinitaCfg){.src = path, .other = effect->start, .cap = POOL_BYTES});
     unsigned long long size = from_disk ? 0ULL : effect->start_size;
+    // a slice's walk keeps its branches, and a sifted one reads few lines
+    const int parted = (branch != EMBED_NULL) && !effect->slicing && !effect->sifting &&
+                       (effect->reached == EMBED_NULL) && cli_leaf_parts_wanted(full, size);
+    if (parted)
+    {
+        memor.set(&(MemoriaCfg){.dst = branch, .val = 0, .bytes = EMBED_SIZEOF(*branch)});
+        branch->read_at = JSON_NONE;
+        EMBED_CALL(cli_effect_find, SymbolsEffectCtx, .effect = effect, .path = path, .branch = branch);
+        cli_effect_parts_walk(
+            &(SymbolsEffectCtx){.effect = effect,
+                                .path = path,
+                                .branch = branch,
+                                .path_u32 = path_at,
+                                .bytes = from_disk ? EMBED_NULL : (const unsigned char *)effect->start_text,
+                                .size = size,
+                                .upto = args->upto,
+                                .depth = args->depth},
+            full);
+        g_platform_guard->buf_release(branch->declared, g_code_owner);
+        g_platform_guard->buf_release(branch, g_code_owner);
+        return;
+    }
     const unsigned char *bytes;
     if (branch == EMBED_NULL)
     {
@@ -3248,7 +3305,7 @@ static void cli_effect_walk(const SymbolsEffectCtx *args)
         EMBED_CALL(cli_effect_leaves_walk, SymbolsEffectCtx, .effect = effect, .branch = branch, .path_u32 = path_at,
                    .bytes = bytes, .upto = args->upto, .depth = args->depth);
     }
-    else
+    if (!leaved || branch->read.cut)
     {
         EMBED_CALL(cli_effect_unread_noted, SymbolsEffectCtx, .effect = effect, .path = path, .path_u32 = path_at,
                    .bytes = bytes, .size = size);

@@ -15,6 +15,7 @@
 #include "../../../../includes/develop/editor/view.h"
 #include "../../../../includes/develop/servers/servers.h"
 #include "../../../../includes/develop/servers/servers_internal.h"
+#include "../editor/pages.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
@@ -727,6 +728,9 @@ EMBED_INLINE int references_file_rename(const ReferencesCtx *args)
                                                .count = 1u});
         return -1;
     }
+    // a long file that opened just now has no index of its lines yet, and an edit needs the line that it goes to
+    unsigned long long lines = 0ULL;
+    (void)EMBED_CALL(cli_pages_whole, CliPagesCfg, .key = key, .lines = &lines);
     int written = 0;
     for (unsigned int back = file.count; (written >= 0) && (back > 0u); back -= 1u)
     {

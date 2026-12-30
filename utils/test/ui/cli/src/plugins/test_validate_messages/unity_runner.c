@@ -129,8 +129,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_messages_type_names_its_barrier, "test_a_messages_type_names_its_barrier", 165);
   run_test(test_a_fault_of_the_proof_is_no_barrier, "test_a_fault_of_the_proof_is_no_barrier", 172);
   run_test(test_the_copy_raises_the_files_limits_and_queries_each_theorems_axioms, "test_the_copy_raises_the_files_limits_and_queries_each_theorems_axioms", 179);
-  run_test(test_the_copy_reports_what_it_changed, "test_the_copy_reports_what_it_changed", 196);
-  run_test(test_a_limit_of_zero_is_unchanged, "test_a_limit_of_zero_is_unchanged", 209);
+  run_test(test_the_copy_reports_what_it_changed, "test_the_copy_reports_what_it_changed", 197);
+  run_test(test_a_limit_of_zero_is_unchanged, "test_a_limit_of_zero_is_unchanged", 210);
 
   return UNITY_END();
 }
