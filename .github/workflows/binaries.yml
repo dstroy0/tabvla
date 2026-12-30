@@ -1,0 +1,109 @@
+# tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+#
+# The programs imp and tab, built on each system's own runner. A person starts the workflow by hand.
+#
+#   build    The install bundle of each target: imp, tab, the license texts and INSTALL.txt in one archive. The job
+#            installs the bundle, takes it out again and starts both programs. The archive stays with the run for 30
+#            days.
+#   release  The archives on a GitHub release. It runs only where the person gives a tag.
+
+name: binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "The tag of the release that gets the archives. Leave it empty to keep them with the run alone"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+          - target: arm64-apple-darwin
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build libssl-dev xvfb fonts-dejavu-core
+
+      # The bundle, its archive, its install and its uninstall (test/harness_package.py)
+      - name: The bundle, installed and removed
+        run: python test/harness.py package --check
+
+      # The package command makes a bundle of imp alone where the window does not build. This step fails there
+      - name: Both programs start
+        run: |
+          bundle=$(find build/package -maxdepth 1 -type d -name 'tabvla-*' | head -1)
+          suffix=""
+          [ "$RUNNER_OS" != Windows ] || suffix=.exe
+          "$bundle/imp$suffix" help > /dev/null
+          display=()
+          [ "$RUNNER_OS" != Linux ] || display=(xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96')
+          "${display[@]}" "$bundle/tab$suffix" &
+          window=$!
+          sleep 10
+          kill -0 "$window" || { echo "tab ended in its first 10 seconds"; exit 1; }
+          kill "$window"
+
+      - name: The archive, with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabvla-${{ matrix.target }}
+          path: |
+            build/package/tabvla-*.zip
+            build/package/tabvla-*.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: release
+    if: ${{ inputs.release_tag != '' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # the tag comes through the environment, and thus its text never runs as a command
+      - name: The archives, on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release view "$RELEASE_TAG" || gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes
+          gh release upload "$RELEASE_TAG" dist/* --clobber
