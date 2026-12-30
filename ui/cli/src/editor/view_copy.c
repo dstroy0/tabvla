@@ -45,8 +45,8 @@ EMBED_INLINE unsigned long long view_copied_units(const CliView *view, const Cli
 EMBED_INLINE int view_copied_read(const ViewCtx *args);
 static void view_copied_job(void *context);
 
-// The span that the cursor `one` copies: its selection, or where `lines` its whole line and its line end. The text's
-// last line has no line end
+// The span that `cursor` copies: its selection, or where `lines` its whole line and its line end. The text's last line
+// has no line end. `one` is the text where the store has it whole, and EMBED_NULL for a paged text
 EMBED_INLINE void view_copied_span(const CliView *view, const CliStoredText *one, const CliViewCursor *cursor,
                                    int lines, Position *from, Position *to)
 {
@@ -57,9 +57,10 @@ EMBED_INLINE void view_copied_span(const CliView *view, const CliStoredText *one
     {
         unsigned long long start = 0ULL;
         unsigned long long length = 0ULL;
-        const unsigned long long count = view->paged ? view_lines(&(ViewCtx){.view_read = view}) : one->lines.lines;
-        if (view->paged)
+        unsigned long long count = 0ULL;
+        if (one == EMBED_NULL)
         {
+            count = view_lines(&(ViewCtx){.view_read = view});
             // the count of the units alone is of use, and their cell goes back
             unsigned short *const units = view_units_alloc(
                 &(ViewCtx){.view_read = view, .line = cursor->cursor.line, .capacity_pointer = &length});
@@ -67,6 +68,7 @@ EMBED_INLINE void view_copied_span(const CliView *view, const CliStoredText *one
         }
         else
         {
+            count = one->lines.lines;
             view_line_place(one, cursor->cursor.line, &start, &length);
         }
         *from = (Position){cursor->cursor.line, 0ULL};
@@ -125,7 +127,7 @@ EMBED_INLINE unsigned long long view_copied_units(const CliView *view, const Cli
                                                   Position to, int put)
 {
     unsigned long long count = 0ULL;
-    if (view->paged)
+    if (one == EMBED_NULL)
     {
         (void)view_span_paged(view, (const Position[2]){from, to}, put ? &view_copied_put : &view_copied_counted,
                               &count);

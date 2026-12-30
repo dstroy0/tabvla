@@ -120,10 +120,10 @@ static void ssh_put_text(SshWriter *writer, const char *text)
 // The 32 bytes of `big` put as an mpint: its bytes past its leading zeros, and a zero first where its high bit is 1
 static void ssh_put_mpint(SshWriter *writer, const unsigned char big[32])
 {
-    const unsigned long long first = memor.run(&(MemoriaCfg){.src = big, .bytes = 32u, .val = 0u});
-    // The reply refuses a secret of zeros before any mpint of it, and each secret holds a byte past its zeros. The
-    // coverage report drops the test of `first`, which never fails
-    const int signed_high = (first < 32ULL) && ((big[first] & 0x80u) != 0u); // GCOVR_EXCL_BR_WITHOUT_HIT: 1/2
+    // The run stops at the last byte at most, and the mask holds the place in `big`. The reply refuses a secret of
+    // zeros before any mpint of it, and each secret thus holds a byte past its zeros
+    const unsigned long long first = memor.run(&(MemoriaCfg){.src = big, .bytes = 31u, .val = 0u}) & 31ULL;
+    const int signed_high = (big[first] & 0x80u) != 0u;
     ssh_put_number(writer, (32ULL - first) + (signed_high ? 1ULL : 0ULL));
     if (signed_high)
     {

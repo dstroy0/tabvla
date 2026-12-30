@@ -696,9 +696,12 @@ static int cli_runner_command_with(const RunnerCommandCfg *args, CliRunnerComman
         EMBED_CALL(cli_tools_displayed, RunnerCommandCtx, .root = args->root, .displayed = args->displayed,
                    .first = &first);
     }
-    // each setting, one to a line of the set, then the program and its words
-    EMBED_CALL(cli_set_displayed, RunnerCommandCtx, .word_text = set_text, .length = mmgr_line_ok(&set) ? set.at : 0ULL,
-               .displayed = args->displayed, .first = &first);
+    // Each setting, one to a line of the set, then the program and its words. A set with no cell has no setting
+    if (set_text != EMBED_NULL)
+    {
+        EMBED_CALL(cli_set_displayed, RunnerCommandCtx, .word_text = set_text,
+                   .length = mmgr_line_ok(&set) ? set.at : 0ULL, .displayed = args->displayed, .first = &first);
+    }
     g_platform_guard->buf_release(set_text, g_runs_owner);
     EMBED_CALL(cli_displayed_word, RunnerCommandCtx, .displayed = args->displayed, .word_text = displayed_program,
                .length = cellul.len(&(CatenaFinitaCfg){.src = displayed_program, .cap = POOL_BYTES}), .first = &first);

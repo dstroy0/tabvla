@@ -362,12 +362,18 @@ static int record_kept(const CliHistoryBackCfg *args, RecordGoing *going)
 
 // ---- a paged save ----
 
+// The next range of `reader`: 1, or 0 past the last one
+static int span_read(BackReader *reader, FilePageSpan *span)
+{
+    return (reader->at < reader->end) && reader_get(reader, span, EMBED_SIZEOF(*span));
+}
+
 // The next range of `reader`, or of the one range `whole` where `reader` is EMBED_NULL: 1, or 0 past the last one
 static int span_next(BackReader *reader, FilePageSpan *whole, FilePageSpan *span)
 {
     if (reader != EMBED_NULL)
     {
-        return (reader->at < reader->end) && reader_get(reader, span, EMBED_SIZEOF(*span));
+        return span_read(reader, span);
     }
     *span = *whole;
     whole->size = 0ULL;
@@ -381,7 +387,7 @@ static void changes_put(RecordGoing *going, BackReader *before, FilePageSpan *wh
     FilePageSpan left = {0};
     FilePageSpan right = {0};
     int lefts = span_next(before, whole, &left);
-    int rights = span_next(after, EMBED_NULL, &right);
+    int rights = span_read(after, &right);
     unsigned long long old_done = 0ULL;
     unsigned long long new_done = 0ULL;
     for (int goes_on = 1; goes_on && !going->writer.failed && !going->old.failed;)
@@ -405,7 +411,7 @@ static void changes_put(RecordGoing *going, BackReader *before, FilePageSpan *wh
                 new_at = right.to + (from - right.from);
             }
             lefts = (left_end <= right_end) ? span_next(before, whole, &left) : lefts;
-            rights = (right_end <= left_end) ? span_next(after, EMBED_NULL, &right) : rights;
+            rights = (right_end <= left_end) ? span_read(after, &right) : rights;
             if (!shared)
             {
                 continue;

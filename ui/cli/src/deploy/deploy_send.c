@@ -316,12 +316,11 @@ static int send_releases(const DeploySendCtx *args)
                                                                  .cap = size + 1u,
                                                                  .other = s_mark,
                                                                  .other_cap = EMBED_SIZEOF(s_mark)});
-    char *const mark = (mark_read != EMBED_NULL)
-                           ? (args->work->releases_listing.cell + (mark_read - args->work->releases_listing.cell))
-                           : EMBED_NULL;
-    char *after = (mark != EMBED_NULL) ? (mark + 9) : EMBED_NULL;
-    if (mark != EMBED_NULL)
+    char *after = EMBED_NULL;
+    if (mark_read != EMBED_NULL)
     {
+        char *const mark = args->work->releases_listing.cell + (mark_read - args->work->releases_listing.cell);
+        after = mark + 9;
         *mark = '\0';
     }
     unsigned int lines = 1u;

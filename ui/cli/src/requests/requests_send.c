@@ -35,7 +35,7 @@ CliRequestsWorkState *cli_requests_work_state_alloc(void)
     // a place taken on the ring. Where a request holds every place, the call waits for a release and takes again. The
     // call reads the wake before the take, and thus no release between them goes unseen
     unsigned int place = CLI_REQUESTS_WORK_STATES;
-    while (place == CLI_REQUESTS_WORK_STATES)
+    while (place >= CLI_REQUESTS_WORK_STATES)
     {
         const unsigned int wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_wake);
         embed_word stamp = 0u;
@@ -45,7 +45,7 @@ CliRequestsWorkState *cli_requests_work_state_alloc(void)
         {
             s_work_stamps[place] = stamp;
         }
-        if (place == CLI_REQUESTS_WORK_STATES)
+        else
         {
             EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_wake, .seen = wake_seen);
         }

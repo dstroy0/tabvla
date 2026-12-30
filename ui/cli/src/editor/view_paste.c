@@ -96,18 +96,17 @@ static int paste_part_put(const char *text, unsigned long long size)
         s_paste.failed = VIEW_PASTE_UNWRITTEN;
         return 0;
     }
-    ViewPasteStretch *last = (s_paste.runs != 0u) ? &s_paste.run[s_paste.runs - 1u] : EMBED_NULL;
-    if ((last == EMBED_NULL) || (at != (last->at + last->size)))
+    if ((s_paste.runs == 0u) || (at != (s_paste.run[s_paste.runs - 1u].at + s_paste.run[s_paste.runs - 1u].size)))
     {
         if (!paste_run_room())
         {
             s_paste.failed = VIEW_PASTE_NO_ROOM;
             return 0;
         }
-        last = &s_paste.run[s_paste.runs];
-        *last = (ViewPasteStretch){.at = at, .table = {.at = at}};
+        s_paste.run[s_paste.runs] = (ViewPasteStretch){.at = at, .table = {.at = at}};
         s_paste.runs += 1u;
     }
+    ViewPasteStretch *const last = &s_paste.run[s_paste.runs - 1u];
     const unsigned long long lines =
         EMBED_CALL(text_size_byte.count, TextSizeByteCfg, .text = text, .size = size, .byte = '\n');
     unsigned long long start = size;

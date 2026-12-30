@@ -393,7 +393,8 @@ EMBED_INLINE int path_resolved(const PreviewCtx *args)
 {
     char *const path = args->open_out->path;
     unsigned int used = 0u;
-    const char *const bound = s_preview.bound ? s_preview.path : "";
+    // the path is empty where no file is bound
+    const char *const bound = s_preview.path;
     const unsigned long long bound_length = cellul.len(&(CatenaFinitaCfg){.src = bound, .cap = PATH_MAX_LEN});
     // the bound's last slash, 0 where it has none. That is the place past it, less one where there is one. A path is
     // far shorter than an unsigned int counts
@@ -405,16 +406,12 @@ EMBED_INLINE int path_resolved(const PreviewCtx *args)
     for (unsigned int side = rooted ? 1u : 0u; side < 2u; side += 1u)
     {
         const char *const from = (side == 0u) ? bound : args->text;
-        unsigned int end = args->length;
-        if (side == 0u)
-        {
-            end = (folder != 0u) ? folder : 0u;
-        }
         // the address ends at its fragment mark, found a word at a time; the text is far shorter than an unsigned int
         // counts
-        end = (side == 1u) ? (unsigned int)EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = from,
-                                                      .at = 0ULL, .size = end, .set = "#")
-                           : end;
+        const unsigned int end =
+            (side == 0u) ? folder
+                         : (unsigned int)EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = from,
+                                                    .at = 0ULL, .size = args->length, .set = "#");
         unsigned int part = 0u;
         for (unsigned int at = 0u; at <= end; at += 1u)
         {
@@ -532,7 +529,11 @@ void cli_preview_begin(const CliPreviewCfg *args)
 
 unsigned int cli_preview_type(const CliPreviewCfg *args)
 {
-    const char *const path = (args->path != EMBED_NULL) ? args->path : "";
+    const char *const path = args->path;
+    if (path == EMBED_NULL)
+    {
+        return CLI_PREVIEW_NONE;
+    }
     const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = PATH_MAX_LEN});
     // the last dot of the name after the last slash, `length` where the name has none, each found a word at a time
     const unsigned long long name =

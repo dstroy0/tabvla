@@ -431,12 +431,14 @@ static void window_middle_press(const GuiWindowCtx *args)
     else if ((pressed.hit == GUI_HIT_TAB) || (pressed.hit == GUI_HIT_TAB_CLOSE))
     {
         pressed.hit = GUI_HIT_TAB_CLOSE;
-        EMBED_CALL(window_pressed, GuiWindowCtx, .window_read = args->window_read, .hit = &pressed, .on = 0);
+        EMBED_CALL(window_pressed, GuiWindowCtx, .window_read = args->window_read, .input = args->input,
+                   .hit = &pressed, .on = 0);
     }
     else if (pressed.hit == GUI_HIT_TERMINAL_TAB)
     {
         pressed.hit = GUI_HIT_TERMINAL_TAB_CLOSE;
-        EMBED_CALL(window_pressed, GuiWindowCtx, .window_read = args->window_read, .hit = &pressed, .on = 0);
+        EMBED_CALL(window_pressed, GuiWindowCtx, .window_read = args->window_read, .input = args->input,
+                   .hit = &pressed, .on = 0);
     }
 }
 
@@ -498,7 +500,8 @@ void window_press(const InputHandlerCfg *args)
     }
     if (input->button == BUTTON_MIDDLE)
     {
-        EMBED_CALL(window_middle_press, GuiWindowCtx, .window_read = window, .x = input->x, .y = input->y);
+        EMBED_CALL(window_middle_press, GuiWindowCtx, .window_read = window, .input = input, .x = input->x,
+                   .y = input->y);
         return;
     }
     if (input->button == BUTTON_RIGHT)

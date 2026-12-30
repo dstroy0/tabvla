@@ -410,8 +410,7 @@ static void found_in(const TestingFoundCtx *args)
         {
             const TestsDeclared *const function = &args->work->declared[args->work->test_function[at]];
             const unsigned int class_at = args->work->test_class[at];
-            const TestsDeclared *const class_of =
-                (class_at != TESTS_NONE) ? &args->work->declared[class_at] : EMBED_NULL;
+            const int classed = class_at != TESTS_NONE;
             char id[PATH_MAX_LEN * 2u];
             char class_name[NAME_MAX_LEN];
             char name[NAME_MAX_LEN];
@@ -420,8 +419,9 @@ static void found_in(const TestingFoundCtx *args)
             VerbaLinea name_line = {name, EMBED_SIZEOF(name), 0ULL};
             mmgr_line_put(&line, args->file);
             mmgr_line_put(&line, "::");
-            if (class_of != EMBED_NULL)
+            if (classed)
             {
+                const TestsDeclared *const class_of = &args->work->declared[class_at];
                 mmgr_line_put_n(&line, text + class_of->at, class_of->size);
                 mmgr_line_put(&line, "::");
                 mmgr_line_put_n(&class_line, text + class_of->at, class_of->size);
@@ -429,11 +429,11 @@ static void found_in(const TestingFoundCtx *args)
             mmgr_line_put_n(&line, text + function->at, function->size);
             mmgr_line_put_n(&name_line, text + function->at, function->size);
             if (!mmgr_line_finish(&line) || !mmgr_line_finish(&name_line) ||
-                ((class_of != EMBED_NULL) && !mmgr_line_finish(&class_line)))
+                (classed && !mmgr_line_finish(&class_line)))
             {
                 continue;
             }
-            CliTest test = {id, args->file, (class_of != EMBED_NULL) ? class_name : EMBED_NULL, name, function->line};
+            CliTest test = {id, args->file, classed ? class_name : EMBED_NULL, name, function->line};
             EMBED_CALL(args->each, CliTestEachCfg, .context = args->context, .test = &test);
         }
     }

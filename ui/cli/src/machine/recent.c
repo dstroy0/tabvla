@@ -67,10 +67,10 @@ EMBED_INLINE void recent_positioned(const RecentCtx *args)
         at = end + 1ULL;
     }
     // the entries positioned in a temporary cell, then written whole into a movable cell of the list's own
-    char *const cell = (bytes != 0ULL) ? g_platform_guard->temporary_buf_alloc(bytes, g_machine_owner) : EMBED_NULL;
+    char *const cell = (count != 0u) ? g_platform_guard->temporary_buf_alloc(bytes, g_machine_owner) : EMBED_NULL;
     const CarcerMovableEntry *const retained =
         (cell != EMBED_NULL) ? g_platform_guard->movable_buf_alloc(bytes, g_machine_owner) : EMBED_NULL;
-    if ((bytes != 0ULL) && (retained == EMBED_NULL))
+    if ((count != 0u) && (retained == EMBED_NULL))
     {
         g_platform_guard->buf_release(cell, g_machine_owner);
         return;

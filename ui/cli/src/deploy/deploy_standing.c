@@ -348,10 +348,13 @@ int cli_deploy_existing(const CliDeployErrMsgIndexCtx *args)
             : EMBED_NULL;
     if (!run->pool.refused)
     {
-        run->changed[args->index] = EMBED_CALL(existing_list, DeployStandingCtx, .work = args->work, .run = args->run,
-                                               .deleted = 0, .list = run->changed_list[args->index]);
-        run->deleted[args->index] = EMBED_CALL(existing_list, DeployStandingCtx, .work = args->work, .run = args->run,
-                                               .deleted = 1, .list = run->removed_list[args->index]);
+        // each list has the count that sized it
+        (void)EMBED_CALL(existing_list, DeployStandingCtx, .work = args->work, .run = args->run, .deleted = 0,
+                         .list = run->changed_list[args->index]);
+        (void)EMBED_CALL(existing_list, DeployStandingCtx, .work = args->work, .run = args->run, .deleted = 1,
+                         .list = run->removed_list[args->index]);
+        run->changed[args->index] = changed;
+        run->deleted[args->index] = deleted;
     }
     if (run->pool.refused)
     {
