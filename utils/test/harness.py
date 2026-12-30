@@ -29,12 +29,9 @@ tessera_run, which admits it on the device's daemon, and the daemon decides what
     `harness.py arith prove | match`      the Lean theory of deps/export/includes/base/arith built, and its model compared with the C
                                           bit for bit (harness_arith.py).
 
-    `harness.py exact_types prove`        the Lean theory of deps/export/includes/base/exact_types deps/base/includes/base/exact_types built (harness_exact_types.py).
-
     `harness.py cli build | test | coverage`  the CLI built, its Unity suites run, and their coverage merged (harness_cli.py).
     `harness.py cli run -- WORD...`       one command of the CLI as built (harness_cli.py).
     `harness.py seal FILE...`             the seal of a table file, written and checked (harness_seal.py).
-    `harness.py cu wrappers | build`      every .cu given a thin wrapper, and nvcc builds the wrappers (harness_cu.py).
     `harness.py container ...`            the window's systems as containers that stay up, each with its own copy of the
                                           tree. They are Linux, Ubuntu on arm64, Raspberry Pi's Debian, Windows and
                                           macOS (harness_container.py).
@@ -42,9 +39,6 @@ tessera_run, which admits it on the device's daemon, and the daemon decides what
     `harness.py docs ste`                 every technical document checked against ASD-STE100 (harness_docs.py).
     `harness.py doctor`                   what the CLI's suites need on this machine, what is not there, and how to get it
                                           (harness_doctor.py).
-    `harness.py evidence r`               the R hypotheses' CSVs written from build/corpora and each script run (harness_evidence.py).
-    `harness.py lng witness`              every target table's probes run through its tool, each witness cell written (harness_lng.py).
-    `harness.py lng prove`                the ladder cases and the matrix rows into theory/lng, and its Lean proofs built (harness_lng.py).
 
     `harness.py source ...`               the C sources read by the compiler and the linker's tools (harness_build.py).
     `harness.py package [--check]`        the install bundle: imp, tab and the license texts archived, installed and removed (harness_package.py).
@@ -115,12 +109,8 @@ import harness_arith  # noqa: E402
 import harness_build  # noqa: E402
 import harness_cli  # noqa: E402
 import harness_container  # noqa: E402
-import harness_cu  # noqa: E402
 import harness_docs  # noqa: E402
 import harness_doctor  # noqa: E402
-import harness_evidence  # noqa: E402
-import harness_exact_types  # noqa: E402
-import harness_lng  # noqa: E402
 import harness_mirror  # noqa: E402
 import harness_wsl  # noqa: E402
 import harness_package  # noqa: E402
@@ -948,7 +938,7 @@ def build_parser():
     place.add_argument("--host", action="store_true", help="run each job on the host; a suite that measures the device is left out")
     place.add_argument("--device", action="store_true", help="run each job on the device, which the machine must have")
     p.set_defaults(fn=cmd_run)
-    for module in (harness_arith, harness_build, harness_cli, harness_container, harness_cu, harness_docs, harness_doctor, harness_evidence, harness_exact_types, harness_lng, harness_mirror, harness_package, harness_push, harness_seal, harness_services, harness_sonarqube, harness_window, harness_wsl):
+    for module in (harness_arith, harness_build, harness_cli, harness_container, harness_docs, harness_doctor, harness_mirror, harness_package, harness_push, harness_seal, harness_services, harness_sonarqube, harness_window, harness_wsl):
         module.register(sub)
     return ap
 

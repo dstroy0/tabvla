@@ -52,6 +52,4 @@ utils/test/motion_read.py	    neither, so two such steps	    neither, and two su
 utils/test/motion_report.py	`ease` in grey	`ease` in gray
 utils/test/motion_report.py	A pair the reading held to each other	A pair the reading paired with each other
 utils/test/motion_report.py	to 1.15 so an overshoot	to 1.15 to let an overshoot
-utils/test/harness_cu.py	no C caller could spell	no C caller could write
-utils/test/harness_cu.py	checks, so one include path serves them all	checks, and one include path serves them all
 utils/test/src/ui/gui/comms_test.c	over the ground, so each is told	over the ground, and each is told
