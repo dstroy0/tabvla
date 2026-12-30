@@ -136,6 +136,10 @@ typedef struct
     unsigned int file;
     unsigned int at;
     unsigned int *file_out;
+    unsigned int *under_out;
+    CliTestsRow *row;
+    char *copied;
+    const char **copied_out;
 } TestsPaneCtx;
 
 // `length` bytes of `text` copied after the texts copied so far with a NUL after them: their place, or TESTS_TEXT
@@ -306,13 +310,13 @@ unsigned int cli_tests_pane_rows(const CliTestsPaneCfg *args)
     return count + ((covers != 0u) ? 1u + covers : 0u);
 }
 
-// the worst outcome among the file's tests, and its counts
+// the worst outcome among the file's tests, and its counts, into `row`
 EMBED_INLINE void tests_file_row(const TestsPaneCtx *args)
 {
     TestsFile file;
     (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
         .cell = s_tests.cell, .offset = TESTS_FILE_AT(args->file), .dst = &file, .bytes = EMBED_SIZEOF(file)});
-    CliTestsRow *const row = (CliTestsRow *)args->text;
+    CliTestsRow *const row = args->row;
     unsigned int worst = CLI_TESTS_SKIPPED + 1u;
     for (unsigned int at = file.first; at < file.first + file.count; at += 1u)
     {
@@ -325,8 +329,8 @@ EMBED_INLINE void tests_file_row(const TestsPaneCtx *args)
     row->outcome = (worst <= CLI_TESTS_SKIPPED) ? worst : CLI_TESTS_NONE;
 }
 
-// the file whose rows the row `at` is in, into `file_out`. The row's place under the file's own row goes into `at`. 1,
-// or 0 where the row is past the files
+// the file whose rows the row `at` is in, into `file_out`. The row's place under the file's own row goes into
+// `under_out`. 1, or 0 where the row is past the files
 EMBED_INLINE int tests_file_of(const TestsPaneCtx *args)
 {
     unsigned int at = args->at;
@@ -336,25 +340,25 @@ EMBED_INLINE int tests_file_of(const TestsPaneCtx *args)
         if (at < rows)
         {
             *args->file_out = file;
-            *(unsigned int *)args->text = at;
+            *args->under_out = at;
             return 1;
         }
         at -= rows;
     }
-    *(unsigned int *)args->text = at;
+    *args->under_out = at;
     return 0;
 }
 
-// the text at `at` copied into the row's text `text` of `length` bytes, cut to the row's size, with its end; the row's
-// pointer `file_out` set to it
+// The `length` bytes of the text at `at` copied into the row's text `copied`, cut to the row's size, with its end. The
+// row's pointer `copied_out` goes to it
 EMBED_INLINE void tests_row_text(const TestsPaneCtx *args)
 {
-    char *const copied = (char *)args->text;
+    char *const copied = args->copied;
     const unsigned long long length = (args->length < CLI_TESTS_ROW_TEXT) ? args->length : (CLI_TESTS_ROW_TEXT - 1ULL);
     (void)g_platform_guard->movable_buf_read(
         &(CarcerMovableCfg){.cell = s_tests.cell, .offset = args->at, .dst = copied, .bytes = length});
     copied[length] = '\0';
-    *(const char **)args->file_out = copied;
+    *args->copied_out = copied;
 }
 
 int cli_tests_pane_row(const CliTestsPaneCfg *args)
@@ -367,7 +371,7 @@ int cli_tests_pane_row(const CliTestsPaneCfg *args)
     memor.set(&(MemoriaCfg){.dst = row, .val = 0, .bytes = EMBED_SIZEOF(*row)});
     unsigned int file_index = 0u;
     unsigned int under = 0u;
-    if (EMBED_CALL(tests_file_of, TestsPaneCtx, .at = args->at, .file_out = &file_index, .text = (char *)&under))
+    if (EMBED_CALL(tests_file_of, TestsPaneCtx, .at = args->at, .file_out = &file_index, .under_out = &under))
     {
         TestsFile file;
         (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
@@ -375,7 +379,7 @@ int cli_tests_pane_row(const CliTestsPaneCfg *args)
         const unsigned long long path_length = g_platform_guard->movable_buf_measure(
             &(CarcerMovableCfg){.cell = s_tests.cell, .offset = TESTS_TEXT_AT(file.path)});
         EMBED_CALL(tests_row_text, TestsPaneCtx, .at = (unsigned int)TESTS_TEXT_AT(file.path), .length = path_length,
-                   .text = row->path_copied, .file_out = (unsigned int *)&row->path);
+                   .copied = row->path_copied, .copied_out = &row->path);
         if (under == 0u)
         {
             row->type = CLI_TESTS_ROW_FILE;
@@ -383,7 +387,7 @@ int cli_tests_pane_row(const CliTestsPaneCfg *args)
             row->name_length = cellul.len(&(CatenaFinitaCfg){.src = row->name, .cap = PATH_MAX_LEN});
             row->folder_length = file.folder_length;
             row->open = !file.closed;
-            EMBED_CALL(tests_file_row, TestsPaneCtx, .file = file_index, .text = (const char *)row);
+            EMBED_CALL(tests_file_row, TestsPaneCtx, .file = file_index, .row = row);
             return 1;
         }
         // the test rows and the message rows under them, in the order of the tests
@@ -399,8 +403,7 @@ int cli_tests_pane_row(const CliTestsPaneCfg *args)
             {
                 row->type = CLI_TESTS_ROW_TEST;
                 EMBED_CALL(tests_row_text, TestsPaneCtx, .at = (unsigned int)TESTS_TEXT_AT(test.label),
-                           .length = test.label_length, .text = row->name_copied,
-                           .file_out = (unsigned int *)&row->name);
+                           .length = test.label_length, .copied = row->name_copied, .copied_out = &row->name);
                 row->name_length = cellul.len(&(CatenaFinitaCfg){.src = row->name, .cap = CLI_TESTS_ROW_TEXT});
                 row->outcome = outcome;
                 row->milliseconds = test.milliseconds;
@@ -415,8 +418,7 @@ int cli_tests_pane_row(const CliTestsPaneCfg *args)
                 {
                     row->type = CLI_TESTS_ROW_MESSAGE;
                     EMBED_CALL(tests_row_text, TestsPaneCtx, .at = (unsigned int)TESTS_MESSAGE_AT(test.message),
-                               .length = test.message_length, .text = row->name_copied,
-                               .file_out = (unsigned int *)&row->name);
+                               .length = test.message_length, .copied = row->name_copied, .copied_out = &row->name);
                     row->name_length = cellul.len(&(CatenaFinitaCfg){.src = row->name, .cap = CLI_TESTS_ROW_TEXT});
                     row->outcome = outcome;
                     return 1;
@@ -451,7 +453,7 @@ int cli_tests_pane_row(const CliTestsPaneCfg *args)
     const unsigned long long path_length = g_platform_guard->movable_buf_measure(
         &(CarcerMovableCfg){.cell = s_tests.cell, .offset = TESTS_TEXT_AT(cover.path)});
     EMBED_CALL(tests_row_text, TestsPaneCtx, .at = (unsigned int)TESTS_TEXT_AT(cover.path), .length = path_length,
-               .text = row->path_copied, .file_out = (unsigned int *)&row->path);
+               .copied = row->path_copied, .copied_out = &row->path);
     row->name = row->path;
     row->name_length = cellul.len(&(CatenaFinitaCfg){.src = row->name, .cap = PATH_MAX_LEN});
     row->passed = cover.ran;
@@ -465,7 +467,7 @@ void cli_tests_pane_toggle(const CliTestsPaneCfg *args)
     unsigned int file_index = 0u;
     unsigned int under = 0u;
     if ((s_tests.cell != EMBED_NULL) &&
-        EMBED_CALL(tests_file_of, TestsPaneCtx, .at = args->at, .file_out = &file_index, .text = (char *)&under) &&
+        EMBED_CALL(tests_file_of, TestsPaneCtx, .at = args->at, .file_out = &file_index, .under_out = &under) &&
         (under == 0u))
     {
         TestsFile file;

@@ -158,18 +158,17 @@ void runner_lines_append(const RunnerLinesCfg *args)
 
 unsigned int runner_lines_count(const RunnerLinesIndexCfg *args)
 {
-    // the lines in flight are at max LINES_MAX, inside an unsigned int; the ring's entries take the ring's
-    // address unqualified, and a count moves nothing
+    // the lines in flight are at max LINES_MAX, inside an unsigned int; a count moves nothing in the ring
     return args->lines_read->positioned
-               ? (unsigned int)anularis.seg_inflight(&(AnularisCfg){.ring = &((RunLines *)args->lines_read)->line})
+               ? (unsigned int)anularis.seg_inflight(&(AnularisCfg){.ring = &args->lines_read->line})
                : 0u;
 }
 
 // the record of the line `index` past the oldest: the segment that far past the line ring's front
 EMBED_INLINE RunnerLine lines_record(const RunnerLinesIndexCfg *args)
 {
-    // the ring's entries take the ring's address unqualified, and a front read moves nothing
-    RunLines *const lines = (RunLines *)args->lines_read;
+    // a front read moves nothing in the ring
+    RunLines *const lines = args->lines_read;
     embed_word front = 0u;
     (void)anularis.seg_front(&(AnularisCfg){.ring = &lines->line, .out_index = &front});
     return lines->line_bytes[MMGR_RING_WRAP(front + args->index, LINES_MAX)];
@@ -190,8 +189,8 @@ unsigned long long runner_lines_longest(const RunnerLinesIndexCfg *args)
 
 unsigned long long runner_lines_read(const RunnerLinesIndexCfg *args)
 {
-    // the ring's entries take the ring's address unqualified, and a peek moves nothing
-    RunLines *const lines = (RunLines *)args->lines_read;
+    // a peek moves nothing in the ring
+    RunLines *const lines = args->lines_read;
     const RunnerLine line = lines_record(args);
     if ((args->out != EMBED_NULL) && (args->capacity != 0ULL))
     {

@@ -61,14 +61,14 @@ struct ExecutablesPathCfg
     const Values *values;
     const char *root;
     const char *id;
-    const RunLines *lines;
+    RunLines *lines;
 };
 
 struct ExecutablesRootCfg
 {
     const char *root;
     const char *id;
-    const RunLines *lines;
+    RunLines *lines;
     QuerySink sink;
     int has_code;
     long long code;

@@ -1140,11 +1140,10 @@ static void view_hands_follow(void)
         const int picture_sent = !pictured && !sent->taking;
         if (picture_sent)
         {
+            Color *const picture = EMBED_CALL(window_hands.picture, WindowHandsCfg, .hand = at);
             EMBED_CALL(pointer_hand.bake, PointerHandCfg, .shape = hand->shape, .scale = scale,
-                       .palette = window->palette, .fill = fill,
-                       .picture = EMBED_CALL(window_hands.picture, WindowHandsCfg, .hand = at));
-            // the system reads the pixels alone
-            order.raster.pixels = (Color *)hand->picture;
+                       .palette = window->palette, .fill = fill, .picture = picture);
+            order.raster.pixels = picture;
         }
         else if (placed)
         {

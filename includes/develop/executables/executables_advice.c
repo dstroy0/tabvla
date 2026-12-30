@@ -17,7 +17,7 @@ typedef struct
 {
     QuerySink sink;
     const char *text;
-    const RunLines *lines;
+    RunLines *lines;
     const char *mark;
     const char *id;
     char *script;
@@ -33,7 +33,7 @@ EMBED_INLINE void advice_print(const ExecutablesAdviceCtx *args)
 // whether a line of the build contains `mark`
 EMBED_INLINE int advice_has(const ExecutablesAdviceCtx *args)
 {
-    const RunLines *lines = args->lines;
+    RunLines *const lines = args->lines;
     const unsigned int count = EMBED_CALL(runner_lines_index.lines_count, RunnerLinesIndexCfg, .lines_read = lines);
     const unsigned long long longest =
         EMBED_CALL(runner_lines_index.lines_longest, RunnerLinesIndexCfg, .lines_read = lines);
@@ -72,7 +72,7 @@ EMBED_INLINE const char *id_parts(const ExecutablesAdviceCtx *args)
 
 void executables_advice(const ExecutablesRootCfg *args)
 {
-    const RunLines *lines = args->lines;
+    RunLines *const lines = args->lines;
     char script[PATH_MAX_LEN];
     if (EMBED_CALL(id_parts, ExecutablesAdviceCtx, .id = args->id, .script = script) == EMBED_NULL)
     {
@@ -398,7 +398,7 @@ typedef struct
 // executables_run_result_advice, working in `cell`
 static void executables_run_result_advice_with(const ExecutablesRootCfg *args, ExecutablesRunResultAdviceCell *cell)
 {
-    const RunLines *lines = args->lines;
+    RunLines *const lines = args->lines;
     char print_buf[PATH_MAX_LEN * 2u];
     const char *const reason = executables_host.unstarted(args);
     if (reason != EMBED_NULL)

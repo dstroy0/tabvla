@@ -158,7 +158,7 @@ struct ExecutablesNameOutErrMsgCtx
     const char *name;
     char *out;
     VerbaLinea *err_msg;
-    const RunLines *lines;
+    RunLines *lines;
 };
 
 struct ExecutablesRootCtx

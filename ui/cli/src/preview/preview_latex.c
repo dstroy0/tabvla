@@ -4691,8 +4691,7 @@ static void class_read(unsigned int from, unsigned int to, unsigned int name_fro
     for (unsigned int at = from; at < to;)
     {
         unsigned int key[2];
-        unsigned int value[2];
-        value[0] = value[1] = 0u;
+        unsigned int value[2] = {0u, 0u};
         at = option_next(at, to, key, value);
         (void)paper_named(key[0], key[1]);
         if (range_named(key[0], key[1], "paper"))
@@ -9074,7 +9073,8 @@ static void tikz_place_read(const LayTikz *tikz, unsigned int place, unsigned in
     look->place = place;
     look->down = tikz->down;
     look->across = tikz->across;
-    look->of[0] = look->of[1] = from;
+    look->of[0] = from;
+    look->of[1] = from;
     const char *const text = s_cli_latex.text;
     const char *const of =
         cellul.find(&(CatenaFinitaCfg){.src = text + from, .cap = to - from, .other = "of ", .other_cap = 3u});
@@ -9364,7 +9364,8 @@ static unsigned int tikz_name_read(unsigned int at, unsigned int to, unsigned in
     const unsigned int open = latex_blank_end(at, to);
     if ((open >= to) || (s_cli_latex.text[open] != '('))
     {
-        name[0] = name[1] = at;
+        name[0] = at;
+        name[1] = at;
         return at;
     }
     const unsigned int close =
@@ -10367,7 +10368,7 @@ static unsigned int environment_read(unsigned int at, unsigned int to, unsigned 
         break;
     case E_PROOF: {
         para_end();
-        vspace_added((lay_len(LEN_TOPSEP) / 2));
+        vspace_added(lay_len(LEN_TOPSEP) / 2);
         unsigned int note[2];
         const unsigned int body = option_read(after_name, end, note);
         para_open(at);
@@ -11341,8 +11342,7 @@ static unsigned int command_read(unsigned int at, unsigned int to, unsigned int 
         for (unsigned int walk_at = range[0]; walk_at < range[1];)
         {
             unsigned int key[2];
-            unsigned int value[2];
-            value[0] = value[1] = 0u;
+            unsigned int value[2] = {0u, 0u};
             walk_at = option_next(walk_at, range[1], key, value);
             if (range_named(key[0], key[1], "bibliography"))
             {
@@ -12980,7 +12980,7 @@ typedef struct
 {
     int looked;
     char path[PATH_MAX_LEN];
-    const unsigned char *data;
+    unsigned char *data;
     unsigned long long size;
     unsigned int (*ranges)[3];
     Font font;
@@ -13200,7 +13200,7 @@ static void faces_released(void)
         LatexFile *const one = &s_faces_files[file];
         g_platform_guard->buf_release(one->characters, g_preview_owner);
         g_platform_guard->buf_release(one->ranges, g_preview_owner);
-        g_platform_guard->buf_release((void *)one->data, g_preview_owner);
+        g_platform_guard->buf_release(one->data, g_preview_owner);
         *one = (LatexFile){0};
     }
 }

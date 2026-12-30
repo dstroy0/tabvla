@@ -280,7 +280,7 @@ EMBED_INLINE int cargo_target(const ExecutablesCtx *args)
 // or 0 with why
 int executables_dotnet_artifact(const ExecutablesNameOutErrMsgCtx *args)
 {
-    const RunLines *lines = args->lines;
+    RunLines *const lines = args->lines;
     char mark[NAME_MAX_LEN + 4u];
     VerbaLinea marked = {mark, EMBED_SIZEOF(mark), 0ULL};
     mmgr_line_put(&marked, args->name);

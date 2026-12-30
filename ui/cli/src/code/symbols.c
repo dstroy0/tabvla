@@ -2477,9 +2477,10 @@ static void usages_search_finds(UsagesSearch *search)
                                : EMBED_NULL;
         if (text != EMBED_NULL)
         {
-            search->has[at] =
+            const int has =
                 EMBED_CALL(text_size_at.find, TextSizeAtCfg, .text = text, .length_value = size,
                            .required = args->usages_out->name, .size = args->usages_out->length, .at_pointer = &found);
+            search->has[at] = (has != 0) ? 1u : 0u;
             g_platform_guard->buf_release(text, g_code_owner);
             continue;
         }

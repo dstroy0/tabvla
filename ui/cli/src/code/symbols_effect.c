@@ -203,8 +203,7 @@ EMBED_INLINE int effect_sift_lex(const EffectSiftCtx *args)
         used += 1ULL;
         placed += 1u;
     }
-    CliEffectSiftDeclaring declaring = {args->each, args->context, origin,
-                                        placed,     args->effect,  (CliEffectSifted *)sifted};
+    CliEffectSiftDeclaring declaring = {args->each, args->context, origin, placed, args->effect, args->sifted};
     leaved = leaved && EMBED_CALL(cli_symbols_path_internal.leaves_declare, CliSymbolsPathCtx, .path = args->path,
                                   .state = "root", .text = joined, .size = used, .read = args->read,
                                   .each = effect_sift_declaring, .context = &declaring);

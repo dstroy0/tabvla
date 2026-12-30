@@ -107,7 +107,7 @@ struct CliRunnerRootCtx
 {
     const char *root;
     const char *view_out;
-    const RunLines *lines;
+    RunLines *lines;
     char (*views)[PATH_MAX_LEN];
 };
 
@@ -1215,7 +1215,7 @@ static void cli_page_each(const EachNameIsFolderCfg *args)
 static unsigned int cli_run_pages(const CliRunnerRootCtx *args)
 {
     const char *root = args->root;
-    const RunLines *lines = args->lines;
+    RunLines *const lines = args->lines;
     char (*views)[PATH_MAX_LEN] = args->views;
     unsigned int count = 0u;
     CliPageWalk walk = {root, args->view_out, views, &count};

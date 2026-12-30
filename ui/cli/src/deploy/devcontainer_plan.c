@@ -308,14 +308,12 @@ void cli_plan_expand(const CliDevcontainerOutCtx *args)
         }
         else if (cellul.starts(&(CatenaFinitaCfg){.src = named, .other = "localEnv:", .cap = POOL_BYTES}))
         {
-            const char *const name = named + 9;
-            // the place is in `named`, which this call can change
-            char *const colon = (char *)cellul.chr(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES, .byte = ':'});
-            const char *const fallback = (colon != EMBED_NULL) ? (colon + 1) : "";
-            if (colon != EMBED_NULL)
-            {
-                colon[0] = '\0';
-            }
+            char *const name = named + 9;
+            // the name ends at its first colon, or at the end of `named`
+            char *const colon =
+                name + cellul.span_not(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES, .other = ":"});
+            const char *const fallback = (colon[0] != '\0') ? (colon + 1) : "";
+            colon[0] = '\0';
             if (!EMBED_CALL(query_name_out_internal.environment_write, QueryNameOutCtx, .name = name, .out = &line))
             {
                 mmgr_line_put(&line, fallback);

@@ -188,6 +188,7 @@ typedef struct
     unsigned int at;
     RowsWalk *walk;
     const CliRunsRow *row;
+    CliRunsRow *row_out;
     int whole;
     unsigned long long now_ms;
     char *pool;
@@ -614,11 +615,11 @@ EMBED_INLINE unsigned int runs_lines(const QryListedCtx *args)
 }
 
 // The line `at` of `size` bytes of `text`, counted as runs_lines counts them. Where `whole` the call trims its
-// return, and where not its blanks at both ends. Returns 1 with its start into `row->text` and its bytes into
-// `row->text_length`
+// return, and where not its blanks at both ends. Returns 1 with its start into `row_out->text` and its bytes into
+// `row_out->text_length`
 EMBED_INLINE int runs_line(const QryListedCtx *args)
 {
-    CliRunsRow *const row = (CliRunsRow *)args->row;
+    CliRunsRow *const row = args->row_out;
     unsigned int lines = 0u;
     for (unsigned long long from = 0ULL; from < args->size;)
     {
@@ -906,7 +907,7 @@ EMBED_INLINE int rows_detail(const QryListedCtx *args)
             if (args->walk->count == args->walk->want)
             {
                 (void)EMBED_CALL(runs_line, QryListedCtx, .text = opened->text + blob->text, .size = blob->text_length,
-                                 .at = line, .whole = 1, .row = &row);
+                                 .at = line, .whole = 1, .row_out = &row);
             }
             if (EMBED_CALL(rows_put, QryListedCtx, .walk = args->walk, .row = &row))
             {
@@ -937,7 +938,7 @@ EMBED_INLINE int rows_detail(const QryListedCtx *args)
                 if (args->walk->count == args->walk->want)
                 {
                     (void)EMBED_CALL(runs_line, QryListedCtx, .text = opened->text + blob->text,
-                                     .size = blob->text_length, .at = line, .whole = 0, .row = &row);
+                                     .size = blob->text_length, .at = line, .whole = 0, .row_out = &row);
                     // the expert before the first colon, the account after it, and the overseer's verdict
                     const unsigned long long cut =
                         EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = row.text, .at = 0ULL,

@@ -75,7 +75,7 @@ struct RunnerLinesCfg
 
 struct RunnerLinesIndexCfg
 {
-    const RunLines *lines_read;
+    RunLines *lines_read;
     unsigned int index;
     char *out;
     unsigned long long capacity;
