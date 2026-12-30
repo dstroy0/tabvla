@@ -2722,3 +2722,5 @@ number	source
 0x0aa1	deps/LStar/includes/develop/runs/query_runs.h
 0x0aa2	deps/LStar/includes/program/command_line/query.h
 0x0aa3	deps/LStar/includes/program/command_line/query_loops.h
+0x0aa4	utils/test/ui/cli/src/code/test_symbols_parts/test_symbols_parts.c
+0x0aa5	utils/test/ui/cli/src/code/test_symbols_parts/unity_runner.c
