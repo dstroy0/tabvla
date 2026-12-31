@@ -60,6 +60,21 @@ jobs:
       - name: The bundle, installed and removed
         run: python test/harness.py package --check
 
+      # A program of Windows ships with no C runtime. Its import table names each library that it loads
+      - name: The programs of Windows load no C runtime
+        if: runner.os == 'Windows'
+        run: |
+          bundle=$(find build/package -maxdepth 1 -type d -name 'tabvla-*' | head -1)
+          for program in imp tab; do
+            loaded=$(llvm-readobj --coff-imports "$bundle/$program.exe" | sed -n 's/^ *Name: //p' | sort -u)
+            [ -n "$loaded" ] || { echo "$program.exe has no import table"; exit 1; }
+            echo "$program.exe loads" $loaded
+            if grep -iE 'vcruntime|msvcp|msvcrt|ucrt|api-ms-win-crt' <(echo "$loaded"); then
+              echo "$program.exe loads a C runtime"
+              exit 1
+            fi
+          done
+
       # The package command makes a bundle of imp alone where the window does not build. This step fails there
       - name: Both programs start
         run: |

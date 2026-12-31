@@ -303,6 +303,21 @@ if [[ "$LIBRARY" = 1 ]] || [[ "$WINDOW" != 1 ]]; then
     echo "  built ${OUT#"$TOP/"}/lib$CLI_NAME.a"
     [[ "$LIBRARY" != 1 ]] || exit 0
 fi
+# A program of Windows links no C runtime. RUNTIME_OBJECTS holds the entry that export gives such a program, and MMgr's
+# string shim, which gives the calls of memory that the compiler emits. Neither is bitcode: an LTO that sees no call to
+# them drops them, and the code generator writes its calls after that. RUNTIME_WORDS keeps out each runtime that a
+# library of the system names. The runtime of a sanitizer and that of the counters need the C runtime, and those builds
+# keep it
+RUNTIME_OBJECTS=()
+RUNTIME_WORDS=()
+if [[ "$TARGET" == *windows* ]] && [[ -z "$SANITIZE" ]] && [[ -z "${TABVLA_COVERAGE:-}" ]]; then
+    PROGRAM_LTO_WORDS=(${LTO_WORDS[@]+"${LTO_WORDS[@]}"})
+    LTO_WORDS=()
+    compiled "$TARGET" "$OUT/runtime_objects" "$EXPORT_WINDOWS_RUNTIME"
+    LTO_WORDS=(${PROGRAM_LTO_WORDS[@]+"${PROGRAM_LTO_WORDS[@]}"})
+    RUNTIME_OBJECTS=("${OBJECTS[@]}" "${MMGR_SHIM_OBJECTS[@]}")
+    RUNTIME_WORDS=(-nostdlib -Xlinker -NODEFAULTLIB -lkernel32)
+fi
 # the window: its own sources, with the system's body for the target among them. The code compiles them as it compiles
 # the command line's, and links them with the same objects and the system's own libraries. On Windows, it is a program
 # of the windows subsystem that enters at main, which opens no console with it. The body holds the pads of the
@@ -329,19 +344,22 @@ if [[ "$WINDOW" = 1 ]]; then
         exit 0
     fi
     resources_built "$TOP/src/gui/tabvla.rc" "$GUI_NAME"
-    listed_into "$OUT/$GUI_NAME.objects" "${OBJECTS[@]}" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" ${RESOURCES[@]+"${RESOURCES[@]}"}
+    listed_into "$OUT/$GUI_NAME.objects" "${OBJECTS[@]}" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" \
+        ${RUNTIME_OBJECTS[@]+"${RUNTIME_OBJECTS[@]}"} ${RESOURCES[@]+"${RESOURCES[@]}"}
     ( cd "$TOP" && "$CC" "--target=$TARGET" -g "${LINK_WORDS[@]}" ${ENTRY_WORDS[@]+"${ENTRY_WORDS[@]}"} \
         -o "${OUT#"$TOP/"}/$GUI_NAME$SUFFIX" \
-        "@${OUT#"$TOP/"}/$GUI_NAME.objects" "${LIBRARIES[@]}" ${GUI_LIBRARIES[@]+"${GUI_LIBRARIES[@]}"} ) \
+        "@${OUT#"$TOP/"}/$GUI_NAME.objects" ${RUNTIME_WORDS[@]+"${RUNTIME_WORDS[@]}"} "${LIBRARIES[@]}" \
+        ${GUI_LIBRARIES[@]+"${GUI_LIBRARIES[@]}"} ) \
         || { echo "  build failed: $GUI_NAME did not link"; exit 1; }
     debug_split "$OUT/$GUI_NAME$SUFFIX"
     echo "  built ${OUT#"$TOP/"}/$GUI_NAME$SUFFIX"
     exit 0
 fi
 resources_built "$TOP/share/icon/impero.rc" "$CLI_NAME"
-listed_into "$OUT/$CLI_NAME.objects" "$ENTRY_OBJECT" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" ${RESOURCES[@]+"${RESOURCES[@]}"}
+listed_into "$OUT/$CLI_NAME.objects" "$ENTRY_OBJECT" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" \
+    ${RUNTIME_OBJECTS[@]+"${RUNTIME_OBJECTS[@]}"} ${RESOURCES[@]+"${RESOURCES[@]}"}
 ( cd "$TOP" && "$CC" "--target=$TARGET" -g "${LINK_WORDS[@]}" ${ENTRY_WORDS[@]+"${ENTRY_WORDS[@]}"} \
     -o "${OUT#"$TOP/"}/$CLI_NAME$SUFFIX" "@${OUT#"$TOP/"}/$CLI_NAME.objects" \
-    "${LIBRARIES[@]}" ) || { echo "  build failed: $CLI_NAME did not link"; exit 1; }
+    ${RUNTIME_WORDS[@]+"${RUNTIME_WORDS[@]}"} "${LIBRARIES[@]}" ) || { echo "  build failed: $CLI_NAME did not link"; exit 1; }
 debug_split "$OUT/$CLI_NAME$SUFFIX"
 echo "  built ${OUT#"$TOP/"}/$CLI_NAME$SUFFIX"

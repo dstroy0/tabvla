@@ -57,6 +57,9 @@ COVERAGE = "-coverage"
 # The folder of the suites of the window's sources. Such a suite links the window's archive ahead of the library, as
 # `scripts/build.sh window-library` builds it
 WINDOW_SUITES = os.path.join(SUITES_FOUND, "gui")
+# The folder of the suites of the dep window. A suite of the system's body, as the client of X11, links the window's
+# archive after the library, which has no body of a system
+BODY_SUITES = os.path.join("deps", "window")
 # the public headers of tabvla and the includes of each dep, from which an include names a header
 INCLUDES_TOPS = ("include", "deps/export/includes", "deps/base/includes", "deps/window/includes", "deps/tessera/includes",
                  "deps/LStar/includes")
@@ -102,8 +105,10 @@ def support_folder(root):
 
 
 def support_sources(root):
-    """The sources of the support: that of export, and that of the command line where the tree has one."""
-    return [path for path in (os.path.join(support_folder(root), "suite.c"), SUPPORT) if os.path.isfile(os.path.join(root, path))]
+    """The sources of the support: those of export, and that of the command line where the tree has one."""
+    folder = support_folder(root)
+    sources = (os.path.join(folder, "suite.c"), os.path.join(folder, "suite_jump.c"), SUPPORT)
+    return [path for path in sources if os.path.isfile(os.path.join(root, path))]
 
 
 def suite_run_folder(root, suite_dir, run):
@@ -206,9 +211,9 @@ def window_archive(root, library):
 
 
 def window_suite(root, suite_dir):
-    """Whether the suite in `suite_dir` tests a source of the window."""
+    """Whether the suite in `suite_dir` tests a source of the window or of the dep window, and thus links the window's archive."""
     relative = os.path.relpath(suite_dir, root)
-    return (relative == WINDOW_SUITES) or relative.startswith(WINDOW_SUITES + os.sep)
+    return (relative == WINDOW_SUITES) or relative.startswith((WINDOW_SUITES + os.sep, BODY_SUITES + os.sep))
 
 
 def link_words(root):
@@ -278,8 +283,9 @@ def suite_dirs(root, names, suites=None, extension=".c"):
 
 
 def plain_words(root):
-    """The compile and link flags of a suite, as the library is bitcode that a suite links through LTO."""
-    return ["-O1", "-g", "-flto=thin", *link_words(root)]
+    """The compile and link flags of a suite, as the library is bitcode that a suite links through LTO. The check of the
+    calls of MMgr is off there, as lto_words.sh has it."""
+    return ["-O1", "-g", "-flto=thin", "-DMMGR_CALL_CHECKS=0", *link_words(root)]
 
 
 def sanitize_words(root, sanitize):
@@ -431,10 +437,13 @@ def suite_built(root, suite_dir, unity, library, target, suffix, libraries, run,
                         "-DUNITY_TEST_PROTECT()=(cli_unity_setjmp(cli_unity_jump_frame()) == 0)",
                         "-DUNITY_TEST_ABORT()=cli_unity_longjmp(cli_unity_jump_frame(), 1)"]
     # a suite of the window's links the window's archive ahead of the library, whose calls the window makes. It also
-    # links the system's libraries that the window needs
+    # links the system's libraries that the window needs. A suite of the dep window links the library first, and the
+    # archive gives only what the library does not have. The library comes again for the calls of the archive
     linked = [library]
     if window_suite(root, suite_dir):
         linked = [window_archive(root, library), library, *window_libraries(target)]
+        if os.path.relpath(suite_dir, root).startswith(BODY_SUITES + os.sep):
+            linked.insert(0, library)
     command = [os.environ.get("CC", "clang"), "--target=" + target, "-std=c11", *flags, *compile_words(root),
                # Unity's default includes <stdnoreturn.h>, whose `noreturn` macro breaks `__declspec(noreturn)` in the MSVC headers
                "-I", os.path.join(unity, "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *unity_words, source, runner,
