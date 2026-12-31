@@ -1,108 +1,105 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// schema_bounds.c: a number checked against `minimum`, `max`, `exclusiveMinimum`, `exclusiveMaximum` and
+// schema_bounds.c: a number checked against `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` and
 // `multipleOf`, with draft 4's boolean exclusive bounds read beside them. The call reports the last bound that it
 // passes. Also a string checked against `minLength` and `maxLength`, counted in characters, and `pattern`
-#include "base/arith/arith.h"
 #include "text/messages/messages.h"
 #include "schema_internal.h"
 
+// How a number answers one keyword that bounds it. The first two fail a number below the bound, and one above it. The
+// next two also fail the bound itself. The last fails a number that is no multiple of the bound
+enum
+{
+    BOUNDS_BELOW,
+    BOUNDS_ABOVE,
+    BOUNDS_NOT_ABOVE,
+    BOUNDS_NOT_BELOW,
+    BOUNDS_NOT_MULTIPLE
+};
+
+// A keyword that bounds a number, how it fails one, and the message of a number that fails. Draft 4 has a boolean
+// beside two of them, which takes the bound itself out. That keyword and its message are here too, and EMBED_NULL where
+// none is
 typedef struct
 {
-    VerbaLinea *msg;
-    double number;
+    const char *name;
+    unsigned int fails;
     const char *message;
-    double bound;
-    struct CliSchemaWork *work;
-} SchemaBoundsCtx;
+    const char *draft4;
+    const char *draft4_message;
+} SchemaBound;
 
-// a bound that the number passes: the message of the ID `message`, with the number in its place {number} and the
-// bound in its place {bound}
-EMBED_INLINE void bounds_msg_write(const SchemaBoundsCtx *args)
+static const SchemaBound s_bounds[5] = {
+    {"minimum", BOUNDS_BELOW, "schema-bounds.below-minimum", "exclusiveMinimum",
+     "schema-bounds.below-minimum-exclusive"},
+    {"maximum", BOUNDS_ABOVE, "schema-bounds.above-maximum", "exclusiveMaximum",
+     "schema-bounds.above-maximum-exclusive"},
+    {"exclusiveMinimum", BOUNDS_NOT_ABOVE, "schema-bounds.not-above", EMBED_NULL, EMBED_NULL},
+    {"exclusiveMaximum", BOUNDS_NOT_BELOW, "schema-bounds.not-below", EMBED_NULL, EMBED_NULL},
+    {"multipleOf", BOUNDS_NOT_MULTIPLE, "schema-bounds.not-multiple", EMBED_NULL, EMBED_NULL}};
+
+// Whether `number` fails the bound `bound` of the way `fails`. `exclusive` takes the bound itself out of a minimum or a
+// maximum. A divisor at 0 or below is no bound, and one with more digits than an exact decimal divides by checks
+// nothing
+static int bounds_failed(const ExactDecimal *number, const ExactDecimal *bound, unsigned int fails, int exclusive)
 {
-    char number[64];
-    char bound[64];
-    VerbaLinea number_line = {number, EMBED_SIZEOF(number), 0ULL};
-    VerbaLinea bound_line = {bound, EMBED_SIZEOF(bound), 0ULL};
-    EMBED_CALL(cli_schema_out_internal.number_show, CliSchemaOutCtx, .work = args->work, .value_f64 = args->number,
-               .out = &number_line);
-    EMBED_CALL(cli_schema_out_internal.number_show, CliSchemaOutCtx, .work = args->work, .value_f64 = args->bound,
-               .out = &bound_line);
-    (void)mmgr_line_finish(&number_line);
-    (void)mmgr_line_finish(&bound_line);
-    args->msg->at = 0ULL;
-    command_line_message_put(&(MessageCfg){.id = args->message,
-                                           .out = args->msg,
-                                           .names = (const char *const[]){"number", "bound"},
-                                           .values = (const char *const[]){number, bound},
-                                           .count = 2u});
+    if (fails == BOUNDS_NOT_MULTIPLE)
+    {
+        int multiple = 1;
+        return (bound->sign > 0) && (exact_decimal_multiple(number, bound, &multiple) == EXACT_DECIMAL_MADE) &&
+               !multiple;
+    }
+    const int order = exact_decimal_compare(number, bound);
+    const int below = (fails == BOUNDS_BELOW) || (fails == BOUNDS_NOT_ABOVE);
+    const int closed = exclusive || (fails == BOUNDS_NOT_ABOVE) || (fails == BOUNDS_NOT_BELOW);
+    return (below ? (order < 0) : (order > 0)) || (closed && (order == 0));
 }
 
 void cli_schema_number_check(const CliSchemaBaseMapCtx *args)
 {
     const Json *const json = &args->check->store->json;
-    const CliSchemaNode *const one = &args->check->read->node[args->node];
-    const double number = one->number;
-    const int draft4_min =
-        EMBED_CALL(cli_schema_json_node_internal.schema_true, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "exclusiveMinimum"));
-    const int draft4_max =
-        EMBED_CALL(cli_schema_json_node_internal.schema_true, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "exclusiveMaximum"));
+    const CliSchemaRead *const read = args->check->read;
+    const CliSchemaNode *const one = &read->node[args->node];
+    ExactDecimal number;
+    if (!cli_schema_file_number(read, one, &number))
+    {
+        return;
+    }
     VerbaLinea msg = EMBED_CALL(cli_builds_lines.build_msg_line, CliBuildsLinesCfg, .found = args->check->found);
-    double bound = 0.0;
-    if (EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "minimum"),
-                   .value_f64s = &bound) &&
-        ((number < bound) || (draft4_min && (number == bound))))
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_bounds) / EMBED_SIZEOF(s_bounds[0])); at += 1u)
     {
-        EMBED_CALL(bounds_msg_write, SchemaBoundsCtx, .work = args->work, .msg = &msg, .number = number,
-                   .message = draft4_min ? "schema-bounds.below-minimum-exclusive" : "schema-bounds.below-minimum",
-                   .bound = bound);
-    }
-    if (EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "max"),
-                   .value_f64s = &bound) &&
-        ((number > bound) || (draft4_max && (number == bound))))
-    {
-        EMBED_CALL(bounds_msg_write, SchemaBoundsCtx, .work = args->work, .msg = &msg, .number = number,
-                   .message = draft4_max ? "schema-bounds.above-maximum-exclusive" : "schema-bounds.above-maximum",
-                   .bound = bound);
-    }
-    if (EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "exclusiveMinimum"),
-                   .value_f64s = &bound) &&
-        (number <= bound))
-    {
-        EMBED_CALL(bounds_msg_write, SchemaBoundsCtx, .work = args->work, .msg = &msg, .number = number,
-                   .message = "schema-bounds.not-above", .bound = bound);
-    }
-    if (EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "exclusiveMaximum"),
-                   .value_f64s = &bound) &&
-        (number >= bound))
-    {
-        EMBED_CALL(bounds_msg_write, SchemaBoundsCtx, .work = args->work, .msg = &msg, .number = number,
-                   .message = "schema-bounds.not-below", .bound = bound);
-    }
-    if (EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
-                   .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
-                                      .map = args->map, .name = "multipleOf"),
-                   .value_f64s = &bound) &&
-        (bound > 0.0))
-    {
-        const double ratio = number / bound;
-        if (arith_abs(ratio - arith_round(ratio)) > 1e-9)
+        const SchemaBound *const row = &s_bounds[at];
+        const unsigned int node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work,
+                                             .json = json, .map = args->map, .name = row->name);
+        const int exclusive =
+            (row->draft4 != EMBED_NULL) &&
+            EMBED_CALL(cli_schema_json_node_internal.schema_true, CliSchemaJsonNodeCtx, .work = args->work,
+                       .json = json,
+                       .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work,
+                                          .json = json, .map = args->map, .name = row->draft4));
+        ExactDecimal bound;
+        if (!EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work, .json = json,
+                        .node = node, .exact = &bound) ||
+            !bounds_failed(&number, &bound, row->fails, exclusive))
         {
-            EMBED_CALL(bounds_msg_write, SchemaBoundsCtx, .work = args->work, .msg = &msg, .number = number,
-                       .message = "schema-bounds.not-multiple", .bound = bound);
+            continue;
         }
+        char shown[2][64];
+        VerbaLinea number_line = {shown[0], EMBED_SIZEOF(shown[0]), 0ULL};
+        VerbaLinea bound_line = {shown[1], EMBED_SIZEOF(shown[1]), 0ULL};
+        EMBED_CALL(cli_schema_out_internal.number_show, CliSchemaOutCtx, .work = args->work, .out = &number_line,
+                   .text = read->text + one->from, .size = one->to - one->from);
+        EMBED_CALL(cli_schema_out_internal.number_show, CliSchemaOutCtx, .work = args->work, .out = &bound_line,
+                   .text = json->text + json->node[node].text, .size = json->node[node].length);
+        (void)mmgr_line_finish(&number_line);
+        (void)mmgr_line_finish(&bound_line);
+        // the finding names the last bound that the number fails
+        msg.at = 0ULL;
+        command_line_message_put(&(MessageCfg){.id = exclusive ? row->draft4_message : row->message,
+                                               .out = &msg,
+                                               .names = (const char *const[]){"number", "bound"},
+                                               .values = (const char *const[]){shown[0], shown[1]},
+                                               .count = 2u});
     }
     if (msg.at > 0u)
     {

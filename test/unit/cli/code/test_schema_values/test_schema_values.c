@@ -146,7 +146,7 @@ void test_a_text_of_the_file_reads_from_its_pool_and_past_it_reads_empty(void)
 void test_a_values_type_names_a_whole_number_an_integer(void)
 {
     static const char *const s_types[8] = {"integer", "number", "string", "boolean",
-                                           "null",    "object", "array",  "number"};
+                                           "null",    "object", "array",  "integer"};
     const unsigned int root = file_read("[1, 1.5, \"s\", true, null, {}, [], 1e999]");
     for (unsigned int at = 0u; at < 8u; at += 1u)
     {
@@ -185,7 +185,7 @@ void test_a_schemas_member_is_one_of_an_object(void)
         EMBED_CALL(cli_schema_false, CliSchemaJsonNodeCtx, .work = s_work, .json = &s_json, .node = JSON_NONE));
 }
 
-void test_a_schemas_number_reads_as_a_double_and_a_whole_one_as_a_count(void)
+void test_a_schemas_number_reads_exactly_and_a_whole_one_as_a_count(void)
 {
     static char s_long[700];
     VerbaLinea line = {s_long, EMBED_SIZEOF(s_long), 0ULL};
@@ -203,17 +203,22 @@ void test_a_schemas_number_reads_as_a_double_and_a_whole_one_as_a_count(void)
         items[at] = EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg, .json_read = &s_json,
                                .array = root, .index = at);
     }
-    double value = 0.0;
+    ExactDecimal value;
+    ExactDecimal expected;
     TEST_ASSERT_TRUE(EMBED_CALL(cli_schema_number, CliSchemaJsonNodeCtx, .work = s_work, .json = &s_json,
-                                .node = items[0], .value_f64s = &value));
-    TEST_ASSERT_TRUE(value == 2.5);
+                                .node = items[0], .exact = &value));
+    TEST_ASSERT_EQUAL_INT(EXACT_DECIMAL_MADE, exact_decimal_read("25e-1", 5u, &expected));
+    TEST_ASSERT_EQUAL_INT(0, exact_decimal_compare(&value, &expected));
     TEST_ASSERT_FALSE(EMBED_CALL(cli_schema_number, CliSchemaJsonNodeCtx, .work = s_work, .json = &s_json,
-                                 .node = items[2], .value_f64s = &value));
+                                 .node = items[2], .exact = &value));
     TEST_ASSERT_FALSE(EMBED_CALL(cli_schema_number, CliSchemaJsonNodeCtx, .work = s_work, .json = &s_json,
-                                 .node = JSON_NONE, .value_f64s = &value));
+                                 .node = JSON_NONE, .exact = &value));
     TEST_ASSERT_TRUE(EMBED_CALL(cli_schema_number, CliSchemaJsonNodeCtx, .work = s_work, .json = &s_json,
-                                .node = items[6], .value_f64s = &value));
-    TEST_ASSERT_TRUE((value > 0.11) && (value < 0.12));
+                                .node = items[6], .exact = &value));
+    TEST_ASSERT_EQUAL_INT(EXACT_DECIMAL_MADE, exact_decimal_read("0.11", 4u, &expected));
+    TEST_ASSERT_EQUAL_INT(1, exact_decimal_compare(&value, &expected));
+    TEST_ASSERT_EQUAL_INT(EXACT_DECIMAL_MADE, exact_decimal_read("0.12", 4u, &expected));
+    TEST_ASSERT_EQUAL_INT(-1, exact_decimal_compare(&value, &expected));
     unsigned long long count = 0ULL;
     TEST_ASSERT_TRUE(EMBED_CALL(cli_schema_u64, CliSchemaJsonNodeValueU64sCtx, .work = s_work, .json = &s_json,
                                 .node = items[1], .value_u64s = &count));
@@ -243,7 +248,10 @@ void test_a_files_value_and_a_schemas_compare_as_json_values(void)
     TEST_ASSERT_FALSE(same(2u, "false"));
     TEST_ASSERT_TRUE(same(3u, "null"));
     TEST_ASSERT_FALSE(same(3u, "0"));
-    TEST_ASSERT_TRUE(same(4u, "null"));
+    // a number past the range of a double is still a number
+    TEST_ASSERT_FALSE(same(4u, "null"));
+    TEST_ASSERT_TRUE(same(4u, "10e998"));
+    TEST_ASSERT_FALSE(same(4u, "1e998"));
 }
 
 void test_a_files_list_or_object_compares_item_by_item_and_key_by_key(void)
@@ -267,7 +275,8 @@ void test_a_files_list_or_object_compares_item_by_item_and_key_by_key(void)
 
 void test_two_of_a_files_values_compare_as_json_values(void)
 {
-    (void)file_read("[1, 1, 2, \"a\", \"a\", \"b\", \"ab\", true, true, false, null, 1e999]");
+    (void)file_read("[1, 1, 2, \"a\", \"a\", \"b\", \"ab\", true, true, false, null, 1e999,"
+                    " 0.1e1000, 12345678901234567890, 12345678901234567891]");
     TEST_ASSERT_TRUE(same_values(0u, 1u));
     TEST_ASSERT_FALSE(same_values(0u, 2u));
     TEST_ASSERT_FALSE(same_values(0u, 3u));
@@ -276,7 +285,9 @@ void test_two_of_a_files_values_compare_as_json_values(void)
     TEST_ASSERT_FALSE(same_values(3u, 6u));
     TEST_ASSERT_TRUE(same_values(7u, 8u));
     TEST_ASSERT_FALSE(same_values(7u, 9u));
-    TEST_ASSERT_TRUE(same_values(10u, 11u));
+    TEST_ASSERT_FALSE(same_values(10u, 11u));
+    TEST_ASSERT_TRUE(same_values(11u, 12u));
+    TEST_ASSERT_FALSE(same_values(13u, 14u));
 }
 
 void test_two_of_a_files_lists_or_objects_compare_item_by_item_and_key_by_key(void)
@@ -300,7 +311,7 @@ void test_a_member_with_no_value_counts_as_none(void)
     TEST_ASSERT_TRUE(same(0u, "{\"b\": 1}"));
     EMBED_CALL(cli_schema_displayed_value, CliSchemaReadNodeCtx, .work = s_work, .read = &s_read,
                .node = item(s_read.root, 0u), .out = &s_out);
-    TEST_ASSERT_EQUAL_STRING("`{\"b\":1.0}`", written());
+    TEST_ASSERT_EQUAL_STRING("`{\"b\":1}`", written());
 }
 
 // ---- cli_schema_show and cli_schema_displayed_value ----
@@ -319,16 +330,16 @@ void test_a_value_past_forty_characters_is_cut_short(void)
     TEST_ASSERT_EQUAL_STRING("`\"012345678901234567890123456789012345678\xe2\x80\xa6`", written());
 }
 
-void test_a_files_value_shows_as_serde_json_writes_it(void)
+void test_a_files_value_shows_its_numbers_as_the_file_writes_them(void)
 {
     (void)file_read("[{\"b\": 1, \"a\": \"x\", \"c\": [true, false, null], \"a\": 2.5}, 1e999, {}]");
     EMBED_CALL(cli_schema_displayed_value, CliSchemaReadNodeCtx, .work = s_work, .read = &s_read,
                .node = item(s_read.root, 0u), .out = &s_out);
-    TEST_ASSERT_EQUAL_STRING("`{\"a\":2.5,\"b\":1.0,\"c\":[true,false,null]}`", written());
+    TEST_ASSERT_EQUAL_STRING("`{\"a\":2.5,\"b\":1,\"c\":[true,false,null]}`", written());
     out_begun();
     EMBED_CALL(cli_schema_displayed_value, CliSchemaReadNodeCtx, .work = s_work, .read = &s_read,
                .node = item(s_read.root, 1u), .out = &s_out);
-    TEST_ASSERT_EQUAL_STRING("`null`", written());
+    TEST_ASSERT_EQUAL_STRING("`1e999`", written());
     out_begun();
     EMBED_CALL(cli_schema_displayed_value, CliSchemaReadNodeCtx, .work = s_work, .read = &s_read,
                .node = item(s_read.root, 2u), .out = &s_out);
@@ -342,17 +353,17 @@ void test_a_files_value_shows_as_serde_json_writes_it(void)
 
 void test_a_value_too_large_to_write_shows_empty(void)
 {
-    // each 1e9 of the file writes as 1000000000.0, and 90000 of them pass the 1 MiB that a value writes in
-    static char s_numbers[(90000u * 4u) + 8u];
-    VerbaLinea numbers = {s_numbers, EMBED_SIZEOF(s_numbers), 0ULL};
-    mmgr_line_ch(&numbers, '[');
-    for (unsigned int at = 0u; at < 90000u; at += 1u)
+    // a control character writes as six bytes, and 200000 of them pass the 1 MiB that a value writes in
+    static char s_control[200000u + 8u];
+    VerbaLinea control = {s_control, EMBED_SIZEOF(s_control), 0ULL};
+    mmgr_line_ch(&control, '"');
+    for (unsigned int at = 0u; at < 200000u; at += 1u)
     {
-        mmgr_line_put(&numbers, (at > 0u) ? ",1e9" : "1e9");
+        mmgr_line_ch(&control, '\x01');
     }
-    mmgr_line_ch(&numbers, ']');
-    TEST_ASSERT_TRUE(mmgr_line_finish(&numbers));
-    TEST_ASSERT_NOT_EQUAL_UINT(CLI_SCHEMA_NONE, file_read(s_numbers));
+    mmgr_line_ch(&control, '"');
+    TEST_ASSERT_TRUE(mmgr_line_finish(&control));
+    TEST_ASSERT_NOT_EQUAL_UINT(CLI_SCHEMA_NONE, file_read(s_control));
     EMBED_CALL(cli_schema_displayed_value, CliSchemaReadNodeCtx, .work = s_work, .read = &s_read, .node = s_read.root,
                .out = &s_out);
     TEST_ASSERT_EQUAL_STRING("``", written());
@@ -373,14 +384,16 @@ void test_a_value_too_large_to_write_shows_empty(void)
 
 // ---- cli_schema_number_show and cli_schema_type_write ----
 
-void test_a_number_shows_without_a_whole_numbers_point(void)
+void test_a_number_shows_as_it_is_written_and_a_long_one_is_cut(void)
 {
-    static const double s_numbers[4] = {3.0, 2.5, 100000.0, 1e300};
-    static const char *const s_shown[4] = {"3", "2.5", "100000", "1e300"};
+    static const char *const s_numbers[4] = {"3", "2.50", "1e300", "1234567890123456789012345678901234567890123456789"};
+    static const char *const s_shown[4] = {"3", "2.50", "1e300",
+                                           "123456789012345678901234567890123456789012345678\xe2\x80\xa6"};
     for (unsigned int at = 0u; at < 4u; at += 1u)
     {
         out_begun();
-        EMBED_CALL(cli_schema_number_show, CliSchemaOutCtx, .work = s_work, .out = &s_out, .value_f64 = s_numbers[at]);
+        EMBED_CALL(cli_schema_number_show, CliSchemaOutCtx, .work = s_work, .out = &s_out, .text = s_numbers[at],
+                   .size = CLI_UNITY_LENGTH(s_numbers[at]));
         TEST_ASSERT_EQUAL_STRING(s_shown[at], written());
     }
 }

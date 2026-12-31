@@ -468,18 +468,11 @@ EMBED_INLINE unsigned int read_number(const SchemaReadCtx *args)
     args->reader->at =
         EMBED_CALL(text_at_size_classes.end_class, TextAtSizeClassesCfg, .text = text, .at = args->reader->at,
                    .size = args->reader->read->size, .classes = TEXT_DIGITS, .set = "+-.eE");
-    char raw[512];
     const unsigned long long size = args->reader->at - args->from;
-    double value = 0.0;
-    int read = (size > 0u) && (size < EMBED_SIZEOF(raw));
-    if (read)
-    {
-        memor.cpy(&(MemoriaCfg){.dst = raw, .src = text + args->from, .bytes = (embed_word)size});
-        raw[size] = '\0';
-        const char *end = EMBED_NULL;
-        value = cellul.to_double(&(TransfiguroCfg){.src = raw, .end = &end});
-        read = (end == raw + size);
-    }
+    // a number whose exponent has more digits than an exact decimal reads is still a number of JSON
+    ExactDecimal exact;
+    const ExactDecimalAnswer answer = exact_decimal_read(text + args->from, (embed_word)size, &exact);
+    const int read = (answer == EXACT_DECIMAL_MADE) || (answer == EXACT_DECIMAL_EXPONENT);
     if (!read)
     {
         EMBED_CALL(read_error, SchemaReadCtx, .work = args->work, .reader = args->reader, .from = args->from,
@@ -490,7 +483,8 @@ EMBED_INLINE unsigned int read_number(const SchemaReadCtx *args)
                                          .type = read ? CLI_SCHEMA_NUMBER : CLI_SCHEMA_NULL, .from = args->from);
     if (node != CLI_SCHEMA_NONE)
     {
-        args->reader->read->node[node].number = value;
+        // the last digit that counts is not 0, and thus a number is whole where that digit is no fraction
+        args->reader->read->node[node].truth = (answer == EXACT_DECIMAL_MADE) && (exact.exponent >= 0LL);
     }
     return node;
 }

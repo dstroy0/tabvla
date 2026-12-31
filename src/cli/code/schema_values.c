@@ -4,7 +4,6 @@
 // JSON's values are, a number by its value. Then values shown in a message as serde_json writes them, an object's keys
 // in order, cut short past forty characters. Also a pattern matched as ECMAScript reads one. Last, a number and a
 // string checked against the keywords that bound them
-#include "base/arith/arith.h"
 #include "text/regexp/regexp.h"
 #include "embed_types.h"
 #include "schema_internal.h"
@@ -27,9 +26,7 @@ const char *cli_schema_text(const CliSchemaReadAtCtx *args)
 const char *cli_schema_type(const CliSchemaCtx *args)
 {
     static const char *const s_types[7] = {"", "object", "array", "string", "number", "boolean", "null"};
-    if ((args->node_schema_node_pointer->type == CLI_SCHEMA_NUMBER) &&
-        arith_finite(args->node_schema_node_pointer->number) &&
-        (arith_floor(args->node_schema_node_pointer->number) == args->node_schema_node_pointer->number))
+    if ((args->node_schema_node_pointer->type == CLI_SCHEMA_NUMBER) && args->node_schema_node_pointer->truth)
     {
         return "integer";
     }
@@ -65,19 +62,19 @@ int cli_schema_false(const CliSchemaJsonNodeCtx *args)
 
 int cli_schema_number(const CliSchemaJsonNodeCtx *args)
 {
-    double *value = args->value_f64s;
     if ((args->node == JSON_NONE) || !EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg,
                                                  .json_read = args->json, .node = args->node, .type = CFG_JSON_NUMBER))
     {
         return 0;
     }
-    char raw[512];
     const JsonTreeJsonNode *const one = &args->json->node[args->node];
-    const unsigned long long size = (one->length < EMBED_SIZEOF(raw)) ? one->length : EMBED_SIZEOF(raw) - 1u;
-    memor.cpy(&(MemoriaCfg){.dst = raw, .src = args->json->text + one->text, .bytes = (embed_word)size});
-    raw[size] = '\0';
-    *value = cellul.to_double(&(TransfiguroCfg){.src = raw});
-    return 1;
+    return exact_decimal_read(args->json->text + one->text, (embed_word)one->length, args->exact) == EXACT_DECIMAL_MADE;
+}
+
+int cli_schema_file_number(const CliSchemaRead *read, const CliSchemaNode *node, ExactDecimal *exact)
+{
+    return exact_decimal_read(read->text + node->from, (embed_word)(node->to - node->from), exact) ==
+           EXACT_DECIMAL_MADE;
 }
 
 int cli_schema_u64(const CliSchemaJsonNodeValueU64sCtx *args)
@@ -155,11 +152,10 @@ EMBED_INLINE unsigned int values_keys(const SchemaValuesCtx *args)
     return count;
 }
 
-// the type of a file's value as JSON's values compare, a number that is not finite read as null
+// the type of a file's value
 EMBED_INLINE unsigned char values_type(const SchemaValuesCtx *args)
 {
-    return ((args->node->type == CLI_SCHEMA_NUMBER) && !arith_finite(args->node->number)) ? CLI_SCHEMA_NULL
-                                                                                          : args->node->type;
+    return args->node->type;
 }
 
 int cli_schema_same(const CliSchemaReadJsonCtx *args)
@@ -169,10 +165,12 @@ int cli_schema_same(const CliSchemaReadJsonCtx *args)
     const unsigned char own = EMBED_CALL(values_type, SchemaValuesCtx, .work = args->work, .node = one);
     if (own == CLI_SCHEMA_NUMBER)
     {
-        double other = 0.0;
-        return EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work,
-                          .json = args->json, .node = args->value, .value_f64s = &other) &&
-               (one->number == other);
+        ExactDecimal own_number;
+        ExactDecimal other;
+        return cli_schema_file_number(args->read, one, &own_number) &&
+               EMBED_CALL(cli_schema_json_node_internal.number, CliSchemaJsonNodeCtx, .work = args->work,
+                          .json = args->json, .node = args->value, .exact = &other) &&
+               (exact_decimal_compare(&own_number, &other) == 0);
     }
     if (own == CLI_SCHEMA_TEXT)
     {
@@ -246,7 +244,11 @@ int cli_schema_same_values(const CliSchemaReadOneCtx *args)
     }
     if (type == CLI_SCHEMA_NUMBER)
     {
-        return left->number == right->number;
+        ExactDecimal left_number;
+        ExactDecimal right_number;
+        return cli_schema_file_number(args->read, left, &left_number) &&
+               cli_schema_file_number(args->read, right, &right_number) &&
+               (exact_decimal_compare(&left_number, &right_number) == 0);
     }
     if (type == CLI_SCHEMA_TEXT)
     {
@@ -385,7 +387,7 @@ static void values_write(const SchemaValuesCtx *args)
     switch (type)
     {
     case CLI_SCHEMA_NUMBER: {
-        EMBED_CALL(json_tree_out_value.json_double, JsonTreeOutValueCfg, .out = out, .value_f64 = one->number);
+        mmgr_line_put_n(out, read->text + one->from, one->to - one->from);
         break;
     }
     case CLI_SCHEMA_TEXT: {
@@ -454,17 +456,15 @@ void cli_schema_displayed_value(const CliSchemaReadNodeCtx *args)
     platform_text_ended(&written);
 }
 
+// the bytes of a number that a message shows
+#define SCHEMA_NUMBER_SHOWN 48ULL
+
 void cli_schema_number_show(const CliSchemaOutCtx *args)
 {
-    char raw[64];
-    VerbaLinea line = {raw, EMBED_SIZEOF(raw), 0ULL};
-    EMBED_CALL(json_tree_out_value.json_double, JsonTreeOutValueCfg, .out = &line, .value_f64 = args->value_f64);
-    unsigned long long size = line.at;
-    while ((size >= 2u) && (memor.cmp(&(MemoriaCfg){.src = raw + size - 2u, .other = ".0", .bytes = 2u}) == 0))
-    {
-        size -= 2u;
-    }
-    mmgr_line_put_n(args->out, raw, size);
+    // a message has room for the start of a very long number, and marks the cut
+    const int whole = args->size <= SCHEMA_NUMBER_SHOWN;
+    mmgr_line_put_n(args->out, args->text, whole ? args->size : SCHEMA_NUMBER_SHOWN);
+    mmgr_line_put(args->out, whole ? "" : "\xe2\x80\xa6");
 }
 
 void cli_schema_type_write(const CliSchemaSizeOutCtx *args)

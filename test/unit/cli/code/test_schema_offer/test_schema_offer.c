@@ -19,7 +19,7 @@ static const char s_schema[] =
     "\"How loud\"}},\n  \"properties\": {\n    \"$schema\": {\"type\": \"string\"},\n"
     "    \"name\": {\"type\": \"string\", \"minLength\": 2, \"description\": \"The name\"},\n"
     "    \"version\": {\"type\": \"string\", \"pattern\": \"^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$\"},\n"
-    "    \"count\": {\"type\": \"integer\", \"minimum\": 1, \"max\": 10},\n"
+    "    \"count\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 10},\n"
     "    \"level\": {\"$ref\": \"#/definitions/level\"},\n"
     "    \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"uniqueItems\": true},\n"
     "    \"old\": {\"type\": \"boolean\", \"deprecated\": true},\n"
@@ -159,6 +159,59 @@ void test_a_file_is_checked_against_the_schema_it_names(void)
     {
         TEST_ASSERT_NOT_EQUAL_MESSAGE(JSON_NONE, cli_unity_finding(found, s_faults[at][0], s_faults[at][1]),
                                       s_faults[at][0]);
+    }
+}
+
+// A number under one keyword of its schema. `message` is in the finding of its range, and EMBED_NULL is for a number
+// that passes
+typedef struct
+{
+    const char *bound;
+    const char *number;
+    const char *message;
+} BoundCase;
+
+void test_each_bound_of_a_number_holds_to_its_exact_value(void)
+{
+    static const BoundCase s_cases[] = {
+        {"\"minimum\": 1", "1", EMBED_NULL},
+        {"\"minimum\": 1", "0.9999999999999999999999", "is less than the minimum of 1"},
+        {"\"maximum\": 10", "10", EMBED_NULL},
+        {"\"maximum\": 10", "10.0000000000000000000001", "is greater than the maximum of 10"},
+        {"\"maximum\": 12345678901234567890", "12345678901234567891",
+         "is greater than the maximum of 12345678901234567890"},
+        {"\"minimum\": 1, \"exclusiveMinimum\": true", "1.0", "is less than or equal to the exclusive minimum of 1"},
+        {"\"minimum\": 1, \"exclusiveMinimum\": true", "2", EMBED_NULL},
+        {"\"maximum\": 3, \"exclusiveMaximum\": true", "3e0", "is greater than or equal to the exclusive maximum of 3"},
+        {"\"maximum\": 3, \"exclusiveMaximum\": false", "3", EMBED_NULL},
+        {"\"exclusiveMinimum\": 1", "1", "is less than or equal to the exclusive minimum of 1"},
+        {"\"exclusiveMinimum\": 1", "1.1", EMBED_NULL},
+        {"\"exclusiveMaximum\": 5", "5", "is greater than or equal to the exclusive maximum of 5"},
+        {"\"exclusiveMaximum\": 5", "4.9", EMBED_NULL},
+        {"\"multipleOf\": 0.1", "0.3", EMBED_NULL},
+        {"\"multipleOf\": 0.01", "19.99", EMBED_NULL},
+        {"\"multipleOf\": 0.1", "0.30000000000000001", "is not a multiple of 0.1"},
+        {"\"multipleOf\": 0", "7", EMBED_NULL},
+        {"\"minimum\": \"1\"", "0", EMBED_NULL},
+        {"\"minimum\": 1", "-1e9999999999999999999", EMBED_NULL}};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_cases) / EMBED_SIZEOF(s_cases[0])); at += 1u)
+    {
+        char schema[256];
+        char file[128];
+        VerbaLinea schema_line = {schema, EMBED_SIZEOF(schema), 0ULL};
+        VerbaLinea file_line = {file, EMBED_SIZEOF(file), 0ULL};
+        mmgr_line_put(&schema_line, "{\"properties\": {\"n\": {");
+        mmgr_line_put(&schema_line, s_cases[at].bound);
+        mmgr_line_put(&schema_line, "}}}");
+        mmgr_line_put(&file_line, "{\"$schema\": \"./bound.json\", \"n\": ");
+        mmgr_line_put(&file_line, s_cases[at].number);
+        mmgr_line_ch(&file_line, '}');
+        TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&schema_line));
+        TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&file_line));
+        cli_unity_file(s_dir, "bound.json", schema);
+        const unsigned int finding =
+            cli_unity_finding(findings_of(s_dir, "bounded.json", file), "schema-range", s_cases[at].message);
+        TEST_ASSERT_EQUAL_MESSAGE((s_cases[at].message != EMBED_NULL), (finding != JSON_NONE), file);
     }
 }
 

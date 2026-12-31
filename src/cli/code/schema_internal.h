@@ -7,13 +7,14 @@
 // schema_complete.c, schema_offer.c)
 #ifndef SCHEMA_INTERNAL_H
 #define SCHEMA_INTERNAL_H
+#include "../builds/builds.h"
+#include "base/exact_types/decimal/exact_decimal.h"
+#include "embed_dispatch_layout.h"
+#include "schema.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/regexp/regexp.h"
 #include "text/text.h"
-#include "../builds/builds.h"
-#include "embed_dispatch_layout.h"
-#include "schema.h"
 
 typedef struct CliSchemaBaseCtx CliSchemaBaseCtx;
 typedef struct CliSchemaBaseMapCtx CliSchemaBaseMapCtx;
@@ -57,13 +58,13 @@ typedef struct CliSchemaWork CliSchemaWork;
 // the bytes of a text that a fault names: a key, a value, a type or a list of them
 #define CLI_SCHEMA_NAME_TEXT 1024u
 
-// A value of a JSON file and its span: its type, a string's characters in the pool, a number's value, and a boolean's
-// truth. Also an object's first member or an array's first item, and how many, and the next item of its array
+// A value of a JSON file and its span: its type, a string's characters in the pool, and a boolean's truth. A number is
+// the text of its span, and its truth is whether it is whole. Also an object's first member or an array's first item,
+// and how many, and the next item of its array
 typedef struct
 {
     unsigned char type;
     int truth;
-    double number;
     unsigned long long from;
     unsigned long long to;
     unsigned int text_at;
@@ -173,8 +174,12 @@ const char *cli_schema_string(const CliSchemaJsonCtx *args);
 int cli_schema_true(const CliSchemaJsonNodeCtx *args);
 // whether a schema node is `false` (schema_values.c)
 int cli_schema_false(const CliSchemaJsonNodeCtx *args);
-// a schema number's value, into `value`: 1, or 0 where it is no number (schema_values.c)
+// A schema number's exact value, into `exact`. It borrows the text of the schema. The answer is 1, or 0 where the node
+// is no number, or its exponent is past the digits that an exact decimal reads (schema_values.c)
 int cli_schema_number(const CliSchemaJsonNodeCtx *args);
+// The exact value of the file's number `node`, into `exact`, with the same answer. It borrows the text of the file
+// (schema_values.c)
+int cli_schema_file_number(const CliSchemaRead *read, const CliSchemaNode *node, ExactDecimal *exact);
 // a schema number of digits alone that an unsigned long long holds, into `value`: 1, or 0 where it is no such number
 // (schema_values.c)
 int cli_schema_u64(const CliSchemaJsonNodeValueU64sCtx *args);
@@ -186,7 +191,7 @@ int cli_schema_same_values(const CliSchemaReadOneCtx *args);
 void cli_schema_show(const CliSchemaJsonValueCtx *args);
 // a file's value, shown the same way (schema_values.c)
 void cli_schema_displayed_value(const CliSchemaReadNodeCtx *args);
-// a number as a message shows it (schema_values.c)
+// a number as a message shows it, which is as its file writes it (schema_values.c)
 void cli_schema_number_show(const CliSchemaOutCtx *args);
 // a type's name as a message names it (schema_values.c)
 void cli_schema_type_write(const CliSchemaSizeOutCtx *args);
@@ -459,7 +464,7 @@ struct CliSchemaJsonNodeCtx
 {
     const Json *json;
     unsigned int node;
-    double *value_f64s;
+    ExactDecimal *exact;
     CliSchemaWork *work;
 };
 
@@ -528,7 +533,8 @@ struct CliSchemaStoreCtx
 struct CliSchemaOutCtx
 {
     VerbaLinea *out;
-    double value_f64;
+    const char *text;
+    unsigned long long size;
     CliSchemaWork *work;
 };
 
