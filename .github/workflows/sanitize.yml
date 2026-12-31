@@ -1,10 +1,12 @@
 # tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 #
-# The suites under the thread sanitizer of clang, on Linux. A person starts the workflow by hand.
+# The suites under the thread sanitizer and under the address sanitizer of clang, on Linux. A person starts the workflow
+# by hand.
 #
-# The first step plants a race between two threads that the platform starts. The job stops where the sanitizer does not
-# report it, since a clean run of the suites then says nothing of those threads.
+# Each job first plants the fault that its sanitizer must find. The thread sanitizer gets a race between two threads of
+# the platform. The address sanitizer gets a copy of MMgr past the end of an object. The job stops where the sanitizer
+# does not report the fault, since a clean run of the suites then says nothing.
 
 name: sanitize
 
@@ -19,7 +21,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  thread:
+  suites:
+    name: ${{ matrix.sanitizer }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sanitizer: thread
+            suite: worker_race
+            plant: TABVLA_WORKER_RACE
+            report: "SUMMARY: ThreadSanitizer: data race .*worker_counted"
+          - sanitizer: address
+            suite: copy_bound
+            plant: TABVLA_COPY_BOUND
+            report: "SUMMARY: AddressSanitizer: global-buffer-overflow"
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -37,23 +52,27 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build libssl-dev fonts-dejavu-core
 
       # The harness exits with 1 for a report of the sanitizer, and here a report is the answer that the step wants
-      - name: The sanitizer reports a planted race
+      - name: The sanitizer reports a planted fault
+        env:
+          SUITE: ${{ matrix.suite }}
+          PLANT: ${{ matrix.plant }}
+          SANITIZER: ${{ matrix.sanitizer }}
+          REPORT: ${{ matrix.report }}
         run: |
-          TABVLA_WORKER_RACE=1 python test/harness.py cli test worker_race --sanitize thread | tee planted.txt || true
-          grep -E 'SUMMARY: ThreadSanitizer: data race .*worker_counted' planted.txt ||
-            { echo "the sanitizer did not report the planted race"; exit 1; }
+          env "$PLANT=1" python test/harness.py cli test "$SUITE" --sanitize "$SANITIZER" | tee planted.txt || true
+          grep -E "$REPORT" planted.txt || { echo "the sanitizer did not report the planted fault"; exit 1; }
 
-      - name: The same suite with no race has no report
-        run: python test/harness.py cli test worker_race --sanitize thread
+      - name: The same suite with no fault has no report
+        run: python test/harness.py cli test ${{ matrix.suite }} --sanitize ${{ matrix.sanitizer }}
 
       - name: The suites of tabvla
-        run: python test/harness.py cli test --own --sanitize thread
+        run: python test/harness.py cli test --own --sanitize ${{ matrix.sanitizer }}
 
       - name: The reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: sanitizer-reports
+          name: sanitizer-reports-${{ matrix.sanitizer }}
           path: |
             planted.txt
             build/**/*.sanitizer.*

@@ -292,6 +292,10 @@ def sanitize_words(root, sanitize):
     """The compile and link flags of a suite built under a sanitizer, as TABVLA_SANITIZE has them in scripts/build.sh. On
     Windows they take the C runtime's DLL and no bitcode."""
     words = ["-fsanitize=" + sanitize, "-fsanitize-recover=" + sanitize, "-fno-omit-frame-pointer"]
+    # the word loads of MMgr are in a header, and each suite that includes it compiles them
+    ignored = os.path.join(root, "scripts", "sanitize_ignore.txt")
+    if sanitize in ("address", "memory") and os.path.isfile(ignored):
+        words.append("-fsanitize-ignorelist=" + ignored)
     if sys.platform == "win32":
         return ["-O1", "-g", "-fuse-ld=lld", *words, "-fms-runtime-lib=dll", "-D_DLL"]
     return [*plain_words(root), *words]

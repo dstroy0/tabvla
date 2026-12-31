@@ -6,9 +6,8 @@
 //
 // Its cases come from the first suite test_db_servers.
 //
-// test_db_servers.c: database connections on real servers: a PostgreSQL connection that matters guards its writes, a
-// tunnel through ssh reaches the server and is down once its ssh ends, and a MySQL connection reads its schema and its
-// zone. Each runs where its server and its password are named
+// test_db_servers.c: connections to real servers of databases. A case ignores itself where the environment names no server
+// or no password
 #include "src/cli/databases/db.h"
 #include "src/cli/databases/db_internal.h"
 #include "src/cli/databases/pg.h"
@@ -71,7 +70,7 @@ void test_a_tunnel_through_ssh_reaches_the_server_and_is_down_once_its_ssh_ends(
     CliPg *const pg =
         EMBED_CALL(cli_pg_host.connect, CliPgHostCfg, .host = "127.0.0.1", .port = s_tunnel.port, .user = "postgres",
                    .password = s_password, .database = "postgres", .wait = 5000ULL, .failure = &s_failure);
-    TEST_ASSERT_NOT_NULL(pg);
+    TEST_ASSERT_NOT_NULL_MESSAGE(pg, s_failure.message);
     char value[64];
     VerbaLinea line = {value, EMBED_SIZEOF(value), 0ULL};
     static const char s_through[] = "select 'through ssh'";

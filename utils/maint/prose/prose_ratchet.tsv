@@ -65,7 +65,6 @@ test/unit/cli/command_line/test_prompt/test_prompt.c	4
 test/unit/cli/comms/test_link_address/test_link_address.c	1
 test/unit/cli/databases/test_db_config/test_db_config.c	6
 test/unit/cli/databases/test_db_open/test_db_open.c	8
-test/unit/cli/databases/test_db_tunnel/test_db_tunnel.c	2
 test/unit/cli/databases/test_db_wire/test_db_wire.c	5
 test/unit/cli/databases/test_pg/test_pg.c	1
 test/unit/cli/databases/test_pg_cancel/test_pg_cancel.c	1
