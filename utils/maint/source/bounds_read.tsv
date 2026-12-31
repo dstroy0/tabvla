@@ -49,7 +49,6 @@ src/cli/debug/debug_session.c	cli_debug_build	args->program	out	1	bounded	4d9fec
 src/cli/debug/debug_session_processes.c	processes_text_store	args->listing->text + at	args->text	1	bounded	de44db1f6dd63870	the check just above refuses a text past the listing's capacity
 src/cli/debug/debug_session.c	start_parent_language_run	args->language	session->info.language	1	bounded	684bfb906a28188b	a session's language and the plan's are rooms of NAME_MAX_LEN
 src/cli/debug/debug_session.c	start_adapter	args->plan->language	EMBED_CALL(cli_cargo_tests_id.cargo_is_rust, CliCargoTestsIdCfg, .id = args->plan->id) ? "rust" : "python"	1	bounded	7ea8ee0f773109de	a literal of 7 bytes at most into a language of NAME_MAX_LEN
-src/cli/debug/recording_replay.c	cli_recording_read	recording->path	args->path	1	bounded	7fb4e15071ef150b	the one caller, recording_serve, writes its path through a line of a path's room
 src/cli/debug/recording_replay.c	cli_replay_full	args->full	s_cli_replay->root	1	bounded	4828325af140aae2	the root is a room of a path, and the three callers give locals of that size
 src/cli/deploy/deploy_tar.c	tar_header	args->header	args->name	1	bounded	fd09d64b3b4b3fe6	the copy takes 100 bytes at most, the name field of a ustar header
 src/develop/deploy/devcontainer.c	devcontainer_find	args->file	found_read.min	1	bounded	1fb92fc55bef64e5	min is PATH_MAX_LEN, filled from a line-checked path of that size, and the same call writes args->file as a line of PATH_MAX_LEN

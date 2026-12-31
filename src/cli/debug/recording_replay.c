@@ -57,8 +57,8 @@ typedef struct
     int on_raised;
 } CliReplay;
 
-// the replay made ready where it is not: 1 (recording_replay.c)
-static int cli_replay_lock(void);
+// the replay made ready where it is not, and given back (recording_replay.c)
+static CliReplay *cli_replay_lock(void);
 
 // the shim a recorded run runs under: its out file, the tree's folder, the program, then the program's words
 // (recording_replay.c)
@@ -1320,16 +1320,14 @@ EMBED_INLINE void read_store(const RecordingReadCtx *args)
 
 static void cli_recording_read(const CliRecordingPathCtx *args)
 {
-    if (!cli_replay_lock())
+    CliRecording *const recording = &cli_replay_lock()->recording;
+    cli_recording_let_go();
+    read_stacks_released();
+    // a path past its room reads as a run that recorded nothing
+    if (!text_room_copy(recording->path, EMBED_SIZEOF(recording->path), args->path))
     {
         return;
     }
-    CliRecording *const recording = &s_cli_replay->recording;
-    cli_recording_let_go();
-    read_stacks_released();
-    memor.cpy(&(MemoriaCfg){.dst = recording->path,
-                            .src = args->path,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
     // the recorded run's file read into a cell of this call. Its lines end with zero bytes in place of their ends. Thus
     // each is one text in the run's cell
     unsigned long long size = 0ULL;
@@ -1732,7 +1730,7 @@ EMBED_INLINE int request_on_raise(const RecordingRequestCtx *args)
 // the replay stays fixed outside the pool, one for the process, where it punches no hole in the persistent tier
 static CliReplay s_replay;
 
-static int cli_replay_lock(void)
+static CliReplay *cli_replay_lock(void)
 {
     if (s_cli_replay == EMBED_NULL)
     {
@@ -1740,25 +1738,26 @@ static int cli_replay_lock(void)
         memor.set(&(MemoriaCfg){.dst = s_cli_replay, .val = 0, .bytes = EMBED_SIZEOF(CliReplay)});
         cli_recording_let_go();
     }
-    return 1;
+    return &s_replay;
 }
 
 void *cli_recording_begin(const CliRecordingCfg *args)
 {
     cli_recording_run_end();
     cli_recording_let_go();
-    if (!text_room_fits(args->root, PATH_MAX_LEN) || !cli_replay_lock())
+    if (!text_room_fits(args->root, PATH_MAX_LEN))
     {
         return EMBED_NULL;
     }
-    (void)text_room_copy(s_cli_replay->root, EMBED_SIZEOF(s_cli_replay->root), args->root);
-    s_cli_replay->program[0] = '\0';
-    s_cli_replay->python[0] = '\0';
-    s_cli_replay->at = 0u;
-    s_cli_replay->break_file_count = 0u;
-    s_cli_replay->on_raised = 0;
+    CliReplay *const replay = cli_replay_lock();
+    (void)text_room_copy(replay->root, EMBED_SIZEOF(replay->root), args->root);
+    replay->program[0] = '\0';
+    replay->python[0] = '\0';
+    replay->at = 0u;
+    replay->break_file_count = 0u;
+    replay->on_raised = 0;
     s_seq = 0ULL;
-    return s_cli_replay;
+    return replay;
 }
 
 // the served request, read into a tree of its size. 1, or 0 where the client lets the adapter go
