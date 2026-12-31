@@ -16,7 +16,7 @@
 typedef struct
 {
     char name[NAME_MAX_LEN];
-    char by[NAME_MAX_LEN];
+    char by[PATH_MAX_LEN];
     char origin[PATH_MAX_LEN];
     char paths[PATH_MAX_LEN * 2u];
 } CliElfQueued;

@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // toolchains.c: the manifest read, tabvla's own and the reader's, a tool's program found in a folder, and the folders a
 // pattern of toolchains.json names
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
+#include "embed_types.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/messages/messages.h"
 #include "text/regexp/regexp.h"
 #include "text/text.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
-#include "embed_types.h"
 #include "toolchains_internal.h"
 
 #define PATTERN_LEVELS 16u
@@ -295,12 +296,12 @@ int toolchains_matches(const ToolchainsPatternCtx *args)
 {
     char left[NAME_MAX_LEN];
     char right[NAME_MAX_LEN];
-    memor.cpy(&(MemoriaCfg){.dst = left,
-                            .src = args->pattern,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->pattern, .cap = POOL_BYTES}) + 1u});
-    memor.cpy(&(MemoriaCfg){.dst = right,
-                            .src = args->name,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->name, .cap = POOL_BYTES}) + 1u});
+    // Windows names a file with up to 255 characters, and each can take three bytes
+    if (!text_room_copy(left, EMBED_SIZEOF(left), args->pattern) ||
+        !text_room_copy(right, EMBED_SIZEOF(right), args->name))
+    {
+        return 0;
+    }
     if (system_facts()->case_folded)
     {
         EMBED_CALL(text_size_from.lower, TextSizeFromCfg, .text_out = left,

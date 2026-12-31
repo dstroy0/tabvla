@@ -27,6 +27,7 @@ extern void test_the_jobs_need_git_bash_and_python(void);
 extern void test_a_star_matches_the_run_after_it(void);
 extern void test_a_star_matches_a_run_with_dots(void);
 extern void test_the_end_after_a_star_must_match(void);
+extern void test_a_name_or_a_pattern_past_the_room_of_a_name_matches_nothing(void);
 extern void test_versions_sort_as_numbers(void);
 extern void test_a_tool_in_a_chosen_folder_is_found_there_first(void);
 extern void test_a_tools_program_is_found_in_a_folder_and_a_maps_member_is_this_systems_or_any(void);
@@ -116,6 +117,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_end_after_a_star_must_match");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_name_or_a_pattern_past_the_room_of_a_name_matches_nothing");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_versions_sort_as_numbers");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_tool_in_a_chosen_folder_is_found_there_first");
@@ -138,10 +141,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_star_matches_the_run_after_it, "test_a_star_matches_the_run_after_it", 260);
   run_test(test_a_star_matches_a_run_with_dots, "test_a_star_matches_a_run_with_dots", 266);
   run_test(test_the_end_after_a_star_must_match, "test_the_end_after_a_star_must_match", 272);
-  run_test(test_versions_sort_as_numbers, "test_versions_sort_as_numbers", 278);
-  run_test(test_a_tool_in_a_chosen_folder_is_found_there_first, "test_a_tool_in_a_chosen_folder_is_found_there_first", 286);
-  run_test(test_a_tools_program_is_found_in_a_folder_and_a_maps_member_is_this_systems_or_any, "test_a_tools_program_is_found_in_a_folder_and_a_maps_member_is_this_systems_or_any", 324);
-  run_test(test_a_program_beside_the_file_that_a_tools_link_leads_to_is_found, "test_a_program_beside_the_file_that_a_tools_link_leads_to_is_found", 368);
+  run_test(test_a_name_or_a_pattern_past_the_room_of_a_name_matches_nothing, "test_a_name_or_a_pattern_past_the_room_of_a_name_matches_nothing", 278);
+  run_test(test_versions_sort_as_numbers, "test_versions_sort_as_numbers", 294);
+  run_test(test_a_tool_in_a_chosen_folder_is_found_there_first, "test_a_tool_in_a_chosen_folder_is_found_there_first", 302);
+  run_test(test_a_tools_program_is_found_in_a_folder_and_a_maps_member_is_this_systems_or_any, "test_a_tools_program_is_found_in_a_folder_and_a_maps_member_is_this_systems_or_any", 340);
+  run_test(test_a_program_beside_the_file_that_a_tools_link_leads_to_is_found, "test_a_program_beside_the_file_that_a_tools_link_leads_to_is_found", 384);
 
   return UNITY_END();
 }

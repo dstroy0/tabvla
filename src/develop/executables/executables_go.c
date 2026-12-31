@@ -3,9 +3,10 @@
 // executables_go.c: the main packages of a Go module, and the programs that can build a package.json's bin
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "text/text.h"
-#include "tabvla/develop/sea/sea.h"
 #include "executables_internal.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "tabvla/develop/sea/sea.h"
+#include "text/text.h"
 
 // an entry of a folder of a Go module. It is a folder to look in after, where it is no module of its own. Or it is a Go
 // file other than a test that declares `package main`
@@ -108,11 +109,10 @@ void executables_go_mains(const ExecutablesTextModuleCtx *args)
         mmgr_line_put(&line, (package[0] == '\0') ? "." : "./");
         mmgr_line_put(&line, package);
         mmgr_line_finish(&line);
-        if ((name[0] != '\0') && (args->mains->count < EXECUTABLES_NAMES))
+        // the list leaves out a main whose name passes the room of a name, as a folder of Windows can have
+        if ((name[0] != '\0') && (args->mains->count < EXECUTABLES_NAMES) &&
+            text_room_copy(args->mains->name[args->mains->count], NAME_MAX_LEN, name))
         {
-            memor.cpy(&(MemoriaCfg){.dst = args->mains->name[args->mains->count],
-                                    .src = name,
-                                    .bytes = cellul.len(&(CatenaFinitaCfg){.src = name, .cap = POOL_BYTES}) + 1u});
             memor.cpy(&(MemoriaCfg){.dst = args->mains->value[args->mains->count],
                                     .src = displayed,
                                     .bytes = cellul.len(&(CatenaFinitaCfg){.src = displayed, .cap = POOL_BYTES}) + 1u});

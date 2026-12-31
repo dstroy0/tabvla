@@ -19,7 +19,8 @@ typedef struct ToolchainsToolchainsCtx ToolchainsToolchainsCtx;
 typedef struct ToolchainsPatternCtx ToolchainsPatternCtx;
 typedef struct ToolchainsACtx ToolchainsACtx;
 
-// whether `name` matches `pattern`, whose * matches any run of characters, case aside on Windows (toolchains.c)
+// whether `name` matches `pattern`, whose * matches any run of characters, case aside on Windows. A name or a pattern
+// of NAME_MAX_LEN bytes or more matches nothing (toolchains.c)
 int toolchains_matches(const ToolchainsPatternCtx *args);
 // the order of names as their numbers read, thus Python314 comes after Python39: below 0 where `a` comes first
 // (toolchains.c)

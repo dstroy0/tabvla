@@ -62,14 +62,14 @@ enum
 };
 
 // A library: its name, where the call finds it, and the file found there. Also the file that loads it, the program or a
-// library that the program loads
+// library that the program loads. A program's name on Windows passes the room of a name, thus it has the room of a path
 typedef struct
 {
     char name[NAME_MAX_LEN];
     unsigned int found;
     char at[PATH_MAX_LEN];
     int has_at;
-    char by[NAME_MAX_LEN];
+    char by[PATH_MAX_LEN];
 } CliLibrary;
 
 // What a program loads: its libraries, and the run paths of a Linux program that name folders of the machine that built

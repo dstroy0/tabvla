@@ -10,6 +10,7 @@
 extern void setUp(void);
 extern void tearDown(void);
 extern void test_go_lists_its_main_packages_by_folder(void);
+extern void test_a_main_whose_name_passes_the_room_of_a_name_is_left_out(void);
 
 
 /*=======Mock Management=====*/
@@ -81,6 +82,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_go_lists_its_main_packages_by_folder");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_main_whose_name_passes_the_room_of_a_name_is_left_out");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -88,6 +91,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 #endif
   UnityBegin("test/unit/cli/programs/test_executables_go/test_executables_go.c");
   run_test(test_go_lists_its_main_packages_by_folder, "test_go_lists_its_main_packages_by_folder", 58);
+  run_test(test_a_main_whose_name_passes_the_room_of_a_name_is_left_out, "test_a_main_whose_name_passes_the_room_of_a_name_is_left_out", 78);
 
   return UNITY_END();
 }

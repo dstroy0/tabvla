@@ -13,6 +13,7 @@ extern void test_tests_are_found_end_strings_comments_and_lifetimes(void);
 extern void test_the_modules_a_file_names_are_found(void);
 extern void test_the_tokens_cell_is_the_size_of_their_count(void);
 extern void test_every_cell_of_the_scan_is_released(void);
+extern void test_a_target_whose_name_passes_the_room_of_a_name_is_left_out(void);
 
 
 /*=======Mock Management=====*/
@@ -90,16 +91,19 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_every_cell_of_the_scan_is_released");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_target_whose_name_passes_the_room_of_a_name_is_left_out");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
   }
 #endif
   UnityBegin("test/unit/cli/tests/test_cargo_scan/test_cargo_scan.c");
-  run_test(test_tests_are_found_end_strings_comments_and_lifetimes, "test_tests_are_found_end_strings_comments_and_lifetimes", 73);
-  run_test(test_the_modules_a_file_names_are_found, "test_the_modules_a_file_names_are_found", 83);
-  run_test(test_the_tokens_cell_is_the_size_of_their_count, "test_the_tokens_cell_is_the_size_of_their_count", 92);
-  run_test(test_every_cell_of_the_scan_is_released, "test_every_cell_of_the_scan_is_released", 104);
+  run_test(test_tests_are_found_end_strings_comments_and_lifetimes, "test_tests_are_found_end_strings_comments_and_lifetimes", 85);
+  run_test(test_the_modules_a_file_names_are_found, "test_the_modules_a_file_names_are_found", 95);
+  run_test(test_the_tokens_cell_is_the_size_of_their_count, "test_the_tokens_cell_is_the_size_of_their_count", 104);
+  run_test(test_every_cell_of_the_scan_is_released, "test_every_cell_of_the_scan_is_released", 116);
+  run_test(test_a_target_whose_name_passes_the_room_of_a_name_is_left_out, "test_a_target_whose_name_passes_the_room_of_a_name_is_left_out", 125);
 
   return UNITY_END();
 }

@@ -73,3 +73,31 @@ void test_go_lists_its_main_packages_by_folder(void)
                .text = s_module, .mains = &s_names);
     assert_names(1, "serve=./cmd/serve|thing=.");
 }
+
+// a folder of 200 characters of three bytes each passes the room of a name, and Windows allows it
+void test_a_main_whose_name_passes_the_room_of_a_name_is_left_out(void)
+{
+#if defined(_WIN32)
+    static const char s_module[] = "module example.com/top/thing\n\ngo 1.22\n";
+    char dir[PATH_MAX_LEN];
+    char manifest[PATH_MAX_LEN];
+    char inside[PATH_MAX_LEN];
+    cli_unity_folder("executables_go_long", dir);
+    VerbaLinea line = {inside, EMBED_SIZEOF(inside), 0ULL};
+    for (unsigned int at = 0u; at < 200u; at += 1u)
+    {
+        mmgr_line_put(&line, "\xe6\x97\xa5");
+    }
+    mmgr_line_put(&line, "/main.go");
+    TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&line));
+    file_written(dir, "go.mod", s_module);
+    file_written(dir, inside, "package main\n");
+    file_written(dir, "serve/serve.go", "package main\n");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = dir, .relative = "go.mod", .joined = manifest);
+    EMBED_CALL(executables_text_module_internal.go_mains, ExecutablesTextModuleCtx, .module_text = manifest,
+               .text = s_module, .mains = &s_names);
+    assert_names(1, "serve=./serve");
+#else
+    TEST_IGNORE_MESSAGE("no folder here has a name past the room of a name");
+#endif
+}

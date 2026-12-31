@@ -275,6 +275,22 @@ void test_the_end_after_a_star_must_match(void)
         EMBED_CALL(toolchains_pattern_internal.matches, ToolchainsPatternCtx, .pattern = "v*x", .name = "v13.3"));
 }
 
+void test_a_name_or_a_pattern_past_the_room_of_a_name_matches_nothing(void)
+{
+    char name[PATH_MAX_LEN];
+    VerbaLinea line = {name, EMBED_SIZEOF(name), 0ULL};
+    // a folder of 200 characters of three bytes each, as Windows can name one
+    for (unsigned int at = 0u; at < 200u; at += 1u)
+    {
+        mmgr_line_put(&line, "\xe6\x97\xa5");
+    }
+    TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&line));
+    TEST_ASSERT_FALSE(
+        EMBED_CALL(toolchains_pattern_internal.matches, ToolchainsPatternCtx, .pattern = "*", .name = name));
+    TEST_ASSERT_FALSE(
+        EMBED_CALL(toolchains_pattern_internal.matches, ToolchainsPatternCtx, .pattern = name, .name = "v13.3"));
+}
+
 void test_versions_sort_as_numbers(void)
 {
     TEST_ASSERT_GREATER_THAN_INT(
@@ -411,6 +427,7 @@ static const char *const s_fixture_toolchains[] = {
     "test_a_star_matches_the_run_after_it",
     "test_a_star_matches_a_run_with_dots",
     "test_the_end_after_a_star_must_match",
+    "test_a_name_or_a_pattern_past_the_room_of_a_name_matches_nothing",
     "test_versions_sort_as_numbers",
     "test_a_tool_in_a_chosen_folder_is_found_there_first",
     "test_a_tools_program_is_found_in_a_folder_and_a_maps_member_is_this_systems_or_any",

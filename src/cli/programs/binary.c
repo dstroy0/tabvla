@@ -24,7 +24,7 @@ static const char *const s_debug_runtime[7] = {"vcruntime140d.dll", "vcruntime14
 typedef struct
 {
     char name[NAME_MAX_LEN];
-    char by[NAME_MAX_LEN];
+    char by[PATH_MAX_LEN];
 } CliQueued;
 
 // a movable cell of the call and its bytes
@@ -462,7 +462,7 @@ EMBED_INLINE int cli_pe_read(const BinaryCtx *args)
         memor.cpy(&(MemoriaCfg){.dst = library->name, .src = one.name, .bytes = length + 1ULL});
         memor.cpy(&(MemoriaCfg){.dst = library->by,
                                 .src = one.by,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = one.by, .cap = NAME_MAX_LEN}) + 1u});
+                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = one.by, .cap = PATH_MAX_LEN}) + 1u});
         char adjacent[1][PATH_MAX_LEN];
         memor.cpy(&(MemoriaCfg){.dst = adjacent[0],
                                 .src = folder,

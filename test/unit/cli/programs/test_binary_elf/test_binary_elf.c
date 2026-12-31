@@ -115,3 +115,22 @@ void test_a_programs_libraries_are_read_each_once_with_the_builders_run_paths(vo
     TEST_ASSERT_EQUAL_UINT(1u, s_report.build_paths);
     TEST_ASSERT_EQUAL_STRING("/home/me/build/lib", s_report.build_path[0]);
 }
+
+void test_a_library_names_the_whole_of_a_long_program_that_loads_it(void)
+{
+    char path[PATH_MAX_LEN];
+    VerbaLinea line = {path, EMBED_SIZEOF(path), 0ULL};
+    mmgr_line_put(&line, "/nowhere/");
+    // a program of 200 characters of three bytes each, as Windows can name a file
+    for (unsigned int at = 0u; at < 200u; at += 1u)
+    {
+        mmgr_line_put(&line, "\xe6\x97\xa5");
+    }
+    TEST_ASSERT_NOT_EQUAL(0ULL, mmgr_line_finish(&line));
+    linux_program_written();
+    TEST_ASSERT_TRUE(EMBED_CALL(cli_binary_path_report.elf_read, CliBinaryPathReportCfg, .bytes = s_bytes,
+                                .size = 0x1000u, .path = path, .report = &s_report, .err_msg = &s_err_msg));
+    TEST_ASSERT_EQUAL_UINT(2u, s_report.libraries);
+    TEST_ASSERT_EQUAL_STRING(path + 9, s_report.library[0].by);
+    TEST_ASSERT_EQUAL_STRING("libfoo.so", s_report.library[1].name);
+}

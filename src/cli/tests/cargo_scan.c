@@ -3,15 +3,16 @@
 // cargo_scan.c: a file of Rust read as the search for tests reads it, off the leaves that its grammar plugin's walk
 // saves. Its tokens are the attributes that mark a test, and the names that declare functions and modules. Also the
 // braces of regions and the ends of statements. Last, the tests and the modules that it contains
+#include "../code/symbols_internal.h"
+#include "../editor/files.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "base/sort/sort.h"
-#include "text/json_tree/json_tree.h"
-#include "text/json_tree/json_text.h"
-#include "text/text.h"
-#include "../code/symbols_internal.h"
-#include "../editor/files.h"
 #include "cargo_tests.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/json_tree/json_text.h"
+#include "text/json_tree/json_tree.h"
+#include "text/text.h"
 
 #include "embed_dispatch_layout.h"
 
@@ -644,7 +645,12 @@ static void found_entry(const EachNameIsFolderCfg *args)
     {
         VerbaLinea line = {entry->name, EMBED_SIZEOF(entry->name), 0ULL};
         mmgr_line_put_n(&line, args->name, length - 3u);
-        mmgr_line_finish(&line);
+        // the scan leaves out a target whose name passes the room of a name, as a file of Windows can have
+        if (!mmgr_line_ok(&line))
+        {
+            return;
+        }
+        (void)mmgr_line_finish(&line);
         EMBED_CALL(cli_cargo_tests_a_internal.cargo_join, CliCargoTestsACtx, .a = s_targets.dir, .b = args->name,
                    .between = "/", .out = entry->path, .capacity = EMBED_SIZEOF(entry->path));
         s_targets.entry_count += 1u;
@@ -657,11 +663,9 @@ static void found_entry(const EachNameIsFolderCfg *args)
     EMBED_CALL(cli_cargo_tests_a_internal.cargo_join, CliCargoTestsACtx, .a = path, .b = "main.rs", .between = "/",
                .out = inside, .capacity = EMBED_SIZEOF(inside));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_targets.folder, .relative = inside, .joined = main_file);
-    if (args->is_folder && EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = main_file))
+    if (args->is_folder && EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = main_file) &&
+        text_room_copy(entry->name, EMBED_SIZEOF(entry->name), args->name))
     {
-        memor.cpy(&(MemoriaCfg){.dst = entry->name,
-                                .src = args->name,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->name, .cap = POOL_BYTES}) + 1u});
         memor.cpy(&(MemoriaCfg){.dst = entry->path,
                                 .src = inside,
                                 .bytes = cellul.len(&(CatenaFinitaCfg){.src = inside, .cap = POOL_BYTES}) + 1u});

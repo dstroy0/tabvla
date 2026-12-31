@@ -12,7 +12,7 @@ extern void test_a_linux_program_releases_the_libraries_it_needs(void);
 extern void test_a_linux_program_releases_its_run_paths(void);
 extern void test_a_linux_program_releases_the_newest_glibc_it_requires(void);
 extern void test_a_programs_libraries_are_read_each_once_with_the_builders_run_paths(void);
-
+extern void test_a_library_names_the_whole_of_a_long_program_that_loads_it(void);
 
 /*=======Mock Management=====*/
 static void CMock_Init(void)
@@ -89,6 +89,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_programs_libraries_are_read_each_once_with_the_builders_run_paths");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_library_names_the_whole_of_a_long_program_that_loads_it");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -99,6 +101,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_linux_program_releases_its_run_paths, "test_a_linux_program_releases_its_run_paths", 90);
   run_test(test_a_linux_program_releases_the_newest_glibc_it_requires, "test_a_linux_program_releases_the_newest_glibc_it_requires", 98);
   run_test(test_a_programs_libraries_are_read_each_once_with_the_builders_run_paths, "test_a_programs_libraries_are_read_each_once_with_the_builders_run_paths", 107);
+  run_test(test_a_library_names_the_whole_of_a_long_program_that_loads_it,
+           "test_a_library_names_the_whole_of_a_long_program_that_loads_it", 119);
 
   return UNITY_END();
 }
