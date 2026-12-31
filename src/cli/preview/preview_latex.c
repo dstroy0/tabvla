@@ -10981,7 +10981,7 @@ static unsigned int command_do_hskip(const CommandDo *call)
     const LayCommand *const command = call->command;
     const unsigned int at = call->at;
     const unsigned int after = call->after;
-    LayFont *const font = &s_lay.scope.font;
+    const LayFont *const font = &s_lay.scope.font;
     // \allowbreak is a penalty, and no glue
     const int glued = (s_lay.words != 0u) && !s_lay.word_open && s_words[s_lay.words - 1u].glued;
     glue_put(command->value * (int)font->size, 0, 0, 0, 0, at);
@@ -11103,7 +11103,7 @@ static unsigned int command_do_footnote(const CommandDo *call)
     const unsigned int to = call->to;
     const unsigned int args_at = call->args_at;
     unsigned int range[2] = {0u, 0u};
-    LayFont *const font = &s_lay.scope.font;
+    const LayFont *const font = &s_lay.scope.font;
     unsigned int marked[2];
     const unsigned int past = arg_read(option_read(args_at, to, marked), to, range);
     if (s_lay.notes < LAY_NOTES)
@@ -11764,7 +11764,7 @@ static unsigned int command_do_frame(const CommandDo *call)
     const unsigned int args_at = call->args_at;
     unsigned int range[2] = {0u, 0u};
     unsigned int option[2];
-    LayFont *const font = &s_lay.scope.font;
+    const LayFont *const font = &s_lay.scope.font;
     // \framebox passes its width and its place in brackets. \colorbox names its ground, and \fcolorbox its frame
     // before that. Each of those two takes the model of its color in brackets
     unsigned int frame = (command->value == 1) ? CLI_PREVIEW_ROLE_NONE : font->role;
@@ -17421,13 +17421,12 @@ static unsigned int math_do_frac(const MathDo *call)
     const MathCtx *const args = call->args;
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     unsigned int second = LATEX_NONE;
     const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
-    at = math_argument(&reading, &first);
+    unsigned int at = math_argument(&reading, &first);
     at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
                        &second);
     s_nodes[node].part_a = first;
@@ -17568,13 +17567,12 @@ static unsigned int math_do_sqrt(const MathDo *call)
 {
     const MathCtx *const args = call->args;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     unsigned int second = LATEX_NONE;
     const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SQRT);
-    at = math_option(&reading, &second);
+    unsigned int at = math_option(&reading, &second);
     at =
         math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &first);
     s_nodes[node].part_a = first;
@@ -17588,11 +17586,10 @@ static unsigned int math_do_left(const MathDo *call)
     const MathCtx *const args = call->args;
     const char *const text = call->text;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int left = 0u;
-    at = math_delimiter(&reading, &left);
+    unsigned int at = math_delimiter(&reading, &left);
     // the body runs to the \right that pairs with this \left
     unsigned int depth = 1u;
     unsigned int walk = at;
@@ -17645,11 +17642,10 @@ static unsigned int math_do_right(const MathDo *call)
 static unsigned int math_do_middle(const MathDo *call)
 {
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int code = 0u;
-    at = math_delimiter(&reading, &code);
+    const unsigned int at = math_delimiter(&reading, &code);
     const unsigned int node = EMBED_CALL(math_glyph, MathCtx, .code = code, .kind_class = CLI_LATEX_REL);
     s_nodes[node].flags |= MATH_SCALED;
     EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
@@ -17660,11 +17656,10 @@ static unsigned int math_do_big(const MathDo *call)
 {
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int code = 0u;
-    at = math_delimiter(&reading, &code);
+    const unsigned int at = math_delimiter(&reading, &code);
     const unsigned int node = EMBED_CALL(math_glyph, MathCtx, .code = code, .kind_class = command->kind_class);
     s_nodes[node].flags |= MATH_SCALED;
     s_nodes[node].value = command->value;
@@ -17732,12 +17727,11 @@ static unsigned int math_do_accent(const MathDo *call)
 {
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_ACCENT);
-    at = math_argument(&reading, &first);
+    const unsigned int at = math_argument(&reading, &first);
     s_nodes[node].part_a = first;
     // An accent's character is a code point. The class of its command is 1 for a wide accent. It is 2 for an
     // arrow that grows across over its base, and 3 for one under its base
@@ -17752,13 +17746,12 @@ static unsigned int math_do_overline(const MathDo *call)
 {
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     const unsigned int node =
         EMBED_CALL(math_node, MathCtx, .node = (command->handler == MATH_DO_OVERLINE) ? MATH_OVERLINE : MATH_UNDERLINE);
-    at = math_argument(&reading, &first);
+    const unsigned int at = math_argument(&reading, &first);
     s_nodes[node].part_a = first;
     // A brace over or under its base is a large operator. Its scripts go over or under it in every style, as
     // \overbrace and \underbrace set them
@@ -17778,14 +17771,13 @@ static unsigned int math_do_xarrow(const MathDo *call)
     const MathCtx *const args = call->args;
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     unsigned int second = LATEX_NONE;
     // An arrow of amsmath that grows across to hold its text over it and its optional text under it. It is a
     // relation, and its texts go over and under it in every style
-    at = math_option(&reading, &second);
+    unsigned int at = math_option(&reading, &second);
     at =
         math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &first);
     const unsigned int node =
@@ -17802,13 +17794,12 @@ static unsigned int math_do_stack(const MathDo *call)
     const MathCtx *const args = call->args;
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     unsigned int second = LATEX_NONE;
     const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_STACK);
-    at = math_argument(&reading, &first);
+    unsigned int at = math_argument(&reading, &first);
     at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
                        &second);
     s_nodes[node].part_a = first;
@@ -17919,12 +17910,11 @@ static unsigned int math_do_class(const MathDo *call)
 {
     const MathCommand *const command = call->command;
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
     // \mathbin, \mathrel and the others set their argument as one atom of their class
-    at = math_argument(&reading, &first);
+    const unsigned int at = math_argument(&reading, &first);
     s_nodes[first].kind_class = command->kind_class;
     EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
     return at;
@@ -17937,7 +17927,6 @@ static unsigned int math_do_mod(const MathDo *call)
     const unsigned int list = call->list;
     const unsigned int name = call->name;
     const unsigned int name_end = call->name_end;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
@@ -17950,7 +17939,7 @@ static unsigned int math_do_mod(const MathDo *call)
         EMBED_CALL(math_append, MathCtx, .list = list, .node = word);
         return name_end;
     }
-    at = math_argument(&reading, &first);
+    const unsigned int at = math_argument(&reading, &first);
     const unsigned int quad = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
     s_nodes[quad].value = 18000;
     EMBED_CALL(math_append, MathCtx, .list = list, .node = quad);
@@ -17969,11 +17958,10 @@ static unsigned int math_do_mod(const MathDo *call)
 static unsigned int math_do_phantom(const MathDo *call)
 {
     const unsigned int list = call->list;
-    unsigned int at = call->at;
     const MathCtx reading = {
         .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
     unsigned int first = LATEX_NONE;
-    at = math_argument(&reading, &first);
+    const unsigned int at = math_argument(&reading, &first);
     s_nodes[first].flags |= MATH_HIDDEN;
     EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
     return at;
