@@ -28,7 +28,8 @@ typedef struct
 
 // What one run of tests reported, a record of the call that runs it. That is the failed tests and the coverage,
 // each a line, and the counts once it finishes. Then whether the counts are good, and whether it finished, an atomic
-// word that the thread of the events stores after the rest. The waiter waits on the wake
+// word that the thread of the events stores after the rest. The thread does not touch the record after that store,
+// since the waiter leaves with the record as soon as it reads the word
 typedef struct
 {
     CliTestLines failed;
@@ -37,8 +38,11 @@ typedef struct
     unsigned long long counts_used;
     int good;
     embed_atomic_u32 done;
-    Wake wake;
 } CliTestsReport;
+
+// the wake that the waiter of a run waits on. It outlives each record, and the thread of the events thus wakes it after
+// the waiter can leave
+static Wake s_tests_wake = WAKE_INIT;
 
 typedef struct
 {
@@ -268,7 +272,7 @@ static void tests_event(const EachJsonSizeCfg *args)
     {
         EMBED_CALL(tests_counts, AtTerminalTestsCtx, .report = report, .json = json, .done = root);
         EMBED_ATOMIC_STORE(&report->done, 1u);
-        EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &report->wake);
+        EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_tests_wake);
     }
     g_platform_guard->buf_release(json->node, mmgr_owner_of_buf(platform_pool_series(), json->node));
     EMBED_CALL(json_tree_node_node.json_begin, JsonTreeNodeNodeCfg, .json = json, .node_json_node_pointer = EMBED_NULL,
@@ -282,7 +286,7 @@ int cli_at_terminal_tests(const CliAtTerminalRootCfg *args)
     unsigned int count = args->count;
     int cover = args->cover;
     VerbaLinea *err_msg = args->err_msg;
-    CliTestsReport record = {.counts_used = 0ULL, .good = 0, .wake = WAKE_INIT};
+    CliTestsReport record = {.counts_used = 0ULL, .good = 0};
     CliTestsReport *const report = &record;
     EMBED_ATOMIC_STORE(&report->done, 0u);
     EMBED_CALL(tests_lines_begin, AtTerminalTestsCtx, .report = report, .lines = &report->failed);
@@ -298,11 +302,11 @@ int cli_at_terminal_tests(const CliAtTerminalRootCfg *args)
         report->covered.lines = 0ULL;
         return 0;
     }
-    unsigned int wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &report->wake);
+    unsigned int wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_tests_wake);
     while (!EMBED_ATOMIC_LOAD(&report->done))
     {
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &report->wake, .seen = wake_seen);
-        wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &report->wake);
+        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_tests_wake, .seen = wake_seen);
+        wake_seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_tests_wake);
     }
     VerbaLinea *const into = report->good ? args->out : err_msg;
     EMBED_CALL(tests_lines_write, AtTerminalTestsCtx, .report = report, .lines = &report->failed, .into = into);
