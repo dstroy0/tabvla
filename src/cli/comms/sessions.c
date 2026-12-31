@@ -700,6 +700,57 @@ void cli_sessions_list(const CliSessionsCfg *args)
     job_ring_run(&s_sessions_jobs, cli_sessions_list_job, &job);
 }
 
+// what waits on the session's output, read into its answer, and whether the answer is whole. The call gives 1 where it
+// is, or where the far end ended and its output is empty
+EMBED_INLINE int session_gathered(const SessionsOpCtx *args)
+{
+    CliSession *const session = args->session;
+    // a session on this machine: the answer of its job, whole once the job raised its flag
+    if (session->local != 0u)
+    {
+        const SessionsLocal *const local = &s_local[session->local - 1u];
+        if (EMBED_ATOMIC_LOAD(&local->answered) == 0u)
+        {
+            return 0;
+        }
+        memor.cpy(&(MemoriaCfg){.dst = session->answer, .src = local->answer, .bytes = local->answer_size});
+        session->got = local->answer_size;
+        return 1;
+    }
+    // The look at the far end comes before the reads. The bytes of a far end that ended are then all in its output, and
+    // the reads below take the last of them
+    long long code = 0LL;
+    const int ended =
+        EMBED_CALL(spawned_internal.spawn_poll, SpawnedCtx, .spawned = &session->child, .code = &code) != 0;
+    for (;;)
+    {
+        const unsigned long long waiting =
+            EMBED_CALL(capacity_pipe_handle_internal.spawn_waiting, CapacityPipeHandleCtx,
+                       .pipe_handle = session->child.out, .capacity = 0ULL, .piece = EMBED_NULL);
+        const unsigned long long room = EMBED_SIZEOF(session->answer) - session->got;
+        const unsigned long long capacity = (waiting < room) ? waiting : room;
+        const unsigned long long piece =
+            (capacity != 0ULL) ? EMBED_CALL(capacity_pipe_handle_internal.spawn_read, CapacityPipeHandleCtx,
+                                            .pipe_handle = session->child.out,
+                                            .piece = (char *)session->answer + session->got, .capacity = capacity)
+                               : 0ULL;
+        if (piece == 0ULL)
+        {
+            break;
+        }
+        session->got += piece;
+    }
+    if (session->got >= SESSIONS_HEAD)
+    {
+        const unsigned long long size = EMBED_CALL(sessions_head_read, SessionsOpCtx, .bytes_read = session->answer);
+        if ((size > SESSIONS_ANSWER) || (session->got >= SESSIONS_HEAD + size))
+        {
+            return 1;
+        }
+    }
+    return ended;
+}
+
 // What one call of cli_sessions_send works in, a cell of the temporary tier that the call takes and gives back
 typedef struct
 {
@@ -750,13 +801,18 @@ static int cli_sessions_send_with(const CliSessionsCfg *args, CliSessionsSendCel
     {
         EMBED_CALL(session_read, SessionsOpCtx, .at = at, .session = &session);
         session.got = 0ULL;
-        // a far end that stopped reading ended. Its line in the answer says so, with no wait for it. A session on this
-        // machine takes the request on a job
+        // A far end that stopped reading ended, and the send does not wait for it. A session on this machine takes the
+        // request on a job
         session.answered = (session.local != 0u)
                                ? !EMBED_CALL(session_local_sent, SessionsOpCtx, .at = session.local - 1u,
                                              .bytes_read = (const unsigned char *)cell->body, .size = body.at)
                                : !EMBED_CALL(sessions_frame_write, SessionsOpCtx, .pipe_handle = session.child.in,
                                              .bytes_read = (const unsigned char *)cell->body, .size = body.at);
+        if (session.answered && (session.local == 0u))
+        {
+            // the far end can give its answer before it ends, and that answer is then in its output
+            (void)EMBED_CALL(session_gathered, SessionsOpCtx, .session = &session);
+        }
         EMBED_CALL(session_write, SessionsOpCtx, .at = at, .session_read = &session);
     }
     return 1;
@@ -818,57 +874,6 @@ int cli_sessions_pending(void)
     CliSessionsPendingJob job = {0};
     job_ring_run(&s_sessions_jobs, cli_sessions_pending_job, &job);
     return job.out;
-}
-
-// what waits on the session's output, read into its answer, and whether the answer is whole. The call gives 1 where it
-// is, or where the far end ended and its output is empty
-EMBED_INLINE int session_gathered(const SessionsOpCtx *args)
-{
-    CliSession *const session = args->session;
-    // a session on this machine: the answer of its job, whole once the job raised its flag
-    if (session->local != 0u)
-    {
-        const SessionsLocal *const local = &s_local[session->local - 1u];
-        if (EMBED_ATOMIC_LOAD(&local->answered) == 0u)
-        {
-            return 0;
-        }
-        memor.cpy(&(MemoriaCfg){.dst = session->answer, .src = local->answer, .bytes = local->answer_size});
-        session->got = local->answer_size;
-        return 1;
-    }
-    // The look at the far end comes before the reads. The bytes of a far end that ended are then all in its output, and
-    // the reads below take the last of them
-    long long code = 0LL;
-    const int ended =
-        EMBED_CALL(spawned_internal.spawn_poll, SpawnedCtx, .spawned = &session->child, .code = &code) != 0;
-    for (;;)
-    {
-        const unsigned long long waiting =
-            EMBED_CALL(capacity_pipe_handle_internal.spawn_waiting, CapacityPipeHandleCtx,
-                       .pipe_handle = session->child.out, .capacity = 0ULL, .piece = EMBED_NULL);
-        const unsigned long long room = EMBED_SIZEOF(session->answer) - session->got;
-        const unsigned long long capacity = (waiting < room) ? waiting : room;
-        const unsigned long long piece =
-            (capacity != 0ULL) ? EMBED_CALL(capacity_pipe_handle_internal.spawn_read, CapacityPipeHandleCtx,
-                                            .pipe_handle = session->child.out,
-                                            .piece = (char *)session->answer + session->got, .capacity = capacity)
-                               : 0ULL;
-        if (piece == 0ULL)
-        {
-            break;
-        }
-        session->got += piece;
-    }
-    if (session->got >= SESSIONS_HEAD)
-    {
-        const unsigned long long size = EMBED_CALL(sessions_head_read, SessionsOpCtx, .bytes_read = session->answer);
-        if ((size > SESSIONS_ANSWER) || (session->got >= SESSIONS_HEAD + size))
-        {
-            return 1;
-        }
-    }
-    return ended;
 }
 
 // a session's line of the answer: its address, then what its host answered, or that it gave none

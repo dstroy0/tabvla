@@ -825,6 +825,34 @@ void test_the_last_bytes_of_a_far_end_that_ended_are_in_its_answer(void)
 #endif
 }
 
+void test_the_answer_of_a_far_end_that_ended_before_the_request_is_read(void)
+{
+#if defined(_WIN32)
+    TEST_IGNORE_MESSAGE("the far ends here are POSIX shells");
+#else
+    home_own();
+    // the far end reads nothing, gives a whole answer and ends. The write of the request then fails
+    static const char *const s_words[4] = {"sh", "-c", "printf '\\005\\000\\000\\0001\\0001hi'", EMBED_NULL};
+    TEST_ASSERT_TRUE_MESSAGE(asked(cli_sessions_join_words, (CliSessionsCfg){.address = "early", .words = s_words}),
+                             s_error);
+    int done = 0;
+    TEST_ASSERT_TRUE(stepped(&done));
+    const unsigned long long until = clock_milliseconds() + 10000ULL;
+    listed();
+    while (!cellul.eq(&(CatenaFinitaCfg){.src = s_text, .other = "early ended", .cap = EMBED_SIZEOF(s_text)}) &&
+           (clock_milliseconds() < until))
+    {
+        EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 5u);
+        listed();
+    }
+    TEST_ASSERT_EQUAL_STRING("early ended", s_text);
+    TEST_ASSERT_TRUE_MESSAGE(about_sent(), s_error);
+    TEST_ASSERT_TRUE(stepped(&done));
+    TEST_ASSERT_EQUAL_STRING("early: hi", s_text);
+    TEST_ASSERT_TRUE(done);
+#endif
+}
+
 // ---- the far end's loop, in this process ----
 
 // a frame of `size` bytes of `body` put in the far end's input
