@@ -289,9 +289,20 @@ fi
 FOLDER_WORDS=(-I "$TOP/src/cli" -I "$TOP/include" -I "$TOP/include/tabvla")
 compiled "$TARGET" "$OUT/program_objects" "$OUT/library_bundled.c" "$OUT/plugins_bundled.c" \
     "$TOP/src/cli/command_line/impero.c"
-FOLDER_WORDS=()
 BUNDLED_OBJECTS=("${OBJECTS[0]}" "${OBJECTS[1]}")
 ENTRY_OBJECT="${OBJECTS[2]}"
+# The suites of export read the commands and the release notes of its own support. An archive holds these with the
+# messages, and such a suite links it ahead of the library
+if [[ "$LIBRARY" = 1 ]]; then
+    EXPORT_SUPPORT="$TOP/deps/export/utils/test/support"
+    mkdir -p "$OUT/export_suites"
+    library_bundled "$LIBRARY_BUNDLER" "$OUT/export_suites/library_bundled.c" "$EXPORT_SUPPORT/commands.json" "$EXPORT_SUPPORT/release_notes.md" "$TOP/share/messages" ${PROTOCOL_MESSAGES[@]+"${PROTOCOL_MESSAGES[@]}"} ||
+        { echo "  build failed: the bundler did not write library_bundled.c of the suites of export"; exit 1; }
+    compiled "$TARGET" "$OUT/export_suites/objects" "$OUT/export_suites/library_bundled.c"
+    archived "$OUT/libexport_suites.a" "${OBJECTS[@]}" \
+        || { echo "  build failed: the archive of the suites of export was not written"; exit 1; }
+fi
+FOLDER_WORDS=()
 # the library comes with the program too, from the same objects
 if [[ "$LIBRARY" = 1 ]] || [[ "$WINDOW" != 1 ]]; then
     archived "$OUT/lib$CLI_NAME.a" "${BUNDLED_OBJECTS[@]}" "${TARGET_OBJECTS[@]}" \

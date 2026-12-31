@@ -224,6 +224,15 @@ def window_suite(root, suite_dir):
     return (relative == WINDOW_SUITES) or relative.startswith((WINDOW_SUITES + os.sep, BODY_SUITES + os.sep))
 
 
+def export_commands(root, suite_dir, library):
+    """The archive of the commands of export's own support beside the library at `library`, as `scripts/build.sh library`
+    writes it, for a suite of the dep export. None for each other suite, and where no such archive is there."""
+    if os.path.relpath(suite_tree(root, suite_dir), root) != os.path.join("deps", "export"):
+        return None
+    archive = os.path.join(os.path.dirname(library), "libexport_suites.a")
+    return archive if os.path.isfile(archive) else None
+
+
 def link_words(root):
     """The thin LTO link flags matching deps/export/includes/program/build_parts/lto_words.sh. The library is bitcode, and a suite links it through lld."""
     cache = os.path.join(root, "build", "lto_cache").replace("\\", "/")
@@ -468,11 +477,15 @@ def suite_built(root, suite_dir, unity, library, target, suffix, libraries, run,
         linked = [window_archive(root, library), library, *window_libraries(target)]
         if os.path.relpath(suite_dir, root).startswith(BODY_SUITES + os.sep):
             linked.insert(0, library)
+    # a suite of export reads the commands of its own support, and their archive comes ahead of those of tabvla
+    commands = export_commands(root, suite_dir, library)
+    if commands:
+        linked.insert(0, commands)
     command = [os.environ.get("CC", "clang"), "--target=" + target, "-std=c11", *flags, *compile_words(root),
                # Unity's default includes <stdnoreturn.h>, whose `noreturn` macro breaks `__declspec(noreturn)` in the MSVC headers
                "-I", os.path.join(unity, "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *unity_words, source, runner,
                os.path.join(unity, "src", "unity.c"), *(os.path.join(root, path) for path in support_sources(root)), *linked, *libraries]
-    key = suite_key(root, suite_dir, keys, command) if keys is not None else None
+    key = suite_key(root, suite_dir, keys, [*command, archive_digest(commands)] if commands else command) if keys is not None else None
     program = os.path.join(run, name + (("-" + key) if key else "") + suffix)
     if key and os.path.isfile(program):
         return program, None
