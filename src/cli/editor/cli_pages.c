@@ -16,6 +16,7 @@
 #include "files.h"
 #include "pages.h"
 #include "pages_follow.h"
+#include "pages_hits.h"
 #include "pages_starts.h"
 
 #include "embed_dispatch_layout.h"
@@ -1707,8 +1708,24 @@ typedef enum
     PAGES_BLOCK_REFUSED
 } PagesBlockSought;
 
-// The lines read, searched with the call `find`, which has all but the lines. `block_max` halves for a read AGAIN
-static PagesBlockSought pages_block_find(const FilePageLines *lines, unsigned long long *block_max,
+// The lines of a block that the search reads: the place in the block of each, and the call that takes their matches
+typedef struct
+{
+    const unsigned long long *line;
+    const DocumentLinesCfg *find;
+} PagesLinesSought;
+
+// a match in the lines that the search read, given on with the place of its line in the block
+static void pages_line_match(const Found3Cfg *args)
+{
+    // Explicit cast reads the context as the lines of the search
+    const PagesLinesSought *const sought = (const PagesLinesSought *)args->context;
+    EMBED_CALL(sought->find->each, Found3Cfg, .context = sought->find->context, .line = sought->line[args->line],
+               .from = args->from, .to = args->to);
+}
+
+// The lines of `lines` searched, each made UTF-16 units. `each` takes the matches with `context`
+static PagesBlockSought pages_lines_find(const FilePageLines *lines, unsigned long long *block_max,
                                          const DocumentLinesCfg *find)
 {
     const int whole = (lines->used <= CLI_PAGE_FIND_TEXT) || (*block_max <= 1ULL);
@@ -1730,6 +1747,43 @@ static PagesBlockSought pages_block_find(const FilePageLines *lines, unsigned lo
                    .max = find->max, .each = find->each, .context = find->context, .err_msg = find->err_msg);
     g_platform_guard->buf_release(storage, g_editor_owner);
     return done ? PAGES_BLOCK_SOUGHT : PAGES_BLOCK_REFUSED;
+}
+
+// The lines read, searched with the call `find`, which has all but the lines. The sift of the bytes gives the lines
+// that can hold a match, and the search reads those alone. `block_max` halves for a read AGAIN
+static PagesBlockSought pages_block_find(const FilePageLines *lines, unsigned long long *block_max,
+                                         const DocumentLinesCfg *find)
+{
+    // for each line with a hit: its place in the block, its start and its length. With no cell, the search reads each
+    // line
+    unsigned long long *const line = g_platform_guard->temporary_buf_alloc(
+        3ULL * (lines->count + 1ULL) * EMBED_SIZEOF(unsigned long long), g_editor_owner);
+    const unsigned long long hits =
+        (line != EMBED_NULL) ? pages_hits_find(lines, find->needle, line) : PAGES_HITS_ALL;
+    PagesBlockSought sought = PAGES_BLOCK_SOUGHT;
+    if (hits == PAGES_HITS_ALL)
+    {
+        sought = pages_lines_find(lines, block_max, find);
+    }
+    else if (hits != 0ULL)
+    {
+        FilePageLines hit = {.start = line + hits, .length = line + (2ULL * hits), .count = hits, .text = lines->text};
+        for (unsigned long long at = 0ULL; at < hits; at += 1ULL)
+        {
+            hit.start[at] = lines->start[line[at]];
+            hit.length[at] = lines->length[line[at]];
+            hit.used += hit.length[at];
+        }
+        PagesLinesSought lines_sought = {line, find};
+        sought = pages_lines_find(&hit, block_max,
+                                  &(DocumentLinesCfg){.needle = find->needle,
+                                                      .max = find->max,
+                                                      .each = pages_line_match,
+                                                      .context = &lines_sought,
+                                                      .err_msg = find->err_msg});
+    }
+    g_platform_guard->buf_release(line, g_editor_owner);
+    return sought;
 }
 
 // the matches of a search on a worker so far, with the first line of the block
