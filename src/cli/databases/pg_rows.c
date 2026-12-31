@@ -139,6 +139,26 @@ EMBED_INLINE void rows_tag(const PgRowsCtx *args)
     mmgr_line_finish(&line);
 }
 
+// A message that the server can send between the others kept in the connection: the failure of the statement, a notice,
+// or a parameter. Any other message passes
+static void rows_told(CliPg *pg, unsigned char type)
+{
+    if (type == 'E')
+    {
+        EMBED_CALL(cli_pg_internal.failure_get, CliPgCtx, .body = pg->message, .size = pg->size,
+                   .failure = &pg->failed);
+        pg->has_failed = 1;
+    }
+    else if (type == 'N')
+    {
+        EMBED_CALL(cli_pg_failure_password_internal.notice_store, CliPgFailurePasswordCtx, .pg = pg);
+    }
+    else if (type == 'S')
+    {
+        EMBED_CALL(cli_pg_body_internal.parameter_store, CliPgBodyCtx, .pg = pg, .body = pg->message, .size = pg->size);
+    }
+}
+
 int cli_pg_start(const CliPgFailureSqlCfg *args)
 {
     CliDbFailure *failure = args->failure;
@@ -179,21 +199,6 @@ int cli_pg_start(const CliPgFailureSqlCfg *args)
             EMBED_CALL(rows_tag, PgRowsCtx, .pg_read = args->pg, .tag = args->pg->head.tag);
             break;
         }
-        case 'E': {
-            EMBED_CALL(cli_pg_internal.failure_get, CliPgCtx, .body = args->pg->message, .size = args->pg->size,
-                       .failure = &args->pg->failed);
-            args->pg->has_failed = 1;
-            break;
-        }
-        case 'N': {
-            EMBED_CALL(cli_pg_failure_password_internal.notice_store, CliPgFailurePasswordCtx, .pg = args->pg);
-            break;
-        }
-        case 'S': {
-            EMBED_CALL(cli_pg_body_internal.parameter_store, CliPgBodyCtx, .pg = args->pg, .body = args->pg->message,
-                       .size = args->pg->size);
-            break;
-        }
         case 'G': {
             // the reason that the server reports as the failure of the COPY, with its zero at the end
             const char *const text = command_line_message("pg-rows.copy-from-stdin-unsupported");
@@ -231,6 +236,7 @@ int cli_pg_start(const CliPgFailureSqlCfg *args)
             return 1;
         }
         default: {
+            rows_told(args->pg, type);
             break;
         }
         }
@@ -288,21 +294,6 @@ int cli_pg_rows(const CliPgFailureCfg *args)
             has_tag = 1;
             break;
         }
-        case 'E': {
-            EMBED_CALL(cli_pg_internal.failure_get, CliPgCtx, .body = args->pg->message, .size = args->pg->size,
-                       .failure = &args->pg->failed);
-            args->pg->has_failed = 1;
-            break;
-        }
-        case 'N': {
-            EMBED_CALL(cli_pg_failure_password_internal.notice_store, CliPgFailurePasswordCtx, .pg = args->pg);
-            break;
-        }
-        case 'S': {
-            EMBED_CALL(cli_pg_body_internal.parameter_store, CliPgBodyCtx, .pg = args->pg, .body = args->pg->message,
-                       .size = args->pg->size);
-            break;
-        }
         case 'Z': {
             args->pg->status = (args->pg->size > 0u) ? (char)args->pg->message[0] : 'I';
             args->pg->read_state = 0;
@@ -316,6 +307,7 @@ int cli_pg_rows(const CliPgFailureCfg *args)
             return 1;
         }
         default: {
+            rows_told(args->pg, type);
             break;
         }
         }

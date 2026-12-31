@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // search.c: the Search pane's field, choices, set, report and rows as the search pane lists them
 #include "search.h"
+#include "gui_file_row.h"
 #include "text/messages/messages.h"
 
 #include "base/system_calls/command_line_base.h"
@@ -251,29 +252,18 @@ static void search_row_draw(const GuiPaneCfg *args)
     {
         return;
     }
-    const int pad = EMBED_CALL(gui_pane_part.scaled, GuiPanePartCfg, .pane = args, .x = TREE_ROW_PAD);
     // the rows are fewer than an int counts
     const int pointed =
         EMBED_CALL(gui_pane_record.state, GuiPaneCfg, .pane_number = args->pane_number)->pointed == (int)args->row;
     if (row.type == CLI_SEARCH_ROW_FILE)
     {
-        int x = rect.x + pad;
-        const int twisty = EMBED_CALL(gui_pane_part.scaled, GuiPanePartCfg, .pane = args, .x = TREE_ROW_TWISTY);
-        const int arrow = EMBED_CALL(gui_pane_part.scaled, GuiPanePartCfg, .pane = args, .x = TREE_ROW_ARROW);
-        EMBED_CALL(window_tree_rows.arrow, TreeRowsCfg, .raster = raster, .x = x + ((twisty - arrow) / 2),
-                   .y = rect.y + ((rect.height - arrow) / 2), .side = arrow, .open = row.open,
-                   .color = FRAME_FADED(palette->text_2, frame->side_share), .clip = args->clip);
-        x += twisty;
-        // the count in a pill at the right
-        const int pill_x =
-            EMBED_CALL(gui_pane_part.count_draw, GuiPanePartCfg, .pane = args, .x = TREE_ROW_PAD, .clip = rect,
-                       .count = row.count, .color = pointed ? palette->hover : palette->line);
-        const Rect text_clip =
-            EMBED_CALL(raster_one.rect_intersect, RasterOneCfg,
-                       .one = (Rect){rect.x, rect.y, pill_x - pad - rect.x, rect.height}, .other = args->clip);
-        (void)EMBED_CALL(gui_explorer_file.file_draw, GuiExplorerFileCfg, .pane = args, .x = x, .name = row.name,
-                         .length = row.name_length, .folder = row.path, .folder_length = row.folder_length,
-                         .color = pointed ? palette->text : palette->text_2, .clip = text_clip);
+        gui_file_row_draw(args, &(GuiFileRow){.name = row.name,
+                                              .name_length = row.name_length,
+                                              .path = row.path,
+                                              .folder_length = row.folder_length,
+                                              .count = row.count,
+                                              .open = row.open,
+                                              .pointed = pointed});
         return;
     }
     const int x = EMBED_CALL(gui_pane.guides, GuiPaneCfg, .raster = raster, .palette = palette, .frame = frame,
