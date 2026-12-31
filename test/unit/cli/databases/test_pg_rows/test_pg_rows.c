@@ -21,11 +21,17 @@
 
 #define PG_VALUE 64u
 
-// What stops a statement, sent from its own thread once 400 milliseconds passed, and whether it was sent
+// the answers of the thread that sends the cancel: the cancel is on its way, or the send failed. Zero is no answer yet
+#define PG_CANCEL_SENT 1u
+
+#define PG_CANCEL_FAILED 2u
+
+// What stops a statement, sent from its own thread once 400 milliseconds passed, and the answer of that thread. The
+// test reads the answer while the thread runs, thus the word is atomic
 typedef struct
 {
     CliPgCancel cancel;
-    int sent;
+    embed_atomic_u32 answer;
 } PgStopper;
 
 static char s_host[NAME_MAX_LEN];
@@ -48,7 +54,7 @@ static int s_done;
 
 static char s_tag[CLI_DB_TAG];
 
-static PgStopper s_cancel_thread = {{"", 0u, 0u, {0u}, 0u}, 0};
+static PgStopper s_cancel_thread;
 
 // a row recorded, its first PG_VALUES values
 static int row_recorded(const CliDbRowCfg *args)
@@ -111,7 +117,7 @@ static void cancel_sent(void *context)
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     const int sent =
         EMBED_CALL(cli_pg.cancel_send, CliPgCfg, .cancel_read = &cancel_thread->cancel, .err_msg = &err_msg);
-    cancel_thread->sent = sent ? 1 : -1;
+    EMBED_ATOMIC_STORE(&cancel_thread->answer, sent ? PG_CANCEL_SENT : PG_CANCEL_FAILED);
 }
 
 void setUp(void)
@@ -212,14 +218,12 @@ void test_a_cancel_stops_a_statement_and_the_connection_answers_after_it(void)
         rows && !EMBED_CALL(cli_pg_failure.rows, CliPgFailureCfg, .pg = s_pg, .count = 10ULL, .each_row = row_recorded,
                             .context = EMBED_NULL, .done = &s_done, .tag = s_tag, .failure = &s_failure);
     const unsigned long long until = clock_milliseconds() + 10000ULL;
-    int sent = 0;
-    while ((sent == 0) && (clock_milliseconds() < until))
+    while ((EMBED_ATOMIC_LOAD(&s_cancel_thread.answer) == 0u) && (clock_milliseconds() < until))
     {
         EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 20u);
-        sent = s_cancel_thread.sent;
     }
     TEST_ASSERT_TRUE(stopped);
-    TEST_ASSERT_EQUAL_INT(1, sent);
+    TEST_ASSERT_EQUAL_UINT32(PG_CANCEL_SENT, EMBED_ATOMIC_LOAD(&s_cancel_thread.answer));
     TEST_ASSERT_EQUAL_STRING("57014", s_failure.code);
     s_rows = 0u;
     TEST_ASSERT_TRUE(EMBED_CALL(cli_pg_failure_sql.all, CliPgFailureSqlCfg, .pg = s_pg, .sql = "select 'it''s'",
