@@ -33,7 +33,6 @@ EMBED_STATIC_ASSERT(CLI_REQUESTS_READ_STATE > CLI_REQUESTS_LINE + CLI_REQUESTS_C
 
 typedef struct
 {
-    unsigned long long microseconds;
     HttpConnection *connection;
     VerbaLinea *err_msg;
     unsigned long long *line;
@@ -48,11 +47,6 @@ typedef struct
     const char *name;
     const unsigned char *text;
 } RequestsHttpCtx;
-// microseconds as milliseconds to a tenth, as Rust's (secs * 10000).round() / 10 has them
-EMBED_INLINE double http_millis(const RequestsHttpCtx *args)
-{
-    return (double)((args->microseconds + 50u) / 100u) / 10.0;
-}
 
 // the message `id` into `err_msg`, with the `length` bytes of `text` as a JSON string for its value `name`
 EMBED_INLINE void http_quoted_err(const RequestsHttpCtx *args)
@@ -285,8 +279,7 @@ EMBED_INLINE int http_head(const RequestsHttpCtx *args)
         {
             return 0;
         }
-        answer->times.wait =
-            EMBED_CALL(http_millis, RequestsHttpCtx, .microseconds = clock_microseconds() - args->step);
+        answer->times.wait = clock_microseconds() - args->step;
         const char *const text = (const char *)read_state + line;
         const char *const space = memor.chr(&(MemoriaCfg){.src = text, .val = ' ', .bytes = (embed_word)length});
         const unsigned long long version = (space != EMBED_NULL) ? (unsigned long long)(space - text) : length;
@@ -481,9 +474,8 @@ int cli_requests_once(const CliRequestsErrMsgWorkStateCtx *args)
     {
         return 0;
     }
-    answer->times.resolve = EMBED_CALL(http_millis, RequestsHttpCtx, .microseconds = resolved);
-    answer->times.connect =
-        EMBED_CALL(http_millis, RequestsHttpCtx, .microseconds = clock_microseconds() - step - resolved);
+    answer->times.resolve = resolved;
+    answer->times.connect = clock_microseconds() - step - resolved;
     EMBED_CALL(sock_internal.socket_wait, SockCtx, .sock = &connection.socket, .milliseconds = CLI_REQUESTS_ANSWERING);
     EMBED_CALL(sock_internal.socket_write_wait, SockCtx, .sock = &connection.socket,
                .milliseconds = CLI_REQUESTS_ANSWERING);
@@ -492,8 +484,7 @@ int cli_requests_once(const CliRequestsErrMsgWorkStateCtx *args)
                                          .verify = args->verify, .err_msg = args->err_msg)
                             : EMBED_NULL;
     int done = !secure || (connection.tls != EMBED_NULL);
-    answer->times.tls =
-        secure ? EMBED_CALL(http_millis, RequestsHttpCtx, .microseconds = clock_microseconds() - step) : 0.0;
+    answer->times.tls = secure ? (clock_microseconds() - step) : 0ULL;
     step = clock_microseconds();
     done = done &&
            EMBED_CALL(http_write, RequestsHttpCtx, .connection = &connection, .host = host, .err_msg = args->err_msg) &&
@@ -502,7 +493,7 @@ int cli_requests_once(const CliRequestsErrMsgWorkStateCtx *args)
     unsigned long long size = 0ULL;
     done = done &&
            EMBED_CALL(http_body, RequestsHttpCtx, .connection = &connection, .size = &size, .err_msg = args->err_msg);
-    answer->times.read = EMBED_CALL(http_millis, RequestsHttpCtx, .microseconds = clock_microseconds() - step);
+    answer->times.read = clock_microseconds() - step;
     if (connection.tls != EMBED_NULL)
     {
         EMBED_CALL(tls_out.close, TlsOutCfg, .tls = connection.tls);
@@ -514,7 +505,7 @@ int cli_requests_once(const CliRequestsErrMsgWorkStateCtx *args)
         return 0;
     }
     answer->binary = !EMBED_CALL(cli_requests_name_answer_internal.is_text, CliRequestsNameAnswerCtx, .answer = answer);
-    answer->times.total = EMBED_CALL(http_millis, RequestsHttpCtx, .microseconds = clock_microseconds() - began);
+    answer->times.total = clock_microseconds() - began;
     answer->at = wall_milliseconds();
     memor.cpy(&(MemoriaCfg){.dst = answer->url, .src = hop->url, .bytes = EMBED_SIZEOF(answer->url)});
     return 1;

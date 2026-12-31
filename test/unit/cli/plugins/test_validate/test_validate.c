@@ -222,7 +222,7 @@ static int check_given(const CliValidateErrMsgCtx *args)
         return 0;
     }
     s_checks += 1u;
-    *args->seconds = 1.5;
+    *args->milliseconds = 1500ULL;
     args->work->late = (s_late_at != 0u) && (s_checks == s_late_at);
     return 1;
 }

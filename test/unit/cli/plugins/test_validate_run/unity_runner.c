@@ -124,18 +124,18 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/plugins/test_validate_run/test_validate_run.c");
-  run_test(test_the_words_run_the_toolchains_program_on_the_file, "test_the_words_run_the_toolchains_program_on_the_file", 243);
-  run_test(test_the_grown_limits_go_just_before_the_file_by_their_names, "test_the_grown_limits_go_just_before_the_file_by_their_names", 254);
-  run_test(test_within_a_project_the_words_run_its_program_beside_the_toolchains, "test_within_a_project_the_words_run_its_program_beside_the_toolchains", 273);
-  run_test(test_a_project_program_not_beside_the_toolchains_is_refused, "test_a_project_program_not_beside_the_toolchains_is_refused", 283);
-  run_test(test_a_toolchains_program_with_no_folder_has_nothing_beside_it, "test_a_toolchains_program_with_no_folder_has_nothing_beside_it", 291);
-  run_test(test_a_file_with_no_folder_runs_in_none_and_words_without_it_take_the_settings_last, "test_a_file_with_no_folder_runs_in_none_and_words_without_it_take_the_settings_last", 299);
-  run_test(test_no_cell_for_the_command_makes_none, "test_no_cell_for_the_command_makes_none", 312);
-  run_test(test_a_check_keeps_the_output_and_then_the_errors, "test_a_check_keeps_the_output_and_then_the_errors", 322);
-  run_test(test_errors_of_only_spaces_are_left_out_and_a_late_check_is_marked, "test_errors_of_only_spaces_are_left_out_and_a_late_check_is_marked", 334);
-  run_test(test_an_output_that_is_not_utf8_reads_as_nothing, "test_an_output_that_is_not_utf8_reads_as_nothing", 349);
-  run_test(test_a_prover_that_does_not_start_says_why, "test_a_prover_that_does_not_start_says_why", 361);
-  run_test(test_no_cell_for_the_output_keeps_none, "test_no_cell_for_the_output_keeps_none", 369);
+  run_test(test_the_words_run_the_toolchains_program_on_the_file, "test_the_words_run_the_toolchains_program_on_the_file", 244);
+  run_test(test_the_grown_limits_go_just_before_the_file_by_their_names, "test_the_grown_limits_go_just_before_the_file_by_their_names", 255);
+  run_test(test_within_a_project_the_words_run_its_program_beside_the_toolchains, "test_within_a_project_the_words_run_its_program_beside_the_toolchains", 274);
+  run_test(test_a_project_program_not_beside_the_toolchains_is_refused, "test_a_project_program_not_beside_the_toolchains_is_refused", 284);
+  run_test(test_a_toolchains_program_with_no_folder_has_nothing_beside_it, "test_a_toolchains_program_with_no_folder_has_nothing_beside_it", 292);
+  run_test(test_a_file_with_no_folder_runs_in_none_and_words_without_it_take_the_settings_last, "test_a_file_with_no_folder_runs_in_none_and_words_without_it_take_the_settings_last", 300);
+  run_test(test_no_cell_for_the_command_makes_none, "test_no_cell_for_the_command_makes_none", 313);
+  run_test(test_a_check_keeps_the_output_and_then_the_errors, "test_a_check_keeps_the_output_and_then_the_errors", 323);
+  run_test(test_errors_of_only_spaces_are_left_out_and_a_late_check_is_marked, "test_errors_of_only_spaces_are_left_out_and_a_late_check_is_marked", 335);
+  run_test(test_an_output_that_is_not_utf8_reads_as_nothing, "test_an_output_that_is_not_utf8_reads_as_nothing", 350);
+  run_test(test_a_prover_that_does_not_start_says_why, "test_a_prover_that_does_not_start_says_why", 362);
+  run_test(test_no_cell_for_the_output_keeps_none, "test_no_cell_for_the_output_keeps_none", 370);
 
   return UNITY_END();
 }

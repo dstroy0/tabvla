@@ -11,6 +11,7 @@
 #include "../code/git.h"
 #include "../plugins/validate.h"
 #include "../runs/run_file.h"
+#include "../text/decimal.h"
 #include "../toolchains/format.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
@@ -60,6 +61,7 @@ typedef struct
     unsigned int count;
     VerbaLinea *out;
     unsigned int node;
+    unsigned int places;
     const char *name;
     const char *between;
     const char *file;
@@ -237,38 +239,21 @@ EMBED_INLINE void files_join(const CommandLineFilesCtx *args)
     }
 }
 
-// a number member, as written, read; 0 where it has none
-EMBED_INLINE double files_number(const CommandLineFilesCtx *args)
+// A number member as a count of the last of `places` places. 0 where it has none, or where the number is below 0. A
+// report can write any number, and one past the count gives the greatest count
+EMBED_INLINE unsigned long long files_number(const CommandLineFilesCtx *args)
 {
-    unsigned int node = args->node;
-    const char *name = args->name;
-    const unsigned int number = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
-                                           .json_read = &args->work_state->json, .object = node, .name = name);
-    if (!EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg, .json_read = &args->work_state->json,
-                    .node = number, .type = CFG_JSON_NUMBER))
+    const Json *const json = &args->work_state->json;
+    const unsigned int number = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = json,
+                                           .object = args->node, .name = args->name);
+    unsigned long long value = 0ULL;
+    if (EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg, .json_read = json, .node = number,
+                   .type = CFG_JSON_NUMBER))
     {
-        return 0.0;
+        (void)EMBED_CALL(cli_decimal_text.read, CliDecimalTextCfg, .text = json->text + json->node[number].text,
+                         .length = json->node[number].length, .places = args->places, .value = &value);
     }
-    char text[64];
-    const unsigned long long length = args->work_state->json.node[number].length;
-    const unsigned long long copied_len = (length < EMBED_SIZEOF(text)) ? length : EMBED_SIZEOF(text) - 1u;
-    memor.cpy(&(MemoriaCfg){.dst = text,
-                            .src = args->work_state->json.text + args->work_state->json.node[number].text,
-                            .bytes = copied_len});
-    text[copied_len] = '\0';
-    return cellul.to_double(&(TransfiguroCfg){.src = text});
-}
-
-// `value` as a whole number, its fraction dropped. A report may write any number, and C leaves undefined a conversion
-// outside an unsigned long long's range. Thus a value below 0, or one that is not a number, gives 0. One of 2^64 or
-// more gives the greatest whole number
-static unsigned long long files_whole(double value)
-{
-    if (!(value >= 0.0))
-    {
-        return 0ULL;
-    }
-    return (value >= 18446744073709551616.0) ? ~0ULL : (unsigned long long)value;
+    return value;
 }
 
 // the text member of `node` named `name`, or EMBED_NULL where it has none
@@ -305,11 +290,9 @@ EMBED_INLINE void files_check_print(const CommandLineFilesCtx *args)
     EMBED_CALL(files_join, CommandLineFilesCtx, .work_state = args->work_state, .out = &settings_line, .node = check,
                .name = "settings", .between = " ");
     (void)mmgr_line_finish(&settings_line);
-    const double seconds =
-        EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state, .node = check, .name = "seconds");
-    // the seconds to a tenth, rounded
-    const unsigned long long tenths = files_whole(seconds * 10.0 + 0.5);
-    const double errors =
+    const unsigned long long tenths = EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state,
+                                                 .node = check, .name = "seconds", .places = 1u);
+    const unsigned long long errors =
         EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state, .node = check, .name = "errors");
     const int stopped = EMBED_CALL(files_first, CommandLineFilesCtx, .work_state = args->work_state, .node = check,
                                    .name = "barriers") != JSON_NONE;
@@ -324,15 +307,14 @@ EMBED_INLINE void files_check_print(const CommandLineFilesCtx *args)
     const char *const errors_id =
         stopped ? "command-line-files.checked-errors-stopped" : "command-line-files.checked-errors";
     VerbaLinea line = {args->work_state->line, EMBED_SIZEOF(args->work_state->line), 0ULL};
-    // a count of errors is a whole number
     command_line_message_put(
-        &(MessageCfg){.id = (errors == 1.0) ? one_error : errors_id,
+        &(MessageCfg){.id = (errors == 1ULL) ? one_error : errors_id,
                       .out = &line,
                       .names = (const char *const[]){"settings", "barriers"},
                       .values = (const char *const[]){settings, barriers},
                       .count = 2u,
                       .number_names = (const char *const[]){"seconds", "tenths", "errors"},
-                      .numbers = (const unsigned long long[]){tenths / 10ULL, tenths % 10ULL, files_whole(errors)},
+                      .numbers = (const unsigned long long[]){tenths / 10ULL, tenths % 10ULL, errors},
                       .number_count = 3u});
     EMBED_CALL(files_line_print, CommandLineFilesCtx, .work_state = args->work_state, .out = &line);
 }
@@ -394,17 +376,17 @@ EMBED_INLINE void files_finding_print(const CommandLineFilesCtx *args)
     mmgr_line_put(&line, args->file);
     mmgr_line_ch(&line, ':');
     // a line and a column counted from 0 are whole numbers
-    mmgr_line_decimal(&line,
-                      (unsigned long long)EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state,
-                                                     .node = finding, .name = "line") +
-                          1ULL,
-                      1u);
+    mmgr_line_decimal(
+        &line,
+        EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state, .node = finding, .name = "line") +
+            1ULL,
+        1u);
     mmgr_line_ch(&line, ':');
-    mmgr_line_decimal(&line,
-                      (unsigned long long)EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state,
-                                                     .node = finding, .name = "col") +
-                          1ULL,
-                      1u);
+    mmgr_line_decimal(
+        &line,
+        EMBED_CALL(files_number, CommandLineFilesCtx, .work_state = args->work_state, .node = finding, .name = "col") +
+            1ULL,
+        1u);
     mmgr_line_put(&line, ": ");
     mmgr_line_put(&line, (type != EMBED_NULL) ? type : "");
     mmgr_line_put(&line, ": ");

@@ -3,7 +3,6 @@
 // runner_run.c: the steps of a job, which run one after another on a thread of their own. The code starts the process
 // of each step, carries its lines and reads its exit. It finds, signs and runs the program that a build made. It also
 // stops a run with all that the run started
-#include "base/arith/arith.h"
 #include "tabvla/develop/rings/rings_own.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/job_ring/job_ring.h"
@@ -57,7 +56,7 @@ typedef struct
     unsigned long long group;
     RunLines *lines;
     unsigned long long began;
-    double first;
+    long long first;
     int has_first;
 } CliRun;
 
@@ -80,7 +79,7 @@ static int cli_run_pinned(const CliRunnerRunCtx *args);
 static void cli_run_unpinned(const CliRunnerRunCtx *args);
 
 // the milliseconds since a run began, to the microsecond (runner_run.c)
-static double cli_run_since(const CliRunnerCtx *args);
+static long long cli_run_since(const CliRunnerCtx *args);
 // a line printed on a run's stream, stored among its lines where it is output (runner_run.c)
 static void cli_run_line(const CliRunnerRunStreamCtx *args);
 // each line of a started process's output and errors, carried to the run as it comes, until both end. The errors go on
@@ -153,7 +152,7 @@ EMBED_TABLE_STORAGE CliRunnerRunSpawnedNs cli_runner_run_spawned_internal EMBED_
 
 typedef struct
 {
-    double (*run_since)(const CliRunnerCtx *args);
+    long long (*run_since)(const CliRunnerCtx *args);
 } CliRunnerNsTable;
 EMBED_TABLE_LAYOUT(CliRunnerNsTable, run_since);
 EMBED_TABLE_STORAGE CliRunnerNsTable cli_runner_internal EMBED_UNUSED = {
@@ -212,10 +211,11 @@ void runs_attach(void)
     EMBED_ATOMIC_STORE(&s_attached, 1u);
 }
 
-static double cli_run_since(const CliRunnerCtx *args)
+static long long cli_run_since(const CliRunnerCtx *args)
 {
-    // the clock that only goes forward, read to the millisecond
-    return (double)(clock_milliseconds() - args->run_read->began);
+    // The clock that only goes forward, read to the millisecond. Explicit cast takes the time of a run, which is far
+    // inside a long long
+    return (long long)(clock_milliseconds() - args->run_read->began);
 }
 
 typedef struct
@@ -229,9 +229,9 @@ typedef struct
     const char *view_out;
     int *has_code;
     long long *code;
-    double *step_began;
+    long long *step_began;
     int created_step;
-    double step_began_value;
+    long long step_began_value;
     int has_code_value;
     long long code_value;
     int *built;
@@ -370,7 +370,7 @@ static int cli_step(const RunnerRunCtx *args)
     Command *command = args->command;
     int *has_code = args->has_code;
     long long *code = args->code;
-    double *step_began = args->step_began;
+    long long *step_began = args->step_began;
     const RunEvent line = {RUN_EVENT_LINE,
                            run->run,
                            EMBED_NULL,
@@ -494,10 +494,10 @@ EMBED_INLINE int cli_after_step(const RunnerRunCtx *args)
         {
             char line[96];
             VerbaLinea line_out = {line, EMBED_SIZEOF(line), 0ULL};
-            const double after = args->run->first - args->step_began_value;
+            const long long after = args->run->first - args->step_began_value;
             char milliseconds[32];
             VerbaLinea milliseconds_line = {milliseconds, EMBED_SIZEOF(milliseconds), 0ULL};
-            mmgr_line_decimal_signed(&milliseconds_line, arith_round_whole(after));
+            mmgr_line_decimal_signed(&milliseconds_line, after);
             (void)mmgr_line_finish(&milliseconds_line);
             command_line_message_put(&(MessageCfg){.id = "runner-run.first-output",
                                                    .out = &line_out,
@@ -555,7 +555,7 @@ static int cli_sign_with(const RunnerRunCtx *args, CliSigning *signing)
     int at = 0;
     while (goes && (at < steps))
     {
-        double began = 0.0;
+        long long began = 0LL;
         if (EMBED_CALL(cli_stopping, RunnerRunCtx, .run_read = args->run) ||
             !EMBED_CALL(cli_step, RunnerRunCtx, .run = args->run, .command = &signing->commands[at],
                         .displayed = signing->displayed[at], .view_out = args->view_out, .has_code = has_code,
@@ -710,7 +710,7 @@ EMBED_INLINE int cli_job_step(const RunnerRunCtx *args)
         return 0;
     }
     mmgr_line_finish(&displayed);
-    double began = 0.0;
+    long long began = 0LL;
     if (!EMBED_CALL(cli_step, RunnerRunCtx, .run = run, .command = args->command, .displayed = args->displayed_out,
                     .view_out = args->view_out, .has_code = args->has_code, .code = args->code, .step_began = &began))
     {
@@ -889,7 +889,7 @@ typedef struct
 static void cli_run_line(const CliRunnerRunStreamCtx *args)
 {
     const char *text = args->text;
-    const double ms = EMBED_CALL(cli_runner_internal.run_since, CliRunnerCtx, .run_read = args->run);
+    const long long ms = EMBED_CALL(cli_runner_internal.run_since, CliRunnerCtx, .run_read = args->run);
     EMBED_CALL(runner_lines.lines_append, RunnerLinesCfg, .lines = args->run->lines, .text = text,
                .length = cellul.len(&(CatenaFinitaCfg){.src = text, .cap = POOL_BYTES}));
     if (!args->run->has_first)

@@ -17,6 +17,7 @@
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "../machine/cores.h"
+#include "../text/decimal.h"
 #include "cargo_report.h"
 #include "cargo_tests.h"
 
@@ -287,7 +288,7 @@ struct CliTestRunsOutcomeCtx
     unsigned long long message_size;
     const char *file;
     long long line_i64;
-    double seconds;
+    unsigned long long microseconds;
 };
 
 struct CliTestRunsRunCtx
@@ -909,7 +910,7 @@ static void cli_test_result_emit(const CliTestRunsOutcomeCtx *args)
         mmgr_line_decimal(&out, (unsigned long long)args->line_i64, 1u);
     }
     mmgr_line_put(&out, ",\"seconds\":");
-    EMBED_CALL(json_tree_out_value.json_double, JsonTreeOutValueCfg, .out = &out, .value_f64 = args->seconds);
+    EMBED_CALL(cli_decimal_out.put, CliDecimalOutCfg, .out = &out, .value = args->microseconds, .places = 6u);
     mmgr_line_put(&out, "}}");
     if (mmgr_line_ok(&out))
     {
@@ -976,8 +977,8 @@ static void test_end(void *context)
     mmgr_line_put(&out, ",\"skipped\":");
     mmgr_line_decimal(&out, run->skipped, 1u);
     mmgr_line_put(&out, ",\"seconds\":");
-    EMBED_CALL(json_tree_out_value.json_double, JsonTreeOutValueCfg, .out = &out,
-               .value_f64 = (double)(clock_milliseconds() - run->started) / 1000.0);
+    EMBED_CALL(cli_decimal_out.put, CliDecimalOutCfg, .out = &out, .value = clock_milliseconds() - run->started,
+               .places = 3u);
     mmgr_line_put(&out, ",\"message\":");
     const char *const message = stopped ? command_line_message("test-runs.stopped") : run->message;
     EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &out,
@@ -1702,7 +1703,7 @@ typedef struct
     unsigned long long at;
     unsigned int type;
     long long own_line;
-    double seconds;
+    unsigned long long microseconds;
 } TestReportsCtx;
 
 // the tags a case's outcome other than a pass is in, and the outcome each reports
@@ -2025,7 +2026,7 @@ EMBED_INLINE void report_case_named(const TestReportsCtx *args)
 
 // the outcome `type` of s_outcomes, reported by `worker` for the test `id`, with its tag at `at` of the `body_size`
 // bytes of `body`. That is the message that the tag gives, else the last line of its text. Also the line that the
-// traceback gives in the test's file `required`, else `own_line`, and its `seconds`
+// traceback gives in the test's file `required`, else `own_line`, and its `microseconds`
 EMBED_INLINE void report_outcome_emit(const TestReportsCtx *args)
 {
     const unsigned long long at = args->at;
@@ -2067,7 +2068,7 @@ EMBED_INLINE void report_outcome_emit(const TestReportsCtx *args)
                .id = args->id, .outcome = s_outcomes[args->type], .message = supplied ? message : found_text,
                .message_size =
                    supplied ? cellul.len(&(CatenaFinitaCfg){.src = message, .cap = POOL_BYTES}) : found_size,
-               .file = args->required, .line_i64 = line, .seconds = args->seconds);
+               .file = args->required, .line_i64 = line, .microseconds = args->microseconds);
     g_platform_guard->buf_release(text_cell, g_test_report_owner);
 }
 
@@ -2089,8 +2090,14 @@ EMBED_INLINE void report_case_emit(const TestReportsCtx *args)
                .classname = EMBED_CALL(report_attribute, TestReportsCtx, .tag_read = &s_case, .name = "classname"),
                .required_out = required, .id_out = id);
     const char *const time = EMBED_CALL(report_attribute, TestReportsCtx, .tag_read = &s_case, .name = "time");
-    const char *ended = EMBED_NULL;
-    const double seconds = (time != EMBED_NULL) ? cellul.to_double(&(TransfiguroCfg){.src = time, .end = &ended}) : 0.0;
+    // a time that is no number leaves 0
+    unsigned long long microseconds = 0ULL;
+    if (time != EMBED_NULL)
+    {
+        (void)EMBED_CALL(cli_decimal_text.read, CliDecimalTextCfg, .text = time,
+                         .length = cellul.len(&(CatenaFinitaCfg){.src = time, .cap = POOL_BYTES}), .places = 6u,
+                         .value = &microseconds);
+    }
     long long own_line = -1LL;
     const char *const line_text = EMBED_CALL(report_attribute, TestReportsCtx, .tag_read = &s_case, .name = "line");
     if ((line_text == EMBED_NULL) ||
@@ -2099,7 +2106,6 @@ EMBED_INLINE void report_case_emit(const TestReportsCtx *args)
     {
         own_line = -1LL;
     }
-    const double reserved = ((ended != EMBED_NULL) && (*ended == '\0') && (ended != time)) ? seconds : 0.0;
     for (unsigned int tag = 0u; tag < 3u; tag += 1u)
     {
         const unsigned long long at =
@@ -2109,13 +2115,13 @@ EMBED_INLINE void report_case_emit(const TestReportsCtx *args)
         {
             EMBED_CALL(report_outcome_emit, TestReportsCtx, .worker = worker, .id = id, .required = required,
                        .body = args->body, .body_size = args->body_size, .at = at, .type = tag, .own_line = own_line,
-                       .seconds = reserved);
+                       .microseconds = microseconds);
             return;
         }
     }
     EMBED_CALL(cli_test_runs_outcome_internal.test_result_emit, CliTestRunsOutcomeCtx, .worker = worker, .id = id,
                .outcome = "passed", .message = "", .message_size = 0ULL, .file = required, .line_i64 = own_line,
-               .seconds = reserved);
+               .microseconds = microseconds);
 }
 
 static void cli_test_report_emit(const CliTestRunsWorkerCtx *args)
@@ -2292,7 +2298,7 @@ EMBED_INLINE void report_failure_emit(const TestUnittestReportCtx *args)
     EMBED_CALL(cli_test_runs_outcome_internal.test_result_emit, CliTestRunsOutcomeCtx, .worker = worker, .id = id,
                .outcome = "failed", .message = found ? args->block + body + last : "",
                .message_size = found ? last_size : 0ULL, .file = placed ? required : EMBED_NULL, .line_i64 = line,
-               .seconds = 0.0);
+               .microseconds = 0ULL);
 }
 
 static void cli_test_unittest_failures_emit(const CliTestRunsTextWorkerCtx *args)
@@ -3231,7 +3237,7 @@ EMBED_INLINE void python_result_visit(const TestPythonCtx *args)
     }
     EMBED_CALL(cli_test_runs_outcome_internal.test_result_emit, CliTestRunsOutcomeCtx, .worker = worker, .id = named,
                .outcome = outcome, .message = "", .message_size = 0ULL, .file = EMBED_NULL, .line_i64 = -1LL,
-               .seconds = 0.0);
+               .microseconds = 0ULL);
 }
 
 // a line of pytest's verbose report received
@@ -3721,7 +3727,7 @@ static void run_line(const CliWorkerTextSizeCfg *args)
         }
         EMBED_CALL(cli_test_runs_outcome_internal.test_result_emit, CliTestRunsOutcomeCtx, .worker = worker,
                    .id = test->id, .outcome = outcome, .message = "", .message_size = 0ULL, .file = EMBED_NULL,
-                   .line_i64 = -1LL, .seconds = 0.0);
+                   .line_i64 = -1LL, .microseconds = 0ULL);
         return;
     }
 }
@@ -3764,7 +3770,7 @@ static void run_failure_emit(const EachNameMessagePathLineCfg *args)
         }
         EMBED_CALL(cli_test_runs_outcome_internal.test_result_emit, CliTestRunsOutcomeCtx, .worker = worker,
                    .id = test->id, .outcome = "failed", .message = message, .message_size = message_size,
-                   .file = reported, .line_i64 = reported_line, .seconds = 0.0);
+                   .file = reported, .line_i64 = reported_line, .microseconds = 0ULL);
         return;
     }
 }
@@ -3802,7 +3808,7 @@ EMBED_INLINE void run_build_fail(const CargoRunCtx *args)
         EMBED_CALL(cli_test_runs_outcome_internal.test_result_emit, CliTestRunsOutcomeCtx, .worker = worker,
                    .id = run->named[at].id, .outcome = "failed", .message = message, .message_size = length,
                    .file = (path[0] != '\0') ? file : EMBED_NULL, .line_i64 = (path[0] != '\0') ? line_from_zero : -1LL,
-                   .seconds = 0.0);
+                   .microseconds = 0ULL);
     }
     EMBED_CALL(cli_test_runs_run_text_internal.test_message_set, CliTestRunsRunTextCtx, .run = run, .text = message,
                .length = length);

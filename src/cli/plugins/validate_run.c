@@ -152,7 +152,7 @@ int cli_validate_command_for(const CliValidateProgramCtx *args)
 
 int cli_validate_check(const CliValidateErrMsgCtx *args)
 {
-    double *seconds = args->seconds;
+    unsigned long long *const milliseconds = args->milliseconds;
     EMBED_CALL(toolchains_count_path.run_path, ToolchainsCountPathCfg, .path = args->work->path, .size = PATH_TEXT);
     const PlatformSetting settings[1] = {{"PATH", args->work->path}};
     RunResult *const run_result = run_result_alloc();
@@ -164,7 +164,7 @@ int cli_validate_check(const CliValidateErrMsgCtx *args)
                                    .settings = settings, .count = 1u, .input = EMBED_NULL, .length = 0ULL,
                                    .milliseconds_u64 = args->work->tool.patience * 1000ULL, .run_result = run_result,
                                    .err_msg = &unstarted);
-    *seconds = (double)(clock_milliseconds() - began) / 1000.0;
+    *milliseconds = clock_milliseconds() - began;
     if (!started)
     {
         EMBED_CALL(words_internal.run_result_free, WordsCtx, .run_result = run_result);

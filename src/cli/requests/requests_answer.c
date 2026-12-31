@@ -6,6 +6,7 @@
 #include "text/json_tree/json_tree.h"
 #include "text/json_tree/json_text.h"
 #include "../text/base64.h"
+#include "../text/decimal.h"
 #include "requests_internal.h"
 
 typedef struct
@@ -120,18 +121,19 @@ EMBED_INLINE void answer_headers(const RequestsAnswerCtx *args)
     mmgr_line_ch(out, ']');
 }
 
-// how long each part took, written as serde writes the times
+// how long each part took, in milliseconds to a tenth
 EMBED_INLINE void answer_times(const RequestsAnswerCtx *args)
 {
     VerbaLinea *out = args->out;
     static const char *const names[6] = {
         "{\"resolve\":", ",\"connect\":", ",\"tls\":", ",\"wait\":", ",\"read\":", ",\"total\":"};
-    const double values[6] = {args->times->resolve, args->times->connect, args->times->tls,
-                              args->times->wait,    args->times->read,    args->times->total};
+    const unsigned long long values[6] = {args->times->resolve, args->times->connect, args->times->tls,
+                                          args->times->wait,    args->times->read,    args->times->total};
     for (unsigned int at = 0u; at < 6u; at += 1u)
     {
         mmgr_line_put(out, names[at]);
-        EMBED_CALL(json_tree_out_value.json_double, JsonTreeOutValueCfg, .out = out, .value_f64 = values[at]);
+        EMBED_CALL(cli_decimal_out.put, CliDecimalOutCfg, .out = out, .value = (values[at] + 50ULL) / 100ULL,
+                   .places = 1u);
     }
     mmgr_line_ch(out, '}');
 }

@@ -138,7 +138,7 @@ static const RunnerLinesIndexNs s_test_index = {
 // A stand-in of a function of the source has the name of that function. The macro gives the function of the
 // source another name, and the table of the source then takes the stand-in
 typedef struct CliRunnerCtx CliRunnerCtx;
-static double(cli_run_since)(const CliRunnerCtx *args);
+static long long(cli_run_since)(const CliRunnerCtx *args);
 
 #define capacity_pipe_handle_internal s_test_pipes
 #define thread_internal s_test_threads
@@ -156,10 +156,10 @@ static double(cli_run_since)(const CliRunnerCtx *args);
 #undef runner_lines_index
 #undef g_platform_guard
 
-static double cli_run_since(const CliRunnerCtx *args)
+static long long cli_run_since(const CliRunnerCtx *args)
 {
     (void)args;
-    return 7.5;
+    return 7LL;
 }
 
 // ---- the run ----
@@ -174,7 +174,7 @@ static unsigned long long s_longest_event;
 static void event_recorded(const EachEventCfg *args)
 {
     TEST_ASSERT_EQUAL_UINT(RUN_EVENT_LINE, args->event->type);
-    TEST_ASSERT_TRUE(args->event->ms == 7.5);
+    TEST_ASSERT_TRUE(args->event->ms == 7LL);
     s_event_count += 1u;
     const unsigned long long length = CLI_UNITY_LENGTH(args->event->text);
     s_longest_event = (length > s_longest_event) ? length : s_longest_event;

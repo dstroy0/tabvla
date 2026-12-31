@@ -175,12 +175,13 @@ static const char *words_joined(void)
     return s_joined;
 }
 
-static double s_seconds;
+// the greatest count until a check writes its time
+static unsigned long long s_milliseconds = ~0ULL;
 
 static int checked(const char *dir)
 {
     return EMBED_CALL(cli_validate_check, CliValidateErrMsgCtx, .work = s_work, .words_read = &s_words, .dir_read = dir,
-                      .seconds = &s_seconds, .err_msg = &s_err_msg);
+                      .milliseconds = &s_milliseconds, .err_msg = &s_err_msg);
 }
 
 // the prover's output and errors, `out_size` and `err_size` bytes
@@ -327,7 +328,7 @@ void test_a_check_keeps_the_output_and_then_the_errors(void)
     TEST_ASSERT_TRUE(checked("/w"));
     output_is("ok\n\n  warn\n");
     TEST_ASSERT_FALSE(s_work->late);
-    TEST_ASSERT_TRUE(s_seconds >= 0.0);
+    TEST_ASSERT_LESS_THAN_UINT64(~0ULL, s_milliseconds);
     TEST_ASSERT_EQUAL_STRING("/opt/lean/bin/lean /w/a.lean|/w|PATH|30000", s_ran);
 }
 

@@ -197,7 +197,7 @@ void cli_requests_send(const CliRequestsSentCtx *args)
             EMBED_CALL(send_fail, RequestsSendCtx, .work_state = work_state, .failed = why, .size = err_msg.at);
         }
     } while (EMBED_CALL(send_redirect, RequestsSendCtx, .sent = args->sent, .work_state = work_state));
-    work_state->answer.times.total = (double)((clock_microseconds() - began + 50u) / 100u) / 10.0;
+    work_state->answer.times.total = clock_microseconds() - began;
 }
 
 int cli_requests_sent_at(const CliRequestsTextCfg *args)

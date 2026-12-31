@@ -97,7 +97,7 @@ typedef struct
     const char (*views)[PATH_MAX_LEN];
     unsigned int view_count;
     const char *made;
-    double ms;
+    long long ms;
 } RunEvent;
 
 typedef struct

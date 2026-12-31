@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // validate.c: a file validated with a tool plugin. That is the prover found, and the file checked as a copy. Then each
 // barrier that stops the check, lifted a step, and the copy checked again, as far as each barrier's ceiling
+#include "../text/decimal.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
 #include "validate_internal.h"
@@ -71,7 +72,7 @@ typedef struct
     const Words *words;
     unsigned int from;
     unsigned int settings;
-    double seconds;
+    unsigned long long milliseconds;
     const int *hit;
     unsigned int hits;
     char (*names)[NAME_MAX_LEN];
@@ -142,7 +143,7 @@ EMBED_INLINE void validate_check_print(const ValidateCtx *args)
         errors += (messages->message[at].severity == 1u) ? 1ULL : 0ULL;
     }
     mmgr_line_put(&out, "],\"seconds\":");
-    EMBED_CALL(json_tree_out_value.json_double, JsonTreeOutValueCfg, .out = &out, .value_f64 = args->seconds);
+    EMBED_CALL(cli_decimal_out.put, CliDecimalOutCfg, .out = &out, .value = args->milliseconds, .places = 3u);
     mmgr_line_put(&out, ",\"errors\":");
     mmgr_line_decimal(&out, errors, 1u);
     mmgr_line_put(&out, ",\"barriers\":[");
@@ -290,12 +291,12 @@ EMBED_INLINE int validate_checks_run(const ValidateCtx *args)
         unsigned int from = 0u;
         unsigned int settings = 0u;
         char dir[PATH_MAX_LEN];
-        double seconds = 0.0;
+        unsigned long long milliseconds = 0ULL;
         if (!EMBED_CALL(cli_validate_program_internal.command_for, CliValidateProgramCtx, .work = args->work,
                         .program = program, .file = args->copy, .project = project, .words = &args->work->checks_words,
                         .from = &from, .settings = &settings, .dir = dir, .err_msg = err_msg) ||
             !EMBED_CALL(cli_validate_err_msg_internal.check, CliValidateErrMsgCtx, .work = args->work,
-                        .words_read = &args->work->checks_words, .dir_read = dir, .seconds = &seconds,
+                        .words_read = &args->work->checks_words, .dir_read = dir, .milliseconds = &milliseconds,
                         .err_msg = err_msg))
         {
             return 0;
@@ -324,7 +325,8 @@ EMBED_INLINE int validate_checks_run(const ValidateCtx *args)
             }
         }
         EMBED_CALL(validate_check_print, ValidateCtx, .work = args->work, .words = &args->work->checks_words,
-                   .from = from, .settings = settings, .seconds = seconds, .hit = args->work->checks_hit, .hits = hits);
+                   .from = from, .settings = settings, .milliseconds = milliseconds, .hit = args->work->checks_hit,
+                   .hits = hits);
         if (args->work->late || (hits == 0u) ||
             !EMBED_CALL(validate_grow, ValidateCtx, .work = args->work, .hit = args->work->checks_hit, .hits = hits))
         {

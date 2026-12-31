@@ -285,8 +285,8 @@ unsigned int cli_validate_grown_keys(const CliValidateCtx *args);
 // from goes into `dir`, sized for PATH_MAX_LEN: 1, or 0 with why given (validate_run.c)
 int cli_validate_command_for(const CliValidateProgramCtx *args);
 // one check run, in the tool's patience at max: 1, or 0 with why given (validate_run.c). Its output, with the error
-// stream after it where it prints anything, goes into the work state's output. The seconds it took go into `seconds`,
-// and whether it ran out of time into the work state
+// stream after it where it prints anything, goes into the work state's output. The time it took goes into
+// `milliseconds`, and whether it ran out of time into the work state
 int cli_validate_check(const CliValidateErrMsgCtx *args);
 
 // the last check's messages: the count of axiom answers (validate_axioms.c). The code records each axiom answer in
@@ -346,7 +346,7 @@ struct CliValidateErrMsgCtx
     VerbaLinea *err_msg;
     const Words *words_read;
     const char *dir_read;
-    double *seconds;
+    unsigned long long *milliseconds;
     CliValidateWorkState *work;
 };
 

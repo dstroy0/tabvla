@@ -129,16 +129,16 @@ typedef struct
     int redirect;
 } CliRequestsSent;
 
-// How long each part of a request took, in milliseconds. That is the host's lookup and the connection's opening, and
+// How long each part of a request took, in microseconds. That is the host's lookup and the connection's opening, and
 // TLS. Also the wait for the first byte of the answer, the read of the rest, and all of it
 typedef struct
 {
-    double resolve;
-    double connect;
-    double tls;
-    double wait;
-    double read;
-    double total;
+    unsigned long long resolve;
+    unsigned long long connect;
+    unsigned long long tls;
+    unsigned long long wait;
+    unsigned long long read;
+    unsigned long long total;
 } CliRequestsTimes;
 
 // the bytes of an answer's head stored, and the max headers that it holds. Also the bytes that a connection's read
