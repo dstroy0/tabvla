@@ -11,7 +11,6 @@
 //
 // The reader types into a field row in the cell, as db_pane.c types into a form's field. The ask of a press also gives
 // the text of each field of its panel, as a JSON object by the fields' names
-#include <stddef.h>
 
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
