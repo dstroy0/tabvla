@@ -14,13 +14,14 @@
 #include "db_pane.h"
 #include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "db_grid.h"
+#include "db_internal.h"
 #include "platform/platform_services.h"
+#include "sql.h"
+#include "tabvla/develop/rings/ticket_cells.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "text/typed.h"
-#include "db_grid.h"
-#include "db_internal.h"
-#include "sql.h"
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "db_pane_cells.h"
@@ -350,24 +351,7 @@ static Wake s_end_wake = WAKE_INIT;
 // while the place of the ticket holds the ticket of one lap before. Then the view's thread wakes
 static void pane_end_pushed(void *run)
 {
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_end_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_end_wake);
-        if (ticket_order_room(&s_ends, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_end_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the address of the run as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)run;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_end_turnstiles, address, &s_ends,
-                     stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_end_turnstiles, address, &s_ends,
-                     stamp, run, &found);
+    ticket_job_pushed(&s_ends, &s_end_turnstiles, &s_end_ticket, &s_end_wake, run, run);
     if (s_cli_db_pane_state.woken != EMBED_NULL)
     {
         s_cli_db_pane_state.woken();
@@ -378,22 +362,8 @@ static void pane_end_pushed(void *run)
 // where none ended
 static void *pane_end_taken(void)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_ends, s_end_taken, &stamp))
-    {
-        return EMBED_NULL;
-    }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
     void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_end_turnstiles, address, &s_ends, stamp,
-                     &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_end_turnstiles, &s_ends, stamp,
-                     &found);
-    s_end_taken += 1u;
-    // the run that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_end_wake);
+    (void)ticket_job_popped(&s_ends, &s_end_turnstiles, &s_end_taken, &s_end_wake, &popped);
     return popped;
 }
 

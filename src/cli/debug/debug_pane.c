@@ -12,14 +12,15 @@
 //
 // Here too are the stores' cells, the status line's, and the shown view
 #include "tabvla/develop/debug/debug_pane.h"
-#include "tabvla/develop/rings/rings_own.h"
-#include "base/rings/rings.h"
 #include "../../develop/debug/debug_pane_internal.h"
+#include "base/rings/rings.h"
+#include "debug_internal.h"
 #include "program/command_line/commands.h"
+#include "tabvla/develop/rings/rings_own.h"
+#include "tabvla/develop/rings/ticket_cells.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 #include "text/typed.h"
-#include "debug_internal.h"
 
 #include "debug_pane_answers.h"
 #include "debug_pane_entries.h"
@@ -535,24 +536,7 @@ static void pane_emitted(const DebugEventCfg *args)
         (void)g_platform_guard->movable_buf_release(cell, g_debug_pane_owner);
         return;
     }
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_event_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_event_wake);
-        if (ticket_order_room(&s_events, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_event_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the token of the cell as the place that the passes enter at, and as the job of the place
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)cell;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_event_turnstiles, address, &s_events,
-                     stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_event_turnstiles, address, &s_events,
-                     stamp, (void *)(embed_word)cell, &found);
+    ticket_cell_pushed(&s_events, &s_event_turnstiles, &s_event_ticket, &s_event_wake, cell);
     if (s_debug_pane.woken != EMBED_NULL)
     {
         s_debug_pane.woken();
@@ -563,24 +547,7 @@ static void pane_emitted(const DebugEventCfg *args)
 // event waits. The caller gives the cell back
 static const CarcerMovableEntry *pane_event_taken(void)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_events, s_event_taken, &stamp))
-    {
-        return EMBED_NULL;
-    }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
-    void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_event_turnstiles, address, &s_events,
-                     stamp, &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_event_turnstiles, &s_events,
-                     stamp, &found);
-    s_event_taken += 1u;
-    // the adapter that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_event_wake);
-    // Explicit cast reads the job of the place as the token of the cell that the adapter pushed
-    return (const CarcerMovableEntry *)popped;
+    return ticket_cell_popped(&s_events, &s_event_turnstiles, &s_event_taken, &s_event_wake);
 }
 
 // the work of the thread waited for and let go, and the work that waits let go
@@ -920,6 +887,24 @@ EMBED_INLINE void rows_flip(const DebugPaneRowsCtx *args)
                                                                   .bytes = EMBED_SIZEOF(DebugPaneEntry)});
 }
 
+// The row `entry` written at `place` of the store of `args`, with its key. It opens where `opens`, and is open where
+// `open`. Its own rows are those of `reference`. A key past its bound goes as none
+static void rows_keyed_written(const DebugPaneRowsCtx *args, DebugPaneEntry *entry, unsigned int place,
+                               const VerbaLinea *key, int opens, int open, long long reference)
+{
+    const unsigned long long length = mmgr_line_ok(key) ? key->at : 0ULL;
+    entry->opens = opens ? 1u : 0u;
+    entry->open = open ? 1u : 0u;
+    entry->reference = reference;
+    entry->key = EMBED_CALL(debug_pane_internal.text_put, DebugDebugPaneCtx, .store = args->store, .text = key->out,
+                            .length = length);
+    entry->key_length = length;
+    (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){.cell = args->store->entry,
+                                                                  .offset = DEBUG_PANE_ENTRY_AT(place),
+                                                                  .src = entry,
+                                                                  .bytes = EMBED_SIZEOF(DebugPaneEntry)});
+}
+
 // the variables of `reference` put after the store's rows at `depth`. Each key is `length` bytes of `text`, a slash and
 // its name. Under each open one go its own, to DEBUG_DEPTH levels
 EMBED_INLINE void rows_variables_under(const DebugPaneRowsCtx *args)
@@ -975,22 +960,13 @@ EMBED_INLINE void rows_variables_under(const DebugPaneRowsCtx *args)
         }
         entry.type = DEBUG_ROW_VARIABLE;
         entry.depth = args->depth;
-        entry.opens = opens ? 1u : 0u;
-        entry.open = open ? 1u : 0u;
-        entry.reference = reference;
         entry.second = EMBED_CALL(debug_pane_internal.text_put, DebugDebugPaneCtx, .store = args->store,
                                   .text = (value != EMBED_NULL) ? value : "", .length = value_length);
         entry.second_length = value_length;
         entry.third = EMBED_CALL(debug_pane_internal.text_put, DebugDebugPaneCtx, .store = args->store,
                                  .text = (type != EMBED_NULL) ? type : "", .length = type_length);
         entry.third_length = type_length;
-        entry.key = EMBED_CALL(debug_pane_internal.text_put, DebugDebugPaneCtx, .store = args->store, .text = key,
-                               .length = keyed ? key_line.at : 0ULL);
-        entry.key_length = keyed ? key_line.at : 0ULL;
-        (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){.cell = args->store->entry,
-                                                                      .offset = DEBUG_PANE_ENTRY_AT(place),
-                                                                      .src = &entry,
-                                                                      .bytes = EMBED_SIZEOF(DebugPaneEntry)});
+        rows_keyed_written(args, &entry, place, &key_line, opens, open, reference);
         if (open && (args->depth < DEBUG_DEPTH))
         {
             EMBED_CALL(rows_variables_under, DebugPaneRowsCtx, .read = args->read, .store = args->store,
@@ -1119,16 +1095,7 @@ EMBED_INLINE void rows_scopes(const DebugPaneRowsCtx *args)
             break;
         }
         entry.type = DEBUG_ROW_SCOPE;
-        entry.opens = opens ? 1u : 0u;
-        entry.open = open ? 1u : 0u;
-        entry.reference = reference;
-        entry.key = EMBED_CALL(debug_pane_internal.text_put, DebugDebugPaneCtx, .store = args->store, .text = key,
-                               .length = keyed ? key_line.at : 0ULL);
-        entry.key_length = keyed ? key_line.at : 0ULL;
-        (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){.cell = args->store->entry,
-                                                                      .offset = DEBUG_PANE_ENTRY_AT(place),
-                                                                      .src = &entry,
-                                                                      .bytes = EMBED_SIZEOF(DebugPaneEntry)});
+        rows_keyed_written(args, &entry, place, &key_line, opens, open, reference);
         if (open)
         {
             EMBED_CALL(rows_variables_under, DebugPaneRowsCtx, .read = args->read, .store = args->store,
@@ -2236,6 +2203,24 @@ EMBED_INLINE int commands_frame(const CommandsCtx *args)
                                                                   .bytes = EMBED_SIZEOF(DebugPaneEntry)});
 }
 
+// The answer to `name`, evaluated in the frame of the act for `context`, read into `json`. `scratch` has room for
+// COMMANDS_ANSWER bytes of it. The call gives the root of the answer, or JSON_NONE with the reason in `err_msg`
+static unsigned int commands_answer_evaluated(const CommandsCtx *args, const char *context, char *scratch,
+                                              VerbaLinea *err_msg, Json *json)
+{
+    VerbaLinea out = {scratch, COMMANDS_ANSWER, 0ULL};
+    const int evaluated = s_debug_pane.requests->evaluate(&(DebugOutErrMsgCfg){.out = &out,
+                                                                               .err_msg = err_msg,
+                                                                               .id = args->act->session,
+                                                                               .frame = args->act->reference,
+                                                                               .expression = args->name,
+                                                                               .has_frame = args->act->framed,
+                                                                               .context_text = context});
+    return (evaluated && mmgr_line_ok(&out)) ? EMBED_CALL(debug_pane_commands_answer_read, CommandsCtx, .json = json,
+                                                          .text = scratch, .length = out.at)
+                                             : JSON_NONE;
+}
+
 // `name` evaluated in the frame of the act. Its value goes into `value_out`, and the address of its bytes into `path`
 // where that is not EMBED_NULL, empty where it has none. 1, or 0 with the refusal on the console
 EMBED_INLINE int commands_evaluated(const CommandsCtx *args)
@@ -2246,21 +2231,10 @@ EMBED_INLINE int commands_evaluated(const CommandsCtx *args)
         return EMBED_CALL(commands_refused, CommandsCtx, .lines = args->lines,
                           .text = command_line_message("debug-pane-commands.pane-cannot-get-memory"));
     }
-    VerbaLinea out = {scratch, COMMANDS_ANSWER, 0ULL};
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    const int evaluated = s_debug_pane.requests->evaluate(&(DebugOutErrMsgCfg){.out = &out,
-                                                                               .err_msg = &err_msg,
-                                                                               .id = args->act->session,
-                                                                               .frame = args->act->reference,
-                                                                               .expression = args->name,
-                                                                               .has_frame = args->act->framed,
-                                                                               .context_text = "hover"});
     Json json = {0};
-    const unsigned int root =
-        (evaluated && mmgr_line_ok(&out))
-            ? EMBED_CALL(debug_pane_commands_answer_read, CommandsCtx, .json = &json, .text = scratch, .length = out.at)
-            : JSON_NONE;
+    const unsigned int root = commands_answer_evaluated(args, "hover", scratch, &err_msg, &json);
     const int valued =
         (root != JSON_NONE) && EMBED_CALL(debug_pane_commands_member, CommandsCtx, .json = &json, .node = root,
                                           .name = "value", .value_out = args->value_out, .capacity = args->capacity);
@@ -2901,21 +2875,10 @@ EMBED_INLINE int commands_field_evaluated(const CommandsCtx *args)
         return EMBED_CALL(commands_refused, CommandsCtx, .lines = args->lines,
                           .text = command_line_message("debug-pane-commands.pane-cannot-get-memory"));
     }
-    VerbaLinea out = {scratch, COMMANDS_ANSWER, 0ULL};
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    const int evaluated = s_debug_pane.requests->evaluate(&(DebugOutErrMsgCfg){.out = &out,
-                                                                               .err_msg = &err_msg,
-                                                                               .id = args->act->session,
-                                                                               .frame = args->act->reference,
-                                                                               .expression = args->name,
-                                                                               .has_frame = args->act->framed,
-                                                                               .context_text = "repl"});
     Json json = {0};
-    const unsigned int root =
-        (evaluated && mmgr_line_ok(&out))
-            ? EMBED_CALL(debug_pane_commands_answer_read, CommandsCtx, .json = &json, .text = scratch, .length = out.at)
-            : JSON_NONE;
+    const unsigned int root = commands_answer_evaluated(args, "repl", scratch, &err_msg, &json);
     unsigned long long length = 0ULL;
     const char *const value =
         (root != JSON_NONE) ? EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = &json,

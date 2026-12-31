@@ -4,6 +4,7 @@
 // of one table with its function. A command leaves a file for the view to open, or starts this program again on another
 // tree. The clone and the picker each push a record on a ring as they end, and the step of the view takes it
 #include "project_commands.h"
+#include "tabvla/develop/rings/ticket_cells.h"
 
 #include "program/command_line/saved_setting.h"
 #include "view_opens.h"
@@ -214,27 +215,7 @@ static Wake s_end_wake = WAKE_INIT;
 // of the ticket holds the ticket of one lap before. Then the view wakes
 static void project_end_pushed(void *record)
 {
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_end_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_end_wake);
-        // A clone and a picker each push one record and start no other until the step takes it. Thus two records
-        // wait at most, and the ring's four places always hold room
-        if (ticket_order_room(&s_ends, ticket)) // GCOVR_EXCL_BR_WITHOUT_HIT: 1/2
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_end_wake, // GCOVR_EXCL_LINE
-                   .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the address of the record as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)record;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_end_turnstiles, address, &s_ends,
-                     stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_end_turnstiles, address, &s_ends,
-                     stamp, record, &found);
+    ticket_job_pushed(&s_ends, &s_end_turnstiles, &s_end_ticket, &s_end_wake, record, record);
     if (s_woken != EMBED_NULL)
     {
         s_woken();
@@ -245,22 +226,8 @@ static void project_end_pushed(void *record)
 // or EMBED_NULL where no thread ended
 static void *project_end_taken(void)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_ends, s_end_taken, &stamp))
-    {
-        return EMBED_NULL;
-    }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
     void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_end_turnstiles, address, &s_ends, stamp,
-                     &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_end_turnstiles, &s_ends, stamp,
-                     &found);
-    s_end_taken += 1u;
-    // the thread that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_end_wake);
+    (void)ticket_job_popped(&s_ends, &s_end_turnstiles, &s_end_taken, &s_end_wake, &popped);
     return popped;
 }
 

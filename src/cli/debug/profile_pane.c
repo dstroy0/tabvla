@@ -8,6 +8,7 @@
 #include "base/sort/sort.h"
 #include "base/system_calls/command_line_base.h"
 #include "program/command_line/commands.h"
+#include "tabvla/develop/rings/ticket_cells.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 
@@ -664,24 +665,7 @@ static void profile_emitted(const EachJsonSizeCfg *args)
         (void)g_platform_guard->movable_buf_release(cell, g_profile_pane_owner);
         return;
     }
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_event_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_event_wake);
-        if (ticket_order_room(&s_events, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_event_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the token of the cell as the place that the passes enter at, and as the job of the place
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)cell;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_event_turnstiles, address, &s_events,
-                     stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_event_turnstiles, address, &s_events,
-                     stamp, (void *)(embed_word)cell, &found);
+    ticket_cell_pushed(&s_events, &s_event_turnstiles, &s_event_ticket, &s_event_wake, cell);
     if (s_pane.woken != EMBED_NULL)
     {
         s_pane.woken();
@@ -692,24 +676,7 @@ static void profile_emitted(const EachJsonSizeCfg *args)
 // no report waits. The caller gives the cell back
 static const CarcerMovableEntry *profile_event_taken(void)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_events, s_event_taken, &stamp))
-    {
-        return EMBED_NULL;
-    }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
-    void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_event_turnstiles, address, &s_events,
-                     stamp, &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_event_turnstiles, &s_events,
-                     stamp, &found);
-    s_event_taken += 1u;
-    // the reader that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_event_wake);
-    // Explicit cast reads the job of the place as the token of the cell that the reader pushed
-    return (const CarcerMovableEntry *)popped;
+    return ticket_cell_popped(&s_events, &s_event_turnstiles, &s_event_taken, &s_event_wake);
 }
 
 void cli_profile_pane_begin(const CliProfilePaneCfg *args)

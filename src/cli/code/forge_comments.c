@@ -9,9 +9,10 @@
 //
 // The shape is the Containers pane's (containers_pane.c)
 #include "forge_comments.h"
-#include "base/sort/sort.h"
 #include "../command_line/command_line_entry.h"
+#include "base/sort/sort.h"
 #include "program/command_line/commands.h"
+#include "tabvla/develop/rings/ticket_cells.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
@@ -443,25 +444,8 @@ EMBED_INLINE int forge_comments_act(const ForgeCommentsCtx *args)
 EMBED_INLINE void forge_comments_pushed(const ForgeCommentsCtx *args)
 {
     const CarcerMovableEntry *const cell = args->run->cell;
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_report_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_report_wake);
-        if (ticket_order_room(&s_reports, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_report_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the address of the job as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)args->run;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_report_turnstiles, address,
-                     &s_reports, stamp, &found);
-    // Explicit cast carries the token of the cell as the job of the place
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_report_turnstiles, address, &s_reports,
-                     stamp, (void *)(embed_word)cell, &found);
+    ticket_job_pushed(&s_reports, &s_report_turnstiles, &s_report_ticket, &s_report_wake, args->run,
+                      (void *)(embed_word)cell);
     if (s_forge.woken != EMBED_NULL)
     {
         s_forge.woken();
@@ -472,21 +456,11 @@ EMBED_INLINE void forge_comments_pushed(const ForgeCommentsCtx *args)
 // 0 where no job pushed one. The cell is EMBED_NULL where the pool had no room for it
 EMBED_INLINE int forge_comments_taken(const CarcerMovableEntry **cell_out)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_reports, s_report_taken, &stamp))
+    void *popped = EMBED_NULL;
+    if (!ticket_job_popped(&s_reports, &s_report_turnstiles, &s_report_taken, &s_report_wake, &popped))
     {
         return 0;
     }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
-    void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_report_turnstiles, address, &s_reports,
-                     stamp, &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_report_turnstiles, &s_reports,
-                     stamp, &found);
-    s_report_taken += 1u;
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_report_wake);
     // Explicit cast reads the job of the place as the token of the cell that the job pushed
     *cell_out = (const CarcerMovableEntry *)popped;
     return 1;

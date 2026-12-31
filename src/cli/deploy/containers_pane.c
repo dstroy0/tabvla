@@ -7,12 +7,13 @@
 // the cell in place of the last one
 #include "containers_pane.h"
 #include "base/system_calls/command_line_base.h"
-#include "tabvla/develop/runner/runner.h"
-#include "program/command_line/commands.h"
-#include "text/json_tree/json_tree.h"
-#include "text/messages/messages.h"
 #include "containers.h"
 #include "containers_internal.h"
+#include "program/command_line/commands.h"
+#include "tabvla/develop/rings/ticket_cells.h"
+#include "tabvla/develop/runner/runner.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
 
 // the bytes of the status line, of an act's name, and the seconds that kubectl waits for the cluster. Also the places
 // of the ring of the reports as a shift
@@ -342,25 +343,8 @@ EMBED_INLINE int pane_pods_read(const ContainersPaneCtx *args)
 EMBED_INLINE void pane_report_pushed(const ContainersPaneCtx *args)
 {
     const CarcerMovableEntry *const cell = args->run->cell;
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_report_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_report_wake);
-        if (ticket_order_room(&s_reports, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_report_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the address of the job as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)args->run;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_report_turnstiles, address,
-                     &s_reports, stamp, &found);
-    // Explicit cast carries the token of the cell as the job of the place
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_report_turnstiles, address, &s_reports,
-                     stamp, (void *)(embed_word)cell, &found);
+    ticket_job_pushed(&s_reports, &s_report_turnstiles, &s_report_ticket, &s_report_wake, args->run,
+                      (void *)(embed_word)cell);
     if (s_pane.woken != EMBED_NULL)
     {
         s_pane.woken();
@@ -371,22 +355,11 @@ EMBED_INLINE void pane_report_pushed(const ContainersPaneCtx *args)
 // pushed one. The cell is EMBED_NULL where the pool had no room for it
 EMBED_INLINE int pane_report_taken(const CarcerMovableEntry **cell_out)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_reports, s_report_taken, &stamp))
+    void *popped = EMBED_NULL;
+    if (!ticket_job_popped(&s_reports, &s_report_turnstiles, &s_report_taken, &s_report_wake, &popped))
     {
         return 0;
     }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
-    void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_report_turnstiles, address, &s_reports,
-                     stamp, &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_report_turnstiles, &s_reports,
-                     stamp, &found);
-    s_report_taken += 1u;
-    // the job that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_report_wake);
     // Explicit cast reads the job of the place as the token of the cell that the job pushed
     *cell_out = (const CarcerMovableEntry *)popped;
     return 1;

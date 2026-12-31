@@ -3,14 +3,15 @@
 // remote_views.c: the files of the far tree that the window edits in the remote mode. The near end asks for a file's
 // text and sends each input and save, and the far end opens, edits and saves the file (remote_views.h)
 #include "remote_views.h"
-#include "tabvla/develop/servers/servers.h"
 #include "../command_line/command_line_entry.h"
-#include "../plugins/plugins_calls.h"
 #include "../editor/document_calls.h"
-#include "text/messages/messages.h"
+#include "../plugins/plugins_calls.h"
 #include "remote_internal.h"
 #include "remote_mode.h"
 #include "remote_programs.h"
+#include "tabvla/develop/rings/ticket_cells.h"
+#include "tabvla/develop/servers/servers.h"
+#include "text/messages/messages.h"
 
 // The kinds of a message of the views: an open, a text, an input, a save, a save done, and a refusal. Last, a report of
 // a far server's diagnostics of a file
@@ -564,24 +565,7 @@ void cli_remote_far_queued(CliRemoteLink *link, unsigned int channel, const unsi
         &(CarcerMovableCfg){.cell = message, .offset = 0ULL, .src = &head, .bytes = EMBED_SIZEOF(head)});
     (void)g_platform_guard->movable_buf_write(
         &(CarcerMovableCfg){.cell = message, .offset = EMBED_SIZEOF(head), .src = bytes, .bytes = size});
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_far_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_far_wake);
-        if (ticket_order_room(&s_far_ring, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_far_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the token of the cell as the place that the passes enter at, and as the job of the place
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)message;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_far_turnstiles, address, &s_far_ring,
-                     stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_far_turnstiles, address, &s_far_ring,
-                     stamp, (void *)(embed_word)message, &found);
+    ticket_cell_pushed(&s_far_ring, &s_far_turnstiles, &s_far_ticket, &s_far_wake, message);
 }
 
 // Each report on the ring popped in order into the far host's list, on its loop. A report past the list's room goes

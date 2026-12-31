@@ -4,14 +4,15 @@
 // programs. Every other thread gives the link a message on the outbound ring. It joins the far host again where a
 // connection ends (remote_mode.h)
 #include "remote_mode.h"
-#include "base/system_calls/command_line_base.h"
-#include "text/messages/messages.h"
-#include "platform/platform_streams.h"
 #include "../comms/link.h"
+#include "base/system_calls/command_line_base.h"
+#include "platform/platform_streams.h"
 #include "remote_programs.h"
 #include "remote_symbols.h"
 #include "remote_tree.h"
 #include "remote_views.h"
+#include "tabvla/develop/rings/ticket_cells.h"
+#include "text/messages/messages.h"
 
 // The mode: whether it runs, what it joins and the way it joins it, its link, and its ssh. Over docker, wsl or this
 // machine, the program of the way carries the link on its pipes, and `piped_ended` is 1 once a pipe ended. Then the
@@ -97,24 +98,7 @@ unsigned int cli_remote_mode_sent(unsigned int channel, const unsigned char *byt
         return CLI_REMOTE_REFUSED;
     }
     // the sender waits while the place of its ticket holds the ticket of one lap before
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&s_out_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_out_wake);
-        if (ticket_order_room(&s_out, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &s_out_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the token of the cell as the place that the passes enter at, and as the job of the place
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)cell;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &s_out_turnstiles, address, &s_out,
-                     stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &s_out_turnstiles, address, &s_out, stamp,
-                     (void *)(embed_word)cell, &found);
+    ticket_cell_pushed(&s_out, &s_out_turnstiles, &s_out_ticket, &s_out_wake, cell);
     EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_mode_wake);
     return CLI_REMOTE_QUEUED;
 }
@@ -123,24 +107,7 @@ unsigned int cli_remote_mode_sent(unsigned int channel, const unsigned char *byt
 // or EMBED_NULL where no message waits. The caller gives the cell back
 static const CarcerMovableEntry *mode_out_taken(void)
 {
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&s_out, s_out_taken, &stamp))
-    {
-        return EMBED_NULL;
-    }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
-    void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &s_out_turnstiles, address, &s_out, stamp,
-                     &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &s_out_turnstiles, &s_out, stamp,
-                     &found);
-    s_out_taken += 1u;
-    // the sender that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_out_wake);
-    // Explicit cast reads the job of the place as the token of the cell that the sender pushed
-    return (const CarcerMovableEntry *)popped;
+    return ticket_cell_popped(&s_out, &s_out_turnstiles, &s_out_taken, &s_out_wake);
 }
 
 // Each message that waits sent into the link in its order, on the mode's thread, until the link is busy. The message

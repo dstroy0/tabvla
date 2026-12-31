@@ -7,12 +7,13 @@
 #include "../command_line/command_line_entry.h"
 #include "../editor/document_calls.h"
 #include "../plugins/plugins_calls.h"
-#include "text/messages/messages.h"
-#include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
 #include "notebook_cells_internal.h"
 #include "notebook_internal.h"
+#include "tabvla/develop/rings/ticket_cells.h"
+#include "text/messages/messages.h"
+#include "text/text.h"
 
 // The nodes and text bytes that the tree of a notebook has past the count of its text. The most times that the call
 // reads again into a tree twice as large. The milliseconds that a kernel has to stop when its notebook closes. The
@@ -182,24 +183,8 @@ EMBED_INLINE int message_sent(const NotebookCellsCtx *args)
         &(CarcerMovableCfg){.cell = cell, .offset = 0ULL, .src = &size, .bytes = EMBED_SIZEOF(size)});
     (void)g_platform_guard->movable_buf_write(
         &(CarcerMovableCfg){.cell = cell, .offset = EMBED_SIZEOF(size), .src = args->text, .bytes = (embed_word)size});
-    const embed_u32 ticket = EMBED_ATOMIC_ADD_32(&model->message_ticket, 1u);
-    for (;;)
-    {
-        const unsigned int seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &model->message_wake);
-        if (ticket_order_room(&model->messages, ticket))
-        {
-            break;
-        }
-        EMBED_CALL(wake_internal.wake_wait_seen, WakeCtx, .wake = &model->message_wake, .seen = seen);
-    }
-    const embed_u64 stamp = EMBED_CALL(embed_ticket_stamp, EmbedTicketStampCfg, ticket_order_epoch(), ticket);
-    // Explicit cast carries the token of the cell as the place that the passes enter at, and as the job of the place
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)cell;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_grant, EmbedTicketRingPassGrantCfg, &model->message_turnstiles, address,
-                     &model->messages, stamp, &found);
-    (void)EMBED_CALL(embed_ticket_ring_pass_push, EmbedTicketRingPassPushCfg, &model->message_turnstiles, address,
-                     &model->messages, stamp, (void *)(embed_word)cell, &found);
+    ticket_cell_pushed(&model->messages, &model->message_turnstiles, &model->message_ticket, &model->message_wake,
+                       cell);
     return 1;
 }
 
@@ -208,24 +193,8 @@ EMBED_INLINE int message_sent(const NotebookCellsCtx *args)
 EMBED_INLINE const CarcerMovableEntry *message_taken(const NotebookCellsCtx *args)
 {
     CliNotebookModel *const model = args->model;
-    embed_word stamp = 0u;
-    if (!ticket_order_pushed(&model->messages, model->message_taken, &stamp))
-    {
-        return EMBED_NULL;
-    }
-    // Explicit cast carries the address of a local of this thread as the place that the passes enter at
-    const embed_atomic_uptr_value address = (embed_atomic_uptr_value)(embed_word)&stamp;
-    void *popped = EMBED_NULL;
-    embed_u64 found = 0u;
-    (void)EMBED_CALL(embed_ticket_ring_pass_pop, EmbedTicketRingPassPopCfg, &model->message_turnstiles, address,
-                     &model->messages, stamp, &popped, &found);
-    (void)EMBED_CALL(embed_ticket_ring_drain_release, EmbedTicketRingDrainReleaseCfg, &model->message_turnstiles,
-                     &model->messages, stamp, &found);
-    model->message_taken += 1u;
-    // the receiver that waits for the room of its place
-    EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &model->message_wake);
-    // Explicit cast reads the job of the place as the token of the cell that the receiver pushed
-    return (const CarcerMovableEntry *)popped;
+    return ticket_cell_popped(&model->messages, &model->message_turnstiles, &model->message_taken,
+                              &model->message_wake);
 }
 
 // every message that waits on the ring of the messages popped and its cell given back, unread
