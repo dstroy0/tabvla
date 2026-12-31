@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // executables_compare.c: the program that a build made, compared with the last build of the same commit. Also the
 // command that runs it, in the folder that the job names, with the variables of the tree's .env
+#include "../../develop/executables/executables_internal.h"
+#include "../code/git.h"
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "../../develop/executables/executables_internal.h"
+#include "embed_types.h"
+#include "tabvla/develop/paths/path_name.h"
 #include "tabvla/develop/toolchains/toolchains.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "../code/git.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
-#include "embed_types.h"
 
 // the max ranges of difference reported, and the max bytes of a tree's .env read
 #define CLI_COMPARE_RANGES 3u
@@ -119,29 +120,7 @@ void executables_compare_build(const ExecutablesCfg *args)
     mmgr_line_put(&line, args->root);
     mmgr_line_put(&line, "/build/tabvla/builds/");
     mmgr_line_put(&line, slug);
-    const char *name;
-    if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                   .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                   .byte = '/') != EMBED_NULL)
-    {
-        name = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '/') +
-               1;
-    }
-    else if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                        .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                        .byte = '\\') != EMBED_NULL)
-    {
-        name = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '\\') +
-               1;
-    }
-    else
-    {
-        name = args->file;
-    }
+    const char *const name = path_name_at(args->file);
     if ((mmgr_line_finish(&line) == 0ULL) ||
         !EMBED_CALL(executables_name_out_folder_internal.join, ExecutablesNameOutFolderCtx, .folder = folder,
                     .name = commit, .out = folder_buf) ||
@@ -426,29 +405,7 @@ void executables_run_command(const ExecutablesValuesCfg *args)
     else
     {
         char config[PATH_MAX_LEN];
-        const char *name;
-        if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                       .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                       .byte = '/') != EMBED_NULL)
-        {
-            name = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                              .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                              .byte = '/') +
-                   1;
-        }
-        else if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                            .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                            .byte = '\\') != EMBED_NULL)
-        {
-            name = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                              .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                              .byte = '\\') +
-                   1;
-        }
-        else
-        {
-            name = args->file;
-        }
+        const char *const name = path_name_at(args->file);
         const char *const dot =
             (name[0] != '\0')
                 ? EMBED_CALL(text_byte.last, TextByteCfg, .text = name + 1,

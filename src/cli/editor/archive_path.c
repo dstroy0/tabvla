@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // archive_path.c: where a path of the tree runs into an archive, and on into one inside it. Also what a folder within
 // an archive contains, and a file within one, read
+#include "archive_internal.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "code_page.h"
+#include "tabvla/develop/paths/path_name.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "archive_internal.h"
-#include "code_page.h"
 
 // the capacities of the levels, in one list
 #define CLI_ARCHIVE_BUFFERS ((3u * CLI_ARCHIVE_DEPTH) - 1u + 1u)
@@ -179,29 +180,7 @@ int cli_archive_split(const CliArchiveRootCfg *args)
                                 .src = above,
                                 .bytes = cellul.len(&(CatenaFinitaCfg){.src = above, .cap = POOL_BYTES}) + 1u});
     }
-    const char *base;
-    if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                   .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                   .byte = '/') != EMBED_NULL)
-    {
-        base = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '/') +
-               1;
-    }
-    else if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                        .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                        .byte = '\\') != EMBED_NULL)
-    {
-        base = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '\\') +
-               1;
-    }
-    else
-    {
-        base = args->file;
-    }
+    const char *const base = path_name_at(args->file);
     if (!EMBED_CALL(query_path_seconds_internal.is_file, QueryPathSecondsCtx, .path = args->file) ||
         (EMBED_CALL(cli_archive.type_get, CliArchiveCfg, .name = base) == CLI_ARCHIVE_NONE))
     {

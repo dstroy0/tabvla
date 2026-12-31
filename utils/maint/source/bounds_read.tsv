@@ -72,9 +72,9 @@ src/cli/deploy/devcontainer_plan.c	cli_plan_append	args->plan->text + at	args->t
 src/cli/deploy/devcontainer_read.c	cli_plan_read	base	root	1	bounded	02a0f9b74715d2df	base is PATH_MAX_LEN, and the one production caller passes root_text, a PATH_MAX_LEN local of command_line_console.c
 src/develop/deploy/devcontainer_up.c	compose_up	container	output	1	bounded	87fc9491390280b4	the line above clamps the length to the room of container less the NUL
 src/cli/editor/code_page.c	cli_code_page_read	kept->word	args->word	1	bounded	462fad32dfe8df4b	the check above refuses a word of CLI_CODE_PAGE_WORD_MAX or more, the room of the word kept
-src/cli/editor/archive_path.c	cli_archive_split	args->file	full	1	bounded	723d6873d919c078	machine_inside refuses a join past a path's room, and the four callers give files of that room
+src/cli/editor/archive_path.c	cli_archive_split	args->file	full	1	bounded	723d6873d919c078	machine_inside refuses a join past a path's room, and the six callers give files of that room
 src/cli/editor/archive_path.c	cli_archive_split	args->file	above	1	bounded	456f5464e3d3a9d8	a parent of a path's room into a file of the same room
-src/cli/editor/archive_path.c	cli_archive_split	args->inner	rest	1	bounded	cc842739f5254775	the rest is a tail of the joined path, and the four callers give inner rooms of a path
+src/cli/editor/archive_path.c	cli_archive_split	args->inner	rest	1	bounded	af2231420fe7e19c	the rest is a tail of the joined path, and the six callers give inner rooms of a path
 src/cli/editor/archive_path.c	json_tree_text_store	args->found->text + at	args->text	1	bounded	6a5b79fd32208f2f	the check just above refuses a text past CLI_ARCHIVE_NAMES
 src/cli/editor/archive_path.c	cli_archive_open	args->descent->name	base	1	bounded	d1e40a14f7e4048f	the base is a tail of a file of a path's room, into a name of that room
 src/cli/editor/archive_path.c	cli_archive_list	prefix	args->path	1	bounded	81a37869b6e5aa96	the listing passes a folder from a room of a path: a walked entry, an archive child, a crumb or the explorer's row

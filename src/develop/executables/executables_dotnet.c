@@ -5,10 +5,11 @@
 // build warns that it did not find, which the tree's own code imports. Each goes with the hidden import that takes it
 // in
 #include "base/callback_cfg/callback_cfg.h"
+#include "executables_internal.h"
+#include "tabvla/develop/paths/path_name.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "executables_internal.h"
 
 // the max places where the call looks for the .NET runtime, and the max numbers of a version read
 #define DOTNET_POSITIONS 8u
@@ -166,29 +167,7 @@ static void framework_check_print(const ExecutablesDotnetCtx *args)
     {
         return;
     }
-    const char *base;
-    if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                   .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                   .byte = '/') != EMBED_NULL)
-    {
-        base = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '/') +
-               1;
-    }
-    else if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                        .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                        .byte = '\\') != EMBED_NULL)
-    {
-        base = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '\\') +
-               1;
-    }
-    else
-    {
-        base = args->file;
-    }
+    const char *const base = path_name_at(args->file);
     char print_buf[PATH_MAX_LEN * (DOTNET_POSITIONS + 2u)];
     VerbaLinea line = {print_buf, EMBED_SIZEOF(print_buf), 0ULL};
     // the folders that the program looks in, as one list, then the sentence that names them
@@ -216,29 +195,7 @@ EMBED_INLINE void dotnet_missing(const ExecutablesDotnetCtx *args)
 {
     // the program's path with its extension put as runtimeconfig.json
     char config[PATH_MAX_LEN];
-    const char *base;
-    if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                   .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                   .byte = '/') != EMBED_NULL)
-    {
-        base = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '/') +
-               1;
-    }
-    else if (EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                        .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                        .byte = '\\') != EMBED_NULL)
-    {
-        base = EMBED_CALL(text_byte.last, TextByteCfg, .text = args->file,
-                          .length_value = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}),
-                          .byte = '\\') +
-               1;
-    }
-    else
-    {
-        base = args->file;
-    }
+    const char *const base = path_name_at(args->file);
     const char *const dot =
         (base[0] != '\0')
             ? EMBED_CALL(text_byte.last, TextByteCfg, .text = base + 1,
