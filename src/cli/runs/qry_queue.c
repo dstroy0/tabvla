@@ -122,9 +122,10 @@ static void queue_put_job(void *context)
     const unsigned long long need = put->need;
     // each channel's ring stays fixed, outside the pool, where it punches no hole in the persistent tier
     static unsigned long long s_rings[CLI_CHANNELS][CLI_QUEUE_BYTES / EMBED_SIZEOF(unsigned long long)];
-    channel->ring = s_rings[channel - s_channels];
     if (!channel->started)
     {
+        // the thread of the channel reads the ring, and thus it is there before the thread starts
+        channel->ring = s_rings[channel - s_channels];
         channel->thread.run = cli_channel_run;
         channel->thread.context = channel;
         channel->thread.priority = PLATFORM_PRIORITY_RUN;

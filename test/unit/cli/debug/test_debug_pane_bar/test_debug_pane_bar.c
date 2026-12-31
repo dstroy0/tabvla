@@ -21,6 +21,7 @@
 // - The exceptions and Stepping go into the next start. A value kept compares with the value now.
 // - A watch on a variable goes by its scope. The code of a Python frame is its bytecode.
 // - The values through a run go one to a line
+#include "embed_atomic.h"
 #include "tabvla/develop/debug/debug_pane.h"
 #include "program/command_line/commands.h"
 #include "test/support/cli/cli_unity.h"
@@ -34,7 +35,7 @@
 // steps back, and whether it refuses its steps
 static char s_how[32];
 
-static unsigned int s_stops;
+static embed_atomic_u32 s_stops = EMBED_ATOMIC_INIT(0u);
 
 static int s_step_back;
 
@@ -143,7 +144,7 @@ static int stepped_across(const DebugRootOutErrMsgCfg *args)
 static void stopped(const DebugCfg *args)
 {
     (void)args;
-    s_stops += 1u;
+    (void)EMBED_ATOMIC_ADD_32(&s_stops, 1u);
 }
 
 // What the pane's commands last sent the suite's adapter. That is the set of exceptions as JSON, and the name that it
@@ -245,7 +246,7 @@ void setUp(void)
 {
     cli_unity_begun();
     s_how[0] = '\0';
-    s_stops = 0u;
+    EMBED_ATOMIC_STORE(&s_stops, 0u);
     s_step_back = 0;
     s_refused = 0;
     EMBED_ATOMIC_STORE(&s_silent, 0u);
@@ -443,7 +444,7 @@ void test_each_step_reaches_its_request(void)
     TEST_ASSERT_EQUAL_UINT(3u, rows_of(DEBUG_VIEW_FRAMES));
     TEST_ASSERT_EQUAL_INT(
         1, settled(EMBED_CALL(debug_pane_bar.run, DebugPaneBarCfg, .at = DEBUG_STEP_STOP, .root = CHECK_ROOT)));
-    TEST_ASSERT_EQUAL_UINT(1u, s_stops);
+    TEST_ASSERT_EQUAL_UINT(1u, EMBED_ATOMIC_LOAD(&s_stops));
     const DebugPaneStatus ended = status_of();
     CLI_TEST_ASSERT_TEXT("Ended", ended.text, ended.length);
     TEST_ASSERT_EQUAL_INT(0, item_of(DEBUG_STEP_STOP).enabled);
@@ -485,11 +486,11 @@ void test_a_debugger_that_does_not_answer_holds_no_call_of_the_pane(void)
     TEST_ASSERT_EQUAL_INT(1,
                           EMBED_CALL(debug_pane_bar.run, DebugPaneBarCfg, .at = DEBUG_STEP_STOP, .root = CHECK_ROOT));
     const unsigned long long until = clock_milliseconds() + 10000ULL;
-    while ((s_stops == 0u) && (clock_milliseconds() < until))
+    while ((EMBED_ATOMIC_LOAD(&s_stops) == 0u) && (clock_milliseconds() < until))
     {
         EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
     }
-    TEST_ASSERT_EQUAL_UINT(1u, s_stops);
+    TEST_ASSERT_EQUAL_UINT(1u, EMBED_ATOMIC_LOAD(&s_stops));
     TEST_ASSERT_EQUAL_UINT(1u, EMBED_ATOMIC_LOAD(&s_silent));
     EMBED_ATOMIC_STORE(&s_silent, 0u);
     (void)settled(1);

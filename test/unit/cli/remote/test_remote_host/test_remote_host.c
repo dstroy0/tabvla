@@ -21,6 +21,7 @@
 // The source compiles here too. Thus a case reaches the hold of a host's tree
 #include "codecs/blake3/blake3.h"
 #include "codecs/zstd/zstd.h"
+#include "embed_atomic.h"
 #include "src/cli/remote/remote.h"
 #include "src/cli/remote/remote_tree.h"
 #include "test/support/cli/cli_unity.h"
@@ -81,7 +82,7 @@ static int s_wait_writes;
 // whether the host's thread refuses to start
 static int s_worker_refused;
 // the clock, and how far it moves at each read
-static unsigned long long s_now;
+static embed_atomic_u64 s_now = EMBED_ATOMIC_INIT(0ULL);
 static unsigned long long s_tick;
 // tabvla's folder, EMBED_NULL where it has none, a folder of the run as it, and whether it finds its own program
 static const char *s_home;
@@ -245,8 +246,8 @@ static unsigned long long clock_given(void)
     {
         return clock_milliseconds();
     }
-    s_now += s_tick;
-    return s_now;
+    // the add gives the time before it
+    return EMBED_ATOMIC_ADD_64(&s_now, s_tick) + s_tick;
 }
 
 static void pause_given(const QueryMillisecondsCtx *args)
@@ -256,7 +257,7 @@ static void pause_given(const QueryMillisecondsCtx *args)
         query_pause(args);
         return;
     }
-    s_now += args->milliseconds;
+    (void)EMBED_ATOMIC_ADD_64(&s_now, (unsigned long long)args->milliseconds);
 }
 
 static const QueryMillisecondsNs s_test_pause = {.pause = pause_given};
@@ -530,7 +531,7 @@ void setUp(void)
     s_waited_ms = 0ULL;
     s_wait_writes = 0;
     s_worker_refused = 0;
-    s_now = 1000000ULL;
+    EMBED_ATOMIC_STORE(&s_now, 1000000ULL);
     s_tick = 1ULL;
     cli_unity_folder("remote_home", s_run_home);
     s_home = s_run_home;
@@ -716,7 +717,7 @@ static void host_listening(void)
 // the host stepped once at the clock's time
 static int host_stepped(void)
 {
-    return cli_remote_host_step(&(CliRemoteCfg){.now_ms = s_now, .wait_ms = 1000ULL});
+    return cli_remote_host_step(&(CliRemoteCfg){.now_ms = EMBED_ATOMIC_LOAD(&s_now), .wait_ms = 1000ULL});
 }
 
 // a connection that the listener accepts next with the `size` bytes of `bytes` to read: its stream
@@ -802,7 +803,7 @@ void test_a_connection_with_no_hello_a_bad_one_or_no_session_for_it_closes(void)
     TEST_ASSERT_TRUE(host_stepped());
     TEST_ASSERT_EQUAL_UINT(0u, s_streams[stream].closed);
     TEST_ASSERT_FALSE(host_stepped());
-    s_now += CLI_REMOTE_HELLO_MS + 1ULL;
+    (void)EMBED_ATOMIC_ADD_64(&s_now, CLI_REMOTE_HELLO_MS + 1ULL);
     (void)host_stepped();
     TEST_ASSERT_EQUAL_UINT(1u, s_streams[stream].closed);
     // a link that cannot begin, and a host with every session in use by another token, have no session for it
@@ -823,7 +824,7 @@ void test_a_connection_with_no_hello_a_bad_one_or_no_session_for_it_closes(void)
     for (unsigned int at = 0u; at < CLI_REMOTE_SESSIONS; at += 1u)
     {
         s_host.waiting[at].used = 1;
-        s_host.waiting[at].since_ms = s_now;
+        s_host.waiting[at].since_ms = EMBED_ATOMIC_LOAD(&s_now);
         s_host.waiting[at].stream = 63ULL;
     }
     s_accepts = 1u;

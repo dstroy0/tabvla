@@ -122,8 +122,12 @@ static int started(void)
 void setUp(void)
 {
     cli_unity_begun();
-    s_guard = *g_platform_guard;
-    s_guard.temporary_buf_alloc = temporary_given;
+    // A thread of a run can read the guard after its case ends. Thus the first case alone writes it
+    if (s_guard.temporary_buf_alloc != temporary_given)
+    {
+        s_guard = *g_platform_guard;
+        s_guard.temporary_buf_alloc = temporary_given;
+    }
     s_refused = 0u;
     s_taken = 0u;
     cli_unity_folder("runner_run_tree", s_root);

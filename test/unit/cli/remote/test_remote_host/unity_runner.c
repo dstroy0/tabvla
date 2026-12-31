@@ -4,6 +4,7 @@
 #include "unity.h"
 #include "codecs/blake3/blake3.h"
 #include "codecs/zstd/zstd.h"
+#include "embed_atomic.h"
 #include "src/cli/remote/remote.h"
 #include "src/cli/remote/remote_tree.h"
 #include "base/system_calls/command_line_base.h"
@@ -133,18 +134,18 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/remote/test_remote_host/test_remote_host.c");
-  run_test(test_each_tree_has_a_host_of_its_own_at_a_socket_that_the_blake3_of_its_path_names, "test_each_tree_has_a_host_of_its_own_at_a_socket_that_the_blake3_of_its_path_names", 559);
-  run_test(test_a_host_holds_a_tree_that_fits_holds_none_for_an_empty_one_and_refuses_one_past_its_room, "test_a_host_holds_a_tree_that_fits_holds_none_for_an_empty_one_and_refuses_one_past_its_room", 589);
-  run_test(test_a_sessions_body_goes_to_the_call_of_its_channel, "test_a_sessions_body_goes_to_the_call_of_its_channel", 628);
-  run_test(test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can_make, "test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can_make", 656);
-  run_test(test_a_host_that_cannot_listen_does_not_begin_or_hold_its_tree, "test_a_host_that_cannot_listen_does_not_begin_or_hold_its_tree", 686);
-  run_test(test_a_connection_with_its_hello_goes_to_its_session_and_takes_the_place_of_the_last, "test_a_connection_with_its_hello_goes_to_its_session_and_takes_the_place_of_the_last", 730);
-  run_test(test_a_connection_with_no_hello_a_bad_one_or_no_session_for_it_closes, "test_a_connection_with_no_hello_a_bad_one_or_no_session_for_it_closes", 779);
-  run_test(test_a_host_runs_until_it_holds_no_session_for_its_idle_time, "test_a_host_runs_until_it_holds_no_session_for_its_idle_time", 842);
-  run_test(test_a_host_runs_where_it_has_a_path_and_holds_its_tree, "test_a_host_runs_where_it_has_a_path_and_holds_its_tree", 864);
-  run_test(test_a_serve_with_no_host_to_join_begins_one_or_says_why_it_could_not, "test_a_serve_with_no_host_to_join_begins_one_or_says_why_it_could_not", 887);
-  run_test(test_a_serve_passes_its_input_to_the_host_and_the_hosts_bytes_to_its_output, "test_a_serve_passes_its_input_to_the_host_and_the_hosts_bytes_to_its_output", 914);
-  run_test(test_a_serve_ends_where_a_stream_fails_either_way, "test_a_serve_ends_where_a_stream_fails_either_way", 937);
+  run_test(test_each_tree_has_a_host_of_its_own_at_a_socket_that_the_blake3_of_its_path_names, "test_each_tree_has_a_host_of_its_own_at_a_socket_that_the_blake3_of_its_path_names", 560);
+  run_test(test_a_host_holds_a_tree_that_fits_holds_none_for_an_empty_one_and_refuses_one_past_its_room, "test_a_host_holds_a_tree_that_fits_holds_none_for_an_empty_one_and_refuses_one_past_its_room", 590);
+  run_test(test_a_sessions_body_goes_to_the_call_of_its_channel, "test_a_sessions_body_goes_to_the_call_of_its_channel", 629);
+  run_test(test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can_make, "test_a_hosts_path_needs_tabvlas_folder_a_path_that_fits_and_a_folder_it_can_make", 657);
+  run_test(test_a_host_that_cannot_listen_does_not_begin_or_hold_its_tree, "test_a_host_that_cannot_listen_does_not_begin_or_hold_its_tree", 687);
+  run_test(test_a_connection_with_its_hello_goes_to_its_session_and_takes_the_place_of_the_last, "test_a_connection_with_its_hello_goes_to_its_session_and_takes_the_place_of_the_last", 731);
+  run_test(test_a_connection_with_no_hello_a_bad_one_or_no_session_for_it_closes, "test_a_connection_with_no_hello_a_bad_one_or_no_session_for_it_closes", 780);
+  run_test(test_a_host_runs_until_it_holds_no_session_for_its_idle_time, "test_a_host_runs_until_it_holds_no_session_for_its_idle_time", 843);
+  run_test(test_a_host_runs_where_it_has_a_path_and_holds_its_tree, "test_a_host_runs_where_it_has_a_path_and_holds_its_tree", 865);
+  run_test(test_a_serve_with_no_host_to_join_begins_one_or_says_why_it_could_not, "test_a_serve_with_no_host_to_join_begins_one_or_says_why_it_could_not", 888);
+  run_test(test_a_serve_passes_its_input_to_the_host_and_the_hosts_bytes_to_its_output, "test_a_serve_passes_its_input_to_the_host_and_the_hosts_bytes_to_its_output", 915);
+  run_test(test_a_serve_ends_where_a_stream_fails_either_way, "test_a_serve_ends_where_a_stream_fails_either_way", 938);
 
   return UNITY_END();
 }

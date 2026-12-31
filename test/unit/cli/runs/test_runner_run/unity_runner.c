@@ -108,14 +108,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/runs/test_runner_run/test_runner_run.c");
-  run_test(test_a_step_that_fails_ends_the_run_with_its_code_and_the_steps_after_it_do_not_run, "test_a_step_that_fails_ends_the_run_with_its_code_and_the_steps_after_it_do_not_run", 136);
-  run_test(test_a_job_that_opens_views_ends_with_the_pages_its_steps_wrote, "test_a_job_that_opens_views_ends_with_the_pages_its_steps_wrote", 155);
-  run_test(test_a_job_that_builds_a_program_runs_it_and_ends_with_its_path, "test_a_job_that_builds_a_program_runs_it_and_ends_with_its_path", 189);
-  run_test(test_a_build_that_fails_makes_no_program_and_says_what_to_look_at, "test_a_build_that_fails_makes_no_program_and_says_what_to_look_at", 204);
-  run_test(test_a_program_the_build_did_not_make_is_not_run, "test_a_program_the_build_did_not_make_is_not_run", 218);
-  run_test(test_a_run_stopped_ends_stopped, "test_a_run_stopped_ends_stopped", 236);
-  run_test(test_a_run_with_no_cell_for_its_record_does_not_start_and_with_none_past_it_still_ends, "test_a_run_with_no_cell_for_its_record_does_not_start_and_with_none_past_it_still_ends", 268);
-  run_test(test_a_job_whose_step_passes_its_room_does_not_start, "test_a_job_whose_step_passes_its_room_does_not_start", 291);
+  run_test(test_a_step_that_fails_ends_the_run_with_its_code_and_the_steps_after_it_do_not_run, "test_a_step_that_fails_ends_the_run_with_its_code_and_the_steps_after_it_do_not_run", 140);
+  run_test(test_a_job_that_opens_views_ends_with_the_pages_its_steps_wrote, "test_a_job_that_opens_views_ends_with_the_pages_its_steps_wrote", 159);
+  run_test(test_a_job_that_builds_a_program_runs_it_and_ends_with_its_path, "test_a_job_that_builds_a_program_runs_it_and_ends_with_its_path", 193);
+  run_test(test_a_build_that_fails_makes_no_program_and_says_what_to_look_at, "test_a_build_that_fails_makes_no_program_and_says_what_to_look_at", 208);
+  run_test(test_a_program_the_build_did_not_make_is_not_run, "test_a_program_the_build_did_not_make_is_not_run", 222);
+  run_test(test_a_run_stopped_ends_stopped, "test_a_run_stopped_ends_stopped", 240);
+  run_test(test_a_run_with_no_cell_for_its_record_does_not_start_and_with_none_past_it_still_ends, "test_a_run_with_no_cell_for_its_record_does_not_start_and_with_none_past_it_still_ends", 272);
+  run_test(test_a_job_whose_step_passes_its_room_does_not_start, "test_a_job_whose_step_passes_its_room_does_not_start", 295);
 
   return UNITY_END();
 }

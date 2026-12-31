@@ -16,6 +16,7 @@
 // The checks also read the out of date marks and their sentence, the sentences of the rows, the save and the changed
 // mark. The frame takes its place and the step releases it, with the bytes of the owner back at their start. The top
 // moves and stops at the last row
+#include "embed_atomic.h"
 #include "src/cli/editor/document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "src/cli/notebooks/notebook_cells_internal.h"
@@ -30,7 +31,7 @@
 // refuses each allocation of a whole open, run, save and close in turn
 
 // the allocations of the source counted, and the one that the guard refuses
-static unsigned int s_allocs;
+static embed_atomic_u32 s_allocs = EMBED_ATOMIC_INIT(0u);
 static unsigned int s_refused;
 
 static MinimumSecurityGuard s_guard;
@@ -39,8 +40,8 @@ static const MinimumSecurityGuard *const s_test_guard = &s_guard;
 // whether the guard refuses the allocation that comes now
 static int alloc_refused(void)
 {
-    s_allocs += 1u;
-    return s_allocs == s_refused;
+    // the add gives the count before it
+    return (EMBED_ATOMIC_ADD_32(&s_allocs, 1u) + 1u) == s_refused;
 }
 
 static const CarcerMovableEntry *movable_given(embed_word size, const CellOwner *owner)
@@ -126,7 +127,7 @@ void setUp(void)
     s_guard = *g_platform_guard;
     s_guard.movable_buf_alloc = movable_given;
     s_guard.temporary_buf_alloc = temporary_given;
-    s_allocs = 0u;
+    EMBED_ATOMIC_STORE(&s_allocs, 0u);
     s_refused = 0u;
     s_store_refused = 0;
     s_walk_refused = 0;
@@ -312,16 +313,16 @@ void test_each_allocation_refused_in_turn_fails_its_part_and_leaves_the_rest_who
     (void)mmgr_line_finish(&full_line);
     // the whole life with no refusal: its count of allocations
     TEST_ASSERT_TRUE(lived(full));
-    const unsigned int allocs = s_allocs;
+    const unsigned int allocs = EMBED_ATOMIC_LOAD(&s_allocs);
     TEST_ASSERT_NOT_EQUAL_UINT(0u, allocs);
     // each allocation refused in turn: the life ends whole, and the next life with no refusal does its work
     for (unsigned int refused = 1u; refused <= allocs; refused += 1u)
     {
-        s_allocs = 0u;
+        EMBED_ATOMIC_STORE(&s_allocs, 0u);
         s_refused = refused;
         (void)lived(full);
         s_refused = 0u;
-        s_allocs = 0u;
+        EMBED_ATOMIC_STORE(&s_allocs, 0u);
         TEST_ASSERT_TRUE_MESSAGE(lived(full), "a life after a refusal");
     }
 }

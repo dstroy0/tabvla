@@ -5,6 +5,7 @@
 // src/cli/print/print_form.c
 //
 // The print is a stand-in that keeps what it gets. Thus no case writes a PDF or asks a printer
+#include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base.h"
 #include "tabvla/develop/editor/view.h"
 #include "src/cli/command_line/command_line_entry.h"
@@ -48,6 +49,21 @@ static const char *root_given(void)
     return s_tree;
 }
 
+// The prints that come in at once keep what they got one at a time, as jobs of a ring
+static JobRing s_kept_jobs = JOB_RING_INIT(s_kept_jobs);
+
+static void print_kept(void *context)
+{
+    // Explicit cast reads the context as the print
+    const CliPrintTextOutCfg *const args = (const CliPrintTextOutCfg *)context;
+    s_got = *args;
+    text_kept(s_goes, EMBED_SIZEOF(s_goes), args->uri, CLI_UNITY_LENGTH(args->uri));
+    text_kept(s_pages, EMBED_SIZEOF(s_pages), args->pages, CLI_UNITY_LENGTH(args->pages));
+    text_kept(s_path, EMBED_SIZEOF(s_path), args->path, CLI_UNITY_LENGTH(args->path));
+    text_kept(s_text, EMBED_SIZEOF(s_text), args->text, args->size);
+    text_kept(s_paper, EMBED_SIZEOF(s_paper), args->paper, CLI_UNITY_LENGTH(args->paper));
+}
+
 static int print_given(const CliPrintTextOutCfg *args)
 {
     (void)EMBED_ATOMIC_ADD_32(&s_came, 1u);
@@ -55,12 +71,8 @@ static int print_given(const CliPrintTextOutCfg *args)
     {
         EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
     }
-    s_got = *args;
-    text_kept(s_goes, EMBED_SIZEOF(s_goes), args->uri, CLI_UNITY_LENGTH(args->uri));
-    text_kept(s_pages, EMBED_SIZEOF(s_pages), args->pages, CLI_UNITY_LENGTH(args->pages));
-    text_kept(s_path, EMBED_SIZEOF(s_path), args->path, CLI_UNITY_LENGTH(args->path));
-    text_kept(s_text, EMBED_SIZEOF(s_text), args->text, args->size);
-    text_kept(s_paper, EMBED_SIZEOF(s_paper), args->paper, CLI_UNITY_LENGTH(args->paper));
+    // Explicit casts take the print through the context, which the job only reads
+    job_ring_run(&s_kept_jobs, print_kept, (void *)(embed_word)args);
     mmgr_line_put(args->err_msg, s_why);
     return s_works;
 }

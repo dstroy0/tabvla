@@ -139,7 +139,8 @@ struct CliDbOpen
     CliDbStop meta_stop;
     embed_atomic_u32 has_meta_stop;
     EmbedTurnstiles stop_turnstiles;
-    int busy;
+    // the statements that run on the query link now, which a thread of the meta link reads and never changes
+    embed_atomic_u32 busy;
     CliDbTunnel tunnel;
     CliDbResults results;
     char version[NAME_MAX_LEN];

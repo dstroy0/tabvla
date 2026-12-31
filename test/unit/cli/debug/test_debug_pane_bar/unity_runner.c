@@ -2,6 +2,7 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "embed_atomic.h"
 #include "tabvla/develop/debug/debug_pane.h"
 #include "program/command_line/commands.h"
 
@@ -98,11 +99,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/debug/test_debug_pane_bar/test_debug_pane_bar.c");
-  run_test(test_with_no_session_the_views_show_their_notices_and_no_step_acts, "test_with_no_session_the_views_show_their_notices_and_no_step_acts", 346);
-  run_test(test_enter_in_the_console_evaluates_in_the_chosen_frame, "test_enter_in_the_console_evaluates_in_the_chosen_frame", 380);
-  run_test(test_each_step_reaches_its_request, "test_each_step_reaches_its_request", 412);
-  run_test(test_a_debugger_that_does_not_answer_holds_no_call_of_the_pane, "test_a_debugger_that_does_not_answer_holds_no_call_of_the_pane", 464);
-  run_test(test_a_step_refused_after_a_new_stop_leaves_the_new_stop, "test_a_step_refused_after_a_new_stop_leaves_the_new_stop", 501);
+  run_test(test_with_no_session_the_views_show_their_notices_and_no_step_acts, "test_with_no_session_the_views_show_their_notices_and_no_step_acts", 347);
+  run_test(test_enter_in_the_console_evaluates_in_the_chosen_frame, "test_enter_in_the_console_evaluates_in_the_chosen_frame", 381);
+  run_test(test_each_step_reaches_its_request, "test_each_step_reaches_its_request", 413);
+  run_test(test_a_debugger_that_does_not_answer_holds_no_call_of_the_pane, "test_a_debugger_that_does_not_answer_holds_no_call_of_the_pane", 465);
+  run_test(test_a_step_refused_after_a_new_stop_leaves_the_new_stop, "test_a_step_refused_after_a_new_stop_leaves_the_new_stop", 502);
 
   return UNITY_END();
 }

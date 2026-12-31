@@ -2,6 +2,7 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "embed_atomic.h"
 #include "src/cli/editor/document_calls.h"
 #include "text/json_tree/json_tree.h"
 #include "src/cli/notebooks/notebook_cells_internal.h"
@@ -113,15 +114,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/notebooks/test_notebook_cells_rows/test_notebook_cells_rows.c");
-  run_test(test_a_row_is_found_among_the_sorted_starts_of_the_cells, "test_a_row_is_found_among_the_sorted_starts_of_the_cells", 163);
-  run_test(test_the_top_moves_by_the_wheel_and_to_a_place_and_stops_at_the_last_row, "test_the_top_moves_by_the_wheel_and_to_a_place_and_stops_at_the_last_row", 197);
-  run_test(test_each_allocation_refused_in_turn_fails_its_part_and_leaves_the_rest_whole, "test_each_allocation_refused_in_turn_fails_its_part_and_leaves_the_rest_whole", 303);
-  run_test(test_the_edges_of_an_open_notebook_its_messages_and_its_save, "test_the_edges_of_an_open_notebook_its_messages_and_its_save", 337);
-  run_test(test_past_the_max_of_notebooks_open_the_next_is_refused, "test_past_the_max_of_notebooks_open_the_next_is_refused", 391);
-  run_test(test_a_script_whose_tree_passes_its_first_size_reads_again_larger, "test_a_script_whose_tree_passes_its_first_size_reads_again_larger", 421);
-  run_test(test_a_notebook_that_does_not_read_or_store_is_not_open, "test_a_notebook_that_does_not_read_or_store_is_not_open", 448);
-  run_test(test_a_save_writes_a_picked_kernel_into_new_metadata_and_a_cell_of_no_text_as_empty, "test_a_save_writes_a_picked_kernel_into_new_metadata_and_a_cell_of_no_text_as_empty", 486);
-  run_test(test_a_receiver_waits_for_room_on_the_ring_until_a_step_takes_its_messages, "test_a_receiver_waits_for_room_on_the_ring_until_a_step_takes_its_messages", 532);
+  run_test(test_a_row_is_found_among_the_sorted_starts_of_the_cells, "test_a_row_is_found_among_the_sorted_starts_of_the_cells", 164);
+  run_test(test_the_top_moves_by_the_wheel_and_to_a_place_and_stops_at_the_last_row, "test_the_top_moves_by_the_wheel_and_to_a_place_and_stops_at_the_last_row", 198);
+  run_test(test_each_allocation_refused_in_turn_fails_its_part_and_leaves_the_rest_whole, "test_each_allocation_refused_in_turn_fails_its_part_and_leaves_the_rest_whole", 304);
+  run_test(test_the_edges_of_an_open_notebook_its_messages_and_its_save, "test_the_edges_of_an_open_notebook_its_messages_and_its_save", 338);
+  run_test(test_past_the_max_of_notebooks_open_the_next_is_refused, "test_past_the_max_of_notebooks_open_the_next_is_refused", 392);
+  run_test(test_a_script_whose_tree_passes_its_first_size_reads_again_larger, "test_a_script_whose_tree_passes_its_first_size_reads_again_larger", 422);
+  run_test(test_a_notebook_that_does_not_read_or_store_is_not_open, "test_a_notebook_that_does_not_read_or_store_is_not_open", 449);
+  run_test(test_a_save_writes_a_picked_kernel_into_new_metadata_and_a_cell_of_no_text_as_empty, "test_a_save_writes_a_picked_kernel_into_new_metadata_and_a_cell_of_no_text_as_empty", 487);
+  run_test(test_a_receiver_waits_for_room_on_the_ring_until_a_step_takes_its_messages, "test_a_receiver_waits_for_room_on_the_ring_until_a_step_takes_its_messages", 533);
 
   return UNITY_END();
 }

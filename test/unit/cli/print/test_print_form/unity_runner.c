@@ -2,6 +2,7 @@
 
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
+#include "base/job_ring/job_ring.h"
 #include "base/system_calls/command_line_base.h"
 #include "tabvla/develop/editor/view.h"
 #include "src/cli/command_line/command_line_entry.h"
@@ -111,14 +112,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/print/test_print_form/test_print_form.c");
-  run_test(test_print_opens_the_form_with_the_pdf_of_the_file, "test_print_opens_the_form_with_the_pdf_of_the_file", 167);
-  run_test(test_print_here_prints_each_file_into_its_own_pdf, "test_print_here_prints_each_file_into_its_own_pdf", 180);
-  run_test(test_a_path_of_the_reader_stays_and_starts_at_the_tree, "test_a_path_of_the_reader_stays_and_starts_at_the_tree", 195);
-  run_test(test_the_settings_go_to_the_print, "test_the_settings_go_to_the_print", 211);
-  run_test(test_a_print_that_fails_says_why, "test_a_print_that_fails_says_why", 239);
-  run_test(test_a_print_goes_on_a_thread_with_the_text_and_the_settings_of_its_begin, "test_a_print_goes_on_a_thread_with_the_text_and_the_settings_of_its_begin", 255);
-  run_test(test_prints_to_one_place_go_one_after_the_other_and_a_full_table_refuses, "test_prints_to_one_place_go_one_after_the_other_and_a_full_table_refuses", 277);
-  run_test(test_a_text_erases_by_the_character_and_refuses_what_does_not_fit, "test_a_text_erases_by_the_character_and_refuses_what_does_not_fit", 296);
+  run_test(test_print_opens_the_form_with_the_pdf_of_the_file, "test_print_opens_the_form_with_the_pdf_of_the_file", 179);
+  run_test(test_print_here_prints_each_file_into_its_own_pdf, "test_print_here_prints_each_file_into_its_own_pdf", 192);
+  run_test(test_a_path_of_the_reader_stays_and_starts_at_the_tree, "test_a_path_of_the_reader_stays_and_starts_at_the_tree", 207);
+  run_test(test_the_settings_go_to_the_print, "test_the_settings_go_to_the_print", 223);
+  run_test(test_a_print_that_fails_says_why, "test_a_print_that_fails_says_why", 251);
+  run_test(test_a_print_goes_on_a_thread_with_the_text_and_the_settings_of_its_begin, "test_a_print_goes_on_a_thread_with_the_text_and_the_settings_of_its_begin", 267);
+  run_test(test_prints_to_one_place_go_one_after_the_other_and_a_full_table_refuses, "test_prints_to_one_place_go_one_after_the_other_and_a_full_table_refuses", 289);
+  run_test(test_a_text_erases_by_the_character_and_refuses_what_does_not_fit, "test_a_text_erases_by_the_character_and_refuses_what_does_not_fit", 308);
 
   return UNITY_END();
 }

@@ -161,7 +161,7 @@ CliDbOpen *cli_db_connect(const CliDbRootCfg *args)
             open->password[0] = '\0';
         }
     }
-    open->busy = 0;
+    EMBED_ATOMIC_STORE(&open->busy, 0u);
     open->zone[0] = '\0';
     memor.set(&(MemoriaCfg){.dst = &open->tunnel, .val = 0, .bytes = EMBED_SIZEOF(open->tunnel)});
     memor.set(&(MemoriaCfg){.dst = &open->results, .val = 0, .bytes = EMBED_SIZEOF(open->results)});
@@ -236,10 +236,16 @@ static int open_with(const DbOpenCtx *args)
         EMBED_ATOMIC_STORE(has_stop, (embed_u32)EMBED_CALL(cli_db_internal.link_cancel_thread, CliDbCtx,
                                                            .link_read = link, .stop = stop));
     }
-    args->open->busy += args->runs ? 1 : 0;
+    if (args->runs)
+    {
+        (void)EMBED_ATOMIC_ADD_32(&args->open->busy, 1u);
+    }
     const int done =
         EMBED_CALL(args->work, CliEachLinkFailureCfg, .context = args->context, .link = link, .failure = args->failure);
-    args->open->busy -= args->runs ? 1 : 0;
+    if (args->runs)
+    {
+        (void)EMBED_ATOMIC_ADD_32(&args->open->busy, 0u - 1u);
+    }
     if (!done && args->failure->broken)
     {
         // the link's stop let go and the passes drained before it closes: no stop reaches it closed
@@ -289,7 +295,7 @@ const char *cli_db_version(const CliDbCfg *args)
 
 const char *cli_db_transaction(const CliDbErrMsgCfg *args)
 {
-    const int busy = (args->open->busy > 0);
+    const int busy = (EMBED_ATOMIC_LOAD(&args->open->busy) > 0u);
     if (busy)
     {
         return "busy";
