@@ -370,11 +370,17 @@ static int toolchains_version_get(const ToolchainsFindCtx *args)
     // A wait on its end before any read would block it until the patience ran out. The run ends the command with every
     // process under it as the patience runs out
     RunResult *const run_result = run_result_alloc();
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea unstarted = {why, EMBED_SIZEOF(why), 0ULL};
     if (!EMBED_CALL(words_internal.run_result_within, WordsCtx, .words = words, .folder = EMBED_NULL,
                     .settings = EMBED_NULL, .count = 0u, .input = EMBED_NULL, .length = 0ULL,
                     .milliseconds_u64 = PATIENCE, .priority = PLATFORM_PRIORITY_GUEST, .run_result = run_result,
-                    .err_msg = err_msg))
+                    .err_msg = &unstarted))
     {
+        // the reason of the system names no tool
+        mmgr_line_put(err_msg, name);
+        mmgr_line_put(err_msg, ": ");
+        mmgr_line_put_n(err_msg, why, mmgr_line_ok(&unstarted) ? unstarted.at : 0ULL);
         EMBED_CALL(words_internal.run_result_free, WordsCtx, .run_result = run_result);
         return 0;
     }

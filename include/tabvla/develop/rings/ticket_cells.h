@@ -11,7 +11,7 @@
 
 // `job` pushed at the next ticket of `next`. The call waits on `room` until the thread that pops gives the place back.
 // The passes enter at the address `place`, which is one of the caller's own
-EMBED_INLINE void ticket_job_pushed(EmbedTicketRing *ring, EmbedTurnstiles *turnstiles, embed_atomic_u32 *next,
+EMBED_INLINE void ticket_job_pushed(const EmbedTicketRing *ring, EmbedTurnstiles *turnstiles, embed_atomic_u32 *next,
                                     Wake *room, const void *place, void *job)
 {
     const embed_u32 ticket = EMBED_ATOMIC_ADD_32(next, 1u);
@@ -33,7 +33,7 @@ EMBED_INLINE void ticket_job_pushed(EmbedTicketRing *ring, EmbedTurnstiles *turn
 
 // The job at the ticket `taken` popped into `job_out`, and its place given back. `taken` then goes to the next ticket.
 // The answer is 1, or 0 with `job_out` as it was where no job waits
-EMBED_INLINE int ticket_job_popped(EmbedTicketRing *ring, EmbedTurnstiles *turnstiles, embed_u32 *taken, Wake *room,
+EMBED_INLINE int ticket_job_popped(const EmbedTicketRing *ring, EmbedTurnstiles *turnstiles, embed_u32 *taken, Wake *room,
                                    void **job_out)
 {
     embed_word stamp = 0u;
@@ -54,7 +54,7 @@ EMBED_INLINE int ticket_job_popped(EmbedTicketRing *ring, EmbedTurnstiles *turns
 }
 
 // the movable cell `cell` pushed as a job, with its token as the place
-EMBED_INLINE void ticket_cell_pushed(EmbedTicketRing *ring, EmbedTurnstiles *turnstiles, embed_atomic_u32 *next,
+EMBED_INLINE void ticket_cell_pushed(const EmbedTicketRing *ring, EmbedTurnstiles *turnstiles, embed_atomic_u32 *next,
                                      Wake *room, const CarcerMovableEntry *cell)
 {
     // Explicit cast carries the token of the cell as the job
@@ -62,7 +62,7 @@ EMBED_INLINE void ticket_cell_pushed(EmbedTicketRing *ring, EmbedTurnstiles *tur
 }
 
 // The cell of the next job popped, or EMBED_NULL where no job waits. The caller gives the cell back
-EMBED_INLINE const CarcerMovableEntry *ticket_cell_popped(EmbedTicketRing *ring, EmbedTurnstiles *turnstiles,
+EMBED_INLINE const CarcerMovableEntry *ticket_cell_popped(const EmbedTicketRing *ring, EmbedTurnstiles *turnstiles,
                                                           embed_u32 *taken, Wake *room)
 {
     void *popped = EMBED_NULL;

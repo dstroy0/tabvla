@@ -2206,7 +2206,7 @@ EMBED_INLINE int commands_frame(const CommandsCtx *args)
 // The answer to `name`, evaluated in the frame of the act for `context`, read into `json`. `scratch` has room for
 // COMMANDS_ANSWER bytes of it. The call gives the root of the answer, or JSON_NONE with the reason in `err_msg`
 static unsigned int commands_answer_evaluated(const CommandsCtx *args, const char *context, char *scratch,
-                                              VerbaLinea *err_msg, Json *json)
+                                              VerbaLinea *err_msg, const Json *json)
 {
     VerbaLinea out = {scratch, COMMANDS_ANSWER, 0ULL};
     const int evaluated = s_debug_pane.requests->evaluate(&(DebugOutErrMsgCfg){.out = &out,
