@@ -820,6 +820,17 @@ EMBED_INLINE int rows_flipped(const DebugPaneRowsCtx *args)
                                                          .text = args->text, .length = args->length, .at = place) == 0);
 }
 
+// The row at `*past` of the list `root` of `json`, with `*past` moved after it. JSON_NONE where there is no list or no
+// more rows
+static unsigned int rows_next(const Json *json, unsigned int root, unsigned int *past)
+{
+    const unsigned int at = *past;
+    *past = at + 1u;
+    return (root != JSON_NONE) ? EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg, .json_read = json,
+                                            .array = root, .index = at)
+                               : JSON_NONE;
+}
+
 // a row's texts put into the store, with `length` bytes of `text` as its first. The entry is zero but for the text. The
 // call returns its place, DEBUG_PANE_NO_ENTRY where the cells cannot meet it, and writes the entry into `entry_out`
 EMBED_INLINE unsigned int rows_entry(const DebugPaneRowsCtx *args)
@@ -929,14 +940,9 @@ EMBED_INLINE void rows_variables_under(const DebugPaneRowsCtx *args)
                                                .text = scratch, .length = out.at)
                                   : JSON_NONE;
     g_platform_guard->buf_release(scratch, g_debug_pane_owner);
-    for (unsigned int at = 0u; root != JSON_NONE; at += 1u)
+    unsigned int past = 0u;
+    for (unsigned int one = rows_next(&json, root, &past); one != JSON_NONE; one = rows_next(&json, root, &past))
     {
-        const unsigned int one = EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg, .json_read = &json,
-                                            .array = root, .index = at);
-        if (one == JSON_NONE)
-        {
-            break;
-        }
         unsigned long long name_length = 0ULL;
         unsigned long long value_length = 0ULL;
         unsigned long long type_length = 0ULL;
@@ -1080,14 +1086,9 @@ EMBED_INLINE void rows_scopes(const DebugPaneRowsCtx *args)
                                                .text = scratch, .length = out.at)
                                   : JSON_NONE;
     g_platform_guard->buf_release(scratch, g_debug_pane_owner);
-    for (unsigned int at = 0u; root != JSON_NONE; at += 1u)
+    unsigned int past = 0u;
+    for (unsigned int one = rows_next(&json, root, &past); one != JSON_NONE; one = rows_next(&json, root, &past))
     {
-        const unsigned int one = EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg, .json_read = &json,
-                                            .array = root, .index = at);
-        if (one == JSON_NONE)
-        {
-            break;
-        }
         unsigned long long name_length = 0ULL;
         long long reference = 0LL;
         const char *const name = EMBED_CALL(debug_pane_rows_member, DebugPaneRowsCtx, .json = &json, .node = one,
@@ -1104,7 +1105,7 @@ EMBED_INLINE void rows_scopes(const DebugPaneRowsCtx *args)
         const int keyed = mmgr_line_ok(&key_line);
         // the first scope, a frame's own variables, is open until a close. The rest, and one that the adapter reports
         // as slow to read, stay shut until an open
-        const int first = (at == 0u) && !expensive;
+        const int first = (past == 1u) && !expensive;
         const int flipped = keyed && EMBED_CALL(rows_flipped, DebugPaneRowsCtx, .flipped = &args->read->flipped,
                                                 .text = key, .length = key_line.at);
         const int opens = reference != 0LL;
@@ -1297,14 +1298,9 @@ EMBED_INLINE void rows_frames_read(const DebugPaneRowsCtx *args)
                                   : JSON_NONE;
     g_platform_guard->buf_release(scratch, g_debug_pane_owner);
     DebugPaneStore *const frames = &read->frames;
-    for (unsigned int at = 0u; root != JSON_NONE; at += 1u)
+    unsigned int past = 0u;
+    for (unsigned int one = rows_next(&json, root, &past); one != JSON_NONE; one = rows_next(&json, root, &past))
     {
-        const unsigned int one = EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg, .json_read = &json,
-                                            .array = root, .index = at);
-        if (one == JSON_NONE)
-        {
-            break;
-        }
         unsigned long long name_length = 0ULL;
         unsigned long long path_length = 0ULL;
         long long id = 0LL;
