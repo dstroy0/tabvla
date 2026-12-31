@@ -11,6 +11,7 @@ extern void test_a_request_stores_its_last_answers_the_last_first(void);
 extern void test_each_request_stores_its_own_answers(void);
 extern void test_a_request_with_no_answers_stored_lists_none(void);
 extern void test_a_large_answers_body_is_stored_cut(void);
+extern void test_a_binary_answer_is_stored_as_the_base64_of_its_bytes_alone(void);
 
 
 /*=======Mock Management=====*/
@@ -88,6 +89,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_large_answers_body_is_stored_cut");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_binary_answer_is_stored_as_the_base64_of_its_bytes_alone");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -98,6 +101,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_each_request_stores_its_own_answers, "test_each_request_stores_its_own_answers", 145);
   run_test(test_a_request_with_no_answers_stored_lists_none, "test_a_request_with_no_answers_stored_lists_none", 152);
   run_test(test_a_large_answers_body_is_stored_cut, "test_a_large_answers_body_is_stored_cut", 159);
+  run_test(test_a_binary_answer_is_stored_as_the_base64_of_its_bytes_alone, "test_a_binary_answer_is_stored_as_the_base64_of_its_bytes_alone", 176);
 
   return UNITY_END();
 }

@@ -35,7 +35,7 @@ static const Json *s_json;
 static unsigned int answers_read(unsigned long long line)
 {
     static const char s_calls[] = "### make\nGET http://h/a\n\n### other\nGET http://h/b\n\n### none\nGET "
-                                  "http://h/c\n\n### big\nGET http://h/d\n";
+                                  "http://h/c\n\n### big\nGET http://h/d\n\n### bytes\nGET http://h/e\n";
     char why[1024];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
     VerbaLinea out = {s_out, EMBED_SIZEOF(s_out), 0ULL};
@@ -171,4 +171,32 @@ void test_a_large_answers_body_is_stored_cut(void)
                                                    .object = big, .name = "cut"),
                                 .type = CFG_JSON_TRUE));
     TEST_ASSERT_EQUAL_UINT64(CLI_REQUESTS_HISTORY_BODY_MAX, s_json->node[body].length);
+}
+
+void test_a_binary_answer_is_stored_as_the_base64_of_its_bytes_alone(void)
+{
+    history_begun();
+    static const unsigned char s_bytes[6] = {0u, 1u, 2u, 3u, 4u, 5u};
+    // the last group has one byte, two bytes, then three
+    static const char *const s_texts[3] = {"AAECAw==", "AAECAwQ=", "AAECAwQF"};
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        // an object of the answer's own size, so that the address sanitizer sees a read past its end
+        unsigned char *const body = g_platform_guard->temporary_buf_alloc(4ULL + at, g_requests_owner);
+        TEST_ASSERT_NOT_NULL(body);
+        memor.cpy(&(MemoriaCfg){.dst = body, .src = s_bytes, .bytes = 4ULL + at});
+        s_answer.binary = 1;
+        // Explicit cast gives the bytes as the helper takes a body
+        const int stored = answer_stored("bytes", at, (const char *)body, 4ULL + at);
+        s_answer.binary = 0;
+        g_platform_guard->buf_release(body, g_requests_owner);
+        TEST_ASSERT_TRUE(stored);
+        const unsigned int answers = answers_read(13ULL);
+        const unsigned int newest = EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg,
+                                               .json_read = s_json, .array = answers, .index = 0u);
+        const unsigned int text = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = s_json,
+                                             .object = newest, .name = "body");
+        TEST_ASSERT_NOT_EQUAL(JSON_NONE, text);
+        CLI_TEST_ASSERT_TEXT(s_texts[at], s_json->text + s_json->node[text].text, s_json->node[text].length);
+    }
 }

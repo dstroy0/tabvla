@@ -47,8 +47,10 @@ EMBED_INLINE int answer_body(const RequestsAnswerCtx *args)
         const unsigned long long characters = (whole < args->max) ? whole : args->max;
         const unsigned long long groups = characters / 4u;
         const unsigned long long rest = characters % 4u;
+        // the last group of a whole body can have one byte or two
+        const unsigned long long grouped = (args->answer->size < (groups * 3u)) ? args->answer->size : (groups * 3u);
         mmgr_line_ch(out, '"');
-        EMBED_CALL(cli_base64_table.base64, CliBase64Cfg, .out = out, .bytes = args->answer->body, .size = groups * 3u);
+        EMBED_CALL(cli_base64_table.base64, CliBase64Cfg, .out = out, .bytes = args->answer->body, .size = grouped);
         if (rest > 0u)
         {
             char last[8];
