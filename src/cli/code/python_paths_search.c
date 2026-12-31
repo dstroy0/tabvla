@@ -162,18 +162,9 @@ EMBED_INLINE int cli_search(const PythonPathsSearchCtx *args)
 EMBED_INLINE int cli_touches_path(const PythonPathsSearchCtx *args)
 {
     const unsigned char *bytes = args->bytes;
-    unsigned long long at = 0ULL;
-    while (at < args->size)
+    if (!EMBED_CALL(text_size_type.utf8_valid, TextSizeTypeCfg, .text_bytes = bytes, .size = args->size))
     {
-        unsigned int character = 0u;
-        const unsigned long long step =
-            EMBED_CALL(json_tree_length.lossy_character, JsonTreeLengthCfg, .text_bytes = bytes, .length = args->size,
-                       .at = at, .character = &character);
-        if ((step == 1ULL) && (bytes[at] >= 0x80u))
-        {
-            return 0;
-        }
-        at += step;
+        return 0;
     }
     for (unsigned long long place = 0ULL; (place + 8ULL) <= args->size; place += 1ULL)
     {

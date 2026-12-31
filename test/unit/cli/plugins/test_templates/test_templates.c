@@ -118,6 +118,10 @@ void setUp(void)
                .joined = path);
     TEST_ASSERT_TRUE(EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx, .path = path,
                                 .bytes = "\xff\xfe\x00", .size = 3ULL));
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_home, .relative = "templates/script/cut.bin",
+               .joined = path);
+    TEST_ASSERT_TRUE(EMBED_CALL(query_path_bytes_size_internal.file_write, QueryPathBytesSizeCtx, .path = path,
+                                .bytes = "{{name}}\xe2\x82", .size = 10ULL));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_home, .relative = "templates/app", .joined = path);
     TEST_ASSERT_TRUE(EMBED_CALL(query_folder_context_internal.folder_init, QueryFolderContextCtx, .folder = path));
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_home, .relative = "work", .joined = s_parent);
@@ -147,6 +151,10 @@ void test_a_binary_file_copies_unchanged(void)
     EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_created, .relative = "logo.bin", .joined = path);
     TEST_ASSERT_EQUAL_UINT64(3ULL, platform_file_sized_read(path, (unsigned char *)text, EMBED_SIZEOF(text)));
     TEST_ASSERT_EQUAL_MEMORY("\xff\xfe\x00", text, 3u);
+    // a file that ends inside a character is no text, and the name in it stays
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_created, .relative = "cut.bin", .joined = path);
+    TEST_ASSERT_EQUAL_UINT64(10ULL, platform_file_sized_read(path, (unsigned char *)text, EMBED_SIZEOF(text)));
+    TEST_ASSERT_EQUAL_MEMORY("{{name}}\xe2\x82", text, 10u);
 }
 
 void test_an_existing_folder_is_not_overwritten(void)

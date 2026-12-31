@@ -49,19 +49,9 @@ EMBED_INLINE CliSpan cli_trim(const FormatWidthCtx *args)
 
 int cli_format_utf8(const CliFormatBytesCtx *args)
 {
-    for (unsigned long long at = 0ULL; at < args->size;)
-    {
-        unsigned int character = 0u;
-        const unsigned long long step = EMBED_CALL(json_tree_length.lossy_character, JsonTreeLengthCfg,
-                                                   .text_bytes = (const unsigned char *)args->bytes,
-                                                   .length = args->size, .at = at, .character = &character);
-        if ((step == 1ULL) && ((unsigned char)args->bytes[at] >= 0x80u))
-        {
-            return 0;
-        }
-        at += step;
-    }
-    return 1;
+    // Explicit cast reads each char as its byte
+    return EMBED_CALL(text_size_type.utf8_valid, TextSizeTypeCfg, .text_bytes = (const unsigned char *)args->bytes,
+                      .size = args->size);
 }
 
 void cli_format_fail(const CliFormatErrMsgCtx *args)

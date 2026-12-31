@@ -2,18 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // files_read.c: a file read for the editor: its text where it is text, and its first bytes where it is not. Also a
 // larger text, read a window of whole lines at a time
-#include "base/pool/pool.h"
 #include "../command_line/command_line_entry.h"
-#include "document_calls.h"
-#include "text/json_tree/json_tree.h"
-#include "text/messages/messages.h"
-#include "text/text.h"
 #include "../preview/latex_pictures.h"
 #include "../preview/preview.h"
 #include "../remote/remote_views.h"
 #include "archive.h"
+#include "base/pool/pool.h"
+#include "document_calls.h"
 #include "files.h"
 #include "pages.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
+#include "text/text.h"
+#include "text/utf8/utf8.h"
 
 // the size past which a text file opens as a window, and the max bytes of a shown file that is not text. Also the bytes
 // that the call looks through for a 0 that marks a file as no text
@@ -93,11 +94,10 @@ EMBED_INLINE int cli_utf8(const FilesReadCtx *args)
     unsigned long long at = 0ULL;
     while (at < args->size)
     {
-        unsigned int character = 0u;
+        // Explicit cast reads the bytes as the characters of the text, each the same byte
         const unsigned long long step =
-            EMBED_CALL(json_tree_length.lossy_character, JsonTreeLengthCfg, .text_bytes = args->bytes,
-                       .length = args->size, .at = at, .character = &character);
-        if ((step == 1ULL) && (args->bytes[at] >= 0x80u))
+            EMBED_CALL(utf8_at.whole, Utf8AtCfg, .text = (const char *)args->bytes, .at = at, .size = args->size);
+        if (step == 0ULL)
         {
             return args->cut &&
                    EMBED_CALL(cli_cut_short, FilesReadCtx, .rest = args->bytes + at, .size = args->size - at);

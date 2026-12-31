@@ -202,6 +202,14 @@ void test_a_script_with_characters_past_ascii_is_read(void)
     TEST_ASSERT_EQUAL_UINT(1u, searched(s_root, 8u));
 }
 
+void test_a_script_with_a_character_cut_short_is_passed_over(void)
+{
+    // the first two bytes of a character of three, then the line that names a folder
+    file("cut.py", "# caf\xe2\x82\nimport os, sys\n"
+                   "sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), \"lib\"))\n");
+    TEST_ASSERT_EQUAL_UINT(0u, searched(s_root, 8u));
+}
+
 void test_a_script_whose_bytes_cannot_be_read_is_passed_over(void)
 {
     script_naming("a.py", "lib");

@@ -23,7 +23,7 @@ extern void test_markdown_prose_has_no_width_unless_it_wraps(void);
 extern void test_prettiers_width_is_the_margin_of_a_script(void);
 extern void test_markdown_prose_allocs_the_width_where_it_wraps(void);
 extern void test_a_formatters_name_past_its_room_shows_cut_to_it(void);
-
+extern void test_bytes_are_text_where_each_character_is_whole(void);
 
 /*=======Mock Management=====*/
 static void CMock_Init(void)
@@ -114,6 +114,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_formatters_name_past_its_room_shows_cut_to_it");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_bytes_are_text_where_each_character_is_whole");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -131,6 +133,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_prettiers_width_is_the_margin_of_a_script, "test_prettiers_width_is_the_margin_of_a_script", 123);
   run_test(test_markdown_prose_allocs_the_width_where_it_wraps, "test_markdown_prose_allocs_the_width_where_it_wraps", 135);
   run_test(test_a_formatters_name_past_its_room_shows_cut_to_it, "test_a_formatters_name_past_its_room_shows_cut_to_it", 141);
+  run_test(test_bytes_are_text_where_each_character_is_whole, "test_bytes_are_text_where_each_character_is_whole", 165);
 
   return UNITY_END();
 }

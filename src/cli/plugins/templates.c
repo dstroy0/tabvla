@@ -117,16 +117,7 @@ EMBED_INLINE int cli_file_copy(const TemplatesCtx *args)
     {
         return EMBED_CALL(cli_uncopied, TemplatesCtx, .path = args->from, .err_msg = args->err_msg);
     }
-    int text = 1;
-    for (unsigned long long at = 0ULL; text && (at < size);)
-    {
-        unsigned int character = 0u;
-        const unsigned long long step =
-            EMBED_CALL(json_tree_length.lossy_character, JsonTreeLengthCfg, .text_bytes = bytes, .length = size,
-                       .at = at, .character = &character);
-        text = !((step == 1ULL) && (bytes[at] >= 0x80u));
-        at += step;
-    }
+    const int text = EMBED_CALL(text_size_type.utf8_valid, TextSizeTypeCfg, .text_bytes = bytes, .size = size);
     // the times the text names the project, each a piece before it and the name, and the piece after the last
     unsigned long long named = 0ULL;
     for (unsigned long long at = 0ULL; text && ((at + 8ULL) <= size);)

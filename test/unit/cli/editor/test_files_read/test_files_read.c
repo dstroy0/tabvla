@@ -174,3 +174,23 @@ void test_a_file_in_a_zip_opens_whole_as_its_text(void)
     TEST_ASSERT_TRUE(read.matched);
     EMBED_CALL(editor_document.release, DocumentCfg, .key = "zipped");
 }
+
+void test_a_file_that_ends_inside_a_character_does_not_open_as_text(void)
+{
+    char why[1024];
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    cli_unity_folder("files_cut", s_dir);
+    bytes_written("whole.txt", "caf\xe2\x82\xac", 6ULL);
+    bytes_written("end.txt", "caf\xe2\x82", 5ULL);
+    bytes_written("middle.txt", "caf\xe2\x82 and more", 14ULL);
+    static const char *const s_files[3] = {"whole.txt", "end.txt", "middle.txt"};
+    static const unsigned int s_opened[3] = {CLI_FILES_OPEN_WHOLE, CLI_FILES_OPEN_NOT_TEXT, CLI_FILES_OPEN_NOT_TEXT};
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(s_opened[at],
+                                       EMBED_CALL(cli_files_opening.open, CliFilesOpenCfg, .root = s_dir,
+                                                  .file = s_files[at], .key = "cut", .err_msg = &err_msg),
+                                       s_files[at]);
+    }
+    EMBED_CALL(editor_document.release, DocumentCfg, .key = "cut");
+}

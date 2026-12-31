@@ -161,3 +161,26 @@ void test_a_formatters_name_past_its_room_shows_cut_to_it(void)
     TEST_ASSERT_EQUAL_UINT64(NAME_MAX_LEN - 1u, cellul.len(&(CatenaFinitaCfg){.src = by, .cap = NAME_MAX_LEN}));
     TEST_ASSERT_EQUAL_CHAR('P', by[0]);
 }
+
+void test_bytes_are_text_where_each_character_is_whole(void)
+{
+    static const struct
+    {
+        const char *bytes;
+        unsigned long long size;
+        int text;
+    } s_cases[7] = {{"", 0ULL, 1},
+                    {"plain text", 10ULL, 1},
+                    {"caf\xc3\xa9 \xe2\x82\xac", 9ULL, 1},
+                    {"caf\xff", 4ULL, 0},
+                    {"caf\xe2\x82", 5ULL, 0},
+                    {"\xe2\x82 and more", 11ULL, 0},
+                    {"caf\xf0\x9f\x98", 6ULL, 0}};
+    for (unsigned int at = 0u; at < 7u; at += 1u)
+    {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(s_cases[at].text,
+                                      EMBED_CALL(cli_format_bytes_internal.utf8, CliFormatBytesCtx,
+                                                 .bytes = s_cases[at].bytes, .size = s_cases[at].size),
+                                      s_cases[at].bytes);
+    }
+}

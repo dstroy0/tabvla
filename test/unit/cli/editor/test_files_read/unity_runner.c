@@ -13,7 +13,7 @@
 extern void setUp(void);
 extern void tearDown(void);
 extern void test_a_file_in_a_zip_opens_whole_as_its_text(void);
-
+extern void test_a_file_that_ends_inside_a_character_does_not_open_as_text(void);
 
 /*=======Mock Management=====*/
 static void CMock_Init(void)
@@ -84,6 +84,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_file_in_a_zip_opens_whole_as_its_text");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_file_that_ends_inside_a_character_does_not_open_as_text");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -91,6 +93,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 #endif
   UnityBegin("test/unit/cli/editor/test_files_read/test_files_read.c");
   run_test(test_a_file_in_a_zip_opens_whole_as_its_text, "test_a_file_in_a_zip_opens_whole_as_its_text", 162);
+  run_test(test_a_file_that_ends_inside_a_character_does_not_open_as_text,
+           "test_a_file_that_ends_inside_a_character_does_not_open_as_text", 178);
 
   return UNITY_END();
 }
