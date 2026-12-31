@@ -592,8 +592,8 @@ void test_a_second_reading_that_finds_no_cell_after_the_first_did_says_why(void)
 void test_the_loop_reads_each_function_and_writes_its_row_and_the_code_says_whether_any_differ(void)
 {
     TEST_ASSERT_EQUAL_INT(1, verified((const char *const[]){"/top/src/a.c", "--target", "aarch64-linux"}, 3u));
-    TEST_ASSERT_EQUAL_STRING(" /opt/clang aarch64-linux llvm /top/build/cli/aarch64-linux/objects/ui__a.c.o "
-                             "/top/build/harness/disasm_verify/ui__a.c/module.ll",
+    TEST_ASSERT_EQUAL_STRING(" /opt/clang aarch64-linux llvm /top/build/cli/aarch64-linux/objects/src__a.c.o "
+                             "/top/build/harness/disasm_verify/src__a.c/module.ll",
                              s_given);
     TEST_ASSERT_EQUAL_STRING(" same differ none short", s_listed);
     TEST_ASSERT_EQUAL_STRING("\n_same\t2\t2\tsame"
