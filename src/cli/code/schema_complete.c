@@ -68,7 +68,7 @@ void cli_schema_table_release(const CliSchemaTableCfg *args)
     {
         (void)g_platform_guard->movable_buf_release(args->table->cell, g_schema_owner);
     }
-    *args->table = (CliSchemaTable){EMBED_NULL, 0u, 0u};
+    *args->table = (CliSchemaTable){.cell = EMBED_NULL};
 }
 
 typedef struct
@@ -93,7 +93,7 @@ typedef struct
 // a step put on the spot's steps, their table grown where it does not fit
 EMBED_INLINE void complete_step(const SchemaCompleteCtx *args)
 {
-    const CliSchemaStep step = {args->key, args->from, args->to, args->index};
+    const CliSchemaStep step = {.key = args->key, .from = args->from, .to = args->to, .index = args->index};
     if (cli_schema_table_room(&(CliSchemaTableCfg){
             .table = &args->work->spot.step, .at = args->work->spot.steps, .bytes = EMBED_SIZEOF(step)}))
     {
@@ -179,7 +179,7 @@ EMBED_INLINE unsigned long long complete_comment_end(const SchemaCompleteCtx *ar
 EMBED_INLINE void complete_key_closed(const SchemaCompleteCtx *args)
 {
     CliSchemaFrame *const last = args->frame;
-    const CliSchemaOpenKey key = {last->key_from, last->key_to};
+    const CliSchemaOpenKey key = {.from = last->key_from, .to = last->key_to};
     if (last->has_key && cli_schema_table_room(&(CliSchemaTableCfg){
                              .table = &args->work->key, .at = args->work->keys, .bytes = EMBED_SIZEOF(key)}))
     {
@@ -258,7 +258,7 @@ EMBED_INLINE void complete_punctuation(const SchemaCompleteCtx *args)
     }
     else if ((byte == '{') || (byte == '['))
     {
-        const CliSchemaFrame opened = {byte == '{', 0, 0ULL, 0ULL, 0, args->work->keys, 0u};
+        const CliSchemaFrame opened = {.object = (byte == '{'), .keys_first = args->work->keys};
         if (cli_schema_table_room(
                 &(CliSchemaTableCfg){.table = &args->work->frame, .at = *frames, .bytes = EMBED_SIZEOF(opened)}))
         {

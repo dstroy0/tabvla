@@ -6726,7 +6726,7 @@ static void table_widths(LayTable *table, unsigned int from, unsigned int to)
             else if ((one->span > 1u) && (table->span_count < LAY_SPANS))
             {
                 table->spans[table->span_count] =
-                    (LaySpan){one->column, one->column + (one->span - 1u), one->width};
+                    (LaySpan){.column = one->column, .last = one->column + (one->span - 1u), .width = one->width};
                 table->span_count += 1u;
             }
         }
@@ -12287,7 +12287,15 @@ static unsigned int command_read(unsigned int at, unsigned int to, unsigned int 
     const int starred = (name_end < to) && (text[name_end] == '*');
     const unsigned int args_at = starred ? name_end + 1u : name_end;
     unsigned int (*const read)(const CommandDo *call) = s_command_do[command->handler];
-    const CommandDo call = {command, at, to, depth, name, name_end, after, args_at, starred};
+    const CommandDo call = {.command = command,
+                            .at = at,
+                            .to = to,
+                            .depth = depth,
+                            .name = name,
+                            .name_end = name_end,
+                            .after = after,
+                            .args_at = args_at,
+                            .starred = starred};
     return (read != EMBED_NULL) ? read(&call) : after;
 }
 
@@ -18171,7 +18179,14 @@ static unsigned int math_command_read(const MathCtx *args)
         return name_end;
     }
     unsigned int (*const read)(const MathDo *call) = s_math_do[command->handler];
-    const MathDo call = {args, command, text, list, name, name_end, at, starred};
+    const MathDo call = {.args = args,
+                         .command = command,
+                         .text = text,
+                         .list = list,
+                         .name = name,
+                         .name_end = name_end,
+                         .at = at,
+                         .starred = starred};
     return (read != EMBED_NULL) ? read(&call) : name_end;
 }
 

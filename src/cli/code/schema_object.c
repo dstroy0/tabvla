@@ -187,7 +187,7 @@ EMBED_INLINE void object_additional(const SchemaObjectCtx *args)
     {
         if (one->value != CLI_SCHEMA_NONE)
         {
-            const CliSchemaKey key = {1, one->from, one->to};
+            const CliSchemaKey key = {.has_key = 1, .from = one->from, .to = one->to};
             EMBED_CALL(cli_schema_base_internal.node, CliSchemaBaseCtx, .work = args->work, .check = check,
                        .node = one->value, .schema = args->additional, .base = base, .key_schema_key = key,
                        .depth = depth + 1u);
@@ -333,7 +333,7 @@ void cli_schema_object_check(const CliSchemaBaseMapCtx *args)
         const CliSchemaMember *const one = &read->member[member];
         const char *const name = EMBED_CALL(cli_schema_read_at_internal.text, CliSchemaReadAtCtx, .work = args->work,
                                             .read = read, .at = one->key_at);
-        const CliSchemaKey here = {1, one->from, one->to};
+        const CliSchemaKey here = {.has_key = 1, .from = one->from, .to = one->to};
         if (names != JSON_NONE)
         {
             EMBED_CALL(object_name, SchemaObjectCtx, .work = args->work, .check = args->check, .member = member,

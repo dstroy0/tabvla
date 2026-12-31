@@ -371,18 +371,11 @@ static int cli_step(const RunnerRunCtx *args)
     int *has_code = args->has_code;
     long long *code = args->code;
     long long *step_began = args->step_began;
-    const RunEvent line = {RUN_EVENT_LINE,
-                           run->run,
-                           EMBED_NULL,
-                           "command",
-                           args->displayed,
-                           0,
-                           0LL,
-                           0,
-                           EMBED_NULL,
-                           0u,
-                           EMBED_NULL,
-                           EMBED_CALL(cli_runner_internal.run_since, CliRunnerCtx, .run_read = run)};
+    const RunEvent line = {.type = RUN_EVENT_LINE,
+                           .run = run->run,
+                           .stream = "command",
+                           .text = args->displayed,
+                           .ms = EMBED_CALL(cli_runner_internal.run_since, CliRunnerCtx, .run_read = run)};
     EMBED_CALL(run->sink.emit, EachEventCfg, .context = run->sink.context, .event = &line);
     // the job read out of the run's cell for what it opens
     CliRunPinned pinned;
@@ -602,12 +595,15 @@ EMBED_INLINE int cli_sign(const RunnerRunCtx *args)
 EMBED_INLINE void cli_run_end(const RunnerRunCtx *args)
 {
     CliRun *run = args->run;
-    const RunEvent end = {RUN_EVENT_END,      run->run,
-                          EMBED_NULL,         EMBED_NULL,
-                          EMBED_NULL,         args->has_code_value,
-                          args->code_value,   EMBED_CALL(cli_stopping, RunnerRunCtx, .run_read = run),
-                          args->pages_found,  args->pages,
-                          args->created_text, EMBED_CALL(cli_runner_internal.run_since, CliRunnerCtx, .run_read = run)};
+    const RunEvent end = {.type = RUN_EVENT_END,
+                          .run = run->run,
+                          .has_code = args->has_code_value,
+                          .code = args->code_value,
+                          .stopped = EMBED_CALL(cli_stopping, RunnerRunCtx, .run_read = run),
+                          .views = args->pages_found,
+                          .view_count = args->pages,
+                          .made = args->created_text,
+                          .ms = EMBED_CALL(cli_runner_internal.run_since, CliRunnerCtx, .run_read = run)};
     EMBED_CALL(run->sink.emit, EachEventCfg, .context = run->sink.context, .event = &end);
     if (run->job_cell != EMBED_NULL)
     {
@@ -898,7 +894,7 @@ static void cli_run_line(const CliRunnerRunStreamCtx *args)
         args->run->has_first = 1;
     }
     const RunEvent event = {
-        RUN_EVENT_LINE, args->run->run, EMBED_NULL, args->stream, text, 0, 0LL, 0, EMBED_NULL, 0u, EMBED_NULL, ms};
+        .type = RUN_EVENT_LINE, .run = args->run->run, .stream = args->stream, .text = text, .ms = ms};
     EMBED_CALL(args->run->sink.emit, EachEventCfg, .context = args->run->sink.context, .event = &event);
 }
 
@@ -1583,21 +1579,12 @@ static int cli_runs_start_with(const RunnerErrMsgCfg *args, CliRunsStartCell *ce
     CliRunPinned pinned;
     const int pinned_read =
         EMBED_CALL(cli_runner_run_internal.run_pinned, CliRunnerRunCtx, .run = run, .pinned = &pinned);
-    const RunEvent start = {RUN_EVENT_START,
-                            run->run,
-                            pinned_read
-                                ? EMBED_CALL(catalog_text_table.at, CatalogTextCfg, .catalog_read = &pinned.catalog,
-                                             .text_u32 = pinned.catalog.job[0].id)
-                                : "",
-                            EMBED_NULL,
-                            EMBED_NULL,
-                            0,
-                            0LL,
-                            0,
-                            EMBED_NULL,
-                            0u,
-                            EMBED_NULL,
-                            0LL};
+    const RunEvent start = {.type = RUN_EVENT_START,
+                            .run = run->run,
+                            .job = pinned_read ? EMBED_CALL(catalog_text_table.at, CatalogTextCfg,
+                                                            .catalog_read = &pinned.catalog,
+                                                            .text_u32 = pinned.catalog.job[0].id)
+                                               : ""};
     EMBED_CALL(sink.emit, EachEventCfg, .context = sink.context, .event = &start);
     if (pinned_read)
     {

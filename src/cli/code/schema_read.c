@@ -85,7 +85,8 @@ EMBED_INLINE void read_error(const SchemaReadCtx *args)
                                 : CLI_SCHEMA_POOL;
     if ((read->errors < CLI_SCHEMA_ERRORS) && (at != CLI_SCHEMA_POOL))
     {
-        read->error[read->errors] = (CliSchemaError){args->from, args->to, at, (unsigned int)err_msg.at};
+        read->error[read->errors] = (CliSchemaError){
+            .from = args->from, .to = args->to, .message_at = at, .message_size = (unsigned int)err_msg.at};
         read->errors += 1u;
     }
 }
@@ -320,7 +321,12 @@ static unsigned int read_members(const SchemaReadCtx *args)
         if (read->members < read->members_max)
         {
             const unsigned int at = read->members;
-            read->member[at] = (CliSchemaMember){key_at, (unsigned int)key_size, from, to, value, CLI_SCHEMA_NONE};
+            read->member[at] = (CliSchemaMember){.key_at = key_at,
+                                                 .key_size = (unsigned int)key_size,
+                                                 .from = from,
+                                                 .to = to,
+                                                 .value = value,
+                                                 .next = CLI_SCHEMA_NONE};
             read->members += 1u;
             if (last == CLI_SCHEMA_NONE)
             {
@@ -607,7 +613,7 @@ void cli_schema_read(const CliSchemaReadTextCtx *args)
     args->read_out->errors = 0u;
     args->read_out->used = 0u;
     args->read_out->full = 0;
-    CliSchemaReader reader = {args->read_out, 0ULL, 0u};
+    CliSchemaReader reader = {.read = args->read_out};
     EMBED_CALL(read_blank, SchemaReadCtx, .work = args->work, .reader = &reader);
     args->read_out->root = EMBED_CALL(read_value, SchemaReadCtx, .work = args->work, .reader = &reader);
     EMBED_CALL(read_blank, SchemaReadCtx, .work = args->work, .reader = &reader);

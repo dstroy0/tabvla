@@ -177,7 +177,8 @@ void cli_schema_check(const CliSchemaCfg *args)
                                                .store = (&work->store), .key_read = key);
         if (schema != CLI_SCHEMA_NONE)
         {
-            CliSchemaCheck check = {(&work->store), read, &lines, text, &work->found};
+            CliSchemaCheck check = {
+                .store = (&work->store), .read = read, .lines = &lines, .text = text, .found = &work->found};
             const CliSchemaKey none = {0, 0ULL, 0ULL};
             EMBED_CALL(cli_schema_base_internal.node, CliSchemaBaseCtx, .work = work, .check = &check,
                        .node = read->root, .schema = schema, .base = key, .key_schema_key = none, .depth = 0u);

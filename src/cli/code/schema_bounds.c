@@ -30,13 +30,19 @@ typedef struct
 } SchemaBound;
 
 static const SchemaBound s_bounds[5] = {
-    {"minimum", BOUNDS_BELOW, "schema-bounds.below-minimum", "exclusiveMinimum",
-     "schema-bounds.below-minimum-exclusive"},
-    {"maximum", BOUNDS_ABOVE, "schema-bounds.above-maximum", "exclusiveMaximum",
-     "schema-bounds.above-maximum-exclusive"},
-    {"exclusiveMinimum", BOUNDS_NOT_ABOVE, "schema-bounds.not-above", EMBED_NULL, EMBED_NULL},
-    {"exclusiveMaximum", BOUNDS_NOT_BELOW, "schema-bounds.not-below", EMBED_NULL, EMBED_NULL},
-    {"multipleOf", BOUNDS_NOT_MULTIPLE, "schema-bounds.not-multiple", EMBED_NULL, EMBED_NULL}};
+    {.name = "minimum",
+     .fails = BOUNDS_BELOW,
+     .message = "schema-bounds.below-minimum",
+     .draft4 = "exclusiveMinimum",
+     .draft4_message = "schema-bounds.below-minimum-exclusive"},
+    {.name = "maximum",
+     .fails = BOUNDS_ABOVE,
+     .message = "schema-bounds.above-maximum",
+     .draft4 = "exclusiveMaximum",
+     .draft4_message = "schema-bounds.above-maximum-exclusive"},
+    {.name = "exclusiveMinimum", .fails = BOUNDS_NOT_ABOVE, .message = "schema-bounds.not-above"},
+    {.name = "exclusiveMaximum", .fails = BOUNDS_NOT_BELOW, .message = "schema-bounds.not-below"},
+    {.name = "multipleOf", .fails = BOUNDS_NOT_MULTIPLE, .message = "schema-bounds.not-multiple"}};
 
 // Whether `number` fails the bound `bound` of the way `fails`. `exclusive` takes the bound itself out of a minimum or a
 // maximum. A divisor at 0 or below is no bound, and one with more digits than an exact decimal divides by checks
