@@ -90,6 +90,10 @@ CUPS_SETUP = ("lpadmin -p " + CUPS_PRINTER + " -E -v socket://127.0.0.1:9 && lpa
               + " -o printer-is-shared=true && cupsctl --share-printers && sed -i "
               + "'/<Limit Cancel-Job CUPS-Authenticate-Job>/,/<\\/Limit>/{/Require user/d}' /etc/cups/cupsd.conf")
 
+# The settings of the ssh service's sshd, and the change that lets a connection through it
+SSH_SETTINGS = "/config/sshd/sshd_config"
+SSH_FORWARDS = "s/^AllowTcpForwarding no$/AllowTcpForwarding yes/"
+
 PG_HBA = "local all all trust\nhost all orior_md5 all md5\nhost all orior_plain all password\nhost all all all scram-sha-256\n"
 
 
@@ -194,7 +198,32 @@ def run_words(name, state):
     with open(state["key"] + ".pub", encoding="utf-8") as public:
         key = public.read().strip()
     return words + ["-e", "USER_NAME=" + SSH_USER, "-e", "PUBLIC_KEY=" + key,
-                    "-e", "DOCKER_MODS=linuxserver/mods:openssh-server-ssh-tunnel", service["image"]]
+                    service["image"]]
+
+
+def ssh_ran(state, options, command):
+    """1 where ssh signs in to the hop with `options` and `command`, and ends with no error."""
+    ran = subprocess.run([*ssh_words(state), "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", *options,
+                          SSH_USER + "@127.0.0.1", *command], stdin=subprocess.DEVNULL, capture_output=True, check=False)
+    return ran.returncode == 0
+
+
+def ssh_configured(state):
+    """The hop set to let connections through, once it takes a sign-in: 1, or 0 with why printed. The image refuses them
+    by its own settings."""
+    container = SERVICES["ssh"]["container"]
+    until = time.monotonic() + READY_SECONDS
+    while not ssh_ran(state, [], ["true"]):
+        if time.monotonic() >= until:
+            print("  ssh: it took no sign-in within %d seconds; docker logs %s shows why" % (READY_SECONDS, container))
+            return 0
+        time.sleep(1)
+    for words in (["exec", container, "sed", "-i", SSH_FORWARDS, SSH_SETTINGS], ["restart", container]):
+        ran = docker(words, capture_output=True, text=True, errors="replace")
+        if ran.returncode != 0:
+            print("  ssh: it did not take its settings: %s" % ran.stderr.strip())
+            return 0
+    return 1
 
 
 def answers(name, state):
@@ -211,9 +240,8 @@ def answers(name, state):
     elif name == "imp":
         words = ["exec", container, IMP_INSIDE + "/imp", "--version"]
     else:
-        ran = subprocess.run([*ssh_words(state), "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
-                              SSH_USER + "@127.0.0.1", "true"], stdin=subprocess.DEVNULL, capture_output=True, check=False)
-        return ran.returncode == 0
+        # a sign-in alone does not show that the hop lets a connection through to PostgreSQL
+        return ssh_ran(state, ["-W", "%s:%d" % (SERVICES["pg"]["container"], SERVICES["pg"]["inner"])], [])
     return docker(words, capture_output=True).returncode == 0
 
 
@@ -302,6 +330,8 @@ def started(name, state):
                 print("    " + line)
             return 0
         if (name == "cups") and not cups_configured():
+            return 0
+        if (name == "ssh") and not ssh_configured(state):
             return 0
     until = time.monotonic() + READY_SECONDS
     while time.monotonic() < until:
