@@ -1597,7 +1597,7 @@ static int cli_runs_start_with(const RunnerErrMsgCfg *args, CliRunsStartCell *ce
                             EMBED_NULL,
                             0u,
                             EMBED_NULL,
-                            0.0};
+                            0LL};
     EMBED_CALL(sink.emit, EachEventCfg, .context = sink.context, .event = &start);
     if (pinned_read)
     {

@@ -252,8 +252,13 @@ EMBED_INLINE void object_name(const SchemaObjectCtx *args)
     }
     const CliSchemaMember *const one = &read->member[args->member];
     const unsigned int at = read->nodes;
-    read->node[at] = (CliSchemaNode){
-        CLI_SCHEMA_TEXT, 0, 0.0, one->from, one->to, one->key_at, one->key_size, CLI_SCHEMA_NONE, 0u, CLI_SCHEMA_NONE};
+    read->node[at] = (CliSchemaNode){.type = CLI_SCHEMA_TEXT,
+                                     .from = one->from,
+                                     .to = one->to,
+                                     .text_at = one->key_at,
+                                     .text_size = one->key_size,
+                                     .first = CLI_SCHEMA_NONE,
+                                     .next = CLI_SCHEMA_NONE};
     read->nodes += 1u;
     const CliSchemaKey none = {0, 0ULL, 0ULL};
     EMBED_CALL(cli_schema_base_internal.node, CliSchemaBaseCtx, .work = args->work, .check = check, .node = at,

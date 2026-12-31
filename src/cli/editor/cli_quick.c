@@ -371,7 +371,7 @@ static void quick_ranked_rows(const CliFilesRankedEachCfg *each)
     unsigned int hits[CLI_QUICK_TEXT_MAX];
     for (unsigned int at = 0u; at < ranked->count; at += 1u)
     {
-        CliFileRanked row = {0ULL, 0.0, 0u, 0u};
+        CliFileRanked row = {0ULL, 0LL, 0u, 0u};
         (void)EMBED_CALL(cli_files_root_rows.ranked_at, FilesRankedAtCfg, .ranked = ranked, .index = at,
                          .row_out = &row, .path_out = path, .hits_out = hits, .hits_max = CLI_QUICK_TEXT_MAX);
         EMBED_CALL(quick_file_row, QuickCtx, .build = build, .text = path,

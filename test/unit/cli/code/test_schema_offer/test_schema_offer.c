@@ -162,6 +162,83 @@ void test_a_file_is_checked_against_the_schema_it_names(void)
     }
 }
 
+// The findings of a file whose member `n` has `value`, against a schema that gives `rule` for it
+static unsigned int ruled_findings(const char *rule, const char *value)
+{
+    char schema[512];
+    char file[128];
+    VerbaLinea schema_line = {schema, EMBED_SIZEOF(schema), 0ULL};
+    VerbaLinea file_line = {file, EMBED_SIZEOF(file), 0ULL};
+    mmgr_line_put(&schema_line, "{\"definitions\": {\"small\": {\"maximum\": 5}}, \"properties\": {\"n\": ");
+    mmgr_line_put(&schema_line, rule);
+    mmgr_line_put(&schema_line, "}}");
+    mmgr_line_put(&file_line, "{\"$schema\": \"./rule.json\", \"n\": ");
+    mmgr_line_put(&file_line, value);
+    mmgr_line_ch(&file_line, '}');
+    TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&schema_line));
+    TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&file_line));
+    cli_unity_file(s_dir, "rule.json", schema);
+    return findings_of(s_dir, "ruled.json", file);
+}
+
+// Each keyword that the check reads has a row, with a value that fits it and one that does not. A keyword that the
+// check does not know by its own name passes both
+void test_each_keyword_passes_a_value_that_fits_and_finds_one_that_does_not(void)
+{
+    static const char *const s_rows[][4] = {
+        {"type", "{\"type\": \"string\"}", "\"a\"", "1"},
+        {"enum", "{\"enum\": [\"a\", 2]}", "2", "\"b\""},
+        {"const", "{\"const\": 3}", "3.0", "4"},
+        {"minimum", "{\"minimum\": 1}", "1", "0"},
+        {"maximum", "{\"maximum\": 1}", "1", "2"},
+        {"exclusiveMinimum", "{\"exclusiveMinimum\": 1}", "2", "1"},
+        {"exclusiveMaximum", "{\"exclusiveMaximum\": 1}", "0", "1"},
+        {"multipleOf", "{\"multipleOf\": 5}", "10", "11"},
+        {"minLength", "{\"minLength\": 2}", "\"ab\"", "\"a\""},
+        {"maxLength", "{\"maxLength\": 2}", "\"ab\"", "\"abc\""},
+        {"pattern", "{\"pattern\": \"^x\"}", "\"xy\"", "\"yx\""},
+        {"items", "{\"items\": {\"type\": \"string\"}}", "[\"a\"]", "[1]"},
+        {"prefixItems", "{\"prefixItems\": [{\"type\": \"string\"}]}", "[\"a\", 1]", "[1]"},
+        {"additionalItems", "{\"items\": [{\"type\": \"string\"}], \"additionalItems\": false}", "[\"a\"]",
+         "[\"a\", 1]"},
+        {"minItems", "{\"minItems\": 1}", "[1]", "[]"},
+        {"maxItems", "{\"maxItems\": 1}", "[1]", "[1, 2]"},
+        {"uniqueItems", "{\"uniqueItems\": true}", "[1, 2]", "[1, 1]"},
+        {"contains", "{\"contains\": {\"const\": 7}}", "[1, 7]", "[1]"},
+        {"minContains", "{\"contains\": {\"const\": 7}, \"minContains\": 2}", "[7, 7]", "[7]"},
+        {"maxContains", "{\"contains\": {\"const\": 7}, \"maxContains\": 1}", "[7]", "[7, 7]"},
+        {"properties", "{\"properties\": {\"a\": {\"type\": \"string\"}}}", "{\"a\": \"x\"}", "{\"a\": 1}"},
+        {"patternProperties", "{\"patternProperties\": {\"^a\": {\"type\": \"string\"}}}", "{\"ab\": \"x\"}",
+         "{\"ab\": 1}"},
+        {"additionalProperties", "{\"properties\": {\"a\": {}}, \"additionalProperties\": false}", "{\"a\": 1}",
+         "{\"b\": 1}"},
+        {"propertyNames", "{\"propertyNames\": {\"maxLength\": 1}}", "{\"a\": 1}", "{\"ab\": 1}"},
+        {"required", "{\"required\": [\"a\"]}", "{\"a\": 1}", "{}"},
+        {"minProperties", "{\"minProperties\": 1}", "{\"a\": 1}", "{}"},
+        {"maxProperties", "{\"maxProperties\": 1}", "{\"a\": 1}", "{\"a\": 1, \"b\": 2}"},
+        {"dependencies", "{\"dependencies\": {\"a\": [\"b\"]}}", "{\"a\": 1, \"b\": 2}", "{\"a\": 1}"},
+        {"dependentRequired", "{\"dependentRequired\": {\"a\": [\"b\"]}}", "{\"a\": 1, \"b\": 2}", "{\"a\": 1}"},
+        {"dependentSchemas", "{\"dependentSchemas\": {\"a\": {\"required\": [\"b\"]}}}", "{\"a\": 1, \"b\": 2}",
+         "{\"a\": 1}"},
+        {"allOf", "{\"allOf\": [{\"minimum\": 1}, {\"maximum\": 3}]}", "2", "4"},
+        {"anyOf", "{\"anyOf\": [{\"type\": \"string\"}, {\"minimum\": 3}]}", "3", "2"},
+        {"oneOf", "{\"oneOf\": [{\"minimum\": 1}, {\"minimum\": 3}]}", "2", "4"},
+        {"not", "{\"not\": {\"type\": \"string\"}}", "1", "\"a\""},
+        {"then", "{\"if\": {\"minimum\": 5}, \"then\": {\"multipleOf\": 5}}", "10", "7"},
+        {"else", "{\"if\": {\"minimum\": 5}, \"else\": {\"const\": 1}}", "1", "2"},
+        {"$ref", "{\"$ref\": \"#/definitions/small\"}", "1", "9"},
+        {"deprecated", "{\"properties\": {\"a\": {\"deprecated\": true}}}", "{\"b\": 1}", "{\"a\": 1}"}};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_rows) / EMBED_SIZEOF(s_rows[0])); at += 1u)
+    {
+        TEST_ASSERT_EQUAL_MESSAGE(
+            JSON_NONE, cli_unity_finding(ruled_findings(s_rows[at][1], s_rows[at][2]), EMBED_NULL, EMBED_NULL),
+            s_rows[at][0]);
+        TEST_ASSERT_NOT_EQUAL_MESSAGE(
+            JSON_NONE, cli_unity_finding(ruled_findings(s_rows[at][1], s_rows[at][3]), EMBED_NULL, EMBED_NULL),
+            s_rows[at][0]);
+    }
+}
+
 // A number under one keyword of its schema. `message` is in the finding of its range, and EMBED_NULL is for a number
 // that passes
 typedef struct
