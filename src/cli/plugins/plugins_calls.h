@@ -188,8 +188,12 @@ int plugins_code_in(const PluginsIdCfg *args);
 // loaded font that names the character gives it: the step of its category, else the step of the font. Where no font
 // names the character, the step is east, the default of the font format. The fifth gives 1 where a loaded font gives a
 // step with a part west. The window lays a line by these steps (font_line.h)
+//
+// The last call puts the name of the font's part of the comms into `part`, which is font/ and the id. The comms take a
+// name of that room. The answer is 1, or 0 with the reason where the name does not fit
 int plugins_font_read(const PluginsFontCfg *args);
 void plugins_fonts_load(const PluginsFontCfg *args);
+int plugins_font_part_named(const char *id, char part[NAME_MAX_LEN], VerbaLinea *err_msg);
 unsigned int plugins_font_width(const PluginsFontCfg *args);
 unsigned int plugins_font_step(const PluginsFontCfg *args);
 int plugins_font_west(const PluginsFontCfg *args);

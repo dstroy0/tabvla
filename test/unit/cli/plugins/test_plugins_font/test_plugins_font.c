@@ -5,6 +5,7 @@
 // src/cli/plugins/plugins_font.c
 #include "base/callback_cfg/callback_cfg.h"
 #include "graphics/font/font_input.h"
+#include "text/messages/messages.h"
 #include "src/cli/plugins/plugins_calls.h"
 #include "src/cli/comms/entry.h"
 #include "src/cli/scripts/scripts.h"
@@ -278,6 +279,26 @@ void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void)
     TEST_ASSERT_EQUAL_UINT_MESSAGE(2u, count, "with no font of the reader, the fonts that come with tabvla load alone");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, EMBED_CALL(plugins_font.west, PluginsFontCfg, .code = 0u),
                                   "the fonts that come with tabvla step east");
+}
+
+void test_the_name_of_a_part_takes_an_id_that_fits_and_refuses_a_longer_one(void)
+{
+    char id[NAME_MAX_LEN];
+    char part[NAME_MAX_LEN];
+    char why[ERR_MSG_MAX_LEN];
+    // the name is font/ and the id, with a zero at its end
+    const unsigned int longest = NAME_MAX_LEN - 6u;
+    memor.set(&(MemoriaCfg){.dst = id, .val = 'l', .bytes = EMBED_SIZEOF(id)});
+    id[longest] = '\0';
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    TEST_ASSERT_TRUE(plugins_font_part_named(id, part, &err_msg));
+    TEST_ASSERT_EQUAL_UINT64(NAME_MAX_LEN - 1ULL, CLI_UNITY_LENGTH(part));
+    TEST_ASSERT_EQUAL_UINT64(0ULL, err_msg.at);
+    id[longest] = 'l';
+    id[longest + 1u] = '\0';
+    TEST_ASSERT_FALSE(plugins_font_part_named(id, part, &err_msg));
+    TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&err_msg));
+    CLI_TEST_ASSERT_CONTAINS(command_line_message("macro.name-does-not-fit"), why);
 }
 
 // How many fonts load where one font of the reader has an id of `length` bytes. The id is the name of its folder

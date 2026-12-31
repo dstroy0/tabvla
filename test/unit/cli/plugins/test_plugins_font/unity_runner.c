@@ -4,6 +4,7 @@
 #include "unity.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "graphics/font/font_input.h"
+#include "text/messages/messages.h"
 #include "src/cli/plugins/plugins_calls.h"
 #include "src/cli/comms/entry.h"
 #include "src/cli/scripts/scripts.h"
@@ -17,6 +18,7 @@ extern void test_a_font_that_declares_reads_alone_reads_as_a_kept_program(void);
 extern void test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character(void);
 extern void test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes(void);
 extern void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void);
+extern void test_the_name_of_a_part_takes_an_id_that_fits_and_refuses_a_longer_one(void);
 extern void test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part(void);
 extern void test_an_input_of_a_font_sends_the_macros_of_text_entry(void);
 
@@ -100,6 +102,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_name_of_a_part_takes_an_id_that_fits_and_refuses_a_longer_one");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part");
       UNITY_PRINT_EOL();
       UnityPrint("  test_an_input_of_a_font_sends_the_macros_of_text_entry");
@@ -110,14 +114,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/plugins/test_plugins_font/test_plugins_font.c");
-  run_test(test_a_font_that_declares_a_right_past_reads_is_refused, "test_a_font_that_declares_a_right_past_reads_is_refused", 45);
-  run_test(test_a_font_whose_program_does_not_read_is_refused_with_its_line_and_reason, "test_a_font_whose_program_does_not_read_is_refused_with_its_line_and_reason", 59);
-  run_test(test_a_font_that_declares_reads_alone_reads_as_a_kept_program, "test_a_font_that_declares_reads_alone_reads_as_a_kept_program", 71);
-  run_test(test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character, "test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character", 103);
-  run_test(test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes, "test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes", 115);
-  run_test(test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part, "test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part", 224);
-  run_test(test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part, "test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part", 312);
-  run_test(test_an_input_of_a_font_sends_the_macros_of_text_entry, "test_an_input_of_a_font_sends_the_macros_of_text_entry", 337);
+  run_test(test_a_font_that_declares_a_right_past_reads_is_refused, "test_a_font_that_declares_a_right_past_reads_is_refused", 46);
+  run_test(test_a_font_whose_program_does_not_read_is_refused_with_its_line_and_reason, "test_a_font_whose_program_does_not_read_is_refused_with_its_line_and_reason", 60);
+  run_test(test_a_font_that_declares_reads_alone_reads_as_a_kept_program, "test_a_font_that_declares_reads_alone_reads_as_a_kept_program", 72);
+  run_test(test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character, "test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character", 104);
+  run_test(test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes, "test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes", 116);
+  run_test(test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part, "test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part", 225);
+  run_test(test_the_name_of_a_part_takes_an_id_that_fits_and_refuses_a_longer_one, "test_the_name_of_a_part_takes_an_id_that_fits_and_refuses_a_longer_one", 284);
+  run_test(test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part, "test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part", 333);
+  run_test(test_an_input_of_a_font_sends_the_macros_of_text_entry, "test_an_input_of_a_font_sends_the_macros_of_text_entry", 358);
 
   return UNITY_END();
 }
