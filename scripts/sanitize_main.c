@@ -1,21 +1,28 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // sanitize_main.c: the entry of a program that a sanitizer builds on Linux, and of a suite that a sanitizer runs there.
-// The sanitizer's runtime needs the C library, and so the C library's start runs first. Its _start takes the place of
-// the platform's, which the link lets go. This main reads what the platform's _start reads, and then enters the
-// program as that _start does. Only a build under TABVLA_SANITIZE, or a suite under --sanitize, compiles it.
+// The runtime of the sanitizer needs the C library, and so the start of the C library runs first. Its _start takes the
+// place of the _start of the platform. This main reads what the _start of the platform reads, and then enters the
+// program as that _start does. Only a build under TABVLA_SANITIZE, or a suite under --sanitize, compiles this file, and
+// no program that ships links it.
 //
-// The C library lays the storage of each thread, and the sanitizer follows only the threads that it starts. Thus a
-// thread starts here through pthread_create, in the place of the platform's own clone. The link keeps this file's
-// kernel_thread_started and kernel_thread_joined ahead of the library's, as this object comes first. The record of a
-// thread comes from pages of its own, as the platform's record does (linux_process_calls.c)
+// The C library lays the storage of each thread, and the sanitizer follows only the threads that the C library starts.
+// Thus a thread starts here through pthread_create, in the place of the clone of the platform. This object comes first
+// in the link, and so its kernel_thread_started and kernel_thread_joined stay. The record of a thread has pages of its
+// own, as the record of the platform has (linux_process_calls.c).
+//
+// The pages of a program go through mmap and munmap of the C library here. The platform itself makes these calls of
+// the kernel. The sanitizer follows those of the C library. It then knows which pages are new. It thus compares no
+// use of them with a use of the pages that were there before
+#include <errno.h>
 #include <pthread.h>
 #include <sys/auxv.h>
+#include <sys/mman.h>
 
 #include "platform/posix/linux/linux_runtime.h"
 #include "platform/posix/posix_kernel.h"
 
-// a thread that pthread_create started: what it runs, and whether it frees this record as it ends
+// a thread that pthread_create started: what it runs, and whether it gives this record back at its end
 struct KernelThread
 {
     pthread_t thread;
@@ -24,10 +31,22 @@ struct KernelThread
     int detached;
 };
 
-// the least stack of a thread here: the sanitizer's checks take more stack than the plain build's frames
+// the least stack of a thread here: the checks of the sanitizer take more stack than the frames of the plain build
 #define SANITIZE_STACK_BYTES (4u << 20u)
 
-// the pages of a thread's record given back
+void *kernel_mmap(void *address, embed_word bytes, int protection, int flags, int descriptor, kernel_offset offset)
+{
+    void *const area = mmap(address, bytes, protection, flags, descriptor, offset);
+    // the platform reads the error from its own word
+    return (area == MAP_FAILED) ? (linux_answered(-(long)errno), KERNEL_MAP_FAILED) : area;
+}
+
+int kernel_munmap(void *address, embed_word bytes)
+{
+    return (munmap(address, bytes) == 0) ? 0 : linux_answered_int(-(long)errno);
+}
+
+// gives back the pages of the record of a thread
 static void sanitize_record_released(KernelThread *thread)
 {
     (void)kernel_munmap(thread, EMBED_SIZEOF(*thread));
@@ -36,6 +55,7 @@ static void sanitize_record_released(KernelThread *thread)
 static void *sanitize_thread_began(void *record)
 {
     KernelThread *const thread = record;
+    // the thread that joins can give the record back at once, but only after this function returns
     thread->run(thread->context);
     if (thread->detached)
     {
@@ -64,12 +84,19 @@ int kernel_thread_started(KernelThread **thread, void (*run)(void *context), voi
     {
         pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
     }
-    const int started = pthread_create(&record->thread, &attributes, sanitize_thread_began, record);
+    pthread_t made;
+    const int started = pthread_create(&made, &attributes, sanitize_thread_began, record);
     pthread_attr_destroy(&attributes);
     if (started != 0)
     {
         sanitize_record_released(record);
         return -1;
+    }
+    // a detached thread can end before this line and give its record back. No thread joins it, and none reads its
+    // record
+    if (detached == 0)
+    {
+        record->thread = made;
     }
     *thread = record;
     return 0;
@@ -87,7 +114,7 @@ int main(int count, char **words, char **environment)
     start.count = count;
     start.words = words;
     start.environment = environment;
-    // the vector of the kernel follows the environment, as the platform's _start reads it
+    // the vector of the kernel follows the environment, as the _start of the platform reads it
     char **after = environment;
     while (*after != EMBED_NULL)
     {
