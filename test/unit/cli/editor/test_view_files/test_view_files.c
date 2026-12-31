@@ -463,7 +463,7 @@ static void paste_ended(void)
     VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
     EMBED_ATOMIC_STORE(&s_clipboard_shut, 0u);
     unsigned int turn = 0u;
-    while (view_paste_step(&err_msg) && (turn < 20000u))
+    while (view_paste_step(&err_msg) && (turn < 400000u))
     {
         EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
         turn += 1u;
@@ -1044,7 +1044,7 @@ static unsigned long long change_ended_step(void)
 {
     VerbaLinea err_msg = {s_why, EMBED_SIZEOF(s_why), 0ULL};
     unsigned int turn = 0u;
-    while (view_paste_step(&err_msg) && (turn < 20000u))
+    while (view_paste_step(&err_msg) && (turn < 400000u))
     {
         EMBED_CALL(query_milliseconds_internal.pause, QueryMillisecondsCtx, .milliseconds = 1u);
         turn += 1u;

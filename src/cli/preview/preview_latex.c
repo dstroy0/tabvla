@@ -10821,6 +10821,1406 @@ static void caption_put(unsigned int kind, unsigned int where, int starred, cons
     vskip((position == LAY_CAPTION_TOP) ? skip : below);
 }
 
+// What a command of the text reads. It has the row of the command, the place and the range of the call, and its depth.
+// Then it has the name, the place after the name, and the place where the arguments start. Each function below reads one
+// command and gives the place after it
+typedef struct
+{
+    const LayCommand *command;
+    unsigned int at;
+    unsigned int to;
+    unsigned int depth;
+    unsigned int name;
+    unsigned int name_end;
+    unsigned int after;
+    unsigned int args_at;
+    int starred;
+} CommandDo;
+
+static unsigned int command_do_family(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int after = call->after;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    LayFont *const font = &s_lay.scope.font;
+    LayFont changed = *font;
+    if (command->handler == T_FAMILY)
+    {
+        changed.family = (unsigned int)command->value;
+    }
+    else if (command->handler == T_SERIES)
+    {
+        changed.bold = (unsigned int)command->value;
+    }
+    else if (command->handler == T_SHAPE)
+    {
+        changed.shape = (unsigned int)command->value;
+    }
+    else if (command->handler == T_EMPH)
+    {
+        changed.shape = (changed.shape == LAY_ITALIC) ? LAY_UPRIGHT : LAY_ITALIC;
+    }
+    else
+    {
+        changed.family = LAY_ROMAN;
+        changed.bold = 0u;
+        changed.shape = LAY_UPRIGHT;
+    }
+    if (!command->other)
+    {
+        *font = changed;
+        return after;
+    }
+    const unsigned int past = arg_read(args_at, to, range);
+    const LayScope saved = scope_saved();
+    *font = changed;
+    walk(range[0], range[1], depth + 1u);
+    scope_restored(&saved);
+    return past;
+}
+
+static unsigned int command_do_old(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    LayFont *const font = &s_lay.scope.font;
+    font->family = (command->value == 4) ? LAY_SANS : ((command->value == 5) ? LAY_MONO : LAY_ROMAN);
+    font->bold = (command->value == 1) ? 1u : 0u;
+    font->shape = ((command->value == 2) || (command->value == 3)) ? LAY_ITALIC
+                                                                   : ((command->value == 6) ? LAY_CAPS : LAY_UPRIGHT);
+    return after;
+}
+
+static unsigned int command_do_size(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    // a size's place is below ten
+    size_put((unsigned int)command->value);
+    return after;
+}
+
+static unsigned int command_do_section(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    const int starred = call->starred;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int short_title[2];
+    const unsigned int past = arg_read(option_read(args_at, to, short_title), to, range);
+    const LayTitle title = {range[0], range[1], EMBED_NULL, short_title[0], short_title[1]};
+    heading_set((unsigned int)command->value, !starred, &title, at);
+    return past;
+}
+
+static unsigned int command_do_title(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int short_title[2];
+    const unsigned int past = arg_read(option_read(args_at, to, short_title), to, range);
+    // a part is one of three
+    const unsigned int part = (unsigned int)command->value;
+    s_lay.part_from[part] = range[0];
+    s_lay.part_to[part] = range[1];
+    s_lay.part_had[part] = 1;
+    return past;
+}
+
+static unsigned int command_do_maketitle(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    title_set(at);
+    return after;
+}
+
+static unsigned int command_do_par(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    if (!run_in_held())
+    {
+        paragraph_ended();
+    }
+    return after;
+}
+
+static unsigned int command_do_noindent(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    para_end();
+    s_lay.no_indent = 1;
+    return after;
+}
+
+static unsigned int command_do_indent(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    glue_put(lay_len(LEN_PARINDENT), 0, 0, 0, 1, at);
+    return after;
+}
+
+static unsigned int command_do_break(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    line_break(at);
+    return after;
+}
+
+static unsigned int command_do_hskip(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    LayFont *const font = &s_lay.scope.font;
+    // \allowbreak is a penalty, and no glue
+    const int glued = (s_lay.words != 0u) && !s_lay.word_open && s_words[s_lay.words - 1u].glued;
+    glue_put(command->value * (int)font->size, 0, 0, 0, 0, at);
+    if ((command->other != 0) && !glued && (s_lay.words != 0u))
+    {
+        s_words[s_lay.words - 1u].bare = 1;
+    }
+    return after;
+}
+
+static unsigned int command_do_today(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    today_put(at);
+    return after;
+}
+
+static unsigned int command_do_listlevel(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // the depth of a list, then the assignments that a list at that depth makes
+    unsigned int level_end = 0u;
+    const unsigned int body = arg_read(args_at, to, range);
+    const unsigned int level = number_read(range[0], range[1], &level_end);
+    const unsigned int past = arg_read(body, to, range);
+    list_level_read(level, range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_hyphenation(const CommandDo *call)
+{
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    latex_hyphens_put(text + range[0], range[1] - range[0]);
+    return past;
+}
+
+static unsigned int command_do_hfill(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    glue_put(0, 0, 0, 1, 0, at);
+    return after;
+}
+
+static unsigned int command_do_hspace(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    const int starred = call->starred;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    glue_put(latex_length_read(range[0], range[1]), 0, 0, 0, starred, at);
+    return past;
+}
+
+static unsigned int command_do_vspace(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    para_end();
+    vskip(latex_length_read(range[0], range[1]));
+    return past;
+}
+
+static unsigned int command_do_vskip(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    // A \vfill keeps the count of items before it, and the page's close spreads its room there. At the top of a
+    // page it goes, as TeX discards glue at a break
+    para_end();
+    if (!s_lay.page_fresh && !s_lay.no_pages && (s_lay.fills < LAY_FILLS))
+    {
+        s_lay.fill_item[s_lay.fills] = s_lay.laid->items;
+        s_lay.fills += 1u;
+    }
+    return after;
+}
+
+static unsigned int command_do_char(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    // a character's code is a code point
+    text_char((unsigned int)command->value, at);
+    return after;
+}
+
+static unsigned int command_do_space(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    text_space(at);
+    return after;
+}
+
+static unsigned int command_do_logo(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    logo_set(command->value, at);
+    return after;
+}
+
+static unsigned int command_do_footnote(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    LayFont *const font = &s_lay.scope.font;
+    unsigned int marked[2];
+    const unsigned int past = arg_read(option_read(args_at, to, marked), to, range);
+    if (s_lay.notes < LAY_NOTES)
+    {
+        s_lay.note_from[s_lay.notes] = range[0];
+        s_lay.note_to[s_lay.notes] = range[1];
+        // the mark goes in the open word, or in the word that it opens
+        s_lay.note_word[s_lay.notes] =
+            s_lay.para_open ? (s_lay.word_open ? s_lay.words - 1u : s_lay.words) : LATEX_NONE;
+        s_lay.note_page[s_lay.notes] = LATEX_NONE;
+        s_lay.notes += 1u;
+        // a footnote outside a paragraph comes with what the vertical list holds now
+        if (!s_lay.para_open && !s_lay.no_pages)
+        {
+            note_arrived(s_lay.notes - 1u);
+        }
+    }
+    char number[LATEX_NUMBER];
+    number_written(s_lay.notes, 0u, number);
+    number_set(number);
+    const unsigned int size = (font->size * 7u + 5u) / 10u;
+    const unsigned int digits = (unsigned int)cellul.len(&(CatenaFinitaCfg){.src = number, .cap = LATEX_NUMBER});
+    for (unsigned int place = 0u; place < digits; place += 1u)
+    {
+        text_glyph_put((unsigned char)number[place], size, font->raise + (LAY_RISE * (int)font->size), at);
+    }
+    return past;
+}
+
+static unsigned int command_do_label(const CommandDo *call)
+{
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    latex_label_put(text + range[0], range[1] - range[0]);
+    return past;
+}
+
+static unsigned int command_do_ref(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    LayFont *const font = &s_lay.scope.font;
+    const unsigned int past = arg_read(args_at, to, range);
+    const char *const value = (command->value == 2) ? "1" : latex_label_value(text + range[0], range[1] - range[0]);
+    const char *const shown = (value != EMBED_NULL) ? value : "??";
+    if (command->value == 1)
+    {
+        text_char('(', at);
+    }
+    // the number links to its label, and the parentheses of \eqref stand outside the link
+    const unsigned int role = font->role;
+    font->role = link_role_of(s_lay.link_role);
+    text_string(shown, (unsigned int)cellul.len(&(CatenaFinitaCfg){.src = shown, .cap = LATEX_NUMBER}), at);
+    font->role = role;
+    if (command->value == 1)
+    {
+        text_char(')', at);
+    }
+    return past;
+}
+
+static unsigned int command_do_cite(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
+    cite_set(range[0], range[1], option[0], option[1], at);
+    return past;
+}
+
+static unsigned int command_do_url(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    LayFont *const font = &s_lay.scope.font;
+    unsigned int address[2];
+    unsigned int past = arg_read(args_at, to, address);
+    if (command->handler == T_HREF)
+    {
+        past = arg_read(past, to, range);
+    }
+    const LayScope saved = scope_saved();
+    font->link = text_put(text + address[0], address[1] - address[0]);
+    font->link_length = address[1] - address[0];
+    font->role = s_lay.links_colored ? s_lay.url_role : CLI_PREVIEW_ROLE_LINK;
+    if (command->handler == T_HREF)
+    {
+        walk(range[0], range[1], depth + 1u);
+    }
+    else
+    {
+        font->family = LAY_MONO;
+        for (unsigned int walk_at = address[0]; walk_at < address[1]; walk_at += 1u)
+        {
+            text_char((unsigned char)text[walk_at], at);
+        }
+    }
+    scope_restored(&saved);
+    return past;
+}
+
+static unsigned int command_do_skip(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // a read of a file that the join did not put in place passes its arguments: three for \InputIfFileExists
+    const int count =
+        (command->handler == T_SKIP) ? command->value : ((command->value == (int)LATEX_READS_IF_EXISTS) ? 3 : 1);
+    unsigned int past = option_read(args_at, to, option);
+    for (int arg = 0; arg < count; arg += 1)
+    {
+        past = option_read(arg_read(past, to, range), to, option);
+    }
+    return past;
+}
+
+static unsigned int command_do_class(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
+    class_read(option[0], option[1], range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_package(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // the text of each package comes after the command, and reads the options that the command gives it
+    return arg_read(option_read(args_at, to, option), to, range);
+}
+
+static unsigned int command_do_switch(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    s_lay.caption_package = (command->value == LAY_SWITCH_CAPTIONBOX) ? 1 : s_lay.caption_package;
+    s_lay.thesis = (command->value == LAY_SWITCH_THESISHEADS) ? 1 : s_lay.thesis;
+    // the script sizes of the normal size come from the math face
+    s_cli_latex.math_face_size =
+        (command->value == LAY_SWITCH_MATHFACESIZES) ? s_sizes[LAY_NORMAL] : s_cli_latex.math_face_size;
+    return after;
+}
+
+static unsigned int command_do_protrusion(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // the fonts that the rows are for come before them
+    const unsigned int past = arg_read(arg_read(option_read(args_at, to, option), to, range), to, range);
+    protrusion_read(range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_fvset(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    fancy_read(range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_microtype(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    microtype_read(range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_geometry(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    geometry_read(range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_define(const CommandDo *call)
+{
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // The expansion keeps a definition of \arraystretch alone in the text. Its body sets the stretch of the
+    // rows in the scope now, and the end of the group gives the stretch before it back
+    unsigned int value[2];
+    const unsigned int past = arg_read(arg_read(args_at, to, range), to, value);
+    const int thousandths = thousandths_of(text, value[0], value[1]);
+    s_lay.scope.array_stretch = (thousandths > 0) ? thousandths : 1000;
+    return past;
+}
+
+static unsigned int command_do_newgeometry(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int after = call->after;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // \newgeometry and \restoregeometry end the page, as the geometry package ends it. A page with nothing on it
+    // takes the new block at once. The command \newgeometry keeps the paper and reads its options anew. The command
+    // \restoregeometry puts back the block that the document began with
+    const unsigned int past = (command->value == 0) ? arg_read(args_at, to, range) : after;
+    para_end();
+    if (!s_lay.page_fresh && !s_lay.no_pages)
+    {
+        page_forced();
+        notes_flush(0);
+    }
+    int *const len = s_lay.scope.len;
+    if (command->value == 0)
+    {
+        const int paper_width = len[LEN_PAPERWIDTH];
+        const int paper_height = len[LEN_PAPERHEIGHT];
+        s_lay.geometry = (LayGeometry){0};
+        geometry_read(range[0], range[1]);
+        len[LEN_PAPERWIDTH] = paper_width;
+        len[LEN_PAPERHEIGHT] = paper_height;
+        geometry_apply();
+    }
+    else
+    {
+        for (unsigned int at_length = 0u; at_length < LAY_BLOCK_LENGTHS; at_length += 1u)
+        {
+            len[s_block_lengths[at_length]] = s_lay.block_first[at_length];
+        }
+    }
+    block_set();
+    s_lay.pen = s_lay.page_top + s_lay.text_top;
+    return past;
+}
+
+static unsigned int command_do_setlength(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int value[2];
+    const unsigned int past = arg_read(arg_read(args_at, to, range), to, value);
+    // the register is the last name of the argument, as \footins is in \skip\footins
+    const char *const last =
+        cellul.chr_last(&(CatenaFinitaCfg){.src = text + range[0], .cap = range[1] - range[0], .byte = '\\'});
+    // the backslash is inside the argument, whose places are words
+    unsigned int name_at =
+        (last != EMBED_NULL) ? (unsigned int)(last - text) + 1u : latex_blank_end(range[0], range[1]);
+    const unsigned int named = length_named(name_at, latex_name_end(name_at, range[1]));
+    if (named < LAY_LENGTHS)
+    {
+        // \addtolength adds each part of the glue to the glue that the length holds
+        int glue[3];
+        glue_read(value[0], value[1], glue);
+        if (command->value == 1)
+        {
+            glue[0] += lay_len(named);
+            glue[1] += s_lay.scope.len_plus[named];
+            glue[2] += s_lay.scope.len_minus[named];
+        }
+        glue_set(named, glue);
+    }
+    return past;
+}
+
+static unsigned int command_do_spread(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    stretch_set(thousandths_read(range[0], range[1]));
+    return past;
+}
+
+static unsigned int command_do_textblock(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    class_block();
+    return after;
+}
+
+static unsigned int command_do_pagestyle(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // the styles headings, myheadings and scrheadings run heads, and empty takes nothing. Any other is plain
+    const unsigned int past = arg_read(args_at, to, range);
+    unsigned int style = range_named(range[0], range[1], "empty") ? LAY_STYLE_EMPTY : LAY_STYLE_PLAIN;
+    style = (range_named(range[0], range[1], "headings") || range_named(range[0], range[1], "myheadings") ||
+             range_named(range[0], range[1], "scrheadings"))
+                ? LAY_STYLE_HEADINGS
+                : style;
+    s_lay.this_page_style = style;
+    s_lay.page_style = (command->value == 0) ? style : s_lay.page_style;
+    return past;
+}
+
+static unsigned int command_do_newpage(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int option[2];
+    // \clearpage puts the floats that wait on pages of floats, and \cleardoublepage then ends on a recto. \newpage
+    // and \pagebreak end the page alone
+    const unsigned int past = option_read(args_at, to, option);
+    page_ended(command->value == 1, command->value < 2);
+    return past;
+}
+
+static unsigned int command_do_matter(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    // The front matter numbers its pages in small roman and its chapters not. The main matter numbers both anew in
+    // arabic, and the back matter numbers its chapters not. Each begins a page, a recto where chapters open right
+    page_cleared(s_lay.openright);
+    s_lay.chapters_numbered = command->value == 1;
+    if (command->value < 2)
+    {
+        s_lay.page_number = 1u;
+        s_lay.page_numbering = (command->value == 0) ? 2u : 0u;
+    }
+    return after;
+}
+
+static unsigned int command_do_numbering(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // arabic, alph, roman and Alph, as number_written writes them. Roman goes in small roman
+    const unsigned int past = arg_read(args_at, to, range);
+    unsigned int style = range_named(range[0], range[1], "alph") ? 1u : 0u;
+    style = (range_named(range[0], range[1], "roman") || range_named(range[0], range[1], "Roman")) ? 2u : style;
+    style = range_named(range[0], range[1], "Alph") ? 3u : style;
+    s_lay.page_numbering = style;
+    s_lay.page_number = 1u;
+    return past;
+}
+
+static unsigned int command_do_foot(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    const int starred = call->starred;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // The foot's slot `value` takes the page's number where its text shows \pagemark or \thepage, and gives it up
+    // where its text does not. The text after the option is the heading style's, the option the plain style's, and
+    // a star gives the one text to both
+    const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
+    const unsigned int slot = (unsigned int)command->value;
+    s_lay.heading_slot = foot_slot(range[0], range[1], slot, s_lay.heading_slot);
+    if (starred)
+    {
+        s_lay.plain_slot = foot_slot(range[0], range[1], slot, s_lay.plain_slot);
+    }
+    else if (option[1] > option[0])
+    {
+        s_lay.plain_slot = foot_slot(option[0], option[1], slot, s_lay.plain_slot);
+    }
+    return past;
+}
+
+static unsigned int command_do_pagemark(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    char written[LATEX_NUMBER];
+    page_number_written(written);
+    text_string(written, (unsigned int)cellul.len(&(CatenaFinitaCfg){.src = written, .cap = LATEX_NUMBER}), at);
+    return after;
+}
+
+static unsigned int command_do_counter(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // \setcounter of the contents' depth, the numbers' depth, the page, or the floats that a page takes. Any other
+    // counter passes
+    unsigned int value[2];
+    const unsigned int past = arg_read(arg_read(args_at, to, range), to, value);
+    // a counter's value is a small count, far inside a word
+    const int read = thousandths_read(value[0], value[1]) / 1000;
+    const unsigned int count = (read > 0) ? (unsigned int)read : 0u;
+    s_lay.toc_depth = range_named(range[0], range[1], "tocdepth") ? count : s_lay.toc_depth;
+    s_lay.number_depth = range_named(range[0], range[1], "secnumdepth") ? count : s_lay.number_depth;
+    s_lay.page_number = range_named(range[0], range[1], "page") ? count : s_lay.page_number;
+    s_lay.top_number = range_named(range[0], range[1], "topnumber") ? count : s_lay.top_number;
+    s_lay.bottom_number = range_named(range[0], range[1], "bottomnumber") ? count : s_lay.bottom_number;
+    s_lay.total_number = range_named(range[0], range[1], "totalnumber") ? count : s_lay.total_number;
+    return past;
+}
+
+static unsigned int command_do_suppressfloats(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // \suppressfloats keeps more floats off the page: off its top for t, off its foot for b, and off all of it with
+    // no option
+    const unsigned int past = option_read(args_at, to, range);
+    s_lay.total_left = (range[1] > range[0]) ? s_lay.total_left : 0u;
+    // each letter is a step of the option
+    for (unsigned int letter = range[0]; letter < range[1]; letter += 1u)
+    {
+        s_lay.top_left = (s_cli_latex.text[letter] == 't') ? 0u : s_lay.top_left;
+        s_lay.bottom_left = (s_cli_latex.text[letter] == 'b') ? 0u : s_lay.bottom_left;
+    }
+    return past;
+}
+
+static unsigned int command_do_floatbarrier(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    // placeins's \FloatBarrier clears the page where a float waits or a float is at the page's foot
+    if ((s_lay.waits > 0u) || (s_lay.bottom_floats > 0))
+    {
+        page_cleared(0);
+    }
+    return after;
+}
+
+static unsigned int command_do_koma(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // the KOMA-Script key bibliography=totoc puts the bibliography in the contents
+    const unsigned int past = arg_read(args_at, to, range);
+    for (unsigned int walk_at = range[0]; walk_at < range[1];)
+    {
+        unsigned int key[2];
+        unsigned int value[2] = {0u, 0u};
+        walk_at = option_next(walk_at, range[1], key, value);
+        if (range_named(key[0], key[1], "bibliography"))
+        {
+            s_lay.bibliography_listed = range_named(value[0], value[1], "totoc");
+        }
+    }
+    return past;
+}
+
+static unsigned int command_do_areaset(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    return area_read(args_at, to);
+}
+
+static unsigned int command_do_lengtharg(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // \cftsetpnumwidth and \cftsetrmarg set the length `value` to their argument
+    const unsigned int past = arg_read(args_at, to, range);
+    length_set((unsigned int)command->value, latex_length_read(range[0], range[1]));
+    return past;
+}
+
+static unsigned int command_do_null(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    // an empty box in the vertical list holds the space under it from the page's top
+    if (!s_lay.para_open && !s_lay.quiet)
+    {
+        (void)vertical_box(0, 0);
+    }
+    return after;
+}
+
+static unsigned int command_do_contents(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    contents_set(at);
+    return after;
+}
+
+static unsigned int command_do_fontspec(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int option[2];
+    // the font's name passes, as face_names_read chose the family's files before the layout
+    unsigned int before[2];
+    unsigned int font_name[2];
+    unsigned int past = option_read(args_at, to, before);
+    past = arg_read(past, to, font_name);
+    past = option_read(past, to, option);
+    // a family's number is below 3. A new font of the family takes none of the features of the one before
+    s_lay.family_scale[command->value] = 1000u;
+    s_lay.family_oldstyle[command->value] = 0;
+    family_options_read((unsigned int)command->value, before[0], before[1]);
+    family_options_read((unsigned int)command->value, option[0], option[1]);
+    return past;
+}
+
+static unsigned int command_do_hypersetup(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    links_read(range[0], range[1]);
+    return past;
+}
+
+static unsigned int command_do_skipamount(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    para_end();
+    // a length's number is below LAY_LENGTHS
+    vskip_shrinking(lay_len((unsigned int)command->value), length_stretch((unsigned int)command->value),
+                    length_shrink((unsigned int)command->value));
+    return after;
+}
+
+static unsigned int command_do_appendix(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    // a book's appendix letters its chapters, and an article's its sections
+    s_lay.appendix = 1;
+    s_lay.section[s_lay.book ? 0u : 1u] = 0u;
+    return after;
+}
+
+static unsigned int command_do_item(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    unsigned int past = option_read(args_at, to, option);
+    if (command->handler == T_BIBITEM)
+    {
+        past = arg_read(past, to, range);
+        item_set(option[1] > option[0], option[0], option[1], at);
+        char keyed[LATEX_NAME] = {0};
+        const unsigned int label_length =
+            (range[1] - range[0] + 2u < LATEX_NAME) ? range[1] - range[0] : LATEX_NAME - 2u;
+        keyed[0] = '\x01';
+        memor.cpy(&(MemoriaCfg){.dst = keyed + 1, .src = text + range[0], .bytes = label_length});
+        latex_label_put(keyed, label_length + 1u);
+        return latex_blank_end(past, to);
+    }
+    item_set(option[1] > option[0], option[0], option[1], at);
+    return latex_blank_end(past, to);
+}
+
+static unsigned int command_do_verb(const CommandDo *call)
+{
+    const char *const text = s_cli_latex.text;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    LayFont *const font = &s_lay.scope.font;
+    if (args_at >= to)
+    {
+        return to;
+    }
+    const char delimiter[2] = {text[args_at], '\0'};
+    const unsigned int close = (unsigned int)EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text,
+                                                        .at = args_at + 1u, .size = to, .set = delimiter);
+    const LayScope saved = scope_saved();
+    font->family = LAY_MONO;
+    font->bold = 0u;
+    font->shape = LAY_UPRIGHT;
+    for (unsigned int walk_at = args_at + 1u; walk_at < close; walk_at += 1u)
+    {
+        text_char((unsigned char)text[walk_at], at);
+    }
+    scope_restored(&saved);
+    return (close < to) ? close + 1u : to;
+}
+
+static unsigned int command_do_script(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    LayFont *const font = &s_lay.scope.font;
+    const unsigned int past = arg_read(args_at, to, range);
+    const LayScope saved = scope_saved();
+    const int base = (int)font->size;
+    font->size = (font->size * 7u + 5u) / 10u;
+    font->raise += (command->value > 0) ? LAY_RISE * base : -(LAY_FALL * base);
+    walk(range[0], range[1], depth + 1u);
+    scope_restored(&saved);
+    return past;
+}
+
+static unsigned int command_do_mbox(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    unsigned int past = option_read(args_at, to, option);
+    past = option_read(past, to, option);
+    past = arg_read(past, to, range);
+    kept_set(range[0], range[1], 0, at);
+    return past;
+}
+
+static unsigned int command_do_frame(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    LayFont *const font = &s_lay.scope.font;
+    // \framebox passes its width and its place in brackets. \colorbox names its ground, and \fcolorbox its frame
+    // before that. Each of those two takes the model of its color in brackets
+    unsigned int frame = (command->value == 1) ? CLI_PREVIEW_ROLE_NONE : font->role;
+    unsigned int ground = CLI_PREVIEW_ROLE_NONE;
+    unsigned int past = option_read(option_read(args_at, to, option), to, option);
+    for (int color = 0; color < command->value; color += 1)
+    {
+        past = arg_read(option_read(past, to, option), to, range);
+        const unsigned int role = color_read(range[0], range[1]);
+        const int framing = (command->value == 2) && (color == 0);
+        const int named = role != CLI_PREVIEW_ROLE_TEXT;
+        frame = (framing && named) ? role : frame;
+        ground = (!framing && named) ? role : ground;
+    }
+    past = arg_read(past, to, range);
+    framed_set(range[0], range[1], frame, ground, at);
+    return past;
+}
+
+static unsigned int command_do_underline(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    kept_set(range[0], range[1], 1, at);
+    return past;
+}
+
+static unsigned int command_do_newtheorem(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int name_end = call->name_end;
+    return theorem_defined(name_end, to);
+}
+
+static unsigned int command_do_theoremstyle(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    s_lay.theorem_style = range_named(range[0], range[1], "definition")
+                              ? LAY_DEFINITION
+                              : (range_named(range[0], range[1], "remark") ? LAY_REMARK : LAY_PLAIN);
+    return past;
+}
+
+static unsigned int command_do_caption(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int args_at = call->args_at;
+    const int starred = call->starred;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // \captionof names its kind before its caption, and the others take the kind of their float
+    unsigned int kind_range[2] = {0u, 0u};
+    const unsigned int kind_past = (command->value == 3) ? arg_read(args_at, to, kind_range) : args_at;
+    const unsigned int kind =
+        (command->value == 3) ? (range_named(kind_range[0], kind_range[1], "table") ? 2u : 1u) : s_lay.float_kind;
+    const unsigned int past = arg_read(option_read(kind_past, to, option), to, range);
+    const unsigned int where =
+        (command->value == 1) ? LAY_CAPTION_TOP : ((command->value == 2) ? LAY_CAPTION_BOTTOM : LAY_CAPTION_AUTO);
+    caption_put(kind, where, starred, range, at, depth);
+    return past;
+}
+
+static unsigned int command_do_captionsetup(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // \captionsetup[kind]{keys} sets the style of one kind, and with no kind the style of both
+    const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
+    const int one = option[1] > option[0];
+    const unsigned int kind = (one && range_named(option[0], option[1], "table")) ? 2u : 1u;
+    caption_read(range[0], range[1], one ? kind : 1u, one ? kind : 2u);
+    return past;
+}
+
+static unsigned int command_do_graphicspath(const CommandDo *call)
+{
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // each folder of \graphicspath is a group inside its argument
+    const unsigned int past = arg_read(args_at, to, range);
+    s_lay.graphic_paths = 0u;
+    unsigned int group = latex_blank_end(range[0], range[1]);
+    while ((group < range[1]) && (text[group] == '{') && (s_lay.graphic_paths < LAY_GRAPHIC_PATHS))
+    {
+        const unsigned int close = latex_group_end(group, range[1]);
+        s_lay.graphic_path[s_lay.graphic_paths][0] = group + 1u;
+        s_lay.graphic_path[s_lay.graphic_paths][1] = close;
+        s_lay.graphic_paths += 1u;
+        group = latex_blank_end(close + 1u, range[1]);
+    }
+    return past;
+}
+
+static unsigned int command_do_graphic(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
+    graphic_set(option[0], option[1], range[0], range[1], at);
+    return past;
+}
+
+static unsigned int command_do_align(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    s_lay.scope.align = (unsigned int)command->value;
+    s_lay.scope.ragged_skip = 0;
+    // a text with a ragged side has no indent
+    length_set(LEN_PARINDENT, (s_lay.scope.align != LAY_JUSTIFY) ? 0 : lay_len(LEN_PARINDENT));
+    return after;
+}
+
+static unsigned int command_do_ragged(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    // the ragged skip is the stretch of the side skip that the length `other` holds
+    s_lay.scope.align = (unsigned int)command->value;
+    s_lay.scope.ragged_skip =
+        ((unsigned int)command->other < LAY_LENGTHS) ? s_lay.scope.len_plus[(unsigned int)command->other] : 0;
+    length_set(LEN_PARINDENT, (s_lay.scope.align != LAY_JUSTIFY) ? 0 : lay_len(LEN_PARINDENT));
+    return after;
+}
+
+static unsigned int command_do_fontdimen(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int name_end = call->name_end;
+    return fontdimen_assigned(name_end, to);
+}
+
+static unsigned int command_do_hline(const CommandDo *call)
+{
+    const unsigned int after = call->after;
+    return after;
+}
+
+static unsigned int command_do_tablerule(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int option[2];
+    return option_read(args_at, to, option);
+}
+
+static unsigned int command_do_columnrule(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    return column_rule_read(args_at, to, option, range);
+}
+
+static unsigned int command_do_ensuremath(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    const unsigned int past = arg_read(args_at, to, range);
+    inline_math(range[0], range[1], at);
+    return past;
+}
+
+static unsigned int command_do_and(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    glue_put(em(4000), 0, 0, 0, 0, at);
+    return after;
+}
+
+static unsigned int command_do_qed(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int after = call->after;
+    qed_set(at);
+    return after;
+}
+
+static unsigned int command_do_color(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    LayFont *const font = &s_lay.scope.font;
+    // \textcolor sets its text in the color that xcolor names, and a model in brackets passes
+    unsigned int color[2];
+    unsigned int past = option_read(args_at, to, option);
+    past = arg_read(past, to, color);
+    past = arg_read(past, to, range);
+    const LayScope saved = scope_saved();
+    const unsigned int role = color_read(color[0], color[1]);
+    font->role = (role != CLI_PREVIEW_ROLE_TEXT) ? role : font->role;
+    walk(range[0], range[1], depth + 1u);
+    scope_restored(&saved);
+    return past;
+}
+
+static unsigned int command_do_argument(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    unsigned int option[2];
+    // The first argument sets, and the others pass. Thus `\texorpdfstring` sets its TeX, and \hyperref its text
+    unsigned int past = arg_read(option_read(args_at, to, option), to, range);
+    for (int arg = 1; arg < command->value; arg += 1)
+    {
+        past = arg_read(past, to, option);
+    }
+    walk(range[0], range[1], depth + 1u);
+    return past;
+}
+
+static unsigned int command_do_assign(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int after = call->after;
+    // A primitive's value after its optional equals sign passes, as \hbadness=2000 or \hfuzz=2pt. The value 1
+    // marks a length, and 0 a number
+    unsigned int start = after;
+    start = ((start < to) && (text[start] == '=')) ? latex_blank_end(start + 1u, to) : start;
+    if (command->value != 0)
+    {
+        return length_end(start, to);
+    }
+    return (unsigned int)EMBED_CALL(text_at_size_classes.end_any, TextAtSizeClassesCfg, .text = text, .at = start,
+                                    .size = to, .set = "+-0123456789");
+}
+
+static unsigned int command_do_penalty(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int after = call->after;
+    // a penalty's number after its optional equals sign, with its sign. A penalty's place is below LAY_PENALTIES
+    unsigned int start = after;
+    start = ((start < to) && (text[start] == '=')) ? latex_blank_end(start + 1u, to) : start;
+    const int negative = (start < to) && (text[start] == '-');
+    unsigned long long end = start + (negative ? 1u : 0u);
+    const unsigned long long number =
+        EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text, .at = end, .size = to, .end = &end);
+    // TeX holds a penalty at 10000 and more as 10000, far inside an int
+    const int held = (number > LAY_NO_BREAK) ? LAY_NO_BREAK : (int)number;
+    s_lay.penalties[(unsigned int)command->value] = negative ? -held : held;
+    // a place inside the text is far inside what a word holds
+    return (unsigned int)end;
+}
+
+static unsigned int command_do_tolerance(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const char *const text = s_cli_latex.text;
+    const unsigned int to = call->to;
+    const unsigned int after = call->after;
+    // A tolerance's number after its optional equals sign, with its sign. A negative pretolerance skips the first
+    // pass. A badness is 10000 at most. Thus a tolerance above that holds as 10000
+    unsigned int start = after;
+    start = ((start < to) && (text[start] == '=')) ? latex_blank_end(start + 1u, to) : start;
+    const int negative = (start < to) && (text[start] == '-');
+    unsigned long long end = start + (negative ? 1u : 0u);
+    const unsigned long long number =
+        EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text, .at = end, .size = to, .end = &end);
+    const int held = (number > LAY_NO_BREAK) ? LAY_NO_BREAK : (int)number;
+    // a tolerance's place is 0 or 1
+    s_lay.scope.tolerance[(unsigned int)command->value] = negative ? -held : held;
+    // a place inside the text is far inside what a word holds
+    return (unsigned int)end;
+}
+
+static unsigned int command_do_french(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    s_lay.scope.french = command->value;
+    return after;
+}
+
+static unsigned int command_do_pagefoot(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int after = call->after;
+    // \raggedbottom has the value 1, and \flushbottom 0
+    s_lay.scope.ragged_bottom = command->value;
+    return after;
+}
+
+static unsigned int command_do_cased(const CommandDo *call)
+{
+    const LayCommand *const command = call->command;
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int args_at = call->args_at;
+    unsigned int range[2] = {0u, 0u};
+    // a case's place is below four
+    const unsigned int past = arg_read(args_at, to, range);
+    const LayScope saved = scope_saved();
+    cased_set(&s_cased[(unsigned int)command->value]);
+    walk(range[0], range[1], depth + 1u);
+    scope_restored(&saved);
+    return past;
+}
+
+static unsigned int command_do_group(const CommandDo *call)
+{
+    const unsigned int to = call->to;
+    const unsigned int depth = call->depth;
+    const unsigned int name_end = call->name_end;
+    unsigned int end = to;
+    const unsigned int past = pair_end("\\begingroup", 11u, "\\endgroup", 9u, name_end, to, &end);
+    const LayScope saved = scope_saved();
+    walk(name_end, end, depth + 1u);
+    scope_restored(&saved);
+    return past;
+}
+
+static unsigned int command_do_rule(const CommandDo *call)
+{
+    const unsigned int at = call->at;
+    const unsigned int to = call->to;
+    const unsigned int args_at = call->args_at;
+    unsigned int option[2];
+    unsigned int width[2];
+    unsigned int height[2];
+    const unsigned int past = arg_read(arg_read(option_read(args_at, to, option), to, width), to, height);
+    rule_put(latex_length_read(option[0], option[1]), latex_length_read(width[0], width[1]),
+             latex_length_read(height[0], height[1]), at);
+    return past;
+}
+
+// the function of each command by its number, and none for a command that reads nothing
+static unsigned int (*const s_command_do[98u])(const CommandDo *call) = {
+    [T_FAMILY] = command_do_family,
+    [T_SERIES] = command_do_family,
+    [T_SHAPE] = command_do_family,
+    [T_NORMAL] = command_do_family,
+    [T_EMPH] = command_do_family,
+    [T_OLD] = command_do_old,
+    [T_SIZE] = command_do_size,
+    [T_SECTION] = command_do_section,
+    [T_TITLE] = command_do_title,
+    [T_MAKETITLE] = command_do_maketitle,
+    [T_PAR] = command_do_par,
+    [T_NOINDENT] = command_do_noindent,
+    [T_INDENT] = command_do_indent,
+    [T_BREAK] = command_do_break,
+    [T_HSKIP] = command_do_hskip,
+    [T_TODAY] = command_do_today,
+    [T_LISTLEVEL] = command_do_listlevel,
+    [T_HYPHENATION] = command_do_hyphenation,
+    [T_HFILL] = command_do_hfill,
+    [T_HSPACE] = command_do_hspace,
+    [T_VSPACE] = command_do_vspace,
+    [T_VSKIP] = command_do_vskip,
+    [T_CHAR] = command_do_char,
+    [T_SPACE] = command_do_space,
+    [T_LOGO] = command_do_logo,
+    [T_FOOTNOTE] = command_do_footnote,
+    [T_LABEL] = command_do_label,
+    [T_REF] = command_do_ref,
+    [T_CITE] = command_do_cite,
+    [T_URL] = command_do_url,
+    [T_HREF] = command_do_url,
+    [T_SKIP] = command_do_skip,
+    [T_INPUT] = command_do_skip,
+    [T_CLASS] = command_do_class,
+    [T_PACKAGE] = command_do_package,
+    [T_SWITCH] = command_do_switch,
+    [T_PROTRUSION] = command_do_protrusion,
+    [T_FVSET] = command_do_fvset,
+    [T_MICROTYPE] = command_do_microtype,
+    [T_GEOMETRY] = command_do_geometry,
+    [T_DEFINE] = command_do_define,
+    [T_NEWGEOMETRY] = command_do_newgeometry,
+    [T_SETLENGTH] = command_do_setlength,
+    [T_SPREAD] = command_do_spread,
+    [T_TEXTBLOCK] = command_do_textblock,
+    [T_PAGESTYLE] = command_do_pagestyle,
+    [T_NEWPAGE] = command_do_newpage,
+    [T_MATTER] = command_do_matter,
+    [T_NUMBERING] = command_do_numbering,
+    [T_FOOT] = command_do_foot,
+    [T_PAGEMARK] = command_do_pagemark,
+    [T_COUNTER] = command_do_counter,
+    [T_SUPPRESSFLOATS] = command_do_suppressfloats,
+    [T_FLOATBARRIER] = command_do_floatbarrier,
+    [T_KOMA] = command_do_koma,
+    [T_AREASET] = command_do_areaset,
+    [T_LENGTHARG] = command_do_lengtharg,
+    [T_NULL] = command_do_null,
+    [T_CONTENTS] = command_do_contents,
+    [T_FONTSPEC] = command_do_fontspec,
+    [T_HYPERSETUP] = command_do_hypersetup,
+    [T_SKIPAMOUNT] = command_do_skipamount,
+    [T_APPENDIX] = command_do_appendix,
+    [T_ITEM] = command_do_item,
+    [T_BIBITEM] = command_do_item,
+    [T_VERB] = command_do_verb,
+    [T_SCRIPT] = command_do_script,
+    [T_MBOX] = command_do_mbox,
+    [T_FRAME] = command_do_frame,
+    [T_UNDERLINE] = command_do_underline,
+    [T_NEWTHEOREM] = command_do_newtheorem,
+    [T_THEOREMSTYLE] = command_do_theoremstyle,
+    [T_CAPTION] = command_do_caption,
+    [T_CAPTIONSETUP] = command_do_captionsetup,
+    [T_GRAPHICSPATH] = command_do_graphicspath,
+    [T_GRAPHIC] = command_do_graphic,
+    [T_ALIGN] = command_do_align,
+    [T_RAGGED] = command_do_ragged,
+    [T_FONTDIMEN] = command_do_fontdimen,
+    [T_HLINE] = command_do_hline,
+    [T_TABLERULE] = command_do_tablerule,
+    [T_LINESPACE] = command_do_tablerule,
+    [T_COLUMNRULE] = command_do_columnrule,
+    [T_ENSUREMATH] = command_do_ensuremath,
+    [T_AND] = command_do_and,
+    [T_QED] = command_do_qed,
+    [T_COLOR] = command_do_color,
+    [T_ARGUMENT] = command_do_argument,
+    [T_ASSIGN] = command_do_assign,
+    [T_PENALTY] = command_do_penalty,
+    [T_TOLERANCE] = command_do_tolerance,
+    [T_FRENCH] = command_do_french,
+    [T_PAGEFOOT] = command_do_pagefoot,
+    [T_CASED] = command_do_cased,
+    [T_GROUP] = command_do_group,
+    [T_RULE] = command_do_rule,
+};
+
 // the command whose backslash is at `at` set: the place past it and its arguments
 static unsigned int command_read(unsigned int at, unsigned int to, unsigned int depth)
 {
@@ -10886,789 +12286,9 @@ static unsigned int command_read(unsigned int at, unsigned int to, unsigned int 
     const LayCommand *const command = &s_commands[found];
     const int starred = (name_end < to) && (text[name_end] == '*');
     const unsigned int args_at = starred ? name_end + 1u : name_end;
-    unsigned int range[2] = {0u, 0u};
-    unsigned int option[2];
-    LayFont *const font = &s_lay.scope.font;
-    switch (command->handler)
-    {
-    case T_FAMILY:
-    case T_SERIES:
-    case T_SHAPE:
-    case T_NORMAL:
-    case T_EMPH: {
-        LayFont changed = *font;
-        if (command->handler == T_FAMILY)
-        {
-            changed.family = (unsigned int)command->value;
-        }
-        else if (command->handler == T_SERIES)
-        {
-            changed.bold = (unsigned int)command->value;
-        }
-        else if (command->handler == T_SHAPE)
-        {
-            changed.shape = (unsigned int)command->value;
-        }
-        else if (command->handler == T_EMPH)
-        {
-            changed.shape = (changed.shape == LAY_ITALIC) ? LAY_UPRIGHT : LAY_ITALIC;
-        }
-        else
-        {
-            changed.family = LAY_ROMAN;
-            changed.bold = 0u;
-            changed.shape = LAY_UPRIGHT;
-        }
-        if (!command->other)
-        {
-            *font = changed;
-            return after;
-        }
-        const unsigned int past = arg_read(args_at, to, range);
-        const LayScope saved = scope_saved();
-        *font = changed;
-        walk(range[0], range[1], depth + 1u);
-        scope_restored(&saved);
-        return past;
-    }
-    case T_OLD:
-        font->family = (command->value == 4) ? LAY_SANS : ((command->value == 5) ? LAY_MONO : LAY_ROMAN);
-        font->bold = (command->value == 1) ? 1u : 0u;
-        font->shape = ((command->value == 2) || (command->value == 3))
-                          ? LAY_ITALIC
-                          : ((command->value == 6) ? LAY_CAPS : LAY_UPRIGHT);
-        return after;
-    case T_SIZE:
-        // a size's place is below ten
-        size_put((unsigned int)command->value);
-        return after;
-    case T_SECTION: {
-        unsigned int short_title[2];
-        const unsigned int past = arg_read(option_read(args_at, to, short_title), to, range);
-        const LayTitle title = {range[0], range[1], EMBED_NULL, short_title[0], short_title[1]};
-        heading_set((unsigned int)command->value, !starred, &title, at);
-        return past;
-    }
-    case T_TITLE: {
-        unsigned int short_title[2];
-        const unsigned int past = arg_read(option_read(args_at, to, short_title), to, range);
-        // a part is one of three
-        const unsigned int part = (unsigned int)command->value;
-        s_lay.part_from[part] = range[0];
-        s_lay.part_to[part] = range[1];
-        s_lay.part_had[part] = 1;
-        return past;
-    }
-    case T_MAKETITLE:
-        title_set(at);
-        return after;
-    case T_PAR:
-        if (!run_in_held())
-        {
-            paragraph_ended();
-        }
-        return after;
-    case T_NOINDENT:
-        para_end();
-        s_lay.no_indent = 1;
-        return after;
-    case T_INDENT:
-        glue_put(lay_len(LEN_PARINDENT), 0, 0, 0, 1, at);
-        return after;
-    case T_BREAK:
-        line_break(at);
-        return after;
-    case T_HSKIP: {
-        // \allowbreak is a penalty, and no glue
-        const int glued = (s_lay.words != 0u) && !s_lay.word_open && s_words[s_lay.words - 1u].glued;
-        glue_put(command->value * (int)font->size, 0, 0, 0, 0, at);
-        if ((command->other != 0) && !glued && (s_lay.words != 0u))
-        {
-            s_words[s_lay.words - 1u].bare = 1;
-        }
-        return after;
-    }
-    case T_TODAY:
-        today_put(at);
-        return after;
-    case T_LISTLEVEL: {
-        // the depth of a list, then the assignments that a list at that depth makes
-        unsigned int level_end = 0u;
-        const unsigned int body = arg_read(args_at, to, range);
-        const unsigned int level = number_read(range[0], range[1], &level_end);
-        const unsigned int past = arg_read(body, to, range);
-        list_level_read(level, range[0], range[1]);
-        return past;
-    }
-    case T_HYPHENATION: {
-        const unsigned int past = arg_read(args_at, to, range);
-        latex_hyphens_put(text + range[0], range[1] - range[0]);
-        return past;
-    }
-    case T_HFILL:
-        glue_put(0, 0, 0, 1, 0, at);
-        return after;
-    case T_HSPACE: {
-        const unsigned int past = arg_read(args_at, to, range);
-        glue_put(latex_length_read(range[0], range[1]), 0, 0, 0, starred, at);
-        return past;
-    }
-    case T_VSPACE: {
-        const unsigned int past = arg_read(args_at, to, range);
-        para_end();
-        vskip(latex_length_read(range[0], range[1]));
-        return past;
-    }
-    case T_VSKIP:
-        // A \vfill keeps the count of items before it, and the page's close spreads its room there. At the top of a
-        // page it goes, as TeX discards glue at a break
-        para_end();
-        if (!s_lay.page_fresh && !s_lay.no_pages && (s_lay.fills < LAY_FILLS))
-        {
-            s_lay.fill_item[s_lay.fills] = s_lay.laid->items;
-            s_lay.fills += 1u;
-        }
-        return after;
-    case T_CHAR:
-        // a character's code is a code point
-        text_char((unsigned int)command->value, at);
-        return after;
-    case T_SPACE:
-        text_space(at);
-        return after;
-    case T_LOGO:
-        logo_set(command->value, at);
-        return after;
-    case T_FOOTNOTE: {
-        unsigned int marked[2];
-        const unsigned int past = arg_read(option_read(args_at, to, marked), to, range);
-        if (s_lay.notes < LAY_NOTES)
-        {
-            s_lay.note_from[s_lay.notes] = range[0];
-            s_lay.note_to[s_lay.notes] = range[1];
-            // the mark goes in the open word, or in the word that it opens
-            s_lay.note_word[s_lay.notes] =
-                s_lay.para_open ? (s_lay.word_open ? s_lay.words - 1u : s_lay.words) : LATEX_NONE;
-            s_lay.note_page[s_lay.notes] = LATEX_NONE;
-            s_lay.notes += 1u;
-            // a footnote outside a paragraph comes with what the vertical list holds now
-            if (!s_lay.para_open && !s_lay.no_pages)
-            {
-                note_arrived(s_lay.notes - 1u);
-            }
-        }
-        char number[LATEX_NUMBER];
-        number_written(s_lay.notes, 0u, number);
-        number_set(number);
-        const unsigned int size = (font->size * 7u + 5u) / 10u;
-        const unsigned int digits = (unsigned int)cellul.len(&(CatenaFinitaCfg){.src = number, .cap = LATEX_NUMBER});
-        for (unsigned int place = 0u; place < digits; place += 1u)
-        {
-            text_glyph_put((unsigned char)number[place], size, font->raise + (LAY_RISE * (int)font->size), at);
-        }
-        return past;
-    }
-    case T_LABEL: {
-        const unsigned int past = arg_read(args_at, to, range);
-        latex_label_put(text + range[0], range[1] - range[0]);
-        return past;
-    }
-    case T_REF: {
-        const unsigned int past = arg_read(args_at, to, range);
-        const char *const value = (command->value == 2) ? "1" : latex_label_value(text + range[0], range[1] - range[0]);
-        const char *const shown = (value != EMBED_NULL) ? value : "??";
-        if (command->value == 1)
-        {
-            text_char('(', at);
-        }
-        // the number links to its label, and the parentheses of \eqref stand outside the link
-        const unsigned int role = font->role;
-        font->role = link_role_of(s_lay.link_role);
-        text_string(shown, (unsigned int)cellul.len(&(CatenaFinitaCfg){.src = shown, .cap = LATEX_NUMBER}), at);
-        font->role = role;
-        if (command->value == 1)
-        {
-            text_char(')', at);
-        }
-        return past;
-    }
-    case T_CITE: {
-        const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
-        cite_set(range[0], range[1], option[0], option[1], at);
-        return past;
-    }
-    case T_URL:
-    case T_HREF: {
-        unsigned int address[2];
-        unsigned int past = arg_read(args_at, to, address);
-        if (command->handler == T_HREF)
-        {
-            past = arg_read(past, to, range);
-        }
-        const LayScope saved = scope_saved();
-        font->link = text_put(text + address[0], address[1] - address[0]);
-        font->link_length = address[1] - address[0];
-        font->role = s_lay.links_colored ? s_lay.url_role : CLI_PREVIEW_ROLE_LINK;
-        if (command->handler == T_HREF)
-        {
-            walk(range[0], range[1], depth + 1u);
-        }
-        else
-        {
-            font->family = LAY_MONO;
-            for (unsigned int walk_at = address[0]; walk_at < address[1]; walk_at += 1u)
-            {
-                text_char((unsigned char)text[walk_at], at);
-            }
-        }
-        scope_restored(&saved);
-        return past;
-    }
-    case T_SKIP:
-    case T_INPUT: {
-        // a read of a file that the join did not put in place passes its arguments: three for \InputIfFileExists
-        const int count =
-            (command->handler == T_SKIP) ? command->value : ((command->value == (int)LATEX_READS_IF_EXISTS) ? 3 : 1);
-        unsigned int past = option_read(args_at, to, option);
-        for (int arg = 0; arg < count; arg += 1)
-        {
-            past = option_read(arg_read(past, to, range), to, option);
-        }
-        return past;
-    }
-    case T_CLASS: {
-        const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
-        class_read(option[0], option[1], range[0], range[1]);
-        return past;
-    }
-    case T_PACKAGE:
-        // the text of each package comes after the command, and reads the options that the command gives it
-        return arg_read(option_read(args_at, to, option), to, range);
-    case T_SWITCH:
-        s_lay.caption_package = (command->value == LAY_SWITCH_CAPTIONBOX) ? 1 : s_lay.caption_package;
-        s_lay.thesis = (command->value == LAY_SWITCH_THESISHEADS) ? 1 : s_lay.thesis;
-        // the script sizes of the normal size come from the math face
-        s_cli_latex.math_face_size =
-            (command->value == LAY_SWITCH_MATHFACESIZES) ? s_sizes[LAY_NORMAL] : s_cli_latex.math_face_size;
-        return after;
-    case T_PROTRUSION: {
-        // the fonts that the rows are for come before them
-        const unsigned int past = arg_read(arg_read(option_read(args_at, to, option), to, range), to, range);
-        protrusion_read(range[0], range[1]);
-        return past;
-    }
-    case T_FVSET: {
-        const unsigned int past = arg_read(args_at, to, range);
-        fancy_read(range[0], range[1]);
-        return past;
-    }
-    case T_MICROTYPE: {
-        const unsigned int past = arg_read(args_at, to, range);
-        microtype_read(range[0], range[1]);
-        return past;
-    }
-    case T_GEOMETRY: {
-        const unsigned int past = arg_read(args_at, to, range);
-        geometry_read(range[0], range[1]);
-        return past;
-    }
-    case T_DEFINE: {
-        // The expansion keeps a definition of \arraystretch alone in the text. Its body sets the stretch of the
-        // rows in the scope now, and the end of the group gives the stretch before it back
-        unsigned int value[2];
-        const unsigned int past = arg_read(arg_read(args_at, to, range), to, value);
-        const int thousandths = thousandths_of(text, value[0], value[1]);
-        s_lay.scope.array_stretch = (thousandths > 0) ? thousandths : 1000;
-        return past;
-    }
-    case T_NEWGEOMETRY: {
-        // \newgeometry and \restoregeometry end the page, as the geometry package ends it. A page with nothing on it
-        // takes the new block at once. The command \newgeometry keeps the paper and reads its options anew. The command
-        // \restoregeometry puts back the block that the document began with
-        const unsigned int past = (command->value == 0) ? arg_read(args_at, to, range) : after;
-        para_end();
-        if (!s_lay.page_fresh && !s_lay.no_pages)
-        {
-            page_forced();
-            notes_flush(0);
-        }
-        int *const len = s_lay.scope.len;
-        if (command->value == 0)
-        {
-            const int paper_width = len[LEN_PAPERWIDTH];
-            const int paper_height = len[LEN_PAPERHEIGHT];
-            s_lay.geometry = (LayGeometry){0};
-            geometry_read(range[0], range[1]);
-            len[LEN_PAPERWIDTH] = paper_width;
-            len[LEN_PAPERHEIGHT] = paper_height;
-            geometry_apply();
-        }
-        else
-        {
-            for (unsigned int at_length = 0u; at_length < LAY_BLOCK_LENGTHS; at_length += 1u)
-            {
-                len[s_block_lengths[at_length]] = s_lay.block_first[at_length];
-            }
-        }
-        block_set();
-        s_lay.pen = s_lay.page_top + s_lay.text_top;
-        return past;
-    }
-    case T_SETLENGTH: {
-        unsigned int value[2];
-        const unsigned int past = arg_read(arg_read(args_at, to, range), to, value);
-        // the register is the last name of the argument, as \footins is in \skip\footins
-        const char *const last =
-            cellul.chr_last(&(CatenaFinitaCfg){.src = text + range[0], .cap = range[1] - range[0], .byte = '\\'});
-        // the backslash is inside the argument, whose places are words
-        unsigned int name_at =
-            (last != EMBED_NULL) ? (unsigned int)(last - text) + 1u : latex_blank_end(range[0], range[1]);
-        const unsigned int named = length_named(name_at, latex_name_end(name_at, range[1]));
-        if (named < LAY_LENGTHS)
-        {
-            // \addtolength adds each part of the glue to the glue that the length holds
-            int glue[3];
-            glue_read(value[0], value[1], glue);
-            if (command->value == 1)
-            {
-                glue[0] += lay_len(named);
-                glue[1] += s_lay.scope.len_plus[named];
-                glue[2] += s_lay.scope.len_minus[named];
-            }
-            glue_set(named, glue);
-        }
-        return past;
-    }
-    case T_SPREAD: {
-        const unsigned int past = arg_read(args_at, to, range);
-        stretch_set(thousandths_read(range[0], range[1]));
-        return past;
-    }
-    case T_TEXTBLOCK:
-        class_block();
-        return after;
-    case T_PAGESTYLE: {
-        // the styles headings, myheadings and scrheadings run heads, and empty takes nothing. Any other is plain
-        const unsigned int past = arg_read(args_at, to, range);
-        unsigned int style = range_named(range[0], range[1], "empty") ? LAY_STYLE_EMPTY : LAY_STYLE_PLAIN;
-        style = (range_named(range[0], range[1], "headings") || range_named(range[0], range[1], "myheadings") ||
-                 range_named(range[0], range[1], "scrheadings"))
-                    ? LAY_STYLE_HEADINGS
-                    : style;
-        s_lay.this_page_style = style;
-        s_lay.page_style = (command->value == 0) ? style : s_lay.page_style;
-        return past;
-    }
-    case T_NEWPAGE: {
-        // \clearpage puts the floats that wait on pages of floats, and \cleardoublepage then ends on a recto. \newpage
-        // and \pagebreak end the page alone
-        const unsigned int past = option_read(args_at, to, option);
-        page_ended(command->value == 1, command->value < 2);
-        return past;
-    }
-    case T_MATTER:
-        // The front matter numbers its pages in small roman and its chapters not. The main matter numbers both anew in
-        // arabic, and the back matter numbers its chapters not. Each begins a page, a recto where chapters open right
-        page_cleared(s_lay.openright);
-        s_lay.chapters_numbered = command->value == 1;
-        if (command->value < 2)
-        {
-            s_lay.page_number = 1u;
-            s_lay.page_numbering = (command->value == 0) ? 2u : 0u;
-        }
-        return after;
-    case T_NUMBERING: {
-        // arabic, alph, roman and Alph, as number_written writes them. Roman goes in small roman
-        const unsigned int past = arg_read(args_at, to, range);
-        unsigned int style = range_named(range[0], range[1], "alph") ? 1u : 0u;
-        style = (range_named(range[0], range[1], "roman") || range_named(range[0], range[1], "Roman")) ? 2u : style;
-        style = range_named(range[0], range[1], "Alph") ? 3u : style;
-        s_lay.page_numbering = style;
-        s_lay.page_number = 1u;
-        return past;
-    }
-    case T_FOOT: {
-        // The foot's slot `value` takes the page's number where its text shows \pagemark or \thepage, and gives it up
-        // where its text does not. The text after the option is the heading style's, the option the plain style's, and
-        // a star gives the one text to both
-        const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
-        const unsigned int slot = (unsigned int)command->value;
-        s_lay.heading_slot = foot_slot(range[0], range[1], slot, s_lay.heading_slot);
-        if (starred)
-        {
-            s_lay.plain_slot = foot_slot(range[0], range[1], slot, s_lay.plain_slot);
-        }
-        else if (option[1] > option[0])
-        {
-            s_lay.plain_slot = foot_slot(option[0], option[1], slot, s_lay.plain_slot);
-        }
-        return past;
-    }
-    case T_PAGEMARK: {
-        char written[LATEX_NUMBER];
-        page_number_written(written);
-        text_string(written, (unsigned int)cellul.len(&(CatenaFinitaCfg){.src = written, .cap = LATEX_NUMBER}), at);
-        return after;
-    }
-    case T_COUNTER: {
-        // \setcounter of the contents' depth, the numbers' depth, the page, or the floats that a page takes. Any other
-        // counter passes
-        unsigned int value[2];
-        const unsigned int past = arg_read(arg_read(args_at, to, range), to, value);
-        // a counter's value is a small count, far inside a word
-        const int read = thousandths_read(value[0], value[1]) / 1000;
-        const unsigned int count = (read > 0) ? (unsigned int)read : 0u;
-        s_lay.toc_depth = range_named(range[0], range[1], "tocdepth") ? count : s_lay.toc_depth;
-        s_lay.number_depth = range_named(range[0], range[1], "secnumdepth") ? count : s_lay.number_depth;
-        s_lay.page_number = range_named(range[0], range[1], "page") ? count : s_lay.page_number;
-        s_lay.top_number = range_named(range[0], range[1], "topnumber") ? count : s_lay.top_number;
-        s_lay.bottom_number = range_named(range[0], range[1], "bottomnumber") ? count : s_lay.bottom_number;
-        s_lay.total_number = range_named(range[0], range[1], "totalnumber") ? count : s_lay.total_number;
-        return past;
-    }
-    case T_SUPPRESSFLOATS: {
-        // \suppressfloats keeps more floats off the page: off its top for t, off its foot for b, and off all of it with
-        // no option
-        const unsigned int past = option_read(args_at, to, range);
-        s_lay.total_left = (range[1] > range[0]) ? s_lay.total_left : 0u;
-        // each letter is a step of the option
-        for (unsigned int letter = range[0]; letter < range[1]; letter += 1u)
-        {
-            s_lay.top_left = (s_cli_latex.text[letter] == 't') ? 0u : s_lay.top_left;
-            s_lay.bottom_left = (s_cli_latex.text[letter] == 'b') ? 0u : s_lay.bottom_left;
-        }
-        return past;
-    }
-    case T_FLOATBARRIER:
-        // placeins's \FloatBarrier clears the page where a float waits or a float is at the page's foot
-        if ((s_lay.waits > 0u) || (s_lay.bottom_floats > 0))
-        {
-            page_cleared(0);
-        }
-        return after;
-    case T_KOMA: {
-        // the KOMA-Script key bibliography=totoc puts the bibliography in the contents
-        const unsigned int past = arg_read(args_at, to, range);
-        for (unsigned int walk_at = range[0]; walk_at < range[1];)
-        {
-            unsigned int key[2];
-            unsigned int value[2] = {0u, 0u};
-            walk_at = option_next(walk_at, range[1], key, value);
-            if (range_named(key[0], key[1], "bibliography"))
-            {
-                s_lay.bibliography_listed = range_named(value[0], value[1], "totoc");
-            }
-        }
-        return past;
-    }
-    case T_AREASET:
-        return area_read(args_at, to);
-    case T_LENGTHARG: {
-        // \cftsetpnumwidth and \cftsetrmarg set the length `value` to their argument
-        const unsigned int past = arg_read(args_at, to, range);
-        length_set((unsigned int)command->value, latex_length_read(range[0], range[1]));
-        return past;
-    }
-    case T_NULL:
-        // an empty box in the vertical list holds the space under it from the page's top
-        if (!s_lay.para_open && !s_lay.quiet)
-        {
-            (void)vertical_box(0, 0);
-        }
-        return after;
-    case T_CONTENTS:
-        contents_set(at);
-        return after;
-    case T_FONTSPEC: {
-        // the font's name passes, as face_names_read chose the family's files before the layout
-        unsigned int before[2];
-        unsigned int font_name[2];
-        unsigned int past = option_read(args_at, to, before);
-        past = arg_read(past, to, font_name);
-        past = option_read(past, to, option);
-        // a family's number is below 3. A new font of the family takes none of the features of the one before
-        s_lay.family_scale[command->value] = 1000u;
-        s_lay.family_oldstyle[command->value] = 0;
-        family_options_read((unsigned int)command->value, before[0], before[1]);
-        family_options_read((unsigned int)command->value, option[0], option[1]);
-        return past;
-    }
-    case T_HYPERSETUP: {
-        const unsigned int past = arg_read(args_at, to, range);
-        links_read(range[0], range[1]);
-        return past;
-    }
-    case T_SKIPAMOUNT:
-        para_end();
-        // a length's number is below LAY_LENGTHS
-        vskip_shrinking(lay_len((unsigned int)command->value), length_stretch((unsigned int)command->value),
-                        length_shrink((unsigned int)command->value));
-        return after;
-    case T_APPENDIX:
-        // a book's appendix letters its chapters, and an article's its sections
-        s_lay.appendix = 1;
-        s_lay.section[s_lay.book ? 0u : 1u] = 0u;
-        return after;
-    case T_ITEM:
-    case T_BIBITEM: {
-        unsigned int past = option_read(args_at, to, option);
-        if (command->handler == T_BIBITEM)
-        {
-            past = arg_read(past, to, range);
-            item_set(option[1] > option[0], option[0], option[1], at);
-            char keyed[LATEX_NAME] = {0};
-            const unsigned int label_length =
-                (range[1] - range[0] + 2u < LATEX_NAME) ? range[1] - range[0] : LATEX_NAME - 2u;
-            keyed[0] = '\x01';
-            memor.cpy(&(MemoriaCfg){.dst = keyed + 1, .src = text + range[0], .bytes = label_length});
-            latex_label_put(keyed, label_length + 1u);
-            return latex_blank_end(past, to);
-        }
-        item_set(option[1] > option[0], option[0], option[1], at);
-        return latex_blank_end(past, to);
-    }
-    case T_VERB: {
-        if (args_at >= to)
-        {
-            return to;
-        }
-        const char delimiter[2] = {text[args_at], '\0'};
-        const unsigned int close =
-            (unsigned int)EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text,
-                                     .at = args_at + 1u, .size = to, .set = delimiter);
-        const LayScope saved = scope_saved();
-        font->family = LAY_MONO;
-        font->bold = 0u;
-        font->shape = LAY_UPRIGHT;
-        for (unsigned int walk_at = args_at + 1u; walk_at < close; walk_at += 1u)
-        {
-            text_char((unsigned char)text[walk_at], at);
-        }
-        scope_restored(&saved);
-        return (close < to) ? close + 1u : to;
-    }
-    case T_SCRIPT: {
-        const unsigned int past = arg_read(args_at, to, range);
-        const LayScope saved = scope_saved();
-        const int base = (int)font->size;
-        font->size = (font->size * 7u + 5u) / 10u;
-        font->raise += (command->value > 0) ? LAY_RISE * base : -(LAY_FALL * base);
-        walk(range[0], range[1], depth + 1u);
-        scope_restored(&saved);
-        return past;
-    }
-    case T_MBOX: {
-        unsigned int past = option_read(args_at, to, option);
-        past = option_read(past, to, option);
-        past = arg_read(past, to, range);
-        kept_set(range[0], range[1], 0, at);
-        return past;
-    }
-    case T_FRAME: {
-        // \framebox passes its width and its place in brackets. \colorbox names its ground, and \fcolorbox its frame
-        // before that. Each of those two takes the model of its color in brackets
-        unsigned int frame = (command->value == 1) ? CLI_PREVIEW_ROLE_NONE : font->role;
-        unsigned int ground = CLI_PREVIEW_ROLE_NONE;
-        unsigned int past = option_read(option_read(args_at, to, option), to, option);
-        for (int color = 0; color < command->value; color += 1)
-        {
-            past = arg_read(option_read(past, to, option), to, range);
-            const unsigned int role = color_read(range[0], range[1]);
-            const int framing = (command->value == 2) && (color == 0);
-            const int named = role != CLI_PREVIEW_ROLE_TEXT;
-            frame = (framing && named) ? role : frame;
-            ground = (!framing && named) ? role : ground;
-        }
-        past = arg_read(past, to, range);
-        framed_set(range[0], range[1], frame, ground, at);
-        return past;
-    }
-    case T_UNDERLINE: {
-        const unsigned int past = arg_read(args_at, to, range);
-        kept_set(range[0], range[1], 1, at);
-        return past;
-    }
-    case T_NEWTHEOREM:
-        return theorem_defined(name_end, to);
-    case T_THEOREMSTYLE: {
-        const unsigned int past = arg_read(args_at, to, range);
-        s_lay.theorem_style = range_named(range[0], range[1], "definition")
-                                  ? LAY_DEFINITION
-                                  : (range_named(range[0], range[1], "remark") ? LAY_REMARK : LAY_PLAIN);
-        return past;
-    }
-    case T_CAPTION: {
-        // \captionof names its kind before its caption, and the others take the kind of their float
-        unsigned int kind_range[2] = {0u, 0u};
-        const unsigned int kind_past = (command->value == 3) ? arg_read(args_at, to, kind_range) : args_at;
-        const unsigned int kind =
-            (command->value == 3) ? (range_named(kind_range[0], kind_range[1], "table") ? 2u : 1u) : s_lay.float_kind;
-        const unsigned int past = arg_read(option_read(kind_past, to, option), to, range);
-        const unsigned int where =
-            (command->value == 1) ? LAY_CAPTION_TOP : ((command->value == 2) ? LAY_CAPTION_BOTTOM : LAY_CAPTION_AUTO);
-        caption_put(kind, where, starred, range, at, depth);
-        return past;
-    }
-    case T_CAPTIONSETUP: {
-        // \captionsetup[kind]{keys} sets the style of one kind, and with no kind the style of both
-        const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
-        const int one = option[1] > option[0];
-        const unsigned int kind = (one && range_named(option[0], option[1], "table")) ? 2u : 1u;
-        caption_read(range[0], range[1], one ? kind : 1u, one ? kind : 2u);
-        return past;
-    }
-    case T_GRAPHICSPATH: {
-        // each folder of \graphicspath is a group inside its argument
-        const unsigned int past = arg_read(args_at, to, range);
-        s_lay.graphic_paths = 0u;
-        unsigned int group = latex_blank_end(range[0], range[1]);
-        while ((group < range[1]) && (text[group] == '{') && (s_lay.graphic_paths < LAY_GRAPHIC_PATHS))
-        {
-            const unsigned int close = latex_group_end(group, range[1]);
-            s_lay.graphic_path[s_lay.graphic_paths][0] = group + 1u;
-            s_lay.graphic_path[s_lay.graphic_paths][1] = close;
-            s_lay.graphic_paths += 1u;
-            group = latex_blank_end(close + 1u, range[1]);
-        }
-        return past;
-    }
-    case T_GRAPHIC: {
-        const unsigned int past = arg_read(option_read(args_at, to, option), to, range);
-        graphic_set(option[0], option[1], range[0], range[1], at);
-        return past;
-    }
-    case T_ALIGN:
-        s_lay.scope.align = (unsigned int)command->value;
-        s_lay.scope.ragged_skip = 0;
-        // a text with a ragged side has no indent
-        length_set(LEN_PARINDENT, (s_lay.scope.align != LAY_JUSTIFY) ? 0 : lay_len(LEN_PARINDENT));
-        return after;
-    case T_RAGGED:
-        // the ragged skip is the stretch of the side skip that the length `other` holds
-        s_lay.scope.align = (unsigned int)command->value;
-        s_lay.scope.ragged_skip =
-            ((unsigned int)command->other < LAY_LENGTHS) ? s_lay.scope.len_plus[(unsigned int)command->other] : 0;
-        length_set(LEN_PARINDENT, (s_lay.scope.align != LAY_JUSTIFY) ? 0 : lay_len(LEN_PARINDENT));
-        return after;
-    case T_FONTDIMEN:
-        return fontdimen_assigned(name_end, to);
-    case T_HLINE:
-        return after;
-    case T_TABLERULE:
-    case T_LINESPACE:
-        return option_read(args_at, to, option);
-    case T_COLUMNRULE:
-        return column_rule_read(args_at, to, option, range);
-    case T_ENSUREMATH: {
-        const unsigned int past = arg_read(args_at, to, range);
-        inline_math(range[0], range[1], at);
-        return past;
-    }
-    case T_AND:
-        glue_put(em(4000), 0, 0, 0, 0, at);
-        return after;
-    case T_QED:
-        qed_set(at);
-        return after;
-    case T_COLOR: {
-        // \textcolor sets its text in the color that xcolor names, and a model in brackets passes
-        unsigned int color[2];
-        unsigned int past = option_read(args_at, to, option);
-        past = arg_read(past, to, color);
-        past = arg_read(past, to, range);
-        const LayScope saved = scope_saved();
-        const unsigned int role = color_read(color[0], color[1]);
-        font->role = (role != CLI_PREVIEW_ROLE_TEXT) ? role : font->role;
-        walk(range[0], range[1], depth + 1u);
-        scope_restored(&saved);
-        return past;
-    }
-    case T_ARGUMENT: {
-        // The first argument sets, and the others pass. Thus `\texorpdfstring` sets its TeX, and \hyperref its text
-        unsigned int past = arg_read(option_read(args_at, to, option), to, range);
-        for (int arg = 1; arg < command->value; arg += 1)
-        {
-            past = arg_read(past, to, option);
-        }
-        walk(range[0], range[1], depth + 1u);
-        return past;
-    }
-    case T_ASSIGN: {
-        // A primitive's value after its optional equals sign passes, as \hbadness=2000 or \hfuzz=2pt. The value 1
-        // marks a length, and 0 a number
-        unsigned int start = after;
-        start = ((start < to) && (text[start] == '=')) ? latex_blank_end(start + 1u, to) : start;
-        if (command->value != 0)
-        {
-            return length_end(start, to);
-        }
-        return (unsigned int)EMBED_CALL(text_at_size_classes.end_any, TextAtSizeClassesCfg, .text = text, .at = start,
-                                        .size = to, .set = "+-0123456789");
-    }
-    case T_PENALTY: {
-        // a penalty's number after its optional equals sign, with its sign. A penalty's place is below LAY_PENALTIES
-        unsigned int start = after;
-        start = ((start < to) && (text[start] == '=')) ? latex_blank_end(start + 1u, to) : start;
-        const int negative = (start < to) && (text[start] == '-');
-        unsigned long long end = start + (negative ? 1u : 0u);
-        const unsigned long long number =
-            EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text, .at = end, .size = to, .end = &end);
-        // TeX holds a penalty at 10000 and more as 10000, far inside an int
-        const int held = (number > LAY_NO_BREAK) ? LAY_NO_BREAK : (int)number;
-        s_lay.penalties[(unsigned int)command->value] = negative ? -held : held;
-        // a place inside the text is far inside what a word holds
-        return (unsigned int)end;
-    }
-    case T_TOLERANCE: {
-        // A tolerance's number after its optional equals sign, with its sign. A negative pretolerance skips the first
-        // pass. A badness is 10000 at most. Thus a tolerance above that holds as 10000
-        unsigned int start = after;
-        start = ((start < to) && (text[start] == '=')) ? latex_blank_end(start + 1u, to) : start;
-        const int negative = (start < to) && (text[start] == '-');
-        unsigned long long end = start + (negative ? 1u : 0u);
-        const unsigned long long number =
-            EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text, .at = end, .size = to, .end = &end);
-        const int held = (number > LAY_NO_BREAK) ? LAY_NO_BREAK : (int)number;
-        // a tolerance's place is 0 or 1
-        s_lay.scope.tolerance[(unsigned int)command->value] = negative ? -held : held;
-        // a place inside the text is far inside what a word holds
-        return (unsigned int)end;
-    }
-    case T_FRENCH:
-        s_lay.scope.french = command->value;
-        return after;
-    case T_PAGEFOOT:
-        // \raggedbottom has the value 1, and \flushbottom 0
-        s_lay.scope.ragged_bottom = command->value;
-        return after;
-    case T_CASED: {
-        // a case's place is below four
-        const unsigned int past = arg_read(args_at, to, range);
-        const LayScope saved = scope_saved();
-        cased_set(&s_cased[(unsigned int)command->value]);
-        walk(range[0], range[1], depth + 1u);
-        scope_restored(&saved);
-        return past;
-    }
-    case T_GROUP: {
-        unsigned int end = to;
-        const unsigned int past = pair_end("\\begingroup", 11u, "\\endgroup", 9u, name_end, to, &end);
-        const LayScope saved = scope_saved();
-        walk(name_end, end, depth + 1u);
-        scope_restored(&saved);
-        return past;
-    }
-    case T_RULE: {
-        unsigned int width[2];
-        unsigned int height[2];
-        const unsigned int past = arg_read(arg_read(option_read(args_at, to, option), to, width), to, height);
-        rule_put(latex_length_read(option[0], option[1]), latex_length_read(width[0], width[1]),
-                 latex_length_read(height[0], height[1]), at);
-        return past;
-    }
-    default:
-        return after;
-    }
+    unsigned int (*const read)(const CommandDo *call) = s_command_do[command->handler];
+    const CommandDo call = {command, at, to, depth, name, name_end, after, args_at, starred};
+    return (read != EMBED_NULL) ? read(&call) : after;
 }
 
 // the text from `from` to before `to` set, `depth` groups deep
@@ -16781,6 +17401,697 @@ static unsigned int math_environment(const MathCtx *args)
     return past;
 }
 
+// What a command of math reads. It has the call, the row of the command, the text, and the list that takes the nodes.
+// Then it has the name and the place where the arguments start. Each function below reads one command, puts its nodes in
+// the list, and gives the place after it
+typedef struct
+{
+    const MathCtx *args;
+    const MathCommand *command;
+    const char *text;
+    unsigned int list;
+    unsigned int name;
+    unsigned int name_end;
+    unsigned int at;
+    int starred;
+} MathDo;
+
+static unsigned int math_do_frac(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    unsigned int second = LATEX_NONE;
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
+    at = math_argument(&reading, &first);
+    at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
+                       &second);
+    s_nodes[node].part_a = first;
+    s_nodes[node].part_b = second;
+    s_nodes[node].value = (command->handler == MATH_DO_FRAC) ? MATH_RULE_FACE : 0;
+    if (command->handler == MATH_DO_BINOM)
+    {
+        s_nodes[node].left = '(';
+        s_nodes[node].right = ')';
+    }
+    if (command->value >= 0)
+    {
+        s_nodes[node].flags |= MATH_FORCED;
+        // a style is one of four
+        s_nodes[node].style = (unsigned int)command->value;
+    }
+    s_nodes[node].kind_class = (command->handler == MATH_DO_BINOM) ? MATH_INNER : CLI_LATEX_ORD;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_infix(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    // TeX's generalized fraction. The list read so far is its numerator, and the rest of the group is its
+    // denominator. Its value gives its rule: none, the face's, or 1 for a length that follows. Its class gives its
+    // delimiters: none, two that follow, or the pair of \choose, \brack or \brace
+    static const unsigned int s_pairs[5][2] = {{0u, 0u}, {0u, 0u}, {'(', ')'}, {'[', ']'}, {'{', '}'}};
+    unsigned int left = s_pairs[command->kind_class % 5u][0];
+    unsigned int right = s_pairs[command->kind_class % 5u][1];
+    if (command->kind_class == 1u)
+    {
+        at = math_delimiter(&reading, &left);
+        at = math_delimiter(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
+                            &right);
+    }
+    int rule = command->value;
+    if (rule == 1)
+    {
+        // a length is a number, then a unit of two letters or a named length
+        const unsigned int start = latex_blank_end(at, args->to);
+        const unsigned int digits =
+            (unsigned int)EMBED_CALL(text_at_size_classes.end_any, TextAtSizeClassesCfg, .text = text, .at = start,
+                                     .size = args->to, .set = "+-0123456789.,");
+        const unsigned int unit = latex_blank_end(digits, args->to);
+        const unsigned int unit_end = ((unit < args->to) && (text[unit] == '\\'))
+                                          ? latex_name_end(unit + 1u, args->to)
+                                          : (((unit + 2u) <= args->to) ? unit + 2u : args->to);
+        rule = latex_length_read(start, unit_end);
+        rule = (rule > 0) ? rule : 0;
+        at = unit_end;
+    }
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
+    const unsigned int numerator = EMBED_CALL(math_node, MathCtx, .node = MATH_LIST);
+    if ((node == 0u) || (numerator == 0u))
+    {
+        return args->to;
+    }
+    s_nodes[numerator].first = s_nodes[list].first;
+    s_nodes[numerator].last = s_nodes[list].last;
+    s_nodes[list].first = LATEX_NONE;
+    s_nodes[list].last = LATEX_NONE;
+    s_nodes[node].part_a = numerator;
+    s_nodes[node].part_b =
+        math_list(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth + 1u});
+    s_nodes[node].value = rule;
+    s_nodes[node].left = left;
+    s_nodes[node].right = right;
+    s_nodes[node].kind_class = ((left != 0u) || (right != 0u)) ? MATH_INNER : CLI_LATEX_ORD;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return args->to;
+}
+
+static unsigned int math_do_genfrac(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    unsigned int first = LATEX_NONE;
+    unsigned int second = LATEX_NONE;
+    // amsmath's \genfrac: its two delimiters, its rule's thickness, its style, then its two parts. An empty
+    // thickness takes the face's, and an empty style keeps the style of the place
+    unsigned int groups[4][2] = {{0u, 0u}, {0u, 0u}, {0u, 0u}, {0u, 0u}};
+    for (unsigned int group = 0u; group < 4u; group += 1u)
+    {
+        const unsigned int open = latex_blank_end(at, args->to);
+        if ((open >= args->to) || (text[open] != '{'))
+        {
+            break;
+        }
+        const unsigned int close = latex_group_end(open, args->to);
+        groups[group][0] = latex_blank_end(open + 1u, close);
+        groups[group][1] = close;
+        at = (close < args->to) ? close + 1u : args->to;
+    }
+    unsigned int left = 0u;
+    unsigned int right = 0u;
+    (void)math_delimiter(&(MathCtx){.from = groups[0][0], .to = groups[0][1]}, &left);
+    (void)math_delimiter(&(MathCtx){.from = groups[1][0], .to = groups[1][1]}, &right);
+    int rule = MATH_RULE_FACE;
+    if (groups[2][0] < groups[2][1])
+    {
+        rule = latex_length_read(groups[2][0], groups[2][1]);
+        rule = (rule > 0) ? rule : 0;
+    }
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
+    if (groups[3][0] < groups[3][1])
+    {
+        unsigned long long end = groups[3][0];
+        const unsigned long long style = EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text,
+                                                    .at = groups[3][0], .size = groups[3][1], .end = &end);
+        s_nodes[node].flags |= MATH_FORCED;
+        // a style is one of four
+        s_nodes[node].style = (style <= LATEX_SCRIPTSCRIPT) ? (unsigned int)style : LATEX_SCRIPTSCRIPT;
+    }
+    at =
+        math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &first);
+    at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
+                       &second);
+    s_nodes[node].part_a = first;
+    s_nodes[node].part_b = second;
+    s_nodes[node].value = rule;
+    s_nodes[node].left = left;
+    s_nodes[node].right = right;
+    s_nodes[node].kind_class = ((left != 0u) || (right != 0u)) ? MATH_INNER : CLI_LATEX_ORD;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_sqrt(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    unsigned int second = LATEX_NONE;
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SQRT);
+    at = math_option(&reading, &second);
+    at =
+        math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &first);
+    s_nodes[node].part_a = first;
+    s_nodes[node].part_b = second;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_left(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int left = 0u;
+    at = math_delimiter(&reading, &left);
+    // the body runs to the \right that pairs with this \left
+    unsigned int depth = 1u;
+    unsigned int walk = at;
+    unsigned int body_end = args->to;
+    // the walk ends at the end of the text, or where the depth comes to 0
+    while ((walk < args->to) && (depth != 0u))
+    {
+        walk = (unsigned int)EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text, .at = walk,
+                                        .size = args->to, .set = "\\");
+        if (walk >= args->to)
+        {
+            break;
+        }
+        const unsigned int word_end = latex_name_end(walk + 1u, args->to);
+        const unsigned int word = word_end - (walk + 1u);
+        if ((word == 4u) && (memor.cmp(&(MemoriaCfg){.src = text + walk + 1u, .other = "left", .bytes = 4u}) == 0))
+        {
+            depth += 1u;
+        }
+        else if ((word == 5u) &&
+                 (memor.cmp(&(MemoriaCfg){.src = text + walk + 1u, .other = "right", .bytes = 5u}) == 0))
+        {
+            depth -= 1u;
+            body_end = (depth == 0u) ? walk : body_end;
+        }
+        walk = word_end;
+    }
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FENCE);
+    s_nodes[node].part_a =
+        math_list(&(MathCtx){.from = at, .to = body_end, .alphabet = args->alphabet, .depth = args->depth + 1u});
+    s_nodes[node].left = left;
+    s_nodes[node].kind_class = MATH_INNER;
+    unsigned int right = 0u;
+    at = (body_end < args->to)
+             ? math_delimiter(&(MathCtx){.from = latex_name_end(body_end + 1u, args->to), .to = args->to}, &right)
+             : args->to;
+    s_nodes[node].right = right;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_right(const MathDo *call)
+{
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int skipped = 0u;
+    return math_delimiter(&reading, &skipped);
+}
+
+static unsigned int math_do_middle(const MathDo *call)
+{
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int code = 0u;
+    at = math_delimiter(&reading, &code);
+    const unsigned int node = EMBED_CALL(math_glyph, MathCtx, .code = code, .kind_class = CLI_LATEX_REL);
+    s_nodes[node].flags |= MATH_SCALED;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_big(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int code = 0u;
+    at = math_delimiter(&reading, &code);
+    const unsigned int node = EMBED_CALL(math_glyph, MathCtx, .code = code, .kind_class = command->kind_class);
+    s_nodes[node].flags |= MATH_SCALED;
+    s_nodes[node].value = command->value;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_alphabet(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    unsigned int first = LATEX_NONE;
+    // an alphabet is one of fifteen
+    at = math_argument(
+        &(MathCtx){.from = at, .to = args->to, .alphabet = (unsigned int)command->value, .depth = args->depth}, &first);
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
+    return at;
+}
+
+static unsigned int math_do_text(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    const int starred = call->starred;
+    unsigned int at = call->at;
+    unsigned int range[2] = {at, at};
+    const unsigned int open = latex_blank_end(at, args->to);
+    if ((open < args->to) && (text[open] == '{'))
+    {
+        range[0] = open + 1u;
+        range[1] = latex_group_end(open, args->to);
+        at = (range[1] < args->to) ? range[1] + 1u : args->to;
+    }
+    const unsigned int node =
+        (command->handler == MATH_DO_TEXT)
+            ? math_text(&(MathCtx){
+                  .from = range[0], .to = range[1], .alphabet = (unsigned int)command->value, .depth = args->depth})
+            : math_operator(&(MathCtx){.from = range[0], .to = range[1], .depth = args->depth});
+    if ((command->handler == MATH_DO_OPERATOR) && starred)
+    {
+        s_nodes[node].flags |= MATH_LIMITS;
+    }
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_function(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name = call->name;
+    const unsigned int name_end = call->name_end;
+    const unsigned int node = math_operator(&(MathCtx){.from = name, .to = name_end, .depth = args->depth});
+    s_nodes[node].flags |= (command->value != 0) ? MATH_LIMITS : 0u;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return name_end;
+}
+
+static unsigned int math_do_accent(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_ACCENT);
+    at = math_argument(&reading, &first);
+    s_nodes[node].part_a = first;
+    // An accent's character is a code point. The class of its command is 1 for a wide accent. It is 2 for an
+    // arrow that grows across over its base, and 3 for one under its base
+    s_nodes[node].code = (unsigned int)command->value;
+    static const unsigned int s_accent_flags[4] = {0u, MATH_WIDE, MATH_STRETCH, MATH_STRETCH | MATH_UNDER};
+    s_nodes[node].flags |= s_accent_flags[command->kind_class & 3u];
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_overline(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    const unsigned int node =
+        EMBED_CALL(math_node, MathCtx, .node = (command->handler == MATH_DO_OVERLINE) ? MATH_OVERLINE : MATH_UNDERLINE);
+    at = math_argument(&reading, &first);
+    s_nodes[node].part_a = first;
+    // A brace over or under its base is a large operator. Its scripts go over or under it in every style, as
+    // \overbrace and \underbrace set them
+    if (command->value != 0)
+    {
+        // a brace's character is a code point
+        s_nodes[node].code = (unsigned int)command->value;
+        s_nodes[node].kind_class = CLI_LATEX_OP;
+        s_nodes[node].flags |= MATH_ALWAYS;
+    }
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_xarrow(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    unsigned int second = LATEX_NONE;
+    // An arrow of amsmath that grows across to hold its text over it and its optional text under it. It is a
+    // relation, and its texts go over and under it in every style
+    at = math_option(&reading, &second);
+    at =
+        math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &first);
+    const unsigned int node =
+        EMBED_CALL(math_glyph, MathCtx, .code = (unsigned int)command->value, .kind_class = command->kind_class);
+    s_nodes[node].flags |= MATH_STRETCH | MATH_ALWAYS;
+    s_nodes[node].sup = ((first != LATEX_NONE) && (s_nodes[first].first != LATEX_NONE)) ? first : LATEX_NONE;
+    s_nodes[node].sub = ((second != LATEX_NONE) && (s_nodes[second].first != LATEX_NONE)) ? second : LATEX_NONE;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_stack(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    unsigned int second = LATEX_NONE;
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_STACK);
+    at = math_argument(&reading, &first);
+    at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
+                       &second);
+    s_nodes[node].part_a = first;
+    s_nodes[node].part_b = second;
+    // the flags of a stack are one bit
+    s_nodes[node].flags |= (unsigned int)command->value;
+    s_nodes[node].kind_class = command->kind_class;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_space(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name_end = call->name_end;
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
+    s_nodes[node].value = command->value;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return name_end;
+}
+
+static unsigned int math_do_hspace(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    unsigned int range[2] = {at, at};
+    const unsigned int open = latex_blank_end(at, args->to);
+    if ((open < args->to) && (text[open] == '{'))
+    {
+        range[0] = open + 1u;
+        range[1] = latex_group_end(open, args->to);
+        at = (range[1] < args->to) ? range[1] + 1u : args->to;
+    }
+    unsigned long long end = range[0];
+    const unsigned long long whole =
+        EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text, .at = range[0], .size = range[1], .end = &end);
+    // a space's measure is a few ems, in eighteenths
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
+    s_nodes[node].value = (int)(whole * 18000ULL);
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+static unsigned int math_do_limits(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name_end = call->name_end;
+    if (s_nodes[list].last != LATEX_NONE)
+    {
+        MathNode *const last = &s_nodes[s_nodes[list].last];
+        last->flags = (last->flags & ~(MATH_LIMITS | MATH_NOLIMITS | MATH_ALWAYS)) | (unsigned int)command->value;
+    }
+    return name_end;
+}
+
+static unsigned int math_do_style(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name_end = call->name_end;
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_STYLE);
+    // a style is one of four
+    s_nodes[node].style = (unsigned int)command->value;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return name_end;
+}
+
+static unsigned int math_do_skip(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const char *const text = call->text;
+    const unsigned int at = call->at;
+    unsigned int skipped = LATEX_NONE;
+    const unsigned int open = latex_blank_end(at, args->to);
+    if ((open < args->to) && (text[open] == '{'))
+    {
+        const unsigned int close = latex_group_end(open, args->to);
+        return (close < args->to) ? close + 1u : args->to;
+    }
+    (void)skipped;
+    return at;
+}
+
+static unsigned int math_do_color(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    unsigned int first = LATEX_NONE;
+    const unsigned int open = latex_blank_end(at, args->to);
+    if ((open < args->to) && (text[open] == '{'))
+    {
+        const unsigned int close = latex_group_end(open, args->to);
+        at = (close < args->to) ? close + 1u : args->to;
+    }
+    at =
+        math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &first);
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
+    return at;
+}
+
+static unsigned int math_do_class(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    // \mathbin, \mathrel and the others set their argument as one atom of their class
+    at = math_argument(&reading, &first);
+    s_nodes[first].kind_class = command->kind_class;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
+    return at;
+}
+
+static unsigned int math_do_mod(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name = call->name;
+    const unsigned int name_end = call->name_end;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    // The word mod is the name less its first letter. The command \bmod sets it as a binary operator. The command
+    // \pmod sets a quad, then the word and its argument in parentheses
+    const unsigned int word = math_operator(&(MathCtx){.from = name + 1u, .to = name_end, .depth = args->depth});
+    if (command->value == 0)
+    {
+        s_nodes[word].kind_class = CLI_LATEX_BIN;
+        EMBED_CALL(math_append, MathCtx, .list = list, .node = word);
+        return name_end;
+    }
+    at = math_argument(&reading, &first);
+    const unsigned int quad = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
+    s_nodes[quad].value = 18000;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = quad);
+    EMBED_CALL(math_append, MathCtx, .list = list,
+               .node = EMBED_CALL(math_glyph, MathCtx, .code = '(', .kind_class = CLI_LATEX_OPEN));
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = word);
+    const unsigned int gap = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
+    s_nodes[gap].value = 6000;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = gap);
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
+    EMBED_CALL(math_append, MathCtx, .list = list,
+               .node = EMBED_CALL(math_glyph, MathCtx, .code = ')', .kind_class = CLI_LATEX_CLOSE));
+    return at;
+}
+
+static unsigned int math_do_phantom(const MathDo *call)
+{
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    const MathCtx reading = {
+        .from = call->at, .to = call->args->to, .alphabet = call->args->alphabet, .depth = call->args->depth};
+    unsigned int first = LATEX_NONE;
+    at = math_argument(&reading, &first);
+    s_nodes[first].flags |= MATH_HIDDEN;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
+    return at;
+}
+
+static unsigned int math_do_not(const MathDo *call)
+{
+    const unsigned int list = call->list;
+    const unsigned int name_end = call->name_end;
+    const unsigned int slash = EMBED_CALL(math_glyph, MathCtx, .code = '/', .kind_class = CLI_LATEX_REL);
+    s_nodes[slash].flags |= MATH_SCALED;
+    s_nodes[slash].value = -1;
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = slash);
+    return name_end;
+}
+
+static unsigned int math_do_begin(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const unsigned int list = call->list;
+    const unsigned int at = call->at;
+    return math_environment(&(MathCtx){.from = at, .to = args->to, .list = list, .depth = args->depth});
+}
+
+static unsigned int math_do_glyph(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name_end = call->name_end;
+    // a glyph's character is a code point
+    EMBED_CALL(math_append, MathCtx, .list = list,
+               .node = EMBED_CALL(math_glyph, MathCtx, .code = (unsigned int)command->value,
+                                  .kind_class = command->kind_class));
+    return name_end;
+}
+
+static unsigned int math_do_spaced(const MathDo *call)
+{
+    const MathCommand *const command = call->command;
+    const unsigned int list = call->list;
+    const unsigned int name_end = call->name_end;
+    // amsmath sets an arrow of \implies between two thick spaces, as \; X \;. It sets \colon as an ordinary
+    // colon with 2mu before it and 6mu after it
+    const int colon = command->handler == MATH_DO_COLON;
+    const int spaces[3] = {colon ? 2000 : 5000, 0, colon ? 6000 : 5000};
+    for (unsigned int part = 0u; part < 3u; part += 1u)
+    {
+        const unsigned int node = (part == 1u) ? EMBED_CALL(math_glyph, MathCtx, .code = (unsigned int)command->value,
+                                                            .kind_class = command->kind_class)
+                                               : EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
+        if ((part != 1u) && (node != 0u))
+        {
+            s_nodes[node].value = spaces[part];
+        }
+        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    }
+    return name_end;
+}
+
+static unsigned int math_do_ref(const MathDo *call)
+{
+    const MathCtx *const args = call->args;
+    const MathCommand *const command = call->command;
+    const char *const text = call->text;
+    const unsigned int list = call->list;
+    unsigned int at = call->at;
+    unsigned int range[2] = {at, at};
+    const unsigned int open = latex_blank_end(at, args->to);
+    if ((open < args->to) && (text[open] == '{'))
+    {
+        range[0] = open + 1u;
+        range[1] = latex_group_end(open, args->to);
+        at = (range[1] < args->to) ? range[1] + 1u : args->to;
+    }
+    const char *const value = latex_label_value(text + range[0], range[1] - range[0]);
+    const char *const shown = (value != EMBED_NULL) ? value : "??";
+    const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_LIST);
+    if (command->value != 0)
+    {
+        EMBED_CALL(math_append, MathCtx, .list = node,
+                   .node = EMBED_CALL(math_glyph, MathCtx, .code = '(', .kind_class = CLI_LATEX_ORD));
+    }
+    for (unsigned int walk = 0u; (walk < LATEX_NUMBER) && (shown[walk] != '\0'); walk += 1u)
+    {
+        EMBED_CALL(
+            math_append, MathCtx, .list = node,
+            .node = EMBED_CALL(math_glyph, MathCtx, .code = (unsigned char)shown[walk], .kind_class = CLI_LATEX_ORD));
+    }
+    if (command->value != 0)
+    {
+        EMBED_CALL(math_append, MathCtx, .list = node,
+                   .node = EMBED_CALL(math_glyph, MathCtx, .code = ')', .kind_class = CLI_LATEX_ORD));
+    }
+    EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
+    return at;
+}
+
+// the function of each command by its number, and none for a command that reads nothing
+static unsigned int (*const s_math_do[35u])(const MathDo *call) = {
+    [MATH_DO_FRAC] = math_do_frac,         [MATH_DO_BINOM] = math_do_frac,
+    [MATH_DO_INFIX] = math_do_infix,       [MATH_DO_GENFRAC] = math_do_genfrac,
+    [MATH_DO_SQRT] = math_do_sqrt,         [MATH_DO_LEFT] = math_do_left,
+    [MATH_DO_RIGHT] = math_do_right,       [MATH_DO_MIDDLE] = math_do_middle,
+    [MATH_DO_BIG] = math_do_big,           [MATH_DO_ALPHABET] = math_do_alphabet,
+    [MATH_DO_TEXT] = math_do_text,         [MATH_DO_OPERATOR] = math_do_text,
+    [MATH_DO_FUNCTION] = math_do_function, [MATH_DO_ACCENT] = math_do_accent,
+    [MATH_DO_OVERLINE] = math_do_overline, [MATH_DO_UNDERLINE] = math_do_overline,
+    [MATH_DO_XARROW] = math_do_xarrow,     [MATH_DO_STACK] = math_do_stack,
+    [MATH_DO_SPACE] = math_do_space,       [MATH_DO_HSPACE] = math_do_hspace,
+    [MATH_DO_LIMITS] = math_do_limits,     [MATH_DO_STYLE] = math_do_style,
+    [MATH_DO_SKIP] = math_do_skip,         [MATH_DO_COLOR] = math_do_color,
+    [MATH_DO_CLASS] = math_do_class,       [MATH_DO_MOD] = math_do_mod,
+    [MATH_DO_PHANTOM] = math_do_phantom,   [MATH_DO_NOT] = math_do_not,
+    [MATH_DO_BEGIN] = math_do_begin,       [MATH_DO_GLYPH] = math_do_glyph,
+    [MATH_DO_SPACED] = math_do_spaced,     [MATH_DO_COLON] = math_do_spaced,
+    [MATH_DO_REF] = math_do_ref,
+};
+
 // the command whose backslash is at `from` read into the list `list`: the place past it and its arguments
 static unsigned int math_command_read(const MathCtx *args)
 {
@@ -16840,8 +18151,7 @@ static unsigned int math_command_read(const MathCtx *args)
     }
     const MathCommand *const command = EMBED_CALL(math_command, MathCtx, .name = text + name, .length = length);
     const int starred = (name_end < args->to) && (text[name_end] == '*');
-    unsigned int at = starred ? name_end + 1u : name_end;
-    const MathCtx reading = {.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth};
+    const unsigned int at = starred ? name_end + 1u : name_end;
     if (command == EMBED_NULL)
     {
         unsigned int kind = CLI_LATEX_ORD;
@@ -16872,464 +18182,9 @@ static unsigned int math_command_read(const MathCtx *args)
         EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
         return name_end;
     }
-    unsigned int first = LATEX_NONE;
-    unsigned int second = LATEX_NONE;
-    switch (command->handler)
-    {
-    case MATH_DO_FRAC:
-    case MATH_DO_BINOM: {
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
-        at = math_argument(&reading, &first);
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &second);
-        s_nodes[node].part_a = first;
-        s_nodes[node].part_b = second;
-        s_nodes[node].value = (command->handler == MATH_DO_FRAC) ? MATH_RULE_FACE : 0;
-        if (command->handler == MATH_DO_BINOM)
-        {
-            s_nodes[node].left = '(';
-            s_nodes[node].right = ')';
-        }
-        if (command->value >= 0)
-        {
-            s_nodes[node].flags |= MATH_FORCED;
-            // a style is one of four
-            s_nodes[node].style = (unsigned int)command->value;
-        }
-        s_nodes[node].kind_class = (command->handler == MATH_DO_BINOM) ? MATH_INNER : CLI_LATEX_ORD;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_INFIX: {
-        // TeX's generalized fraction. The list read so far is its numerator, and the rest of the group is its
-        // denominator. Its value gives its rule: none, the face's, or 1 for a length that follows. Its class gives its
-        // delimiters: none, two that follow, or the pair of \choose, \brack or \brace
-        static const unsigned int s_pairs[5][2] = {{0u, 0u}, {0u, 0u}, {'(', ')'}, {'[', ']'}, {'{', '}'}};
-        unsigned int left = s_pairs[command->kind_class % 5u][0];
-        unsigned int right = s_pairs[command->kind_class % 5u][1];
-        if (command->kind_class == 1u)
-        {
-            at = math_delimiter(&reading, &left);
-            at = math_delimiter(
-                &(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth}, &right);
-        }
-        int rule = command->value;
-        if (rule == 1)
-        {
-            // a length is a number, then a unit of two letters or a named length
-            const unsigned int start = latex_blank_end(at, args->to);
-            const unsigned int digits =
-                (unsigned int)EMBED_CALL(text_at_size_classes.end_any, TextAtSizeClassesCfg, .text = text, .at = start,
-                                         .size = args->to, .set = "+-0123456789.,");
-            const unsigned int unit = latex_blank_end(digits, args->to);
-            const unsigned int unit_end = ((unit < args->to) && (text[unit] == '\\'))
-                                              ? latex_name_end(unit + 1u, args->to)
-                                              : (((unit + 2u) <= args->to) ? unit + 2u : args->to);
-            rule = latex_length_read(start, unit_end);
-            rule = (rule > 0) ? rule : 0;
-            at = unit_end;
-        }
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
-        const unsigned int numerator = EMBED_CALL(math_node, MathCtx, .node = MATH_LIST);
-        if ((node == 0u) || (numerator == 0u))
-        {
-            return args->to;
-        }
-        s_nodes[numerator].first = s_nodes[list].first;
-        s_nodes[numerator].last = s_nodes[list].last;
-        s_nodes[list].first = LATEX_NONE;
-        s_nodes[list].last = LATEX_NONE;
-        s_nodes[node].part_a = numerator;
-        s_nodes[node].part_b =
-            math_list(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth + 1u});
-        s_nodes[node].value = rule;
-        s_nodes[node].left = left;
-        s_nodes[node].right = right;
-        s_nodes[node].kind_class = ((left != 0u) || (right != 0u)) ? MATH_INNER : CLI_LATEX_ORD;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return args->to;
-    }
-    case MATH_DO_GENFRAC: {
-        // amsmath's \genfrac: its two delimiters, its rule's thickness, its style, then its two parts. An empty
-        // thickness takes the face's, and an empty style keeps the style of the place
-        unsigned int groups[4][2] = {{0u, 0u}, {0u, 0u}, {0u, 0u}, {0u, 0u}};
-        for (unsigned int group = 0u; group < 4u; group += 1u)
-        {
-            const unsigned int open = latex_blank_end(at, args->to);
-            if ((open >= args->to) || (text[open] != '{'))
-            {
-                break;
-            }
-            const unsigned int close = latex_group_end(open, args->to);
-            groups[group][0] = latex_blank_end(open + 1u, close);
-            groups[group][1] = close;
-            at = (close < args->to) ? close + 1u : args->to;
-        }
-        unsigned int left = 0u;
-        unsigned int right = 0u;
-        (void)math_delimiter(&(MathCtx){.from = groups[0][0], .to = groups[0][1]}, &left);
-        (void)math_delimiter(&(MathCtx){.from = groups[1][0], .to = groups[1][1]}, &right);
-        int rule = MATH_RULE_FACE;
-        if (groups[2][0] < groups[2][1])
-        {
-            rule = latex_length_read(groups[2][0], groups[2][1]);
-            rule = (rule > 0) ? rule : 0;
-        }
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FRAC);
-        if (groups[3][0] < groups[3][1])
-        {
-            unsigned long long end = groups[3][0];
-            const unsigned long long style = EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text,
-                                                        .at = groups[3][0], .size = groups[3][1], .end = &end);
-            s_nodes[node].flags |= MATH_FORCED;
-            // a style is one of four
-            s_nodes[node].style = (style <= LATEX_SCRIPTSCRIPT) ? (unsigned int)style : LATEX_SCRIPTSCRIPT;
-        }
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &first);
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &second);
-        s_nodes[node].part_a = first;
-        s_nodes[node].part_b = second;
-        s_nodes[node].value = rule;
-        s_nodes[node].left = left;
-        s_nodes[node].right = right;
-        s_nodes[node].kind_class = ((left != 0u) || (right != 0u)) ? MATH_INNER : CLI_LATEX_ORD;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_SQRT: {
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SQRT);
-        at = math_option(&reading, &second);
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &first);
-        s_nodes[node].part_a = first;
-        s_nodes[node].part_b = second;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_LEFT: {
-        unsigned int left = 0u;
-        at = math_delimiter(&reading, &left);
-        // the body runs to the \right that pairs with this \left
-        unsigned int depth = 1u;
-        unsigned int walk = at;
-        unsigned int body_end = args->to;
-        // the walk ends at the end of the text, or where the depth comes to 0
-        while ((walk < args->to) && (depth != 0u))
-        {
-            walk = (unsigned int)EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = text, .at = walk,
-                                            .size = args->to, .set = "\\");
-            if (walk >= args->to)
-            {
-                break;
-            }
-            const unsigned int word_end = latex_name_end(walk + 1u, args->to);
-            const unsigned int word = word_end - (walk + 1u);
-            if ((word == 4u) && (memor.cmp(&(MemoriaCfg){.src = text + walk + 1u, .other = "left", .bytes = 4u}) == 0))
-            {
-                depth += 1u;
-            }
-            else if ((word == 5u) &&
-                     (memor.cmp(&(MemoriaCfg){.src = text + walk + 1u, .other = "right", .bytes = 5u}) == 0))
-            {
-                depth -= 1u;
-                body_end = (depth == 0u) ? walk : body_end;
-            }
-            walk = word_end;
-        }
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_FENCE);
-        s_nodes[node].part_a =
-            math_list(&(MathCtx){.from = at, .to = body_end, .alphabet = args->alphabet, .depth = args->depth + 1u});
-        s_nodes[node].left = left;
-        s_nodes[node].kind_class = MATH_INNER;
-        unsigned int right = 0u;
-        at = (body_end < args->to)
-                 ? math_delimiter(&(MathCtx){.from = latex_name_end(body_end + 1u, args->to), .to = args->to}, &right)
-                 : args->to;
-        s_nodes[node].right = right;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_RIGHT: {
-        unsigned int skipped = 0u;
-        return math_delimiter(&reading, &skipped);
-    }
-    case MATH_DO_MIDDLE: {
-        unsigned int code = 0u;
-        at = math_delimiter(&reading, &code);
-        const unsigned int node = EMBED_CALL(math_glyph, MathCtx, .code = code, .kind_class = CLI_LATEX_REL);
-        s_nodes[node].flags |= MATH_SCALED;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_BIG: {
-        unsigned int code = 0u;
-        at = math_delimiter(&reading, &code);
-        const unsigned int node = EMBED_CALL(math_glyph, MathCtx, .code = code, .kind_class = command->kind_class);
-        s_nodes[node].flags |= MATH_SCALED;
-        s_nodes[node].value = command->value;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_ALPHABET:
-        // an alphabet is one of fifteen
-        at = math_argument(
-            &(MathCtx){.from = at, .to = args->to, .alphabet = (unsigned int)command->value, .depth = args->depth},
-            &first);
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
-        return at;
-    case MATH_DO_TEXT:
-    case MATH_DO_OPERATOR: {
-        unsigned int range[2] = {at, at};
-        const unsigned int open = latex_blank_end(at, args->to);
-        if ((open < args->to) && (text[open] == '{'))
-        {
-            range[0] = open + 1u;
-            range[1] = latex_group_end(open, args->to);
-            at = (range[1] < args->to) ? range[1] + 1u : args->to;
-        }
-        const unsigned int node =
-            (command->handler == MATH_DO_TEXT)
-                ? math_text(&(MathCtx){
-                      .from = range[0], .to = range[1], .alphabet = (unsigned int)command->value, .depth = args->depth})
-                : math_operator(&(MathCtx){.from = range[0], .to = range[1], .depth = args->depth});
-        if ((command->handler == MATH_DO_OPERATOR) && starred)
-        {
-            s_nodes[node].flags |= MATH_LIMITS;
-        }
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_FUNCTION: {
-        const unsigned int node = math_operator(&(MathCtx){.from = name, .to = name_end, .depth = args->depth});
-        s_nodes[node].flags |= (command->value != 0) ? MATH_LIMITS : 0u;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return name_end;
-    }
-    case MATH_DO_ACCENT: {
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_ACCENT);
-        at = math_argument(&reading, &first);
-        s_nodes[node].part_a = first;
-        // An accent's character is a code point. The class of its command is 1 for a wide accent. It is 2 for an
-        // arrow that grows across over its base, and 3 for one under its base
-        s_nodes[node].code = (unsigned int)command->value;
-        static const unsigned int s_accent_flags[4] = {0u, MATH_WIDE, MATH_STRETCH, MATH_STRETCH | MATH_UNDER};
-        s_nodes[node].flags |= s_accent_flags[command->kind_class & 3u];
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_OVERLINE:
-    case MATH_DO_UNDERLINE: {
-        const unsigned int node = EMBED_CALL(
-            math_node, MathCtx, .node = (command->handler == MATH_DO_OVERLINE) ? MATH_OVERLINE : MATH_UNDERLINE);
-        at = math_argument(&reading, &first);
-        s_nodes[node].part_a = first;
-        // A brace over or under its base is a large operator. Its scripts go over or under it in every style, as
-        // \overbrace and \underbrace set them
-        if (command->value != 0)
-        {
-            // a brace's character is a code point
-            s_nodes[node].code = (unsigned int)command->value;
-            s_nodes[node].kind_class = CLI_LATEX_OP;
-            s_nodes[node].flags |= MATH_ALWAYS;
-        }
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_XARROW: {
-        // An arrow of amsmath that grows across to hold its text over it and its optional text under it. It is a
-        // relation, and its texts go over and under it in every style
-        at = math_option(&reading, &second);
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &first);
-        const unsigned int node =
-            EMBED_CALL(math_glyph, MathCtx, .code = (unsigned int)command->value, .kind_class = command->kind_class);
-        s_nodes[node].flags |= MATH_STRETCH | MATH_ALWAYS;
-        s_nodes[node].sup = ((first != LATEX_NONE) && (s_nodes[first].first != LATEX_NONE)) ? first : LATEX_NONE;
-        s_nodes[node].sub = ((second != LATEX_NONE) && (s_nodes[second].first != LATEX_NONE)) ? second : LATEX_NONE;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_STACK: {
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_STACK);
-        at = math_argument(&reading, &first);
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &second);
-        s_nodes[node].part_a = first;
-        s_nodes[node].part_b = second;
-        // the flags of a stack are one bit
-        s_nodes[node].flags |= (unsigned int)command->value;
-        s_nodes[node].kind_class = command->kind_class;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_SPACE: {
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
-        s_nodes[node].value = command->value;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return name_end;
-    }
-    case MATH_DO_HSPACE: {
-        unsigned int range[2] = {at, at};
-        const unsigned int open = latex_blank_end(at, args->to);
-        if ((open < args->to) && (text[open] == '{'))
-        {
-            range[0] = open + 1u;
-            range[1] = latex_group_end(open, args->to);
-            at = (range[1] < args->to) ? range[1] + 1u : args->to;
-        }
-        unsigned long long end = range[0];
-        const unsigned long long whole =
-            EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = text, .at = range[0], .size = range[1], .end = &end);
-        // a space's measure is a few ems, in eighteenths
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
-        s_nodes[node].value = (int)(whole * 18000ULL);
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    case MATH_DO_LIMITS:
-        if (s_nodes[list].last != LATEX_NONE)
-        {
-            MathNode *const last = &s_nodes[s_nodes[list].last];
-            last->flags = (last->flags & ~(MATH_LIMITS | MATH_NOLIMITS | MATH_ALWAYS)) | (unsigned int)command->value;
-        }
-        return name_end;
-    case MATH_DO_STYLE: {
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_STYLE);
-        // a style is one of four
-        s_nodes[node].style = (unsigned int)command->value;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return name_end;
-    }
-    case MATH_DO_SKIP: {
-        unsigned int skipped = LATEX_NONE;
-        const unsigned int open = latex_blank_end(at, args->to);
-        if ((open < args->to) && (text[open] == '{'))
-        {
-            const unsigned int close = latex_group_end(open, args->to);
-            return (close < args->to) ? close + 1u : args->to;
-        }
-        (void)skipped;
-        return at;
-    }
-    case MATH_DO_COLOR: {
-        const unsigned int open = latex_blank_end(at, args->to);
-        if ((open < args->to) && (text[open] == '{'))
-        {
-            const unsigned int close = latex_group_end(open, args->to);
-            at = (close < args->to) ? close + 1u : args->to;
-        }
-        at = math_argument(&(MathCtx){.from = at, .to = args->to, .alphabet = args->alphabet, .depth = args->depth},
-                           &first);
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
-        return at;
-    }
-    case MATH_DO_CLASS:
-        // \mathbin, \mathrel and the others set their argument as one atom of their class
-        at = math_argument(&reading, &first);
-        s_nodes[first].kind_class = command->kind_class;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
-        return at;
-    case MATH_DO_MOD: {
-        // The word mod is the name less its first letter. The command \bmod sets it as a binary operator. The command
-        // \pmod sets a quad, then the word and its argument in parentheses
-        const unsigned int word = math_operator(&(MathCtx){.from = name + 1u, .to = name_end, .depth = args->depth});
-        if (command->value == 0)
-        {
-            s_nodes[word].kind_class = CLI_LATEX_BIN;
-            EMBED_CALL(math_append, MathCtx, .list = list, .node = word);
-            return name_end;
-        }
-        at = math_argument(&reading, &first);
-        const unsigned int quad = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
-        s_nodes[quad].value = 18000;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = quad);
-        EMBED_CALL(math_append, MathCtx, .list = list,
-                   .node = EMBED_CALL(math_glyph, MathCtx, .code = '(', .kind_class = CLI_LATEX_OPEN));
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = word);
-        const unsigned int gap = EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
-        s_nodes[gap].value = 6000;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = gap);
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
-        EMBED_CALL(math_append, MathCtx, .list = list,
-                   .node = EMBED_CALL(math_glyph, MathCtx, .code = ')', .kind_class = CLI_LATEX_CLOSE));
-        return at;
-    }
-    case MATH_DO_PHANTOM:
-        at = math_argument(&reading, &first);
-        s_nodes[first].flags |= MATH_HIDDEN;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = first);
-        return at;
-    case MATH_DO_NOT: {
-        const unsigned int slash = EMBED_CALL(math_glyph, MathCtx, .code = '/', .kind_class = CLI_LATEX_REL);
-        s_nodes[slash].flags |= MATH_SCALED;
-        s_nodes[slash].value = -1;
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = slash);
-        return name_end;
-    }
-    case MATH_DO_BEGIN:
-        return math_environment(&(MathCtx){.from = at, .to = args->to, .list = list, .depth = args->depth});
-    case MATH_DO_GLYPH:
-        // a glyph's character is a code point
-        EMBED_CALL(math_append, MathCtx, .list = list,
-                   .node = EMBED_CALL(math_glyph, MathCtx, .code = (unsigned int)command->value,
-                                      .kind_class = command->kind_class));
-        return name_end;
-    case MATH_DO_SPACED:
-    case MATH_DO_COLON: {
-        // amsmath sets an arrow of \implies between two thick spaces, as \; X \;. It sets \colon as an ordinary
-        // colon with 2mu before it and 6mu after it
-        const int colon = command->handler == MATH_DO_COLON;
-        const int spaces[3] = {colon ? 2000 : 5000, 0, colon ? 6000 : 5000};
-        for (unsigned int part = 0u; part < 3u; part += 1u)
-        {
-            const unsigned int node = (part == 1u)
-                                          ? EMBED_CALL(math_glyph, MathCtx, .code = (unsigned int)command->value,
-                                                       .kind_class = command->kind_class)
-                                          : EMBED_CALL(math_node, MathCtx, .node = MATH_SPACE);
-            if ((part != 1u) && (node != 0u))
-            {
-                s_nodes[node].value = spaces[part];
-            }
-            EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        }
-        return name_end;
-    }
-    case MATH_DO_REF: {
-        unsigned int range[2] = {at, at};
-        const unsigned int open = latex_blank_end(at, args->to);
-        if ((open < args->to) && (text[open] == '{'))
-        {
-            range[0] = open + 1u;
-            range[1] = latex_group_end(open, args->to);
-            at = (range[1] < args->to) ? range[1] + 1u : args->to;
-        }
-        const char *const value = latex_label_value(text + range[0], range[1] - range[0]);
-        const char *const shown = (value != EMBED_NULL) ? value : "??";
-        const unsigned int node = EMBED_CALL(math_node, MathCtx, .node = MATH_LIST);
-        if (command->value != 0)
-        {
-            EMBED_CALL(math_append, MathCtx, .list = node,
-                       .node = EMBED_CALL(math_glyph, MathCtx, .code = '(', .kind_class = CLI_LATEX_ORD));
-        }
-        for (unsigned int walk = 0u; (walk < LATEX_NUMBER) && (shown[walk] != '\0'); walk += 1u)
-        {
-            EMBED_CALL(math_append, MathCtx, .list = node,
-                       .node = EMBED_CALL(math_glyph, MathCtx, .code = (unsigned char)shown[walk],
-                                          .kind_class = CLI_LATEX_ORD));
-        }
-        if (command->value != 0)
-        {
-            EMBED_CALL(math_append, MathCtx, .list = node,
-                       .node = EMBED_CALL(math_glyph, MathCtx, .code = ')', .kind_class = CLI_LATEX_ORD));
-        }
-        EMBED_CALL(math_append, MathCtx, .list = list, .node = node);
-        return at;
-    }
-    default:
-        return name_end;
-    }
+    unsigned int (*const read)(const MathDo *call) = s_math_do[command->handler];
+    const MathDo call = {args, command, text, list, name, name_end, at, starred};
+    return (read != EMBED_NULL) ? read(&call) : name_end;
 }
 
 // the scripts of the last node of `list` read from `from`, a superscript where `code` is '^': the place past it
