@@ -143,7 +143,10 @@ void lsp_key_get(const LspLengthCfg *args);
 // before the server starts.
 //
 // The server starts confined in its box (box_made), and each child of it runs in the same box (platform.h). The box
-// also holds the folders of `more`, or none where it is EMBED_NULL
+// also holds the folders of `more`, or none where it is EMBED_NULL.
+//
+// The server has `wait` milliseconds to answer its first request, or 30 seconds where `wait` is 0. Where `late` is not
+// EMBED_NULL, it is 1 after a server that did not answer in the wait, and 0 after each other start
 Lsp *lsp_start(const LspErrMsgCfg *args);
 // the server referenced once more
 void lsp_ref(const LspContextCfg *args);
@@ -232,6 +235,8 @@ struct LspErrMsgCfg
     const char *const *methods;
     unsigned int method_count;
     const PlatformBox *more;
+    unsigned long long wait;
+    int *late;
 };
 
 struct LspErrMsgLengthCfg

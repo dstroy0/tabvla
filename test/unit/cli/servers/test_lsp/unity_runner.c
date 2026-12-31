@@ -19,6 +19,7 @@ extern void test_a_server_is_shared_while_a_caller_has_it(void);
 extern void test_a_requests_answer_is_the_message_returned_its_result_ended_by_a_0(void);
 extern void test_an_answers_cell_stays_allocated_until_the_caller_releases_it(void);
 extern void test_a_request_the_server_refuses_returns_nothing_and_records_its_reason(void);
+extern void test_a_start_says_whether_its_server_was_late(void);
 extern void test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out(void);
 extern void test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_method_not_found(void);
 extern void test_a_server_and_its_child_run_in_its_box_with_no_write_outside_it_and_no_network(void);
@@ -108,6 +109,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_request_the_server_refuses_returns_nothing_and_records_its_reason");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_start_says_whether_its_server_was_late");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_method_not_found");
@@ -130,10 +133,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_requests_answer_is_the_message_returned_its_result_ended_by_a_0, "test_a_requests_answer_is_the_message_returned_its_result_ended_by_a_0", 333);
   run_test(test_an_answers_cell_stays_allocated_until_the_caller_releases_it, "test_an_answers_cell_stays_allocated_until_the_caller_releases_it", 353);
   run_test(test_a_request_the_server_refuses_returns_nothing_and_records_its_reason, "test_a_request_the_server_refuses_returns_nothing_and_records_its_reason", 372);
-  run_test(test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out, "test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out", 399);
-  run_test(test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_method_not_found, "test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_method_not_found", 417);
-  run_test(test_a_server_and_its_child_run_in_its_box_with_no_write_outside_it_and_no_network, "test_a_server_and_its_child_run_in_its_box_with_no_write_outside_it_and_no_network", 463);
-  run_test(test_a_server_writes_a_folder_that_its_box_lists_beside_its_own, "test_a_server_writes_a_folder_that_its_box_lists_beside_its_own", 477);
+  run_test(test_a_start_says_whether_its_server_was_late, "test_a_start_says_whether_its_server_was_late", 400);
+  run_test(test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out, "test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out", 428);
+  run_test(test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_method_not_found, "test_a_method_outside_the_servers_table_is_dropped_logged_and_refused_as_method_not_found", 446);
+  run_test(test_a_server_and_its_child_run_in_its_box_with_no_write_outside_it_and_no_network, "test_a_server_and_its_child_run_in_its_box_with_no_write_outside_it_and_no_network", 492);
+  run_test(test_a_server_writes_a_folder_that_its_box_lists_beside_its_own, "test_a_server_writes_a_folder_that_its_box_lists_beside_its_own", 506);
 
   return UNITY_END();
 }

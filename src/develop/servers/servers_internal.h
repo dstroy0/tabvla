@@ -98,6 +98,7 @@ typedef struct ServersRootTypeCtx ServersRootTypeCtx;
 // - SERVERS_PATIENCE and SERVERS_QUIET: how long it waits for the diagnostics of a file, and for any after them
 // - SERVERS_RESTARTS and SERVERS_RESTARTS_WITHIN: how often a server that ended starts again, at max that many
 //   times within that many milliseconds
+// - SERVERS_LATE: how many launches one start makes at max, where the server does not answer in time
 // - SERVERS_LARGEST: the max bytes of a file that the check reads
 #define SERVERS_REQUEST_TIMEOUT_MS 5000ULL
 #define SERVERS_SEARCHING 60000ULL
@@ -106,6 +107,7 @@ typedef struct ServersRootTypeCtx ServersRootTypeCtx;
 #define SERVERS_QUIET 250ULL
 #define SERVERS_RESTARTS 3u
 #define SERVERS_RESTARTS_WITHIN 60000ULL
+#define SERVERS_LATE 3u
 #define SERVERS_LARGEST (2ULL << 20u)
 
 // the name that stores the findings of the files that the program reads itself, beside those of the checkers
@@ -418,7 +420,8 @@ void servers_language_forgotten(const ServersPathLspCtx *args);
 void servers_id_get(const ServersPathLanguageCtx *args);
 
 // the server of `spec`, started for the tree at `root` with the options and the environment that it takes, and
-// referenced once for the servers that run. The return is the server, or EMBED_NULL with the reason (servers_start.c)
+// referenced once for the servers that run. The return is the server, or EMBED_NULL with the reason. `late` is 1
+// after a server that did not answer in time, and stays as it was after each other start (servers_start.c)
 Lsp *servers_launch(const ServersRootCtx *args);
 // The methods that servers_recv takes, SERVERS_METHODS of them. They are the five that it acts on and the two
 // of the capability window.workDoneProgress. The last two are the notifications of the window that the protocol grants
@@ -838,6 +841,7 @@ struct ServersRootCtx
     const ServersSink *sink;
     VerbaLinea *err_msg;
     const ServerSpec *spec_read;
+    int *late;
 };
 
 struct ServersSizeLengthCtx

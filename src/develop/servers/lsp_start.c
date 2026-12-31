@@ -263,6 +263,10 @@ Lsp *lsp_start(const LspErrMsgCfg *args)
     unsigned int count = args->count;
     LspRecvFn recv = args->recv;
     void *context = args->context;
+    if (args->late != EMBED_NULL)
+    {
+        *args->late = 0;
+    }
     Lsp *const lsp = lsp_position_alloc();
     if (lsp == EMBED_NULL)
     {
@@ -336,19 +340,24 @@ Lsp *lsp_start(const LspErrMsgCfg *args)
     VerbaLinea params = mmgr_line_over(params_text, params_capacity);
     EMBED_CALL(lsp_initialize_params, LspStartCtx, .root = args->root, .options = args->options, .length = args->length,
                .out = &params);
-    LspAnswer answer = {EMBED_NULL, EMBED_NULL, 0ULL};
+    LspAnswer answer = {EMBED_NULL, EMBED_NULL, 0ULL, 0};
     const unsigned long long err_from = args->err_msg->at;
     if (!mmgr_line_ok(&params))
     {
         mmgr_line_put(args->err_msg, command_line_message("lsp-start.initialize-parameters-server-too"));
     }
     const int initialized =
-        mmgr_line_ok(&params) && EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = lsp,
-                                            .method = "initialize", .params = params.out, .length = params.at,
-                                            .wait = LSP_STARTING, .answer = &answer, .err_msg = args->err_msg);
+        mmgr_line_ok(&params) &&
+        EMBED_CALL(lsp_err_msg_length.request, LspErrMsgLengthCfg, .lsp = lsp, .method = "initialize",
+                   .params = params.out, .length = params.at, .wait = (args->wait != 0ULL) ? args->wait : LSP_STARTING,
+                   .answer = &answer, .err_msg = args->err_msg);
     g_platform_guard->buf_release(params_text, g_servers_owner);
     if (!initialized)
     {
+        if (args->late != EMBED_NULL)
+        {
+            *args->late = answer.timed_out;
+        }
         // the server gets 200 ms to write why it failed, and the system's wait ends at its end
         LspStartFlag ended = {lsp, 0};
         job_ring_run(&lsp->store, lsp_start_ended_job, &ended);

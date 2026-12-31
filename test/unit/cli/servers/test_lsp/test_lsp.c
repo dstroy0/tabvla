@@ -395,6 +395,35 @@ void test_a_request_the_server_refuses_returns_nothing_and_records_its_reason(vo
     EMBED_CALL(lsp_context.unref, LspContextCfg, .lsp = server);
 }
 
+// A server that reads and never answers, started with a short wait: the start fails and is late. A program that ends at
+// once fails its start too, and that start is not late
+void test_a_start_says_whether_its_server_was_late(void)
+{
+    char python[PATH_MAX_LEN];
+    char dir[PATH_MAX_LEN];
+    char why[1024];
+    if (!EMBED_CALL(cli_test_runs.test_python, CliTestRunsCfg, .python = python))
+    {
+        TEST_IGNORE_MESSAGE("no Python on this machine");
+    }
+    cli_unity_folder("lsp_late", dir);
+    static const char *const s_silent[2] = {"-c", "import sys; sys.stdin.buffer.read()"};
+    static const char *const s_ends[2] = {"-c", "pass"};
+    int late = 0;
+    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    TEST_ASSERT_NULL(EMBED_CALL(lsp_err_msg.start, LspErrMsgCfg, .program = python, .request = s_silent, .count = 2u,
+                                .root = dir, .options = "null", .length = 4ULL, .recv = request_answered_null,
+                                .methods = s_taken, .method_count = 1u, .wait = 300ULL, .late = &late,
+                                .err_msg = &err_msg));
+    TEST_ASSERT_EQUAL_INT(1, late);
+    err_msg = (VerbaLinea){why, EMBED_SIZEOF(why), 0ULL};
+    TEST_ASSERT_NULL(EMBED_CALL(lsp_err_msg.start, LspErrMsgCfg, .program = python, .request = s_ends, .count = 2u,
+                                .root = dir, .options = "null", .length = 4ULL, .recv = request_answered_null,
+                                .methods = s_taken, .method_count = 1u, .late = &late, .err_msg = &err_msg));
+    TEST_ASSERT_EQUAL_INT(0, late);
+    TEST_ASSERT_GREATER_THAN_UINT64(0ULL, err_msg.at);
+}
+
 // a method that the server does not answer: the request ends at its wait, and its answer marks the time out
 void test_a_request_the_server_does_not_answer_returns_nothing_and_marks_its_time_out(void)
 {

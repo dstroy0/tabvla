@@ -7,6 +7,7 @@
 // The call starts clangd again where the build's database changed, and gives it back its files. It starts again a
 // server that ended, and gives it back its files. Where it ended RESTARTS times of late, the call leaves it stopped,
 // and reports why. It does not try again a server that it cannot find or that does not start, until the tree changes.
+// A server that does not answer in time gets SERVERS_LATE launches in one start, as a slow disk can cause the delay.
 //
 // The call gives a server that checks its projects as a whole each project that the tree contains. It adds to its own
 // options the options of a tree whose own code is off, or whose code runs.
@@ -773,9 +774,18 @@ Lsp *servers_server(const ServersLanguageCtx *args)
         EMBED_CALL(lsp_context.unref, LspContextCfg, .lsp = server);
         look.state = SERVERS_LOOK_RESERVED;
     }
-    // the launch, outside any job. Its server goes in the place that the start holds, with the place's reference
-    Lsp *const server = EMBED_CALL(servers_root_internal.launch, ServersRootCtx, .root = root, .spec_read = spec,
-                                   .sink = args->sink, .err_msg = err_msg);
+    // the launch, outside any job. Its server goes in the place that the start holds, with the place's reference. A
+    // late server launches again here, as each file that waits on the place goes to the server that this start gives
+    const unsigned long long why_from = err_msg->at;
+    Lsp *server = EMBED_NULL;
+    int late = 1;
+    for (unsigned int launch = 0u; late && (launch < SERVERS_LATE); launch += 1u)
+    {
+        late = 0;
+        err_msg->at = why_from;
+        server = EMBED_CALL(servers_root_internal.launch, ServersRootCtx, .root = root, .spec_read = spec,
+                            .sink = args->sink, .err_msg = err_msg, .late = &late);
+    }
     if (server == EMBED_NULL)
     {
         (void)mmgr_line_finish(err_msg);
@@ -1056,7 +1066,7 @@ Lsp *servers_launch(const ServersRootCtx *args)
                          .length = platform_text_size(&options), .settings = setting, .setting_count = settings,
                          .recv = servers_recv, .context = server_sink, .overseen = args->spec_read->tool,
                          .methods = s_servers_methods, .method_count = SERVERS_METHODS, .more = &launching->more,
-                         .err_msg = &reason)
+                         .late = args->late, .err_msg = &reason)
             : EMBED_NULL;
     g_platform_guard->buf_release(vs_path, g_servers_launch_owner);
     g_platform_guard->buf_release(setting, g_servers_launch_owner);

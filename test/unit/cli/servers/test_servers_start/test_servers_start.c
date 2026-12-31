@@ -28,6 +28,9 @@ static int s_refreshed;
 static const char *s_complaint;
 // the server that a launch gives, EMBED_NULL where it fails
 static Lsp *s_launched;
+// how many launches from here fail as their server does not answer in time, and the launches counted
+static unsigned int s_late;
+static unsigned int s_launches;
 // a server put in a place as the next look at its life reads it, or the place freed, where the case asks
 static Lsp *s_swapped_in;
 static int s_freed;
@@ -181,6 +184,14 @@ static Lsp *launch_given(const ServersRootCtx *args)
     if (!s_stand)
     {
         return servers_launch(args);
+    }
+    s_launches += 1u;
+    if (s_late != 0u)
+    {
+        s_late -= 1u;
+        *args->late = 1;
+        mmgr_line_put(args->err_msg, "it did not start");
+        return EMBED_NULL;
     }
     if (s_launched == EMBED_NULL)
     {
@@ -771,6 +782,8 @@ static void start_given(void)
     s_refreshed = 0;
     s_complaint = EMBED_NULL;
     s_launched = s_one;
+    s_late = 0u;
+    s_launches = 0u;
     s_swapped_in = EMBED_NULL;
     s_freed = 0;
     s_has = 0;
@@ -977,6 +990,26 @@ void test_a_launch_that_fails_is_not_tried_again(void)
     s_launched = s_one;
     TEST_ASSERT_NULL(served("zz", "tree"));
     TEST_ASSERT_EQUAL_STRING("it did not start", s_why);
+}
+
+void test_a_late_server_launches_again_in_the_same_start(void)
+{
+    start_given();
+    s_late = 1u;
+    TEST_ASSERT_EQUAL_PTR(s_one, served("zz", "tree"));
+    TEST_ASSERT_EQUAL_UINT(2u, s_launches);
+    TEST_ASSERT_EQUAL_STRING("", s_why);
+}
+
+void test_a_server_late_at_each_launch_stops_at_the_last_and_says_why_once(void)
+{
+    start_given();
+    s_late = SERVERS_LATE + 2u;
+    TEST_ASSERT_NULL(served("zz", "tree"));
+    TEST_ASSERT_EQUAL_STRING("it did not start", s_why);
+    TEST_ASSERT_NULL(served("zz", "tree"));
+    TEST_ASSERT_EQUAL_STRING("it did not start", s_why);
+    TEST_ASSERT_EQUAL_UINT(SERVERS_LATE, s_launches);
 }
 
 void test_a_start_waits_for_a_launch_that_holds_the_place(void)
