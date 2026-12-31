@@ -8,6 +8,16 @@
 #include "embed_types.h"
 #include "files_internal.h"
 
+// What a matched character adds to a score, in hundredths of a point. It adds for itself, and more where it comes right
+// after the match before it, or starts a word. It also adds more in the name of the text, and in the case of the query.
+// Each character from the first match to the last takes FUZZY_APART from the score
+#define FUZZY_CHARACTER 100LL
+#define FUZZY_IN_A_ROW 500LL
+#define FUZZY_WORD_START 800LL
+#define FUZZY_IN_NAME 300LL
+#define FUZZY_SAME_CASE 100LL
+#define FUZZY_APART 10LL
+
 unsigned int cli_top_put(const CliFilesTopCtx *args)
 {
     CliTopPlace *const top = args->top;
@@ -158,9 +168,9 @@ EMBED_INLINE unsigned int fuzzy_runs(const CliFilesBytesRequestedCtx *args)
 
 int cli_fuzzy_characters(const CliFilesBytesRequestedCtx *args)
 {
-    double *score = args->score;
+    long long *const score = args->score;
     unsigned int *hit_count = args->hit_count;
-    *score = 0.0;
+    *score = 0LL;
     *hit_count = 0u;
     if (args->requested_count == 0u)
     {
@@ -181,14 +191,14 @@ int cli_fuzzy_characters(const CliFilesBytesRequestedCtx *args)
         {
             return 0;
         }
-        *score += 1.0;
-        *score += (has_last && (found == (last + 1u))) ? 5.0 : 0.0;
+        *score += FUZZY_CHARACTER;
+        *score += (has_last && (found == (last + 1u))) ? FUZZY_IN_A_ROW : 0LL;
         *score += EMBED_CALL(cli_files_text_u_32s_internal.fuzzy_starts_word, CliFilesTextU32sCtx,
                              .text_u32s = args->displayed, .at = found, .bytes_i32 = args->bytes_i32)
-                      ? 8.0
-                      : 0.0;
-        *score += (found >= args->from_u32) ? 3.0 : 0.0;
-        *score += (args->displayed[found] == character) ? 1.0 : 0.0;
+                      ? FUZZY_WORD_START
+                      : 0LL;
+        *score += (found >= args->from_u32) ? FUZZY_IN_NAME : 0LL;
+        *score += (args->displayed[found] == character) ? FUZZY_SAME_CASE : 0LL;
         args->hits[index] = found;
         last = found;
         has_last = 1;
@@ -199,8 +209,9 @@ int cli_fuzzy_characters(const CliFilesBytesRequestedCtx *args)
     {
         return 0;
     }
-    *score -=
-        ((double)(args->hits[args->requested_count - 1u] - args->hits[0]) * 0.1) + ((double)args->count_u32 * 0.02);
+    // Explicit casts take counts of the characters of a text, which a long long holds
+    *score -= ((long long)(args->hits[args->requested_count - 1u] - args->hits[0]) * FUZZY_APART) +
+              ((long long)args->count_u32 * CLI_FUZZY_LENGTH);
     *hit_count = args->requested_count;
     return 1;
 }
@@ -260,7 +271,7 @@ int cli_files_fuzzy(const FilesQueryCfg *args)
         ((2ULL * query_bytes) + (2ULL * text_bytes) + 1ULL) * EMBED_SIZEOF(unsigned int), args->owner);
     if (scratch == EMBED_NULL)
     {
-        *args->score = 0.0;
+        *args->score = 0LL;
         *args->count_pointer = 0u;
         return 0;
     }

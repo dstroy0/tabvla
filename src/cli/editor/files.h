@@ -163,6 +163,8 @@ int cli_files_explorer_changed(void);
 // pieces than half its characters or three. A character scores more at the start of a word or past `from`, where the
 // text's name starts.
 //
+// A score is a whole count of hundredths of a point. Thus two matches that score the same tie.
+//
 // Then the characters of `query` a match looks for, in lower case, without its spaces, into `characters`, sized for
 // `capacity`. Then a text's characters as a match reads them, as they are and in lower case. Last, the match of
 // characters read already, `required` in a text's `displayed` and `lower`, `count` characters each. `latest`, sized
@@ -186,7 +188,7 @@ int cli_files_unread(const FilesRootPathsCfg *args);
 typedef struct
 {
     unsigned long long path_at;
-    double score;
+    long long score;
     unsigned int hit_first;
     unsigned int hit_count;
 } CliFileRanked;
@@ -224,8 +226,8 @@ typedef struct
 // The row at `index` of `ranked` read into `row_out`, its path into `path_out`, PATH_MAX_LEN bytes. Its places go
 // into `hits_out`, at max `hits_max` of them, and `row_out`'s `hit_count` tells how many. Returns 1, or 0 past the
 // rows
-#define CLI_FILES_RANKED_EXACT 100000.0
-#define CLI_FILES_RANKED_LATELY 6.0
+#define CLI_FILES_RANKED_EXACT 10000000LL
+#define CLI_FILES_RANKED_LATELY 600LL
 int cli_files_ranked_find(const FilesRootRowsCfg *args);
 int cli_files_ranked_at(const FilesRankedAtCfg *args);
 // How a search reads its query: case as given or not, whole words only or not, and a regular expression or the text.
@@ -319,7 +321,7 @@ struct FilesContextCfg
 struct FilesCountCfg
 {
     unsigned int count;
-    double *score;
+    long long *score;
     unsigned int *hits;
     const unsigned int *required;
     unsigned int requested_count;
@@ -391,7 +393,7 @@ struct FilesQueryCfg
     const char *query;
     const char *text;
     unsigned long long from_u64;
-    double *score;
+    long long *score;
     unsigned int *hits;
     unsigned int *count_pointer;
     const CellOwner *owner;

@@ -40,7 +40,7 @@
 #define QUICK_ROW_BYTES (3u * PATH_MAX_LEN)
 #define QUICK_COMMANDS 2048u
 #define QUICK_LISTS 256u
-#define QUICK_RECENT_SCORE 1000.0
+#define QUICK_RECENT_SCORE 1000LL
 
 // The commands that open the quick open, and what each puts first in the typed text. Then the one that opens Quick
 // Open, and Quick Open Recent, which reads files as Go to File does. With no text it lists the files opened last first
@@ -158,7 +158,7 @@ typedef struct
     int retain;
     int opened;
     int in_tree;
-    double score;
+    long long score;
     unsigned long long now_ms;
     unsigned long long first;
     unsigned long long last;
@@ -569,7 +569,7 @@ static void quick_commands_scored(const EachRowsCountCfg *each)
                       ? recent_at
                       : CLI_RECENT_MAX;
         }
-        double score = (ran < CLI_RECENT_MAX) ? (QUICK_RECENT_SCORE - (double)ran) : 0.0;
+        long long score = (ran < CLI_RECENT_MAX) ? (QUICK_RECENT_SCORE - (long long)ran) : 0LL;
         unsigned int hits = 0u;
         if (args->length != 0ULL)
         {
@@ -619,7 +619,7 @@ EMBED_INLINE void quick_commands(const QuickCtx *args)
         const unsigned long long length =
             EMBED_CALL(quick_command_label, QuickCtx, .at = build->top[at].at, .label_out = label);
         unsigned int hits = 0u;
-        double score = 0.0;
+        long long score = 0LL;
         if (args->length != 0ULL)
         {
             (void)EMBED_CALL(cli_files_query.fuzzy, FilesQueryCfg, .query = query, .text = label,
@@ -632,7 +632,7 @@ EMBED_INLINE void quick_commands(const QuickCtx *args)
             EMBED_CALL(quick_marked, QuickCtx, .build = build, .at = row->label, .length = row->label_length,
                        .hits = build->hit, .hit_count = hits, .from = 0u, .max = CLI_QUICK_MARKS);
         row->detail = (unsigned int)build->text.at;
-        if ((args->length == 0ULL) && (build->top[at].score >= (QUICK_RECENT_SCORE - (double)CLI_RECENT_MAX)))
+        if ((args->length == 0ULL) && (build->top[at].score >= (QUICK_RECENT_SCORE - (long long)CLI_RECENT_MAX)))
         {
             mmgr_line_put(&build->text, QUICK_USED);
         }
@@ -725,7 +725,7 @@ EMBED_INLINE void quick_symbol_row(const QuickCtx *args)
     mmgr_line_put_n(&build->text, args->text, args->length);
     row->label_length = EMBED_CALL(quick_written, QuickCtx, .build = build, .at = row->label);
     unsigned int hits = 0u;
-    double score = 0.0;
+    long long score = 0LL;
     if (args->query[0] != '\0')
     {
         char name[PATH_MAX_LEN];
@@ -784,8 +784,8 @@ EMBED_INLINE void quick_outline(const QuickCtx *args)
         {
             continue;
         }
-        // the line counts as a score below every match's, the lines far fewer than a double counts exactly
-        double score = -(double)row.line;
+        // The line counts as a score below that of every match. Explicit cast takes a line, which a long long holds
+        long long score = -(long long)row.line;
         if (args->length != 0ULL)
         {
             char name[PATH_MAX_LEN];

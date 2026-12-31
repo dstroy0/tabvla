@@ -28,10 +28,13 @@ typedef struct CliFilesCtx CliFilesCtx;
 typedef struct CliFilesLetterCtx CliFilesLetterCtx;
 typedef struct CliFilesTopCtx CliFilesTopCtx;
 
+// what each character of a text takes from the score of its match, in hundredths of a point
+#define CLI_FUZZY_LENGTH 2LL
+
 // A place in a bounded list ranked by score: its score and its place in the list the search found it in
 typedef struct
 {
-    double score;
+    long long score;
     unsigned int at;
 } CliTopPlace;
 
@@ -153,7 +156,7 @@ struct CliFilesBytesRequestedCtx
     unsigned int count_u32;
     unsigned int from_u32;
     unsigned int *latest;
-    double *score;
+    long long *score;
     unsigned int *hits;
     unsigned int *hit_count;
 };
@@ -300,7 +303,7 @@ struct CliFilesTopCtx
     unsigned int count;
     unsigned int max;
     unsigned int at;
-    double score;
+    long long score;
 };
 
 typedef struct

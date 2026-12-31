@@ -38,7 +38,7 @@ void test_a_fuzzy_match_scores_the_querys_characters_found_in_their_order(void)
     unsigned int lower[16];
     unsigned int latest[8];
     unsigned int hits[8];
-    double score = 0.0;
+    long long score = 0LL;
     unsigned int hit_count = 0u;
     const unsigned int requested = EMBED_CALL(cli_files_query_characters.want, FilesQueryLettersCfg, .query = "ab",
                                               .characters = required, .capacity = 8u);
@@ -53,7 +53,7 @@ void test_a_fuzzy_match_scores_the_querys_characters_found_in_their_order(void)
     TEST_ASSERT_EQUAL_UINT(2u, hit_count);
     TEST_ASSERT_EQUAL_UINT(1u, hits[0]);
     TEST_ASSERT_EQUAL_UINT(3u, hits[1]);
-    TEST_ASSERT_TRUE(score > 0.0);
+    TEST_ASSERT_TRUE(score > 0LL);
     const unsigned int reversed = EMBED_CALL(cli_files_query_characters.want, FilesQueryLettersCfg, .query = "ba",
                                              .characters = required, .capacity = 8u);
     TEST_ASSERT_FALSE(EMBED_CALL(cli_files_count.fuzzy_matches, FilesCountCfg, .count = count, .score = &score,
@@ -73,7 +73,7 @@ static unsigned int s_hits[CLI_FUZZY_CHARACTERS];
 // `query` matches `text` past `from` with the hits `required`
 static void assert_hits(const char *required, const char *query, const char *text, unsigned long long from)
 {
-    double score = 0.0;
+    long long score = 0LL;
     unsigned int count = 0u;
     TEST_ASSERT_TRUE(EMBED_CALL(cli_files_query.fuzzy, FilesQueryCfg, .query = query, .text = text, .from_u64 = from,
                                 .score = &score, .hits = s_hits, .count_pointer = &count,
@@ -89,21 +89,21 @@ static void assert_hits(const char *required, const char *query, const char *tex
     TEST_ASSERT_EQUAL_STRING(required, hits);
 }
 
-// `query` matches `text` past `from` with the score `required`
-static void assert_score(double required, const char *query, const char *text, unsigned long long from)
+// `query` matches `text` past `from` with the score `required`, in hundredths of a point
+static void assert_score(long long required, const char *query, const char *text, unsigned long long from)
 {
-    double score = 0.0;
+    long long score = 0LL;
     unsigned int count = 0u;
     TEST_ASSERT_TRUE(EMBED_CALL(cli_files_query.fuzzy, FilesQueryCfg, .query = query, .text = text, .from_u64 = from,
                                 .score = &score, .hits = s_hits, .count_pointer = &count,
                                 .owner = g_files_views_owner));
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, required, score);
+    TEST_ASSERT_EQUAL_INT64(required, score);
 }
 
 // `query` does not match `text` past `from`
 static void assert_no_fuzzy_match(const char *query, const char *text, unsigned long long from)
 {
-    double score = 0.0;
+    long long score = 0LL;
     unsigned int count = 0u;
     TEST_ASSERT_FALSE(EMBED_CALL(cli_files_query.fuzzy, FilesQueryCfg, .query = query, .text = text, .from_u64 = from,
                                  .score = &score, .hits = s_hits, .count_pointer = &count,
@@ -137,8 +137,8 @@ void test_an_empty_query_matches_with_no_hits(void)
 
 void test_each_score_is_the_palettes_own(void)
 {
-    assert_score(42.2, "view", "src/ui/src/editor/view.js", 18ULL);
-    assert_score(42.34, "edit", "src/ui/src/edit.js", 11ULL);
+    assert_score(4220LL, "view", "src/ui/src/editor/view.js", 18ULL);
+    assert_score(4234LL, "edit", "src/ui/src/edit.js", 11ULL);
 }
 
 void test_a_match_too_torn_is_no_match(void)

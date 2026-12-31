@@ -47,12 +47,12 @@ typedef struct
     const FilesRankedLists *lists;
     const char *path;
     unsigned int required;
-    double *score_out;
+    long long *score_out;
     unsigned int *hits_out;
     unsigned int count;
     unsigned int max;
     unsigned int at;
-    double score;
+    long long score;
 } FilesRankedCtx;
 
 // whether `path` answers the find's `required` characters: 1 with its score into `score_out` and the places of its
@@ -69,7 +69,7 @@ EMBED_INLINE int ranked_matched(const FilesRankedCtx *args)
     {
         name = (lists->lower[at] == '/') ? (at + 1u) : name;
     }
-    double score = 0.0;
+    long long score = 0LL;
     unsigned int hits = 0u;
     int matched = 0;
     if (find->fuzzy)
@@ -96,7 +96,8 @@ EMBED_INLINE int ranked_matched(const FilesRankedCtx *args)
                 lists->hit[at] = from + at;
             }
             hits = matched ? args->required : 0u;
-            score = matched ? ((double)args->required - ((double)characters * 0.02)) : 0.0;
+            // Explicit casts take counts of the characters of a path, which a long long holds
+            score = matched ? (((long long)args->required * 100LL) - ((long long)characters * CLI_FUZZY_LENGTH)) : 0LL;
         }
     }
     if (!matched)
@@ -113,13 +114,13 @@ EMBED_INLINE int ranked_matched(const FilesRankedCtx *args)
     }
     const int starts = (args->required != 0u) && (prefix == args->required);
     const int exact = starts && (name_characters == args->required);
-    score += exact ? CLI_FILES_RANKED_EXACT : (starts ? (CLI_FILES_RANKED_EXACT / 2.0) : 0.0);
+    score += exact ? CLI_FILES_RANKED_EXACT : (starts ? (CLI_FILES_RANKED_EXACT / 2LL) : 0LL);
     int lately = 0;
     for (unsigned int at = 0u; !lately && (at < find->recents); at += 1u)
     {
         lately = cellul.eq(&(CatenaFinitaCfg){.src = find->recent[at], .other = args->path, .cap = PATH_MAX_LEN});
     }
-    score += lately ? CLI_FILES_RANKED_LATELY : 0.0;
+    score += lately ? CLI_FILES_RANKED_LATELY : 0LL;
     *args->score_out = score;
     *args->hits_out = hits;
     return 1;
@@ -171,7 +172,7 @@ int cli_files_ranked_find(const FilesRootRowsCfg *args)
     {
         const char *const path =
             (files != EMBED_NULL) ? EMBED_CALL(cli_files.at, FilesCfg, .files = files, .index = at) : args->recent[at];
-        double score = 0.0;
+        long long score = 0LL;
         unsigned int hits = 0u;
         if (EMBED_CALL(ranked_matched, FilesRankedCtx, .find = args, .lists = &lists, .path = path,
                        .required = required, .score_out = &score, .hits_out = &hits))
@@ -188,7 +189,7 @@ int cli_files_ranked_find(const FilesRootRowsCfg *args)
         const char *const path = (files != EMBED_NULL)
                                      ? EMBED_CALL(cli_files.at, FilesCfg, .files = files, .index = lists.top[at].at)
                                      : args->recent[lists.top[at].at];
-        double score = 0.0;
+        long long score = 0LL;
         unsigned int hits = 0u;
         (void)EMBED_CALL(ranked_matched, FilesRankedCtx, .find = args, .lists = &lists, .path = path,
                          .required = required, .score_out = &score, .hits_out = &hits);
@@ -219,7 +220,7 @@ int cli_files_ranked_find(const FilesRootRowsCfg *args)
         const char *const path = (files != EMBED_NULL)
                                      ? EMBED_CALL(cli_files.at, FilesCfg, .files = files, .index = lists.top[at].at)
                                      : args->recent[lists.top[at].at];
-        double score = 0.0;
+        long long score = 0LL;
         unsigned int hits = 0u;
         (void)EMBED_CALL(ranked_matched, FilesRankedCtx, .find = args, .lists = &lists, .path = path,
                          .required = required, .score_out = &score, .hits_out = &hits);
