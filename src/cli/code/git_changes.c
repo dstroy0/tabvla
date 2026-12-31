@@ -1720,6 +1720,22 @@ static int act_begun(const CliGitActCfg *args)
                                    : act_refused(command_line_message("git-run.git-not-enough-memory"));
 }
 
+// the open parts of the changed file `file` read into `part`: 1, or 0 where the file has none
+EMBED_INLINE int part_of_file(const ChangesCtx *args)
+{
+    unsigned int part_place = CHANGES_NONE_AT;
+    (void)g_platform_guard->movable_buf_read(
+        &(CarcerMovableCfg){.cell = s_changes.file_part,
+                            .offset = (unsigned long long)(args->file) * EMBED_SIZEOF(part_place),
+                            .dst = &part_place,
+                            .bytes = EMBED_SIZEOF(part_place)});
+    return (part_place != CHANGES_NONE_AT) && g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+                                                  .cell = s_changes.part,
+                                                  .offset = (unsigned long long)part_place * EMBED_SIZEOF(*args->part),
+                                                  .dst = args->part,
+                                                  .bytes = EMBED_SIZEOF(*args->part)});
+}
+
 // a commit of the files taken, with a push after it where `which` is CLI_CHANGES_COMMIT_PUSH
 static int commit_begun(const CliGitChangesCfg *args)
 {
@@ -1742,22 +1758,8 @@ static int commit_begun(const CliGitChangesCfg *args)
         {
             continue;
         }
-        unsigned int part_place = CHANGES_NONE_AT;
-        (void)g_platform_guard->movable_buf_read(
-            &(CarcerMovableCfg){.cell = s_changes.file_part,
-                                .offset = (unsigned long long)(at)*EMBED_SIZEOF(part_place),
-                                .dst = &part_place,
-                                .bytes = EMBED_SIZEOF(part_place)});
         ChangesPart part;
-        const int open = part_place != CHANGES_NONE_AT;
-        if (open)
-        {
-            (void)g_platform_guard->movable_buf_read(
-                &(CarcerMovableCfg){.cell = s_changes.part,
-                                    .offset = (unsigned long long)part_place * EMBED_SIZEOF(part),
-                                    .dst = &part,
-                                    .bytes = EMBED_SIZEOF(part)});
-        }
+        const int open = EMBED_CALL(part_of_file, ChangesCtx, .file = at, .part = &part);
         const int in_part = open && EMBED_CALL(part_partial, ChangesCtx, .part = &part);
         partial += in_part ? 1u : 0u;
         whole += in_part ? 0u : 1u;
@@ -1796,22 +1798,8 @@ static int commit_begun(const CliGitChangesCfg *args)
         memor.cpy(&(MemoriaCfg){.dst = path_at, .src = path, .bytes = length + 1ULL});
         const char *const path_copy = path_at;
         path_at += length + 1ULL;
-        unsigned int part_place = CHANGES_NONE_AT;
-        (void)g_platform_guard->movable_buf_read(
-            &(CarcerMovableCfg){.cell = s_changes.file_part,
-                                .offset = (unsigned long long)(at)*EMBED_SIZEOF(part_place),
-                                .dst = &part_place,
-                                .bytes = EMBED_SIZEOF(part_place)});
         ChangesPart part;
-        const int open = part_place != CHANGES_NONE_AT;
-        if (open)
-        {
-            (void)g_platform_guard->movable_buf_read(
-                &(CarcerMovableCfg){.cell = s_changes.part,
-                                    .offset = (unsigned long long)part_place * EMBED_SIZEOF(part),
-                                    .dst = &part,
-                                    .bytes = EMBED_SIZEOF(part)});
-        }
+        const int open = EMBED_CALL(part_of_file, ChangesCtx, .file = at, .part = &part);
         if (open && EMBED_CALL(part_partial, ChangesCtx, .part = &part))
         {
             VerbaLinea line = {text_at, EMBED_CALL(part_text_written, ChangesCtx, .part = &part), 0ULL};

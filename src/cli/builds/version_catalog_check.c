@@ -17,6 +17,22 @@
 // the keys of a version's table
 static const char *const s_version_keys[5] = {"strictly", "require", "prefer", "reject", "rejectAll"};
 
+// the first section of the name `name` at the place `at` or after it, or the count of the sections where none is
+static unsigned int versions_section_from(const CliVersionCatalogNameCtx *args, unsigned int at)
+{
+    unsigned int place = at;
+    while ((place < args->versions->parsed.sections) &&
+           !cellul.eq(&(CatenaFinitaCfg){.src = EMBED_CALL(cli_version_catalog_internal.versions_text,
+                                                           CliVersionCatalogCtx, .versions = args->versions,
+                                                           .at = args->versions->parsed.section[place].name_at),
+                                         .other = args->name,
+                                         .cap = POOL_BYTES}))
+    {
+        place += 1u;
+    }
+    return place;
+}
+
 // the accessors of the section `name`'s entries into `names`, each as long as its key. Thus a cell of as many as the
 // section's entries, and one of their keys' bytes, fit them
 int cli_versions_names_get(const CliVersionCatalogNameCtx *args)
@@ -25,18 +41,10 @@ int cli_versions_names_get(const CliVersionCatalogNameCtx *args)
     args->names_out->used = 0u;
     unsigned long long count = 0ULL;
     unsigned long long bytes = 0ULL;
-    for (unsigned int at = 0u; at < args->versions->parsed.sections; at += 1u)
+    for (unsigned int at = versions_section_from(args, 0u); at < args->versions->parsed.sections;
+         at = versions_section_from(args, at + 1u))
     {
-        const CliVersionsSection *const section = &args->versions->parsed.section[at];
-        if (!cellul.eq(
-                &(CatenaFinitaCfg){.src = EMBED_CALL(cli_version_catalog_internal.versions_text, CliVersionCatalogCtx,
-                                                     .versions = args->versions, .at = section->name_at),
-                                   .other = args->name,
-                                   .cap = POOL_BYTES}))
-        {
-            continue;
-        }
-        for (unsigned int entry = section->first; entry != CLI_VERSIONS_NONE;
+        for (unsigned int entry = args->versions->parsed.section[at].first; entry != CLI_VERSIONS_NONE;
              entry = args->versions->parsed.field[entry].next)
         {
             count += 1ULL;
@@ -62,18 +70,10 @@ int cli_versions_names_get(const CliVersionCatalogNameCtx *args)
         return 0;
     }
     args->names_out->size = args->names_out->at + args->names_out->max + 1u;
-    for (unsigned int at = 0u; at < args->versions->parsed.sections; at += 1u)
+    for (unsigned int at = versions_section_from(args, 0u); at < args->versions->parsed.sections;
+         at = versions_section_from(args, at + 1u))
     {
-        const CliVersionsSection *const section = &args->versions->parsed.section[at];
-        if (!cellul.eq(
-                &(CatenaFinitaCfg){.src = EMBED_CALL(cli_version_catalog_internal.versions_text, CliVersionCatalogCtx,
-                                                     .versions = args->versions, .at = section->name_at),
-                                   .other = args->name,
-                                   .cap = POOL_BYTES}))
-        {
-            continue;
-        }
-        for (unsigned int entry = section->first; entry != CLI_VERSIONS_NONE;
+        for (unsigned int entry = args->versions->parsed.section[at].first; entry != CLI_VERSIONS_NONE;
              entry = args->versions->parsed.field[entry].next)
         {
             const CliVersionsField *const field = &args->versions->parsed.field[entry];

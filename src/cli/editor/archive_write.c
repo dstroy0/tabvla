@@ -186,19 +186,17 @@ int cli_archive_write(const CliArchiveSizeDataCfg *args)
 {
     CliDescent descent;
     char file[PATH_MAX_LEN];
-    CliLevels *const levels = cli_archive_levels_taken(args->err_msg);
+    CliLevels *const levels = cli_archive_opened(&(CliArchiveErrMsgCtx){.root = args->root,
+                                                                        .path = args->path,
+                                                                        .missing = "archive-path.not-in-archive",
+                                                                        .descent = &descent,
+                                                                        .file = file,
+                                                                        .err_msg = args->err_msg});
     if (levels == EMBED_NULL)
     {
         return 0;
     }
     CliParts *const parts = &levels->parts;
-    if (!EMBED_CALL(cli_archive_err_msg_internal.open, CliArchiveErrMsgCtx, .root = args->root, .path = args->path,
-                    .missing = "archive-path.not-in-archive", .descent = &descent, .parts = parts, .file = file,
-                    .err_msg = args->err_msg))
-    {
-        cli_archive_release(levels);
-        return 0;
-    }
     unsigned long long written = 0ULL;
     int done = EMBED_CALL(cli_replace, ArchiveWriteCtx, .depth = 0u, .bytes = descent.bytes, .bytes_size = descent.size,
                           .type = descent.type, .name = descent.name, .parts = parts, .from = 0u, .data = args->data,

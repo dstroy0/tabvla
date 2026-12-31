@@ -57,6 +57,8 @@ typedef struct
     unsigned long long length;
     unsigned long long *length_out;
     const RunResult *run_result_read;
+    Json *json_out;
+    const char *id;
 } ToolchainsFindCtx;
 // whether the search passes over the folder for the tool: a part of it is a name that `notIn` lists, case aside
 EMBED_INLINE int passed_over(const ToolchainsFindCtx *args)
@@ -411,22 +413,34 @@ static int toolchains_version_get(const ToolchainsFindCtx *args)
     return 1;
 }
 
+// The toolchain `id` of the manifest, which goes into `json_out`, and its place on this machine into `found`. The
+// return is its node, or JSON_NONE with why given. The caller gives the manifest back
+EMBED_INLINE unsigned int tool_found(const ToolchainsFindCtx *args)
+{
+    const unsigned int tool =
+        EMBED_CALL(toolchains_json_manifest.tool, ToolchainsJsonManifestCfg, .json_out = args->json_out,
+                   .manifest = EMBED_CALL(toolchains_json_nodes_more.manifest, ToolchainsJsonNodesMoreCfg,
+                                          .json_out = args->json_out, .nodes_more = 0u, .text_more = 0ULL),
+                   .id = args->id, .err_msg = args->err_msg);
+    if (tool != JSON_NONE)
+    {
+        const char (*folders)[PATH_MAX_LEN] = EMBED_NULL;
+        const unsigned int count = toolchains_find_path(&folders);
+        EMBED_CALL(toolchains_json.find, ToolchainsJsonCfg, .json = args->json_out, .tool = tool,
+                   .path_callback = folders, .count = count, .found = args->found);
+    }
+    return tool;
+}
+
 int toolchains_version(const ToolchainsIdErrMsgCfg *args)
 {
     Json json;
-    const unsigned int tool =
-        EMBED_CALL(toolchains_json_manifest.tool, ToolchainsJsonManifestCfg, .json_out = &json,
-                   .manifest = EMBED_CALL(toolchains_json_nodes_more.manifest, ToolchainsJsonNodesMoreCfg,
-                                          .json_out = &json, .nodes_more = 0u, .text_more = 0ULL),
-                   .id = args->id, .err_msg = args->err_msg);
+    Found found;
+    const unsigned int tool = EMBED_CALL(tool_found, ToolchainsFindCtx, .json_out = &json, .id = args->id,
+                                         .found = &found, .err_msg = args->err_msg);
     int done = 0;
     if (tool != JSON_NONE)
     {
-        Found found;
-        const char (*folders)[PATH_MAX_LEN] = EMBED_NULL;
-        const unsigned int count = toolchains_find_path(&folders);
-        EMBED_CALL(toolchains_json.find, ToolchainsJsonCfg, .json = &json, .tool = tool, .path_callback = folders,
-                   .count = count, .found = &found);
         done = EMBED_CALL(toolchains_version_get, ToolchainsFindCtx, .json = &json, .tool = tool, .found_read = &found,
                           .out = args->out, .err_msg = args->err_msg);
     }
@@ -439,19 +453,12 @@ int toolchains_found_folder(const ToolchainsIdFolderCfg *args)
     char why_text[PATH_MAX_LEN];
     VerbaLinea why = mmgr_line_over(why_text, EMBED_SIZEOF(why_text));
     Json json;
+    Found found;
     const unsigned int tool =
-        EMBED_CALL(toolchains_json_manifest.tool, ToolchainsJsonManifestCfg, .json_out = &json,
-                   .manifest = EMBED_CALL(toolchains_json_nodes_more.manifest, ToolchainsJsonNodesMoreCfg,
-                                          .json_out = &json, .nodes_more = 0u, .text_more = 0ULL),
-                   .id = args->id, .err_msg = &why);
+        EMBED_CALL(tool_found, ToolchainsFindCtx, .json_out = &json, .id = args->id, .found = &found, .err_msg = &why);
     int done = 0;
     if (tool != JSON_NONE)
     {
-        Found found;
-        const char (*folders)[PATH_MAX_LEN] = EMBED_NULL;
-        const unsigned int count = toolchains_find_path(&folders);
-        EMBED_CALL(toolchains_json.find, ToolchainsJsonCfg, .json = &json, .tool = tool, .path_callback = folders,
-                   .count = count, .found = &found);
         done = found.has_program;
         if (done)
         {
@@ -468,19 +475,12 @@ int toolchains_found_folder(const ToolchainsIdFolderCfg *args)
 int toolchains_where(const ToolchainsIdProgramCfg *args)
 {
     Json json;
-    const unsigned int tool =
-        EMBED_CALL(toolchains_json_manifest.tool, ToolchainsJsonManifestCfg, .json_out = &json,
-                   .manifest = EMBED_CALL(toolchains_json_nodes_more.manifest, ToolchainsJsonNodesMoreCfg,
-                                          .json_out = &json, .nodes_more = 0u, .text_more = 0ULL),
-                   .id = args->id, .err_msg = args->err_msg);
+    Found found;
+    const unsigned int tool = EMBED_CALL(tool_found, ToolchainsFindCtx, .json_out = &json, .id = args->id,
+                                         .found = &found, .err_msg = args->err_msg);
     int done = 0;
     if (tool != JSON_NONE)
     {
-        Found found;
-        const char (*folders)[PATH_MAX_LEN] = EMBED_NULL;
-        const unsigned int count = toolchains_find_path(&folders);
-        EMBED_CALL(toolchains_json.find, ToolchainsJsonCfg, .json = &json, .tool = tool, .path_callback = folders,
-                   .count = count, .found = &found);
         // a program beside the one found is in the same folder, as a toolkit puts its programs together
         char beside[PATH_MAX_LEN];
         const char *const program = (args->program == EMBED_NULL) ? found.program : beside;

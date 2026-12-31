@@ -191,17 +191,22 @@ typedef struct
     unsigned int depth;
     char *found;
 } CatalogReadCtx;
+// the folders in `under` read into `dirs`, which stay none at the depth CLI_FIND_DEPTH and past it
+static void folders_under(const CatalogReadCtx *args, CliEntries *dirs)
+{
+    if (args->depth < CLI_FIND_DEPTH)
+    {
+        EMBED_CALL(cli_catalog_folder_internal.entries, CliCatalogFolderCtx, .folder = args->under, .folders = 1,
+                   .filter = EMBED_NULL, .entries = dirs);
+    }
+}
+
 // the folder named `name` under `under`, the first found depth first in order, into `found`: 1, or 0
 static int cli_find_dir(const CatalogReadCtx *args)
 {
     const char *name = args->name;
-    if (args->depth >= CLI_FIND_DEPTH)
-    {
-        return 0;
-    }
     CliEntries dirs = {EMBED_NULL, 0u, 0u};
-    EMBED_CALL(cli_catalog_folder_internal.entries, CliCatalogFolderCtx, .folder = args->under, .folders = 1,
-               .filter = EMBED_NULL, .entries = &dirs);
+    folders_under(args, &dirs);
     int found_one = 0;
     for (unsigned int at = 0u; !found_one && (at < dirs.count); at += 1u)
     {
@@ -238,13 +243,8 @@ static int cli_find_file(const CatalogReadCtx *args)
     {
         return 1;
     }
-    if (args->depth >= CLI_FIND_DEPTH)
-    {
-        return 0;
-    }
     CliEntries dirs = {EMBED_NULL, 0u, 0u};
-    EMBED_CALL(cli_catalog_folder_internal.entries, CliCatalogFolderCtx, .folder = args->under, .folders = 1,
-               .filter = EMBED_NULL, .entries = &dirs);
+    folders_under(args, &dirs);
     int found_one = 0;
     for (unsigned int at = 0u; !found_one && (at < dirs.count); at += 1u)
     {

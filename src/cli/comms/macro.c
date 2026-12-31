@@ -404,12 +404,11 @@ void cli_door_macro_list(const CliDoorMacroCfg *args)
     job_ring_run(&s_macros_jobs, cli_door_macro_list_job, &job);
 }
 
-static int cli_door_macro_forget_run(const CliDoorMacroCfg *args)
+// the macro that the call names read into `macro`, and its place into `at`: 1, or 0 with why given
+static int macro_asked(const CliDoorMacroCfg *args, DoorMacro *macro, unsigned int *at)
 {
-    DoorMacro macro;
-    unsigned int at = 0u;
     if ((args->name == EMBED_NULL) ||
-        !EMBED_CALL(macro_named, DoorMacroOpCtx, .name = args->name, .macro = &macro, .at_out = &at, .make = 0))
+        !EMBED_CALL(macro_named, DoorMacroOpCtx, .name = args->name, .macro = macro, .at_out = at, .make = 0))
     {
         command_line_message_put(
             &(MessageCfg){.id = "macro.no-macro-named",
@@ -417,6 +416,17 @@ static int cli_door_macro_forget_run(const CliDoorMacroCfg *args)
                           .names = (const char *const[]){"name"},
                           .values = (const char *const[]){(args->name != EMBED_NULL) ? args->name : ""},
                           .count = 1u});
+        return 0;
+    }
+    return 1;
+}
+
+static int cli_door_macro_forget_run(const CliDoorMacroCfg *args)
+{
+    DoorMacro macro;
+    unsigned int at = 0u;
+    if (!macro_asked(args, &macro, &at))
+    {
         return 0;
     }
     if (s_macros.recording && (s_macros.recorded == at))
@@ -518,15 +528,8 @@ static int cli_door_macro_send_run(const CliDoorMacroCfg *args)
     }
     DoorMacro macro;
     unsigned int at = 0u;
-    if ((args->name == EMBED_NULL) ||
-        !EMBED_CALL(macro_named, DoorMacroOpCtx, .name = args->name, .macro = &macro, .at_out = &at, .make = 0))
+    if (!macro_asked(args, &macro, &at))
     {
-        command_line_message_put(
-            &(MessageCfg){.id = "macro.no-macro-named",
-                          .out = args->err_msg,
-                          .names = (const char *const[]){"name"},
-                          .values = (const char *const[]){(args->name != EMBED_NULL) ? args->name : ""},
-                          .count = 1u});
         return 0;
     }
     if (macro.steps == 0u)

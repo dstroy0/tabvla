@@ -344,6 +344,28 @@ EMBED_INLINE void cli_ruff_read(const CheckersReadCtx *args)
     }
 }
 
+// A finding at the place that `node` gives as `line`, `column`, `endLine` and `endColumn`. Its message and its code are
+// empty, and it has no fix
+static CliFinding finding_placed(const CheckersReadCtx *args)
+{
+    CliFinding finding = {
+        .line = EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = args->node, .key = "line",
+                           .otherwise = 1ULL),
+        .col = EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = args->node, .key = "column",
+                          .otherwise = 1ULL),
+        .has_end =
+            EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg, .json_read = &args->read->json,
+                       .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
+                                          .json_read = &args->read->json, .object = args->node, .name = "endLine"),
+                       .type = CFG_JSON_NUMBER),
+        .end_line = EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = args->node,
+                               .key = "endLine", .otherwise = 1ULL),
+        .end_col = EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = args->node,
+                              .key = "endColumn", .otherwise = 1ULL),
+        .fixes = "[]"};
+    return finding;
+}
+
 // ESLint's findings, by file
 EMBED_INLINE void cli_eslint_read(const CheckersReadCtx *args)
 {
@@ -366,28 +388,11 @@ EMBED_INLINE void cli_eslint_read(const CheckersReadCtx *args)
         {
             const unsigned int one = EMBED_CALL(json_tree_array_index.json_item, JsonTreeArrayIndexCfg,
                                                 .json_read = json, .array = messages, .index = index);
-            const int has_end = EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg, .json_read = json,
-                                           .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
-                                                              .json_read = json, .object = one, .name = "endLine"),
-                                           .type = CFG_JSON_NUMBER);
-            CliFinding finding = {EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                             .key = "line", .otherwise = 1ULL),
-                                  EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                             .key = "column", .otherwise = 1ULL),
-                                  has_end,
-                                  EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                             .key = "endLine", .otherwise = 1ULL),
-                                  EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                             .key = "endColumn", .otherwise = 1ULL),
-                                  (EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                              .key = "severity", .otherwise = 0ULL) == 2ULL)
-                                      ? 1u
-                                      : 2u,
-                                  EMBED_NULL,
-                                  0ULL,
-                                  EMBED_NULL,
-                                  0ULL,
-                                  "[]"};
+            CliFinding finding = finding_placed(&(CheckersReadCtx){.read = args->read, .node = one});
+            finding.severity = (EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
+                                           .key = "severity", .otherwise = 0ULL) == 2ULL)
+                                   ? 1u
+                                   : 2u;
             finding.message = EMBED_CALL(cli_text, CheckersReadCtx, .read = args->read, .node = one, .key = "message",
                                          .otherwise_text = "", .length = &finding.message_length);
             finding.code = EMBED_CALL(cli_text, CheckersReadCtx, .read = args->read, .node = one, .key = "ruleId",
@@ -446,25 +451,10 @@ EMBED_INLINE void cli_shellcheck_read(const CheckersReadCtx *args)
                               0u);
             mmgr_line_finish(&written);
         }
-        const int has_end = EMBED_CALL(json_tree_node_type.json_is, JsonTreeNodeTypeCfg, .json_read = json,
-                                       .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg,
-                                                          .json_read = json, .object = one, .name = "endLine"),
-                                       .type = CFG_JSON_NUMBER);
-        CliFinding finding = {EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                         .key = "line", .otherwise = 1ULL),
-                              EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                         .key = "column", .otherwise = 1ULL),
-                              has_end,
-                              EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                         .key = "endLine", .otherwise = 1ULL),
-                              EMBED_CALL(span_is_whole_word, CheckersReadCtx, .read = args->read, .node = one,
-                                         .key = "endColumn", .otherwise = 1ULL),
-                              severity,
-                              EMBED_NULL,
-                              0ULL,
-                              code,
-                              cellul.len(&(CatenaFinitaCfg){.src = code, .cap = POOL_BYTES}),
-                              "[]"};
+        CliFinding finding = finding_placed(&(CheckersReadCtx){.read = args->read, .node = one});
+        finding.severity = severity;
+        finding.code = code;
+        finding.code_length = cellul.len(&(CatenaFinitaCfg){.src = code, .cap = POOL_BYTES});
         finding.message = EMBED_CALL(cli_text, CheckersReadCtx, .read = args->read, .node = one, .key = "message",
                                      .otherwise_text = "", .length = &finding.message_length);
         unsigned long long name_length = 0ULL;

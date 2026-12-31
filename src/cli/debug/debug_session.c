@@ -2576,6 +2576,29 @@ int debug_debug_goto(const DebugOutErrMsgIdStepCfg *args)
     return EMBED_CALL(requests_finish, DebugRequestsCtx, .session = session, .answer = answer);
 }
 
+// A place in the memory of the debugged program, for the request in `line`. The place is `offset` bytes from
+// `reference`, and the request names that offset `offset_name`
+typedef struct
+{
+    VerbaLinea *line;
+    const char *reference;
+    const char *offset_name;
+    long long offset;
+} DebugMemoryPlace;
+
+// the first two members of a request for the place, with the object that they begin
+static void memory_place_put(const DebugMemoryPlace *place)
+{
+    mmgr_line_put(place->line, "{\"memoryReference\":");
+    EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = place->line,
+               .text_bytes = (const unsigned char *)place->reference,
+               .length = cellul.len(&(CatenaFinitaCfg){.src = place->reference, .cap = POOL_BYTES}));
+    mmgr_line_put(place->line, ",\"");
+    mmgr_line_put(place->line, place->offset_name);
+    mmgr_line_put(place->line, "\":");
+    mmgr_line_decimal_signed(place->line, place->offset);
+}
+
 int debug_memory(const DebugOutErrMsgIdReferenceOffsetCfg *args)
 {
     CliDebugSession *session = EMBED_NULL;
@@ -2585,12 +2608,7 @@ int debug_memory(const DebugOutErrMsgIdReferenceOffsetCfg *args)
     {
         return 0;
     }
-    mmgr_line_put(&answer->args.line, "{\"memoryReference\":");
-    EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &answer->args.line,
-               .text_bytes = (const unsigned char *)args->reference_text,
-               .length = cellul.len(&(CatenaFinitaCfg){.src = args->reference_text, .cap = POOL_BYTES}));
-    mmgr_line_put(&answer->args.line, ",\"offset\":");
-    mmgr_line_decimal_signed(&answer->args.line, args->offset);
+    memory_place_put(&(DebugMemoryPlace){&answer->args.line, args->reference_text, "offset", args->offset});
     mmgr_line_put(&answer->args.line, ",\"count\":");
     mmgr_line_decimal(&answer->args.line, args->count, 1u);
     mmgr_line_ch(&answer->args.line, '}');
@@ -2644,12 +2662,7 @@ int debug_instructions(const DebugOutErrMsgIdReferenceCfg *args)
     {
         return 0;
     }
-    mmgr_line_put(&answer->args.line, "{\"memoryReference\":");
-    EMBED_CALL(json_tree_length_out.json_quoted_lossy, JsonTreeLengthOutCfg, .out = &answer->args.line,
-               .text_bytes = (const unsigned char *)args->reference_text,
-               .length = cellul.len(&(CatenaFinitaCfg){.src = args->reference_text, .cap = POOL_BYTES}));
-    mmgr_line_put(&answer->args.line, ",\"instructionOffset\":");
-    mmgr_line_decimal_signed(&answer->args.line, args->offset);
+    memory_place_put(&(DebugMemoryPlace){&answer->args.line, args->reference_text, "instructionOffset", args->offset});
     mmgr_line_put(&answer->args.line, ",\"instructionCount\":");
     mmgr_line_decimal_signed(&answer->args.line, args->count_i64);
     mmgr_line_put(&answer->args.line, ",\"resolveSymbols\":true}");

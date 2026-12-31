@@ -137,6 +137,9 @@ int cli_archive_descend(const CliArchiveErrMsgPartsCtx *args);
 // `missing` is the catalog ID of the report of a path that runs into no archive, with the path as `{path}`. 1, or 0
 // with why given
 int cli_archive_open(const CliArchiveErrMsgCtx *args);
+// the levels of one call taken, and the archive of its path opened with their parts. The levels, or EMBED_NULL with
+// why given where the call has nothing to give back (archive_path.c)
+CliLevels *cli_archive_opened(const CliArchiveErrMsgCtx *args);
 
 struct CliArchiveBytesCtx
 {

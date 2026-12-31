@@ -452,6 +452,20 @@ int cli_archive_open(const CliArchiveErrMsgCtx *args)
     return 1;
 }
 
+CliLevels *cli_archive_opened(const CliArchiveErrMsgCtx *args)
+{
+    CliLevels *const levels = cli_archive_levels_taken(args->err_msg);
+    if ((levels != EMBED_NULL) &&
+        !EMBED_CALL(cli_archive_err_msg_internal.open, CliArchiveErrMsgCtx, .root = args->root, .path = args->path,
+                    .missing = args->missing, .descent = args->descent, .parts = &levels->parts, .file = args->file,
+                    .err_msg = args->err_msg))
+    {
+        cli_archive_release(levels);
+        return EMBED_NULL;
+    }
+    return levels;
+}
+
 int cli_archive_list(const CliArchiveErrMsgRootCfg *args)
 {
     CliDescent descent;
@@ -465,19 +479,17 @@ int cli_archive_list(const CliArchiveErrMsgRootCfg *args)
                                                .count = 1u});
         return 0;
     }
-    CliLevels *const levels = cli_archive_levels_taken(args->err_msg);
+    CliLevels *const levels = cli_archive_opened(&(CliArchiveErrMsgCtx){.root = args->root,
+                                                                        .path = args->path,
+                                                                        .missing = "archive-path.not-archive",
+                                                                        .descent = &descent,
+                                                                        .file = file,
+                                                                        .err_msg = args->err_msg});
     if (levels == EMBED_NULL)
     {
         return 0;
     }
     CliParts *const parts = &levels->parts;
-    if (!EMBED_CALL(cli_archive_err_msg_internal.open, CliArchiveErrMsgCtx, .root = args->root, .path = args->path,
-                    .missing = "archive-path.not-archive", .descent = &descent, .parts = parts, .file = file,
-                    .err_msg = args->err_msg))
-    {
-        cli_archive_release(levels);
-        return 0;
-    }
     const unsigned char *const mapped = descent.bytes;
     const int done = EMBED_CALL(cli_archive_err_msg_parts_internal.descend, CliArchiveErrMsgPartsCtx,
                                 .descent = &descent, .parts_read = parts, .err_msg = args->err_msg, .levels = levels);
@@ -501,19 +513,17 @@ int cli_archive_each(const CliArchiveErrMsgCfg *args)
 {
     CliDescent descent;
     char file[PATH_MAX_LEN];
-    CliLevels *const levels = cli_archive_levels_taken(args->err_msg);
+    CliLevels *const levels = cli_archive_opened(&(CliArchiveErrMsgCtx){.root = args->root,
+                                                                        .path = args->path,
+                                                                        .missing = "archive-path.not-in-archive",
+                                                                        .descent = &descent,
+                                                                        .file = file,
+                                                                        .err_msg = args->err_msg});
     if (levels == EMBED_NULL)
     {
         return 0;
     }
     CliParts *const parts = &levels->parts;
-    if (!EMBED_CALL(cli_archive_err_msg_internal.open, CliArchiveErrMsgCtx, .root = args->root, .path = args->path,
-                    .missing = "archive-path.not-in-archive", .descent = &descent, .parts = parts, .file = file,
-                    .err_msg = args->err_msg))
-    {
-        cli_archive_release(levels);
-        return 0;
-    }
     const unsigned char *const mapped = descent.bytes;
     int done = EMBED_CALL(cli_archive_err_msg_parts_internal.descend, CliArchiveErrMsgPartsCtx, .descent = &descent,
                           .parts_read = parts, .err_msg = args->err_msg, .levels = levels);

@@ -34,7 +34,7 @@ src/cli/code/symbols.c	cli_signature_tree_type	args->signature->needle	path	1	bo
 src/cli/code/symbols.c	cli_signature_heads	head->path	path	1	bounded	815de56bbd94bdcf	a branch's path is below PATH_MAX_LEN, as cli_branch_exists checks before it makes one, and head->path is PATH_MAX_LEN
 src/cli/code/symbols.c	cli_branch_exists	above	args->path	1	bounded	ac9a8e2b95806200	the check above refuses a path of PATH_MAX_LEN or more, the room of above
 src/cli/command_line/catalog_lists.c	cli_entry_each	entries->name[place]	name	1	bounded	0bbbe61fff197fbf	cli_entry_include refuses a name of NAME_MAX_LEN or more, the room of each name
-src/cli/command_line/catalog_read.c	cli_find_dir	args->found	dir	1	bounded	e8ce9eeafaade626	dir is a PATH_MAX_LEN local that the join writes as a line, and found is the outer call's PATH_MAX_LEN dir
+src/cli/command_line/catalog_read.c	cli_find_dir	args->found	dir	1	bounded	26e0efc468d6e32d	dir is a PATH_MAX_LEN local that the join writes as a line, and found is the outer call's PATH_MAX_LEN dir
 src/cli/command_line/command_line_console.c	command_line_file_word	supplied	args->word_text	1	bounded	8235ca96e4212389	the check above refuses a path of PATH_MAX_LEN or more, the room of supplied, and the copy leaves out the NUL
 src/cli/command_line/command_line_run.c	run_launch	args->outcome->text + args->outcome->used	arguments[at]	1	bounded	031390ac8591e20b	the check above refuses an argument past LAUNCH_TEXT, the room of the outcome's text
 src/cli/databases/db_results.c	results_row	column->type	column_type	1	bounded	2d26e20456febf7b	a literal: integer, real or text
