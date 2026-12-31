@@ -16,6 +16,7 @@ extern void tearDown(void);
 extern void test_a_path_is_quoted_for_the_shell(void);
 extern void test_a_language_with_no_run_line_is_refused(void);
 extern void test_each_name_of_a_line_fills_in_from_the_file_the_toolchain_and_its_folder(void);
+extern void test_a_path_longer_than_the_piece_of_the_line_has_each_of_its_slashes(void);
 extern void test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line(void);
 extern void test_a_line_needs_a_toolchain_whose_program_the_search_finds(void);
 extern void test_a_file_name_splits_at_its_last_dot_but_not_at_a_dot_that_starts_it(void);
@@ -95,6 +96,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_each_name_of_a_line_fills_in_from_the_file_the_toolchain_and_its_folder");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_path_longer_than_the_piece_of_the_line_has_each_of_its_slashes");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_line_needs_a_toolchain_whose_program_the_search_finds");
@@ -112,10 +115,11 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_path_is_quoted_for_the_shell, "test_a_path_is_quoted_for_the_shell", 142);
   run_test(test_a_language_with_no_run_line_is_refused, "test_a_language_with_no_run_line_is_refused", 150);
   run_test(test_each_name_of_a_line_fills_in_from_the_file_the_toolchain_and_its_folder, "test_each_name_of_a_line_fills_in_from_the_file_the_toolchain_and_its_folder", 189);
-  run_test(test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line, "test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line", 207);
-  run_test(test_a_line_needs_a_toolchain_whose_program_the_search_finds, "test_a_line_needs_a_toolchain_whose_program_the_search_finds", 244);
-  run_test(test_a_file_name_splits_at_its_last_dot_but_not_at_a_dot_that_starts_it, "test_a_file_name_splits_at_its_last_dot_but_not_at_a_dot_that_starts_it", 258);
-  run_test(test_the_ways_to_run_a_file_stop_at_their_max, "test_the_ways_to_run_a_file_stop_at_their_max", 274);
+  run_test(test_a_path_longer_than_the_piece_of_the_line_has_each_of_its_slashes, "test_a_path_longer_than_the_piece_of_the_line_has_each_of_its_slashes", 207);
+  run_test(test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line, "test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line", 237);
+  run_test(test_a_line_needs_a_toolchain_whose_program_the_search_finds, "test_a_line_needs_a_toolchain_whose_program_the_search_finds", 274);
+  run_test(test_a_file_name_splits_at_its_last_dot_but_not_at_a_dot_that_starts_it, "test_a_file_name_splits_at_its_last_dot_but_not_at_a_dot_that_starts_it", 288);
+  run_test(test_the_ways_to_run_a_file_stop_at_their_max, "test_the_ways_to_run_a_file_stop_at_their_max", 304);
 
   return UNITY_END();
 }

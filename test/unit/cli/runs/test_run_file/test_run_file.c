@@ -204,6 +204,36 @@ void test_each_name_of_a_line_fills_in_from_the_file_the_toolchain_and_its_folde
     CLI_TEST_ASSERT_CONTAINS("\"tool\":\"\"", s_ran);
 }
 
+void test_a_path_longer_than_the_piece_of_the_line_has_each_of_its_slashes(void)
+{
+    manifest_given_as("{\"tools\":[{\"id\":\"t\",\"runs\":{\"zz\":\"{file} {path}\"}}]}");
+    s_found_id = "t";
+    s_found_program = "/bin/t";
+    // the line goes out in pieces of 1024 bytes, and the path is longer
+    static char s_path[1600];
+    static char s_slashed[1600];
+    VerbaLinea path = {s_path, EMBED_SIZEOF(s_path), 0ULL};
+    VerbaLinea slashed = {s_slashed, EMBED_SIZEOF(s_slashed), 0ULL};
+    for (unsigned int at = 0u; at < 700u; at += 1u)
+    {
+        mmgr_line_put(&path, "d\\");
+        mmgr_line_put(&slashed, "d/");
+    }
+    mmgr_line_put(&path, "a.zz");
+    mmgr_line_put(&slashed, "a.zz");
+    TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&path));
+    TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&slashed));
+    TEST_ASSERT_TRUE(ran(s_path, "zz"));
+    static char s_required[3400];
+    VerbaLinea required = {s_required, EMBED_SIZEOF(s_required), 0ULL};
+    mmgr_line_ch(&required, '\'');
+    mmgr_line_put(&required, s_slashed);
+    mmgr_line_put(&required, "' ");
+    mmgr_line_put(&required, s_slashed);
+    TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&required));
+    CLI_TEST_ASSERT_CONTAINS(s_required, s_ran);
+}
+
 void test_a_name_no_folder_holds_an_open_brace_and_a_folder_not_made_fail_the_line(void)
 {
     s_found_id = "t";

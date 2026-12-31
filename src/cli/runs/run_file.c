@@ -32,24 +32,28 @@ typedef struct
 // the max toolchains that name a way to run a file
 #define CLI_RUN_NAMED 64u
 
-void cli_run_file_quote(const CliRunFileCfg *args)
+// `path` written into `out` with `/` for each `\`, and each `'` as `quote`. The line can pass on what it holds at each
+// write, and thus the call writes each byte once and changes none of them later
+static void path_put(VerbaLinea *out, const char *path, const char *quote)
 {
-    mmgr_line_ch(args->out, '\'');
-    const unsigned long long whole = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES});
+    const unsigned long long whole = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = POOL_BYTES});
     for (unsigned long long at = 0ULL; at < whole;)
     {
-        const unsigned long long stop = EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg,
-                                                   .text = args->path, .at = at, .size = whole, .set = "'");
-        const embed_word from = args->out->at;
-        const embed_word reserved = mmgr_line_put_n(args->out, args->path + at, (embed_word)(stop - at));
-        EMBED_CALL(text_size_from.swap, TextSizeFromCfg, .text_out = args->out->out + from, .size = reserved,
-                   .from = '\\', .to = '/');
+        const unsigned long long stop = EMBED_CALL(text_at_size_classes.to_any, TextAtSizeClassesCfg, .text = path,
+                                                   .at = at, .size = whole, .set = "'\\");
+        (void)mmgr_line_put_n(out, path + at, (embed_word)(stop - at));
         if (stop < whole)
         {
-            mmgr_line_put(args->out, "'\\''");
+            mmgr_line_put(out, (path[stop] == '\\') ? "/" : quote);
         }
         at = stop + 1ULL;
     }
+}
+
+void cli_run_file_quote(const CliRunFileCfg *args)
+{
+    mmgr_line_ch(args->out, '\'');
+    path_put(args->out, args->path, "'\\''");
     mmgr_line_ch(args->out, '\'');
 }
 
@@ -158,8 +162,7 @@ EMBED_INLINE int cli_on_fill(const RunFileCtx *args)
     }
     else if (cellul.eq(&(CatenaFinitaCfg){.src = key, .other = "path", .cap = POOL_BYTES}))
     {
-        (void)EMBED_CALL(command_line_text_from.append_swap, TextFromCfg, .out = args->line,
-                         .text = args->filling->path, .from = '\\', .to = '/');
+        path_put(args->line, args->filling->path, "'");
     }
     else if (cellul.eq(&(CatenaFinitaCfg){.src = key, .other = "dir", .cap = POOL_BYTES}))
     {
