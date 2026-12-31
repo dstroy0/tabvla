@@ -138,23 +138,23 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/toolchains/test_format/test_format.c");
-  run_test(test_python_is_formatted_by_black, "test_python_is_formatted_by_black", 160);
-  run_test(test_c_is_formatted_by_clang_format, "test_c_is_formatted_by_clang_format", 168);
-  run_test(test_tex_has_no_formatter, "test_tex_has_no_formatter", 176);
-  run_test(test_a_formatter_whose_program_passes_the_room_of_a_name_formats_nothing, "test_a_formatter_whose_program_passes_the_room_of_a_name_formats_nothing", 183);
-  run_test(test_a_crates_edition_is_read, "test_a_crates_edition_is_read", 214);
-  run_test(test_a_python_file_is_python, "test_a_python_file_is_python", 226);
-  run_test(test_an_extensions_case_does_not_matter, "test_an_extensions_case_does_not_matter", 231);
-  run_test(test_of_two_languages_the_first_by_id_wins, "test_of_two_languages_the_first_by_id_wins", 236);
-  run_test(test_a_file_with_no_extension_has_no_language, "test_a_file_with_no_extension_has_no_language", 241);
-  run_test(test_a_users_plugin_takes_an_extension_from_the_plugin_before_it, "test_a_users_plugin_takes_an_extension_from_the_plugin_before_it", 259);
-  run_test(test_a_language_with_no_formatter_names_the_formatters_there_are, "test_a_language_with_no_formatter_names_the_formatters_there_are", 330);
-  run_test(test_a_formatter_that_is_not_found_names_its_tool_or_its_program, "test_a_formatter_that_is_not_found_names_its_tool_or_its_program", 343);
-  run_test(test_a_formatter_formats_its_words_filled_in_and_its_text, "test_a_formatter_formats_its_words_filled_in_and_its_text", 353);
-  run_test(test_a_formatter_that_fails_writes_no_text_or_runs_too_long_formats_nothing, "test_a_formatter_that_fails_writes_no_text_or_runs_too_long_formats_nothing", 381);
-  run_test(test_words_past_their_room_or_their_count_are_left_out, "test_words_past_their_room_or_their_count_are_left_out", 412);
-  run_test(test_an_edition_past_its_room_or_not_there_is_2021, "test_an_edition_past_its_room_or_not_there_is_2021", 445);
-  run_test(test_with_no_cell_for_its_work_nothing_formats, "test_with_no_cell_for_its_work_nothing_formats", 474);
+  run_test(test_python_is_formatted_by_black, "test_python_is_formatted_by_black", 166);
+  run_test(test_c_is_formatted_by_clang_format, "test_c_is_formatted_by_clang_format", 174);
+  run_test(test_tex_has_no_formatter, "test_tex_has_no_formatter", 182);
+  run_test(test_a_formatter_whose_program_passes_the_room_of_a_name_formats_nothing, "test_a_formatter_whose_program_passes_the_room_of_a_name_formats_nothing", 189);
+  run_test(test_a_crates_edition_is_read, "test_a_crates_edition_is_read", 220);
+  run_test(test_a_python_file_is_python, "test_a_python_file_is_python", 232);
+  run_test(test_an_extensions_case_does_not_matter, "test_an_extensions_case_does_not_matter", 237);
+  run_test(test_of_two_languages_the_first_by_id_wins, "test_of_two_languages_the_first_by_id_wins", 242);
+  run_test(test_a_file_with_no_extension_has_no_language, "test_a_file_with_no_extension_has_no_language", 247);
+  run_test(test_a_users_plugin_takes_an_extension_from_the_plugin_before_it, "test_a_users_plugin_takes_an_extension_from_the_plugin_before_it", 265);
+  run_test(test_a_language_with_no_formatter_names_the_formatters_there_are, "test_a_language_with_no_formatter_names_the_formatters_there_are", 343);
+  run_test(test_a_formatter_that_is_not_found_names_its_tool_or_its_program, "test_a_formatter_that_is_not_found_names_its_tool_or_its_program", 356);
+  run_test(test_a_formatter_formats_its_words_filled_in_and_its_text, "test_a_formatter_formats_its_words_filled_in_and_its_text", 366);
+  run_test(test_a_formatter_that_fails_writes_no_text_or_runs_too_long_formats_nothing, "test_a_formatter_that_fails_writes_no_text_or_runs_too_long_formats_nothing", 394);
+  run_test(test_words_past_their_room_or_their_count_are_left_out, "test_words_past_their_room_or_their_count_are_left_out", 425);
+  run_test(test_an_edition_past_its_room_or_not_there_is_2021, "test_an_edition_past_its_room_or_not_there_is_2021", 458);
+  run_test(test_with_no_cell_for_its_work_nothing_formats, "test_with_no_cell_for_its_work_nothing_formats", 487);
 
   return UNITY_END();
 }

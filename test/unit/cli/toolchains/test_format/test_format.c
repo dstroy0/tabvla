@@ -81,11 +81,17 @@ static unsigned long long s_patience;
 // where 1, the run's result gets no cell of the pool
 static int s_pool_full;
 
+// the last run of a formatter: whether it started, and its code
+static int s_run_started;
+static long long s_run_code;
+
 static int run_within_given(const WordsCtx *args)
 {
     WordsCtx within = *args;
     within.milliseconds_u64 = (s_patience != 0ULL) ? s_patience : args->milliseconds_u64;
-    return words_internal.run_result_within(&within);
+    s_run_started = words_internal.run_result_within(&within);
+    s_run_code = args->run_result->code;
+    return s_run_started;
 }
 
 // a run's result, the one the run refuses where the pool is full
@@ -323,6 +329,13 @@ static int formatted(const char *path, const char *language, int raw)
     const int done = EMBED_CALL(cli_format_path.format, CliFormatPathCfg, .path = path, .out = &out,
                                 .language = language, .text = "in\n", .length = 3ULL, .err_msg = &err_msg, .raw = raw);
     (void)mmgr_line_finish(&out);
+    // A check that fails shows how the run ended. A reason that is not there stays empty
+    if (!done && (err_msg.at != 0ULL))
+    {
+        mmgr_line_put(&err_msg, s_run_started ? " [run started, code " : " [run not started, code ");
+        mmgr_line_decimal_signed(&err_msg, s_run_code);
+        mmgr_line_ch(&err_msg, ']');
+    }
     (void)mmgr_line_finish(&err_msg);
     return done;
 }

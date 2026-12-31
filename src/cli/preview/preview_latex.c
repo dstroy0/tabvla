@@ -6226,8 +6226,8 @@ typedef struct
     unsigned int last;
 } LayRule;
 
-// One cell of a table that spans columns, as the pass over the widths finds it. It has its first column, the last column
-// that it asks for, and its width
+// One cell of a table that spans columns, as the pass over the widths finds it. It has its first column, the last
+// column that it asks for, and its width
 typedef struct
 {
     unsigned int column;
