@@ -87,8 +87,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/databases/test_db_tunnel/test_db_tunnel.c");
-  run_test(test_a_tunnel_through_ssh_reaches_the_server_and_is_down_once_its_ssh_ends,
-           "test_a_tunnel_through_ssh_reaches_the_server_and_is_down_once_its_ssh_ends", 47);
+  run_test(test_a_tunnel_through_ssh_reaches_the_server_and_is_down_once_its_ssh_ends, "test_a_tunnel_through_ssh_reaches_the_server_and_is_down_once_its_ssh_ends", 47);
 
   return UNITY_END();
 }

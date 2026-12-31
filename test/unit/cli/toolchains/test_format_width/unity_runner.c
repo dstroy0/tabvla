@@ -25,6 +25,7 @@ extern void test_markdown_prose_allocs_the_width_where_it_wraps(void);
 extern void test_a_formatters_name_past_its_room_shows_cut_to_it(void);
 extern void test_bytes_are_text_where_each_character_is_whole(void);
 
+
 /*=======Mock Management=====*/
 static void CMock_Init(void)
 {

@@ -116,19 +116,14 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   }
 #endif
   UnityBegin("test/unit/cli/plugins/test_templates/test_templates.c");
-  run_test(test_a_project_has_its_name_substituted_everywhere, "test_a_project_has_its_name_substituted_everywhere",
-           135);
+  run_test(test_a_project_has_its_name_substituted_everywhere, "test_a_project_has_its_name_substituted_everywhere", 135);
   run_test(test_a_binary_file_copies_unchanged, "test_a_binary_file_copies_unchanged", 146);
   run_test(test_an_existing_folder_is_not_overwritten, "test_an_existing_folder_is_not_overwritten", 160);
-  run_test(test_a_template_name_that_escapes_its_folder_is_refused,
-           "test_a_template_name_that_escapes_its_folder_is_refused", 166);
-  run_test(test_a_project_name_that_escapes_its_folder_is_refused,
-           "test_a_project_name_that_escapes_its_folder_is_refused", 171);
+  run_test(test_a_template_name_that_escapes_its_folder_is_refused, "test_a_template_name_that_escapes_its_folder_is_refused", 166);
+  run_test(test_a_project_name_that_escapes_its_folder_is_refused, "test_a_project_name_that_escapes_its_folder_is_refused", 171);
   run_test(test_a_project_that_cannot_copy_leaves_no_folder, "test_a_project_that_cannot_copy_leaves_no_folder", 176);
-  run_test(test_a_tree_saved_as_a_template_has_its_files_there, "test_a_tree_saved_as_a_template_has_its_files_there",
-           193);
-  run_test(test_a_file_gone_after_the_list_is_not_in_the_template,
-           "test_a_file_gone_after_the_list_is_not_in_the_template", 201);
+  run_test(test_a_tree_saved_as_a_template_has_its_files_there, "test_a_tree_saved_as_a_template_has_its_files_there", 193);
+  run_test(test_a_file_gone_after_the_list_is_not_in_the_template, "test_a_file_gone_after_the_list_is_not_in_the_template", 201);
   run_test(test_a_save_that_cannot_copy_leaves_no_template, "test_a_save_that_cannot_copy_leaves_no_template", 209);
   run_test(test_a_save_with_no_list_of_the_tree_is_refused, "test_a_save_with_no_list_of_the_tree_is_refused", 218);
   run_test(test_every_allocation_is_released, "test_every_allocation_is_released", 225);
