@@ -764,6 +764,21 @@ void test_arraystretch_scales_the_rows_of_a_table_inside_its_group(void)
     released(&items);
 }
 
+void test_a_table_that_names_no_column_has_one_and_a_wider_span_stays_in_it(void)
+{
+    static const char s_text[] = "\\begin{tabular}{}\n"
+                                 "\\multicolumn{2}{c}{wide} \\\\\n"
+                                 "\\end{tabular}\n"
+                                 "\n"
+                                 "after\n";
+    CliPreviewItems items;
+    CliPreviewItem found = {0};
+    positioned(s_text, &items);
+    TEST_ASSERT_EQUAL_UINT(1u, runs_reading(&items, "wide", &found));
+    TEST_ASSERT_EQUAL_UINT(1u, runs_reading(&items, "after", &found));
+    released(&items);
+}
+
 #define PAGE_PARAGRAPH "Another paragraph of the text.\n\n"
 #define PAGE_TEN                                                                                                       \
     PAGE_PARAGRAPH PAGE_PARAGRAPH PAGE_PARAGRAPH PAGE_PARAGRAPH PAGE_PARAGRAPH PAGE_PARAGRAPH PAGE_PARAGRAPH           \

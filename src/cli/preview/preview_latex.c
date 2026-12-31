@@ -3145,7 +3145,6 @@ static void piece_put(LayWord *made, const LayWord *whole, const LayPiece *piece
         const LatexPlaced one = s_cli_latex.placed[whole->first + at];
         const unsigned int low = (at == piece->from.glyph) ? piece->from.part : 0u;
         const unsigned int high = (at == piece->to.glyph) ? piece->to.part : 0u;
-        const unsigned int put = s_cli_latex.placed_count;
         if ((low == 0u) && (high == 0u))
         {
             if (!copied)
@@ -3163,10 +3162,16 @@ static void piece_put(LayWord *made, const LayWord *whole, const LayPiece *piece
             continue;
         }
         copied = 0;
-        unsigned int codes[LATEX_LIGATURE_LONGEST];
+        // the code of a part that the font does not give is 0
+        unsigned int codes[LATEX_LIGATURE_LONGEST] = {0u};
         const unsigned int parts =
             latex_file_ligature_parts(latex_file_of(preview_face(one.face), one.flags), one.code, codes);
         s_lay.tails = 0u;
+        // each glyph takes the role and the link of the font now, and here those of the glyph that the place cuts
+        const LayFont font = s_lay.scope.font;
+        s_lay.scope.font.role = one.role;
+        s_lay.scope.font.link = one.link;
+        s_lay.scope.font.link_length = one.link_length;
         for (unsigned int part = low; part < ((high != 0u) ? high : parts); part += 1u)
         {
             if (!ligature_put(made, codes[part], one.size, one.y, one.face, one.flags))
@@ -3176,12 +3181,7 @@ static void piece_put(LayWord *made, const LayWord *whole, const LayPiece *piece
             }
         }
         s_lay.tails = 0u;
-        for (unsigned int glyph = put; glyph < s_cli_latex.placed_count; glyph += 1u)
-        {
-            s_cli_latex.placed[glyph].role = one.role;
-            s_cli_latex.placed[glyph].link = one.link;
-            s_cli_latex.placed[glyph].link_length = one.link_length;
-        }
+        s_lay.scope.font = font;
     }
     // the last glyph of a word can have space after it, as a letterspaced type puts it
     made->width = (copied && (piece->to.glyph == whole->count)) ? whole->width + shift : made->width;
@@ -3538,11 +3538,12 @@ static unsigned int line_fit(long long bad, int shrinks)
     return (bad > 99) ? LAY_VERY_LOOSE : LAY_LOOSE;
 }
 
-// The line from the word `at` to before the word `end`, with demerits `demerits` and fitness class `fit`. The call
-// takes it where it gives less than each line of the same class to `end` before it. Each class of the line before it
-// counts
-static void line_taken(unsigned int at, unsigned int end, long long demerits, unsigned int fit)
+// The line from the word `at` to before the word `end`, with demerits `demerits` and badness `bad`. The line shrinks
+// where `shrinks` is 1. The call takes it where it gives less than each line of the same fitness class to `end` before
+// it. Each class of the line before it counts
+static void line_taken(unsigned int at, unsigned int end, long long demerits, long long bad, int shrinks)
 {
+    const unsigned int fit = line_fit(bad, shrinks);
     for (unsigned int prior = 0u; prior < LAY_FITS; prior += 1u)
     {
         if (s_demerits[at][prior] == LAY_INFINITE)
@@ -3672,7 +3673,7 @@ static int lines_pass(unsigned int count, int measure, int indent, long long thr
                 demerits += (before && ending->hyphenated) ? LAY_DOUBLE_HYPHEN_DEMERITS : 0LL;
                 demerits += (before && (end == count)) ? LAY_FINAL_HYPHEN_DEMERITS : 0LL;
             }
-            line_taken(at, end, demerits, line_fit(bad, natural > width));
+            line_taken(at, end, demerits, bad, natural > width);
         }
     }
     return lines_chosen(first, count);
@@ -4558,6 +4559,7 @@ static unsigned int family_scale_read(unsigned int family, unsigned int from, un
 // old style figures of onum
 static void family_options_read(unsigned int family, unsigned int from, unsigned int to)
 {
+    unsigned int *const scale = &s_lay.family_scale[family];
     for (unsigned int at = from; at < to;)
     {
         unsigned int key[2];
@@ -4565,7 +4567,7 @@ static void family_options_read(unsigned int family, unsigned int from, unsigned
         at = option_next(at, to, key, value);
         if (range_named(key[0], key[1], "Scale"))
         {
-            s_lay.family_scale[family] = family_scale_read(family, value[0], value[1]);
+            *scale = family_scale_read(family, value[0], value[1]);
         }
         else if (range_named(key[0], key[1], "Numbers"))
         {
@@ -6224,12 +6226,12 @@ typedef struct
     unsigned int last;
 } LayRule;
 
-// one cell of a table that spans columns, as the pass over the widths finds it: its first column, its span and its
-// width
+// One cell of a table that spans columns, as the pass over the widths finds it. It has its first column, the last column
+// that it asks for, and its width
 typedef struct
 {
     unsigned int column;
-    unsigned int span;
+    unsigned int last;
     int width;
 } LaySpan;
 
@@ -6245,6 +6247,8 @@ typedef struct
 typedef struct
 {
     unsigned int cols;
+    // the last column of the table, which has one at least
+    unsigned int last;
     char align[LAY_COLUMNS];
     int fixed[LAY_COLUMNS];
     unsigned int before[LAY_COLUMNS][2];
@@ -6721,7 +6725,8 @@ static void table_widths(LayTable *table, unsigned int from, unsigned int to)
             }
             else if ((one->span > 1u) && (table->span_count < LAY_SPANS))
             {
-                table->spans[table->span_count] = (LaySpan){one->column, one->span, one->width};
+                table->spans[table->span_count] =
+                    (LaySpan){one->column, one->column + (one->span - 1u), one->width};
                 table->span_count += 1u;
             }
         }
@@ -6733,8 +6738,7 @@ static void table_widths(LayTable *table, unsigned int from, unsigned int to)
     for (unsigned int at = 0u; at < table->span_count; at += 1u)
     {
         const LaySpan *const span = &table->spans[at];
-        const unsigned int last =
-            (span->column + span->span <= table->cols) ? span->column + span->span - 1u : table->cols - 1u;
+        const unsigned int last = (span->last < table->last) ? span->last : table->last;
         const int room = table->text_right[last] - table->text_left[span->column];
         if (span->width > room)
         {
@@ -6748,7 +6752,7 @@ static void table_widths(LayTable *table, unsigned int from, unsigned int to)
 static void cell_emit(const LayTable *table, const LayCell *cell, long long baseline)
 {
     const unsigned int last =
-        (cell->column + cell->span <= table->cols) ? cell->column + cell->span - 1u : table->cols - 1u;
+        (cell->column + cell->span <= table->cols) ? cell->column + cell->span - 1u : table->last;
     const long long room = table->text_right[last] - table->text_left[cell->column];
     const unsigned int way = (cell->align == 'p')   ? cell->way
                              : (cell->align == 'r') ? LAY_RIGHT
@@ -6960,6 +6964,7 @@ static void tabular_set(unsigned int spec_from, unsigned int spec_to, unsigned i
         table.cols = 1u;
         table.align[0] = 'c';
     }
+    table.last = table.cols - 1u;
     // a rule is a tenth of a point at least
     table.rule = (lay_len(LEN_ARRAYRULEWIDTH) > (LAY_PT / 10)) ? lay_len(LEN_ARRAYRULEWIDTH) : (LAY_PT / 10);
     // A row's strut is 0.7 of a baseline high and 0.3 deep, as \strutbox is, at the spread baselines. Then
@@ -9202,10 +9207,15 @@ static void tikz_node_measured(LayTikzNode *node, unsigned int from, unsigned in
         {
             break;
         }
-        unsigned int room[2];
         const unsigned int past = latex_blank_end(end + 2u, to);
-        start = ((past < to) && (text[past] == '[')) ? option_read(past, to, room) : end + 2u;
-        lift = ((past < to) && (text[past] == '[')) ? latex_length_read(room[0], room[1]) : 0;
+        start = end + 2u;
+        lift = 0;
+        if ((past < to) && (text[past] == '['))
+        {
+            unsigned int room[2];
+            start = option_read(past, to, room);
+            lift = latex_length_read(room[0], room[1]);
+        }
     }
     const LayScope saved = scope_saved();
     s_lay.scope.font.size = node->look.size;
@@ -10876,7 +10886,7 @@ static unsigned int command_read(unsigned int at, unsigned int to, unsigned int 
     const LayCommand *const command = &s_commands[found];
     const int starred = (name_end < to) && (text[name_end] == '*');
     const unsigned int args_at = starred ? name_end + 1u : name_end;
-    unsigned int range[2];
+    unsigned int range[2] = {0u, 0u};
     unsigned int option[2];
     LayFont *const font = &s_lay.scope.font;
     switch (command->handler)
