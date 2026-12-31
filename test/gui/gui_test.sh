@@ -65,7 +65,6 @@ WINDOW_WORDS=('-DBLOCK_PARTS_OWN(part_)=part_(THEME_IMAGE,1u)part_(DIALOG,1u)par
 source "$HERE/../sanitized.sh"
 source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
 source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
-source "$TOP/scripts/changed_headers.sh"
 # TABVLA_COVERAGE=1 builds the checks for the scan, as scripts/build.sh builds its own objects for it. Each module
 # compiles with the counters of gcov, into build/gui_test-coverage. Each check links the library that build.sh
 # builds for coverage, which holds the runtime of the counters, linux_gcov.c, on Linux. No object is bitcode, as gcov
@@ -214,7 +213,6 @@ for optimized in -O1 -O2; do
     done | sort -u)
     [ "${#SOURCES[@]}" -gt 0 ] || continue
     WORDS=("$CC" "${COMPILE_WORDS[@]}" "$optimized" -c)
-    changed_headers_dropped "$OBJECT_FOLDER/${optimized#-}"
     compile_objects "$OBJECT_FOLDER/${optimized#-}" "${SHARED[@]}" "${SOURCES[@]}" || true
 done
 # The objects that every check links, in one file of words for each optimization, with the newest of them. A source of

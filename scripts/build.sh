@@ -43,7 +43,6 @@ JOBS="${JOBS:-$(nproc 2> /dev/null || echo 4)}"
 # every object bitcode and every program optimized whole at its link; the archive left is bitcode, for an LTO link
 source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
 source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
-source "$TOP/scripts/changed_headers.sh"
 # the folder a build's objects and programs go in, beside the target's name
 BUILD_SUFFIX=""
 # TABVLA_SANITIZE=address, thread, undefined, memory, leak or hwaddress builds every object and link under that
@@ -188,7 +187,6 @@ compiled() {
     local target="$1" objects="$2"
     shift 2
     words_of "$target"
-    changed_headers_dropped "$objects"
     compile_objects "$objects" "$@" || exit 1
 }
 
