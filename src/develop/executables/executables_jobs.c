@@ -28,13 +28,10 @@ void executables_program_file(const ExecutablesNameOutFolderCtx *args)
 
 void executables_folder_get(const ExecutablesOutCtx *args)
 {
-    char folder[PATH_MAX_LEN];
-    if (!EMBED_CALL(path_out_type_internal.path_parent, PathOutTypeCtx, .path = args->script, .out = folder))
-    {
-        memor.cpy(&(MemoriaCfg){.dst = folder,
-                                .src = args->root,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
-    }
+    char above[PATH_MAX_LEN];
+    const char *const folder =
+        EMBED_CALL(path_out_type_internal.path_parent, PathOutTypeCtx, .path = args->script, .out = above) ? above
+                                                                                                           : args->root;
     EMBED_CALL(path_root_internal.relative, PathRootCtx, .root = args->root, .path = folder, .relative_out = args->out);
     if (args->out[0] == '\0')
     {

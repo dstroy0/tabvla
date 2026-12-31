@@ -34,7 +34,8 @@ typedef void (*CliWatchChangeFn)(const EachPathTypeCfg *args);
 void cli_watch_read_again(const CliWatchCtx *args);
 
 // the changes `paths`, `count` of them, each of its type in `types`, of the tree at `root`. The call gathers them and
-// passes them to `take` as a batch, while no watch runs. 1 where any remain (watch.c)
+// passes them to `take` as a batch, while no watch runs. 1 where any remain, and 0 for a root of PATH_MAX_LEN bytes or
+// more (watch.c)
 int cli_watch_gathered_get(const CliWatchPathsCtx *args);
 
 struct CliWatchPathsCtx

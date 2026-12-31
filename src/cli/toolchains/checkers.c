@@ -1,14 +1,15 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // checkers.c: the checkers the manifest knows, found and run over a file or a tree, and their findings written by file
+#include "../machine/trust.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "checkers_internal.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "tabvla/develop/toolchains/toolchains.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "../machine/trust.h"
-#include "checkers_internal.h"
 
 // The work state that a check reads into: the manifest, in a cell of its own, and the toolchain found. Also the
 // checker's words, the PATH that it runs with, and its findings
@@ -112,8 +113,10 @@ int cli_checkers_by_name(const CliCheckersNameCfg *args)
     const char *from = args->name;
     from += EMBED_CALL(text_at_size_classes.end_any, TextAtSizeClassesCfg, .text = from, .at = 0ULL,
                        .size = cellul.len(&(CatenaFinitaCfg){.src = from, .cap = POOL_BYTES}), .set = TEXT_WHITE);
-    memor.cpy(&(MemoriaCfg){
-        .dst = required, .src = from, .bytes = cellul.len(&(CatenaFinitaCfg){.src = from, .cap = POOL_BYTES}) + 1u});
+    if (!text_room_copy(required, EMBED_SIZEOF(required), from))
+    {
+        return 0;
+    }
     unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = required, .cap = POOL_BYTES});
     length = EMBED_CALL(text_at_size_classes.back_end, TextAtSizeClassesCfg, .text = required, .at = length,
                         .set = TEXT_WHITE);

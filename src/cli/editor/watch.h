@@ -26,7 +26,8 @@ typedef struct CliWatchBatchCfg CliWatchBatchCfg;
 typedef void (*CliWatchTake)(const CliWatchBatchCfg *args);
 
 // The tree at `root` watched, each batch of changes passed to `take` on a thread of the watch's own. Any watch before
-// it stops first. Then the watch stopped, and its threads waited for
+// it stops first. No watch runs of a root of PATH_MAX_LEN bytes or more. Then the watch stopped, and its threads waited
+// for
 void cli_watch_start(const CliWatchCfg *args);
 void cli_watch_stop(void);
 

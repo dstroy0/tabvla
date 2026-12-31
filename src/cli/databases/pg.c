@@ -3,15 +3,16 @@
 // pg.c: a PostgreSQL connection's messages, read off the socket through a capacity of their own, and sent whole. Also a
 // statement started by the simple query protocol, with its rows read a page at a time. Last, a running statement
 // stopped by a cancel request
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
-#include "platform/platform_services.h"
-#include "program/machine/net.h"
-#include "text/json_tree/json_tree.h"
-#include "text/messages/messages.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_types.h"
 #include "pg_internal.h"
+#include "platform/platform_services.h"
+#include "program/machine/net.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
 
 // The records of the links, one for each link open at once, and the stamp of each place's grant. A record holds its
 // socket and its password. Thus the records stay fixed outside the pool, where they punch no hole in the persistent
@@ -249,6 +250,18 @@ CliPg *cli_pg_connect(const CliPgHostCfg *args)
     char address[NAME_MAX_LEN + 16u];
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    // the cancel of a statement holds the host in the room of a name, and a cut one names another server
+    if (!text_room_fits(args->host, NAME_MAX_LEN))
+    {
+        command_line_message_put(&(MessageCfg){.id = "db-config.connection-setting-too-long",
+                                               .out = &err_msg,
+                                               .names = (const char *const[]){"setting"},
+                                               .values = (const char *const[]){"host"},
+                                               .count = 1u});
+        mmgr_line_finish(&err_msg);
+        EMBED_CALL(cli_db_wire.db_failure_set, CliDbWireCfg, .failure = failure, .message = why);
+        return EMBED_NULL;
+    }
     VerbaLinea named = {address, EMBED_SIZEOF(address), 0ULL};
     mmgr_line_put(&named, args->host);
     mmgr_line_ch(&named, ':');

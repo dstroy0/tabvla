@@ -9,6 +9,7 @@
 #include "../text/base64.h"
 #include "pg_internal.h"
 
+#include "tabvla/develop/paths/text_room.h"
 #include "text/text.h"
 
 typedef struct
@@ -443,10 +444,7 @@ int cli_pg_signed_in(const CliPgFailurePasswordCtx *args)
         if (type == 'K')
         {
             args->pg->has_cancel = (args->pg->size >= 4u);
-            memor.cpy(
-                &(MemoriaCfg){.dst = args->pg->cancel.host,
-                              .src = args->host,
-                              .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->host, .cap = POOL_BYTES}) + 1u});
+            (void)text_room_copy(args->pg->cancel.host, EMBED_SIZEOF(args->pg->cancel.host), args->host);
             args->pg->cancel.port = port;
             args->pg->cancel.pid =
                 (args->pg->size >= 4u)

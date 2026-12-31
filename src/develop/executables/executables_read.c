@@ -357,12 +357,9 @@ EMBED_INLINE void script_text_read(const ExecutablesReadCtx *args)
     const char *root = args->root;
     const char *script = args->script;
     const char *text = args->text;
-    char folder[PATH_MAX_LEN];
-    if (!EMBED_CALL(path_out_type_internal.path_parent, PathOutTypeCtx, .path = script, .out = folder))
-    {
-        memor.cpy(&(MemoriaCfg){
-            .dst = folder, .src = root, .bytes = cellul.len(&(CatenaFinitaCfg){.src = root, .cap = POOL_BYTES}) + 1u});
-    }
+    char above[PATH_MAX_LEN];
+    const char *const folder =
+        EMBED_CALL(path_out_type_internal.path_parent, PathOutTypeCtx, .path = script, .out = above) ? above : root;
     int module = 0;
     switch (args->type)
     {

@@ -36,7 +36,8 @@ typedef struct
 } CliMysqlCancel;
 
 // a connection to `database` at `host`:`port` as `user`, signed in with `password` as the account requires, within
-// `wait` milliseconds. The connection, or EMBED_NULL with the failure into `failure`
+// `wait` milliseconds. The connection, or EMBED_NULL with the failure into `failure`, as where the host, the user or
+// the password has NAME_MAX_LEN bytes or more
 CliMysql *cli_mysql_connect(const CliMysqlHostCfg *args);
 // the connection ended as the protocol requires, and let go
 void cli_mysql_close(const CliMysqlFailureSqlCfg *args);

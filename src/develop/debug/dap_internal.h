@@ -58,7 +58,6 @@ struct Dap
     unsigned int type;
     int ends_program;
     Words words;
-    char path[PATH_TEXT];
     PlatformProgram spawned;
     int ended;
     Socket socket;

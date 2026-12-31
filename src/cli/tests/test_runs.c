@@ -4,22 +4,23 @@
 // call reports what each process receives. The run ends once its processes do, with its coverage and its counts
 // reported
 #include "test_runs.h"
+#include "../machine/cores.h"
+#include "../text/decimal.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "base/sort/sort.h"
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "tabvla/develop/executables/executables.h"
-#include "tabvla/develop/toolchains/toolchains.h"
-#include "text/json_tree/json_tree.h"
-#include "text/json_tree/json_text.h"
-#include "text/messages/messages.h"
-#include "text/text.h"
-#include "../machine/cores.h"
-#include "../text/decimal.h"
 #include "cargo_report.h"
 #include "cargo_tests.h"
+#include "tabvla/develop/executables/executables.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "tabvla/develop/toolchains/toolchains.h"
+#include "text/json_tree/json_text.h"
+#include "text/json_tree/json_tree.h"
+#include "text/messages/messages.h"
+#include "text/text.h"
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_dispatch_layout.h"
@@ -1133,6 +1134,15 @@ int cli_test_runs_start(const CliTestRunsRootCfg *args)
         mmgr_line_put(args->err_msg, command_line_message("root.no-folder-open"));
         return 0;
     }
+    if (!text_room_fits(root, PATH_MAX_LEN))
+    {
+        command_line_message_put(&(MessageCfg){.id = "deploy-read.path-too-long",
+                                               .out = args->err_msg,
+                                               .names = (const char *const[]){"trimmed"},
+                                               .values = (const char *const[]){root},
+                                               .count = 1u});
+        return 0;
+    }
     cli_test_runs_stop();
     if (count == 0u)
     {
@@ -1170,8 +1180,7 @@ int cli_test_runs_start(const CliTestRunsRootCfg *args)
         return 0;
     }
     run->sink = sink;
-    memor.cpy(&(MemoriaCfg){
-        .dst = run->root, .src = root, .bytes = cellul.len(&(CatenaFinitaCfg){.src = root, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(run->root, EMBED_SIZEOF(run->root), root);
     for (unsigned int at = 0u; at < python_count; at += 1u)
     {
         run->supplied[at] = EMBED_CALL(

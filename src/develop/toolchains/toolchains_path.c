@@ -7,6 +7,7 @@
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "platform/platform_services.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/text.h"
 #include "toolchains_internal.h"
 
@@ -36,10 +37,7 @@ static JobRing s_shell_jobs = JOB_RING_INIT(s_shell_jobs);
 
 void toolchains_set_tree(const ToolchainsRootCfg *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = s_tree,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
-    s_has_tree = 1;
+    s_has_tree = text_room_copy(s_tree, EMBED_SIZEOF(s_tree), args->root);
 }
 
 unsigned int toolchains_tree_tools(const ToolchainsCountCfg *args)

@@ -3,15 +3,16 @@
 // recording_replay.c: where the replay goes and what it stops at. That is a step forward or back, a stop at a
 // breakpoint or a raise, and a frame's last step. Also the reported stop, the paths that it compares, and a frame as a
 // stack frame
+#include "../tests/test_runs.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "recording.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "tabvla/develop/toolchains/toolchains.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "../tests/test_runs.h"
-#include "recording.h"
 
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "embed_dispatch_layout.h"
@@ -1746,13 +1747,11 @@ void *cli_recording_begin(const CliRecordingCfg *args)
 {
     cli_recording_run_end();
     cli_recording_let_go();
-    if (!cli_replay_lock())
+    if (!text_room_fits(args->root, PATH_MAX_LEN) || !cli_replay_lock())
     {
         return EMBED_NULL;
     }
-    memor.cpy(&(MemoriaCfg){.dst = s_cli_replay->root,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(s_cli_replay->root, EMBED_SIZEOF(s_cli_replay->root), args->root);
     s_cli_replay->program[0] = '\0';
     s_cli_replay->python[0] = '\0';
     s_cli_replay->at = 0u;

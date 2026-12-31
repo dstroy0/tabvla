@@ -37,7 +37,8 @@ int cli_cargo_build_error(const CliCargoReportSizeCfg *args);
 void cli_cargo_last_line(const CliCargoReportSizeTextCfg *args);
 
 // the folder that a package's panics and errors write their paths from, into `workspace`, sized for PATH_MAX_LEN.
-// That is the workspace's, where the package is one of a workspace in the tree, or the package's own
+// That is the workspace's, where the package is one of a workspace in the tree, or the package's own. A package past
+// that size gives the empty text
 void cli_cargo_workspace_get(const CliCargoReportCfg *args);
 
 struct CliCargoReportSizeCfg

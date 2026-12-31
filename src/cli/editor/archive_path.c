@@ -7,6 +7,7 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "code_page.h"
 #include "tabvla/develop/paths/path_name.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
 
@@ -455,6 +456,15 @@ int cli_archive_list(const CliArchiveErrMsgRootCfg *args)
 {
     CliDescent descent;
     char file[PATH_MAX_LEN];
+    if (!text_room_fits(args->path, PATH_MAX_LEN))
+    {
+        command_line_message_put(&(MessageCfg){.id = "archive-path.not-archive",
+                                               .out = args->err_msg,
+                                               .names = (const char *const[]){"path"},
+                                               .values = (const char *const[]){args->path},
+                                               .count = 1u});
+        return 0;
+    }
     CliLevels *const levels = cli_archive_levels_taken(args->err_msg);
     if (levels == EMBED_NULL)
     {
@@ -474,9 +484,7 @@ int cli_archive_list(const CliArchiveErrMsgRootCfg *args)
     if (done)
     {
         char prefix[PATH_MAX_LEN];
-        memor.cpy(&(MemoriaCfg){.dst = prefix,
-                                .src = args->path,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
+        (void)text_room_copy(prefix, EMBED_SIZEOF(prefix), args->path);
         unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = prefix, .cap = POOL_BYTES});
         length =
             EMBED_CALL(text_at_size_classes.back_end, TextAtSizeClassesCfg, .text = prefix, .at = length, .set = "/");

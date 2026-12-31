@@ -662,9 +662,10 @@ unsigned int toolchains_folders_get(const ToolchainsCountCfg *args)
 
 void toolchains_key_get(const ToolchainsDirKeyCfg *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = args->key,
-                            .src = args->dir,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->dir, .cap = POOL_BYTES}) + 1u});
+    if (!text_room_copy(args->key, PATH_MAX_LEN, args->dir))
+    {
+        return;
+    }
     unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = args->key, .cap = POOL_BYTES});
     length =
         EMBED_CALL(text_at_size_classes.back_end, TextAtSizeClassesCfg, .text = args->key, .at = length, .set = "\\/");

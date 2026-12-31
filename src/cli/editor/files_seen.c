@@ -3,13 +3,14 @@
 // files_seen.c: what the tree lists off its trunk. That is git's list where git can read it, every file that it tracks
 // or would track, or else every file walked from the top. Also the tree's files set out flat for the length of one
 // call, sorted, in the temporary tier
+#include "../machine/trust.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "tabvla/develop/code/symbols.h"
-#include "text/text.h"
-#include "../machine/trust.h"
 #include "files_internal.h"
+#include "tabvla/develop/code/symbols.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/text.h"
 
 // A walk of the tree's folders. It holds those still to look in, each a cell that holds its path, and the folder it
 // looks in now. Then where each file it finds goes
@@ -441,9 +442,10 @@ void files_warm(const FilesRootPathsCfg *args)
 {
     static char s_root[PATH_MAX_LEN];
     static Thread s_warmer;
-    memor.cpy(&(MemoriaCfg){.dst = s_root,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+    if (!text_room_copy(s_root, EMBED_SIZEOF(s_root), args->root))
+    {
+        return;
+    }
     s_warmer = (Thread){seen_warm, s_root, PLATFORM_PRIORITY_WORK};
     EMBED_CALL(thread_internal.thread_start, ThreadCtx, .thread = &s_warmer);
 }

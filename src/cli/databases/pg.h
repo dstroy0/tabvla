@@ -38,7 +38,8 @@ typedef struct
 } CliPgCancel;
 
 // a connection to `database` at `host`:`port` as `user`, signed in with `password` as the server requires, within
-// `wait` milliseconds. The connection, or EMBED_NULL with the failure into `failure`
+// `wait` milliseconds. The connection, or EMBED_NULL with the failure into `failure`, as where the host has
+// NAME_MAX_LEN bytes or more
 CliPg *cli_pg_connect(const CliPgHostCfg *args);
 // the connection ended as the protocol requires, and let go
 void cli_pg_close(const CliPgFailureSqlCfg *args);

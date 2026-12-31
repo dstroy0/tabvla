@@ -3,8 +3,9 @@
 // git_repositories.c: the repositories of the tree, the one it is in and each folder under it that contains its own
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "text/text.h"
 #include "git_internal.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/text.h"
 
 // the folders that a search for the tree's repositories does not go into, those that a build or a package manager
 // fills. Also how many folders deep under the tree it goes, and the max folders that it queues to look in. Then the
@@ -142,11 +143,9 @@ void cli_git_repositories(const CliGitRootFoundRepositoriesCfg *args)
         search->pending_capacity = CLI_GIT_PENDING;
         search->nested = (void *)(cell + pending_bytes);
         search->nested_capacity = CLI_GIT_REPOSITORIES;
-        memor.cpy(&(MemoriaCfg){.dst = search->pending[0].path,
-                                .src = args->root,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
         search->pending[0].depth = 0u;
-        search->pending_count = 1u;
+        search->pending_count =
+            text_room_copy(search->pending[0].path, EMBED_SIZEOF(search->pending[0].path), args->root) ? 1u : 0u;
     }
     while (search->pending_count > 0u)
     {

@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // trust_code.c: the files of a tree that run as code as its tools read it, kept a while. Also the words that git starts
 // with where a tree's hook is off
-#include "base/pool/pool.h"
-#include "base/system_calls/command_line_base_calls.h"
-#include "text/json_tree/json_tree.h"
-#include "text/text.h"
 #include "../editor/files.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "base/pool/pool.h"
+#include "base/system_calls/command_line_base_calls.h"
 #include "embed_types.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/json_tree/json_tree.h"
+#include "text/text.h"
 #include "trust_internal.h"
 
 // the configurations Prettier and ESLint run as code
@@ -382,9 +383,11 @@ int cli_trust_own_code(const CliTrustTreeCodeCfg *args)
             return 1;
         }
     }
-    // the cache keeps no tree whose code the cellblock cannot meet, and the next ask looks through it again
+    // the cache keeps no tree whose code the cellblock cannot meet, and the next ask looks through it again. It keeps
+    // no tree past the room of a path, and the trust then blocks that tree
     CliTrustCode looked = {EMBED_NULL, 0ULL, 0u};
-    if (!EMBED_CALL(cli_trust_tree_code.looked_for, CliTrustTreeCodeCfg, .tree = args->tree, .code = &looked))
+    if (!text_room_fits(args->tree, PATH_MAX_LEN) ||
+        !EMBED_CALL(cli_trust_tree_code.looked_for, CliTrustTreeCodeCfg, .tree = args->tree, .code = &looked))
     {
         *code = (CliTrustCode){EMBED_NULL, 0ULL, 0u};
         return 0;
@@ -419,9 +422,7 @@ int cli_trust_own_code(const CliTrustTreeCodeCfg *args)
         }
     }
     CliTrustFound *const one = &s_found[place];
-    memor.cpy(&(MemoriaCfg){.dst = one->tree,
-                            .src = args->tree,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->tree, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(one->tree, EMBED_SIZEOF(one->tree), args->tree);
     one->when = clock_milliseconds();
     one->has = 1;
     EMBED_CALL(trust_found_let, TrustCodeCtx, .one = one);
@@ -484,11 +485,9 @@ int cli_trust_prettier_block(const CliTrustTreeWordsCfg *args)
 unsigned int cli_trust_git_words(const CliTrustTreeWordsCfg *args)
 {
     char folder[PATH_MAX_LEN];
-    memor.cpy(&(MemoriaCfg){.dst = folder,
-                            .src = args->tree,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->tree, .cap = POOL_BYTES}) + 1u});
-    int hook = 0;
-    int going = 1;
+    // a tree past the room of a path counts as one with a hook, since the search for its repository cannot start
+    int hook = !text_room_copy(folder, EMBED_SIZEOF(folder), args->tree);
+    int going = !hook;
     while (going)
     {
         char git[PATH_MAX_LEN];

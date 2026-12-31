@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // python_paths_search.c: the tree's Python scripts that touch `sys.path`, read. The call counts the folders that they
 // name in the tree, the most used first, and keeps the reading for thirty seconds
+#include "../editor/files_internal.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
 #include "base/sort/sort.h"
+#include "python_paths_internal.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/json_tree/json_tree.h"
 #include "text/text.h"
-#include "../editor/files_internal.h"
-#include "python_paths_internal.h"
 
 // The bytes past which the search reads no file, and how long a tree's read stays fresh, in milliseconds. Then the
 // bytes a list's cell starts at
@@ -351,11 +352,17 @@ static const CarcerMovableEntry *cli_py_counted_cell(void)
 static CliPyCount *cli_py_searched(const char *root, unsigned int *counts_out)
 {
     char top[PATH_MAX_LEN];
+    CliPySearchHead head = {.counts = 0u};
+    // no file is under a root past the room of a path
+    if (!text_room_copy(head.root, EMBED_SIZEOF(head.root), root))
+    {
+        *counts_out = 0u;
+        return EMBED_NULL;
+    }
     if (!EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = root, .full = top,
                     .capacity = EMBED_SIZEOF(top)))
     {
-        memor.cpy(&(MemoriaCfg){
-            .dst = top, .src = root, .bytes = cellul.len(&(CatenaFinitaCfg){.src = root, .cap = POOL_BYTES}) + 1u});
+        (void)text_room_copy(top, EMBED_SIZEOF(top), root);
     }
     CliPySearch search = {.counted = {EMBED_NULL, 0ULL}, .counts = 0u, .seen = {EMBED_NULL, 0ULL}, .seens = 0u};
     PythonPathsSearchCtx searched = {.root = root, .top = top, .search = &search};
@@ -379,9 +386,8 @@ static CliPyCount *cli_py_searched(const char *root, unsigned int *counts_out)
     }
     (void)g_platform_guard->movable_buf_release(search.counted.cell, g_python_owner);
     (void)g_platform_guard->movable_buf_release(search.seen.cell, g_python_owner);
-    CliPySearchHead head = {.at = clock_milliseconds(), .counts = counts};
-    memor.cpy(&(MemoriaCfg){
-        .dst = head.root, .src = root, .bytes = cellul.len(&(CatenaFinitaCfg){.src = root, .cap = POOL_BYTES}) + 1u});
+    head.at = clock_milliseconds();
+    head.counts = counts;
     const unsigned long long record_bytes = (unsigned long long)counts * EMBED_SIZEOF(CliPyCount);
     const CarcerMovableEntry *const cell =
         g_platform_guard->movable_buf_alloc(EMBED_SIZEOF(head) + record_bytes, g_python_owner);

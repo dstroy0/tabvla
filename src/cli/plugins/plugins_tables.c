@@ -6,6 +6,7 @@
 #include "../editor/defs.h"
 #include "base/pool/pool.h"
 #include "plugins_calls.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/messages/messages.h"
 #include "text/regexp/regexp.h"
 #include "text/text.h"
@@ -48,10 +49,7 @@ static int s_has_tree;
 
 void plugins_set_tree(const PluginsRootCfg *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = s_tree,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
-    s_has_tree = 1;
+    s_has_tree = text_room_copy(s_tree, EMBED_SIZEOF(s_tree), args->root);
     // a plugin maps the folders of the tree to its languages, and the call reads the languages again for the tree
     plugins_languages_changed();
 }

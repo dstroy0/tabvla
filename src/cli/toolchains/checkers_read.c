@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // checkers_read.c: the findings that a checker wrote, read as the protocol's diagnostics, by file. That is a finding a
 // line, or the JSON of ruff, ESLint and ShellCheck
+#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/pool/pool.h"
+#include "checkers_internal.h"
+#include "embed_types.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "ascii_persona_bitorum/ascii_persona_bitorum.h"
-#include "checkers_internal.h"
-#include "embed_types.h"
 
 // the max bytes of a finding's fixes
 #define CLI_CHECK_FIXES (1u << 16u)
@@ -44,9 +45,7 @@ typedef struct
 // a path's key: with forward slashes, in lower case
 EMBED_INLINE void cli_key(const CheckersReadCtx *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = args->key_out,
-                            .src = args->path,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(args->key_out, PATH_MAX_LEN, args->path);
     const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = args->key_out, .cap = POOL_BYTES});
     EMBED_CALL(text_size_from.swap, TextSizeFromCfg, .text_out = args->key_out, .size = length, .from = '\\',
                .to = '/');
@@ -56,6 +55,10 @@ EMBED_INLINE void cli_key(const CheckersReadCtx *args)
 unsigned int cli_checkers_file(const CliCheckersPathCtx *args)
 {
     char key[PATH_MAX_LEN];
+    if (!text_room_fits(args->path, PATH_MAX_LEN))
+    {
+        return CLI_CHECK_FILES;
+    }
     EMBED_CALL(cli_key, CheckersReadCtx, .path = args->path, .key_out = key);
     for (unsigned int at = 0u; at < args->findings->files; at += 1u)
     {
@@ -70,9 +73,7 @@ unsigned int cli_checkers_file(const CliCheckersPathCtx *args)
     }
     if (!args->first)
     {
-        memor.cpy(&(MemoriaCfg){.dst = args->findings->path[args->findings->files],
-                                .src = args->path,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
+        (void)text_room_copy(args->findings->path[args->findings->files], PATH_MAX_LEN, args->path);
         memor.cpy(&(MemoriaCfg){.dst = args->findings->key[args->findings->files],
                                 .src = key,
                                 .bytes = cellul.len(&(CatenaFinitaCfg){.src = key, .cap = POOL_BYTES}) + 1u});
@@ -94,9 +95,7 @@ unsigned int cli_checkers_file(const CliCheckersPathCtx *args)
     {
         args->findings->file_of[at] += 1u;
     }
-    memor.cpy(&(MemoriaCfg){.dst = args->findings->path[0],
-                            .src = args->path,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(args->findings->path[0], PATH_MAX_LEN, args->path);
     memor.cpy(&(MemoriaCfg){.dst = args->findings->key[0],
                             .src = key,
                             .bytes = cellul.len(&(CatenaFinitaCfg){.src = key, .cap = POOL_BYTES}) + 1u});

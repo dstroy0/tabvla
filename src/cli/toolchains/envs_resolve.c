@@ -3,10 +3,11 @@
 // envs_resolve.c: an environment of the tree made ready to use, Pipenv and Nix queried where theirs are, and the
 // packages its Python has not installed
 #include "base/pool/pool.h"
+#include "envs.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "envs.h"
 
 // The work state of a resolve: the toolchain found, the PATH it runs with, and what Pipenv or Nix answered. The answer
 // is in a cell with its size
@@ -280,9 +281,15 @@ int cli_envs_resolve(const CliEnvsRootCfg *args)
     char folder[PATH_MAX_LEN];
     if (args->place[0] == '\0')
     {
-        memor.cpy(&(MemoriaCfg){.dst = folder,
-                                .src = args->root,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+        if (!text_room_copy(folder, EMBED_SIZEOF(folder), args->root))
+        {
+            command_line_message_put(&(MessageCfg){.id = "envs-resolve.place-too-long",
+                                                   .out = args->err_msg,
+                                                   .names = (const char *const[]){"place"},
+                                                   .values = (const char *const[]){args->root},
+                                                   .count = 1u});
+            return 0;
+        }
     }
     else
     {

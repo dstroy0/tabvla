@@ -398,13 +398,9 @@ int executables_init(const ExecutablesPathCfg *args)
     char full[PATH_MAX_LEN];
     const char *const halves[2] = {args->root, script};
     EMBED_CALL(executables_parts, ExecutablesCtx, .parts = halves, .count = 2u, .out = full);
-    char folder[PATH_MAX_LEN];
-    if (!EMBED_CALL(path_out_type_internal.path_parent, PathOutTypeCtx, .path = full, .out = folder))
-    {
-        memor.cpy(&(MemoriaCfg){.dst = folder,
-                                .src = args->root,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
-    }
+    char above[PATH_MAX_LEN];
+    const char *const folder =
+        EMBED_CALL(path_out_type_internal.path_parent, PathOutTypeCtx, .path = full, .out = above) ? above : args->root;
     const char *base = full;
     const unsigned long long base_end =
         EMBED_CALL(text_at_size_classes.back_any, TextAtSizeClassesCfg, .text = full,

@@ -5,11 +5,12 @@
 // requires the whole password over a connection with no encryption, the call seals it by the server's RSA key
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
+#include "mysql_internal.h"
 #include "platform/platform_services.h"
 #include "program/machine/net.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/json_tree/json_tree.h"
 #include "text/messages/messages.h"
-#include "mysql_internal.h"
 
 // The records of the links, one for each link open at once, and the stamp of each place's grant. A record holds its
 // socket and its password. Thus the records stay fixed outside the pool, where they punch no hole in the persistent
@@ -384,6 +385,22 @@ CliMysql *cli_mysql_connect(const CliMysqlHostCfg *args)
     char address[NAME_MAX_LEN + 16u];
     char why[ERR_MSG_MAX_LEN];
     VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
+    // the cancel of a statement holds each of the three in the room of a name, and a cut one signs in as another
+    const char *const settings[3][2] = {{"host", args->host}, {"user", args->user}, {"password", args->password}};
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        if (!text_room_fits(settings[at][1], NAME_MAX_LEN))
+        {
+            command_line_message_put(&(MessageCfg){.id = "db-config.connection-setting-too-long",
+                                                   .out = &err_msg,
+                                                   .names = (const char *const[]){"setting"},
+                                                   .values = (const char *const[]){settings[at][0]},
+                                                   .count = 1u});
+            mmgr_line_finish(&err_msg);
+            EMBED_CALL(cli_db_wire.db_failure_set, CliDbWireCfg, .failure = failure, .message = why);
+            return EMBED_NULL;
+        }
+    }
     VerbaLinea named = {address, EMBED_SIZEOF(address), 0ULL};
     mmgr_line_put(&named, args->host);
     mmgr_line_ch(&named, ':');
@@ -422,16 +439,10 @@ CliMysql *cli_mysql_connect(const CliMysqlHostCfg *args)
     mysql->sealed = 0;
     mysql->head.rows = 0;
     mysql->head.column_count = 0u;
-    memor.cpy(&(MemoriaCfg){.dst = mysql->cancel.host,
-                            .src = args->host,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->host, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(mysql->cancel.host, EMBED_SIZEOF(mysql->cancel.host), args->host);
     mysql->cancel.port = port;
-    memor.cpy(&(MemoriaCfg){.dst = mysql->cancel.user,
-                            .src = args->user,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->user, .cap = POOL_BYTES}) + 1u});
-    memor.cpy(&(MemoriaCfg){.dst = mysql->cancel.password,
-                            .src = args->password,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->password, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(mysql->cancel.user, EMBED_SIZEOF(mysql->cancel.user), args->user);
+    (void)text_room_copy(mysql->cancel.password, EMBED_SIZEOF(mysql->cancel.password), args->password);
     mysql->cancel.id = 0u;
     // the wait is at max what a socket's wait counts, in milliseconds
     const unsigned int within = (args->wait > 0xffffffffULL) ? 0xffffffffu : (unsigned int)args->wait;

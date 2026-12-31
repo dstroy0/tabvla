@@ -3,17 +3,18 @@
 // runner_run.c: the steps of a job, which run one after another on a thread of their own. The code starts the process
 // of each step, carries its lines and reads its exit. It finds, signs and runs the program that a build made. It also
 // stops a run with all that the run started
-#include "tabvla/develop/rings/rings_own.h"
+#include "../programs/binary.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "tabvla/develop/executables/executables.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "tabvla/develop/rings/rings_own.h"
 #include "tabvla/develop/runner/runner.h"
 #include "tabvla/develop/toolchains/toolchains.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "../programs/binary.h"
 
 #include "embed_dispatch_layout.h"
 
@@ -273,6 +274,12 @@ static void run_spawn_job(void *context)
     spawn->stopped = (EMBED_ATOMIC_LOAD(&run->stopped) != 0u);
     if (spawn->stopped)
     {
+        return;
+    }
+    // a command that lost a word, a setting or its folder is another command, and it does not start
+    if (command->words.full)
+    {
+        mmgr_line_put(spawn->err_msg, command_line_message("runner-command.step-s-command-longer"));
         return;
     }
     spawn->started = EMBED_CALL(
@@ -1551,6 +1558,15 @@ static int cli_runs_start_with(const RunnerErrMsgCfg *args, CliRunsStartCell *ce
             return 0;
         }
     }
+    if (!text_room_fits(args->root, PATH_MAX_LEN))
+    {
+        command_line_message_put(&(MessageCfg){.id = "deploy-read.path-too-long",
+                                               .out = args->err_msg,
+                                               .names = (const char *const[]){"trimmed"},
+                                               .values = (const char *const[]){args->root},
+                                               .count = 1u});
+        return 0;
+    }
     // a free place taken and given its number in one job of the runs
     CliRun *run = EMBED_NULL;
     cli_runs_run(runs_taken_job, &run);
@@ -1567,9 +1583,7 @@ static int cli_runs_start_with(const RunnerErrMsgCfg *args, CliRunsStartCell *ce
     }
     (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){
         .cell = run->job_cell, .offset = run->values_at, .src = args->values, .bytes = EMBED_SIZEOF(*args->values)});
-    memor.cpy(&(MemoriaCfg){.dst = run->root,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(run->root, EMBED_SIZEOF(run->root), args->root);
     run->sink = sink;
     lines_clear(&(RunLinesCfg){.lines = run->lines});
     run->has_first = 0;

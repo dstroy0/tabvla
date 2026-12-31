@@ -38,7 +38,7 @@ typedef struct
 // `stdin`. The call reads a relative path from `root` (checkers_read.c)
 void cli_checkers_read(const CliCheckersNameCtx *args);
 // the place of the file at `path` among the findings. The call puts it first where it is not there and the caller sets
-// `first`
+// `first`. CLI_CHECK_FILES where the findings have no place left, or where the path has PATH_MAX_LEN bytes or more
 unsigned int cli_checkers_file(const CliCheckersPathCtx *args);
 
 // A finding as the protocol's diagnostic: where it starts, counted from one, and where it ends, where the checker gives

@@ -128,7 +128,8 @@ int plugins_language_for(const PluginsLanguagesPathCfg *args);
 // plugins module records that it went. 1, or 0 where the language has no grammar or the colorer refuses it
 int plugins_grammar_of(const PluginsGrammarOfCfg *args);
 // the tree that holds a plugin's tables, as the window opens it. The second call writes that tree into `tree`, sized
-// for PATH_MAX_LEN: 1, or 0 where no tree is open (plugins_tables.c)
+// for PATH_MAX_LEN: 1, or 0 where no tree is open. No tree is open after a root of PATH_MAX_LEN bytes or more
+// (plugins_tables.c)
 void plugins_set_tree(const PluginsRootCfg *args);
 int plugins_tree(const PluginsTreeCfg *args);
 // The grammar at `grammar` in `json` made whole into `out` as JSON, before the colorer stores it. 1, or 0 with why

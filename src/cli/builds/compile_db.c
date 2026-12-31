@@ -5,8 +5,9 @@
 // read
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/pool/pool.h"
-#include "text/text.h"
 #include "compile_db_internal.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/text.h"
 
 // the max folders a search below a build tracks to look in
 #define CLI_COMPILE_PENDING 4096u
@@ -20,10 +21,7 @@ int cli_compile_stamp(const CliCompileDbPathStampedCtx *args)
     {
         return 0;
     }
-    memor.cpy(&(MemoriaCfg){.dst = args->stamped->path,
-                            .src = args->path,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->path, .cap = POOL_BYTES}) + 1u});
-    return 1;
+    return text_room_copy(args->stamped->path, EMBED_SIZEOF(args->stamped->path), args->path);
 }
 
 void cli_compile_found_alloc(const CliCompileDbFoundTopCtx *args)

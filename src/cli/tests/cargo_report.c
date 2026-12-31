@@ -8,8 +8,9 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "embed_types.h"
 
-#include "text/text.h"
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/text.h"
 
 // One failure the report names: its name's start and size in the report, its message's in the failures' texts, and
 // its place
@@ -436,12 +437,11 @@ void cli_cargo_workspace_get(const CliCargoReportCfg *args)
 {
     char folder[PATH_MAX_LEN];
     char above[PATH_MAX_LEN];
-    memor.cpy(&(MemoriaCfg){.dst = args->workspace,
-                            .src = args->package,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->package, .cap = POOL_BYTES}) + 1u});
-    memor.cpy(&(MemoriaCfg){.dst = folder,
-                            .src = args->package,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->package, .cap = POOL_BYTES}) + 1u});
+    if (!text_room_copy(args->workspace, PATH_MAX_LEN, args->package))
+    {
+        return;
+    }
+    (void)text_room_copy(folder, EMBED_SIZEOF(folder), args->package);
     const embed_word root_size = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES});
     int going = 1;
     while (going)

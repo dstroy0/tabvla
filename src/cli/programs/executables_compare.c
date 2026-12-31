@@ -345,15 +345,15 @@ void executables_run_command(const ExecutablesValuesCfg *args)
     char full[PATH_MAX_LEN];
     if (folder[0] == '\0')
     {
-        memor.cpy(&(MemoriaCfg){.dst = full,
-                                .src = args->root,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+        EMBED_CALL(runner_runner_command_folder.command_folder, RunnerCommandFolderCfg, .command = command,
+                   .folder = args->root);
     }
     else
     {
         EMBED_CALL(root_internal.full, JupyterRootCtx, .root = args->root, .relative = folder, .joined = full);
+        EMBED_CALL(runner_runner_command_folder.command_folder, RunnerCommandFolderCfg, .command = command,
+                   .folder = full);
     }
-    EMBED_CALL(runner_runner_command_folder.command_folder, RunnerCommandFolderCfg, .command = command, .folder = full);
     if (folder[0] != '\0')
     {
         mmgr_line_put(args->displayed_verba_linea_pointer, "cd ");

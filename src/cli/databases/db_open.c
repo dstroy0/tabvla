@@ -9,9 +9,10 @@
 // the connection opens, and its release gives it back as it closes. A stop goes inside a pass of the connection's
 // turnstiles. A link's stop goes to 0 and the passes drain before the link closes. Thus no stop reaches a closed link
 #include "base/system_calls/command_line_base.h"
-#include "platform/platform_services.h"
-#include "text/messages/messages.h"
 #include "db_internal.h"
+#include "platform/platform_services.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/messages/messages.h"
 
 // The records of the connections, one for each connection open at once, and the stamp of each place's grant. A record
 // holds its link and its password. Thus the records stay fixed outside the pool, where they punch no hole in the
@@ -121,6 +122,19 @@ CliDbOpen *cli_db_connect(const CliDbRootCfg *args)
                    .message = command_line_message("db-open.password-too-long"));
         return EMBED_NULL;
     }
+    if (!text_room_fits(args->root, EMBED_SIZEOF(s_places[0].root)))
+    {
+        char why[ERR_MSG_MAX_LEN];
+        VerbaLinea line = {why, EMBED_SIZEOF(why), 0ULL};
+        command_line_message_put(&(MessageCfg){.id = "deploy-read.path-too-long",
+                                               .out = &line,
+                                               .names = (const char *const[]){"trimmed"},
+                                               .values = (const char *const[]){args->root},
+                                               .count = 1u});
+        mmgr_line_finish(&line);
+        EMBED_CALL(cli_db_wire.db_failure_set, CliDbWireCfg, .failure = args->failure, .message = why);
+        return EMBED_NULL;
+    }
     CliDbOpen *open = EMBED_NULL;
     embed_word stamp = 0u;
     const unsigned int place = ticket_place_taken(&s_place_ring, &s_place_turnstiles, &s_place_ticket,
@@ -138,15 +152,10 @@ CliDbOpen *cli_db_connect(const CliDbRootCfg *args)
         return EMBED_NULL;
     }
     open->config = *config;
-    memor.cpy(&(MemoriaCfg){.dst = open->root,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+    (void)text_room_copy(open->root, EMBED_SIZEOF(open->root), args->root);
     if (args->password != EMBED_NULL)
     {
-        memor.cpy(
-            &(MemoriaCfg){.dst = open->password,
-                          .src = args->password,
-                          .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->password, .cap = POOL_BYTES}) + 1u});
+        (void)text_room_copy(open->password, EMBED_SIZEOF(open->password), args->password);
     }
     else
     {

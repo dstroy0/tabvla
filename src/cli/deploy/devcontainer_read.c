@@ -1,9 +1,10 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // devcontainer_read.c: the tree's dev container read from its description into a plan
+#include "devcontainer_internal.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "devcontainer_internal.h"
 
 typedef struct
 {
@@ -216,8 +217,15 @@ EMBED_INLINE int cli_plan_read(const DevcontainerReadCtx *args)
     }
     else
     {
-        memor.cpy(&(MemoriaCfg){
-            .dst = base, .src = root, .bytes = cellul.len(&(CatenaFinitaCfg){.src = root, .cap = POOL_BYTES}) + 1u});
+        if (!text_room_copy(base, EMBED_SIZEOF(base), root))
+        {
+            command_line_message_put(&(MessageCfg){.id = "deploy-read.path-too-long",
+                                                   .out = err_msg,
+                                                   .names = (const char *const[]){"trimmed"},
+                                                   .values = (const char *const[]){root},
+                                                   .count = 1u});
+            return 0;
+        }
     }
     unsigned int compose[PLAN_LIST_MAX];
     const unsigned int composes = EMBED_CALL(

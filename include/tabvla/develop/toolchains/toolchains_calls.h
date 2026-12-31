@@ -98,10 +98,11 @@ void toolchains_paths_release(const ToolchainsPathsCfg *args);
 // added to `paths`: their count after
 unsigned int toolchains_folders_get(const ToolchainsCountCfg *args);
 // a folder in the form that the code compares PATH entries in, into `key`, sized for PATH_MAX_LEN. That is without
-// a separator at its end, and on Windows with case aside (toolchains.c)
+// a separator at its end, and on Windows with case aside. A folder past that size gives the empty key (toolchains.c)
 void toolchains_key_get(const ToolchainsDirKeyCfg *args);
 
-// the tree at `root`, made the tree whose own tools come first on the PATH (toolchains_path.c)
+// the tree at `root`, made the tree whose own tools come first on the PATH. A root of PATH_MAX_LEN bytes or more leaves
+// no such tree (toolchains_path.c)
 void toolchains_set_tree(const ToolchainsRootCfg *args);
 // the tree's own tools' folders that exist, node_modules/.bin for npm's and vendor/bin for Composer's, into `folders`,
 // sized for `capacity`. Returns their count (toolchains_path.c)
@@ -154,7 +155,7 @@ int toolchains_join(const ToolchainsFolderCfg *args);
 int toolchains_own(const ToolchainsErrMsgFolderOnPathCfg *args);
 // a folder added to the reader's own PATH, for every terminal and program that starts after. The word `imp` adds
 // tabvla's own folder, and a tool's id adds the folder that the code found its program in. The folder goes into
-// `folder`. 1, or 0 with why given (toolchains_own.c)
+// `folder`, sized for PATH_MAX_LEN. 1, or 0 with why given (toolchains_own.c)
 int toolchains_add_to_path(const ToolchainsErrMsgFolderCfg *args);
 // the folder `folder` put on the reader's own PATH, as add_to_path puts a tool's folder on. 1, or 0 with why given
 // (toolchains_own.c)

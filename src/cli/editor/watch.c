@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // watch.c: the changes that the system reports, or that a reading of the tree finds, gathered in batches. Each batch
 // goes to whoever takes it, less the changes that the watching's patterns hide
+#include "../text/patterns.h"
 #include "base/callback_cfg/callback_cfg.h"
 #include "base/job_ring/job_ring.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
+#include "files_internal.h"
 #include "platform/platform_services.h"
 #include "tabvla/develop/code/symbols.h"
+#include "tabvla/develop/paths/text_room.h"
 #include "text/text.h"
-#include "../text/patterns.h"
-#include "files_internal.h"
 #include "watch_internal.h"
 
 // A change: its path's place in the list's texts, and its type
@@ -521,9 +522,10 @@ void cli_watch_start(const CliWatchCfg *args)
     CliWatchTake take = args->take;
     void *context = args->context;
     cli_watch_stop();
-    memor.cpy(&(MemoriaCfg){.dst = s_watching.root,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+    if (!text_room_copy(s_watching.root, EMBED_SIZEOF(s_watching.root), args->root))
+    {
+        return;
+    }
     s_watching.take = take;
     s_watching.context = context;
     s_watching.waiting = (CliChanges){s_waiting_change, 0u,   EMBED_SIZEOF(s_waiting_change),
@@ -556,9 +558,10 @@ void cli_watch_poll_end(void)
 
 int cli_watch_gathered_get(const CliWatchPathsCtx *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = s_watching.root,
-                            .src = args->root,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES}) + 1u});
+    if (!text_room_copy(s_watching.root, EMBED_SIZEOF(s_watching.root), args->root))
+    {
+        return 0;
+    }
     // the bundle, its changes and their paths are the call's own
     CliBatch *const batch = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(CliBatch), g_watch_owner);
     CliChange *const change = g_platform_guard->temporary_buf_alloc(

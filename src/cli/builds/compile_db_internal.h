@@ -59,10 +59,10 @@ typedef struct
 // folders at their max, and a list with no capacity where the pool refuses it (compile_db.c)
 void cli_compile_found_alloc(const CliCompileDbFoundTopCtx *args);
 
-// the file at `path`, and when it last changed in `stamped`: 1, or 0 where it is not there. Each folder below `top`, at
-// max CLI_COMPILE_DEPTH down, that ends in the `count` folders `tail`, in `found`. Each file below `top` with the name
-// `name`, the same. The newest file of a CMake reply folder whose name starts `index-`, in `index`. 1, or 0 where the
-// folder holds none (compile_db.c)
+// the file at `path`, and when it last changed in `stamped`: 1, or 0 where it is not there. A path of PATH_MAX_LEN
+// bytes or more gives 0 too. Each folder below `top`, at max CLI_COMPILE_DEPTH down, that ends in the `count` folders
+// `tail`, in `found`. Each file below `top` with the name `name`, the same. The newest file of a CMake reply folder
+// whose name starts `index-`, in `index`. 1, or 0 where the folder holds none (compile_db.c)
 int cli_compile_stamp(const CliCompileDbPathStampedCtx *args);
 void cli_compile_folders_by_name(const CliCompileDbFoundCtx *args);
 void cli_compile_files_by_name(const CliCompileDbFoundTopCtx *args);

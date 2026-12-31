@@ -11,6 +11,7 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "maven_internal.h"
 
+#include "tabvla/develop/paths/text_room.h"
 #include "text/text.h"
 
 // the first words of the properties that Maven, Java and the system give a POM
@@ -546,9 +547,13 @@ void cli_maven_program(const CliMavenOutCtx *args)
     VerbaLinea line = {args->out_capacity, PATH_MAX_LEN, 0ULL};
     char at[PATH_MAX_LEN];
     char above[PATH_MAX_LEN];
-    memor.cpy(&(MemoriaCfg){.dst = at,
-                            .src = args->folder,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->folder, .cap = POOL_BYTES}) + 1u});
+    // a folder past the room of a path has no wrapper that the search can name
+    if (!text_room_copy(at, EMBED_SIZEOF(at), args->folder))
+    {
+        mmgr_line_put(&line, "mvn");
+        (void)mmgr_line_finish(&line);
+        return;
+    }
     const embed_word length = cellul.len(&(CatenaFinitaCfg){.src = args->root, .cap = POOL_BYTES});
     char up[PATH_MAX_LEN];
     VerbaLinea ups = {up, EMBED_SIZEOF(up), 0ULL};

@@ -4,8 +4,9 @@
 // test suites. Also the whole catalog, read in the order that the engine's own steps run
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base_calls.h"
-#include "text/text.h"
 #include "catalog_internal.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/text.h"
 
 // A reading's lists, in a cell that the read takes and gives back. That is the runs, parts and paths listed,
 // the subjects, and the folders within them and their files. Also the folders of each depth collected. Each list is in
@@ -279,9 +280,10 @@ EMBED_INLINE void cli_view(const CatalogJobsCtx *args)
     }
     if (*seen < args->jobs->paths.capacity)
     {
-        memor.cpy(&(MemoriaCfg){.dst = args->jobs->paths.path[*seen],
-                                .src = path,
-                                .bytes = cellul.len(&(CatenaFinitaCfg){.src = path, .cap = POOL_BYTES}) + 1u});
+        if (!text_room_copy(args->jobs->paths.path[*seen], EMBED_SIZEOF(args->jobs->paths.path[*seen]), path))
+        {
+            return;
+        }
         *seen += 1u;
     }
     char file[PATH_MAX_LEN];

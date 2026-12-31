@@ -4,9 +4,10 @@
 // Also the line that the window shows for it, and whether values suit a job
 #include "tabvla/develop/runner/runner.h"
 #include "base/system_calls/command_line_base.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "tabvla/develop/toolchains/toolchains.h"
 #include "text/messages/messages.h"
 #include "text/text.h"
-#include "tabvla/develop/toolchains/toolchains.h"
 
 void runner_command_begin(const RunnerCfg *args)
 {
@@ -101,10 +102,10 @@ int runner_command_sets(const RunnerNameCommandCfg *args)
 
 void runner_command_folder(const RunnerCommandFolderCfg *args)
 {
-    memor.cpy(&(MemoriaCfg){.dst = args->command->folder,
-                            .src = args->folder,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->folder, .cap = POOL_BYTES}) + 1u});
-    args->command->has_folder = 1;
+    // a command whose folder does not fit counts as full, as one whose words do not fit, and it does not run
+    args->command->has_folder =
+        text_room_copy(args->command->folder, EMBED_SIZEOF(args->command->folder), args->folder);
+    args->command->words.full = args->command->has_folder ? args->command->words.full : 1;
 }
 
 void lines_clear(const RunLinesCfg *args)

@@ -44,8 +44,8 @@ int cli_trust_answer(const CliTrustTreeCfg *args);
 // answer of the folder goes out first. 1, or 0 with why
 int cli_trust_answer_set(const CliTrustFolderCfg *args);
 // the files of `tree` that its tools run as code as they read it, in `code`. The call keeps them for ten seconds before
-// it looks through the tree again. 1, or 0 with none in `code` where the cellblock has no room. Also their cell given
-// back, which leaves `code` with none
+// it looks through the tree again. 1, or 0 with none in `code` where the cellblock has no room, or where `tree` has
+// PATH_MAX_LEN bytes or more. Also their cell given back, which leaves `code` with none
 int cli_trust_own_code(const CliTrustTreeCodeCfg *args);
 // whether `tree` holds code of its own that the user does not trust, off until they do. Also whether Prettier is off
 // there, where its configuration is JavaScript

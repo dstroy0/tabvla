@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
 // python_paths.c: a Python script read line by line for what it puts on `sys.path`
 // name in the tree counted, the max used first
-#include "text/json_tree/json_tree.h"
-#include "text/text.h"
 #include "../editor/files_internal.h"
 #include "purpose_lines.h"
 #include "python_paths_internal.h"
+#include "tabvla/develop/paths/text_room.h"
+#include "text/json_tree/json_tree.h"
+#include "text/text.h"
 
 typedef struct
 {
@@ -428,10 +429,13 @@ void cli_py_paths_in(const CliPythonPathsSizeCtx *args)
     {
         return;
     }
-    // the call writes `__file__` with the system's separator, as Python gives it
-    memor.cpy(&(MemoriaCfg){.dst = args->py->file,
-                            .src = args->file,
-                            .bytes = cellul.len(&(CatenaFinitaCfg){.src = args->file, .cap = POOL_BYTES}) + 1u});
+    // the call writes `__file__` with the system's separator, as Python gives it. A script past the room of a path has
+    // no
+    // `__file__` that the read can hold, and gives no folder
+    if (!text_room_copy(args->py->file, EMBED_SIZEOF(args->py->file), args->file))
+    {
+        return;
+    }
     EMBED_CALL(text_size_from.swap, TextSizeFromCfg, .text_out = args->py->file,
                .size = cellul.len(&(CatenaFinitaCfg){.src = args->py->file, .cap = POOL_BYTES}), .from = '/',
                .to = system_facts()->path_separator);
