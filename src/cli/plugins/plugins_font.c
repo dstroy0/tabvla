@@ -262,15 +262,26 @@ EMBED_INLINE int font_loaded(const PluginsFontCtx *args)
     {
         return 0;
     }
-    char part[NAME_MAX_LEN + 8u];
+    // the comms take a name of this size, and a name that does not fit goes to them not at all
+    char part[NAME_MAX_LEN];
     VerbaLinea named = {part, EMBED_SIZEOF(part), 0ULL};
     mmgr_line_put(&named, "font/");
     mmgr_line_put(&named, args->id);
     // a font sends the macros of text entry alone, and listens on nothing
     static const char *const s_font_send[1] = {CLI_ENTRY_GRANT};
-    const int keyed = (mmgr_line_finish(&named) != 0ULL) &&
-                      EMBED_CALL(comms_name.comms_register, CommsNameCfg, .name = part, .send_grant = s_font_send,
-                                 .send_grants = 1u, .key_out = s_font_keys[args->place], .err_msg = args->err_msg);
+    const int fits = mmgr_line_finish(&named) != 0ULL;
+    if (!fits)
+    {
+        command_line_message_put(
+            &(MessageCfg){.id = "plugins-font.refused-whole",
+                          .out = args->err_msg,
+                          .names = (const char *const[]){"id", "reason"},
+                          .values = (const char *const[]){args->id, command_line_message("macro.name-does-not-fit")},
+                          .count = 2u});
+    }
+    const int keyed =
+        fits && EMBED_CALL(comms_name.comms_register, CommsNameCfg, .name = part, .send_grant = s_font_send,
+                           .send_grants = 1u, .key_out = s_font_keys[args->place], .err_msg = args->err_msg);
     if (!keyed)
     {
         EMBED_CALL(font_program.release, FontProgramCfg, .program = &s_fonts[args->place]);

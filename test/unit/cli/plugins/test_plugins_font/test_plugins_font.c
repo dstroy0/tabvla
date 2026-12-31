@@ -280,6 +280,49 @@ void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void)
                                   "the fonts that come with tabvla step east");
 }
 
+// How many fonts load where one font of the reader has an id of `length` bytes. The id is the name of its folder
+static unsigned int loaded_with_id(unsigned int length)
+{
+    char home[PATH_MAX_LEN];
+    cli_unity_folder("plugins_font_long_home", home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "TABVLA_HOME", .value = home);
+    static const char *const s_names[2] = {"/plugin.json", "/font.pen"};
+    static const char *const s_texts[2] = {"{\"name\": \"Long\", \"version\": \"1.0.0\", \"type\": \"font\"}",
+                                           s_corner};
+    for (unsigned int file = 0u; file < 2u; file += 1u)
+    {
+        char name[NAME_MAX_LEN + 32u];
+        VerbaLinea line = {name, EMBED_SIZEOF(name), 0ULL};
+        mmgr_line_put(&line, "plugins/");
+        for (unsigned int at = 0u; at < length; at += 1u)
+        {
+            mmgr_line_ch(&line, 'l');
+        }
+        mmgr_line_put(&line, s_names[file]);
+        TEST_ASSERT_NOT_EQUAL_UINT64(0ULL, mmgr_line_finish(&line));
+        file_written(home, name, s_texts[file]);
+    }
+    plugins_languages_changed();
+    const FontProgram *programs[PLUGINS_FONTS];
+    unsigned int count = 0u;
+    EMBED_CALL(plugins_font.load, PluginsFontCfg, .programs_out = programs, .count_out = &count);
+    return count;
+}
+
+void test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part(void)
+{
+#if defined(_WIN32)
+    TEST_IGNORE_MESSAGE("a path of this length needs the manifest that the programs have");
+#else
+    // the name of the part is font/ and the id, with a zero at its end, and it has room for NAME_MAX_LEN bytes
+    const unsigned int longest = NAME_MAX_LEN - 6u;
+    TEST_ASSERT_EQUAL_UINT(3u, loaded_with_id(longest));
+    TEST_ASSERT_EQUAL_UINT(2u, loaded_with_id(longest + 1u));
+    // the refused font left its place free, and the longest id takes it again
+    TEST_ASSERT_EQUAL_UINT(3u, loaded_with_id(longest));
+#endif
+}
+
 // each byte of `keys` given as a typed key to the input that is on, the answers joined
 static unsigned int input_typed(const char *keys)
 {

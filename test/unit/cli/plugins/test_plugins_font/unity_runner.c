@@ -17,6 +17,7 @@ extern void test_a_font_that_declares_reads_alone_reads_as_a_kept_program(void);
 extern void test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character(void);
 extern void test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes(void);
 extern void test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part(void);
+extern void test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part(void);
 extern void test_an_input_of_a_font_sends_the_macros_of_text_entry(void);
 
 
@@ -99,6 +100,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part");
+      UNITY_PRINT_EOL();
       UnityPrint("  test_an_input_of_a_font_sends_the_macros_of_text_entry");
       UNITY_PRINT_EOL();
       return 0;
@@ -113,7 +116,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character, "test_the_latin_font_that_comes_with_tabvla_reads_whole_and_draws_each_printable_character", 103);
   run_test(test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes, "test_the_cjk_font_that_comes_with_tabvla_draws_each_stroke_and_characters_of_those_strokes", 115);
   run_test(test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part, "test_the_font_plugins_load_in_order_and_a_refused_one_loads_no_part", 224);
-  run_test(test_an_input_of_a_font_sends_the_macros_of_text_entry, "test_an_input_of_a_font_sends_the_macros_of_text_entry", 294);
+  run_test(test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part, "test_a_font_whose_id_passes_the_name_of_a_part_loads_no_part", 312);
+  run_test(test_an_input_of_a_font_sends_the_macros_of_text_entry, "test_an_input_of_a_font_sends_the_macros_of_text_entry", 337);
 
   return UNITY_END();
 }
