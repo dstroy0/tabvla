@@ -84,7 +84,7 @@ jobs:
           "$bundle/imp$suffix" help > /dev/null
           # The size of the display is the limit on the font file that the window can hold
           if [ "$RUNNER_OS" = macOS ]; then
-            system_profiler SPDisplaysDataType | grep -iE 'resolution|looks like' || echo "no display is listed"
+            python -c 'import ctypes; g = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"); d = g.CGMainDisplayID(); print("the main display:", g.CGDisplayPixelsWide(d), "by", g.CGDisplayPixelsHigh(d))'
             ls -l /System/Library/Fonts/Menlo.ttc
           fi
           display=()
