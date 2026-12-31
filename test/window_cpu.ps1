@@ -2,11 +2,11 @@ param([int]$Minutes = 2, [int]$Step = 5, [int]$Spike = 150, [string]$Log = "buil
 # Watch the window's processor time. Each step writes the time the window used and its busiest threads to the log.
 # On a step past the spike, the script also writes a stack of the busiest thread, and the thread runs on. The window
 # is the process named, or the first tab process if none is named.
-. (Join-Path $PSScriptRoot "..\..\ui\cli\toolchain_where.ps1")
+. (Join-Path $PSScriptRoot "..\scripts\toolchain_where.ps1")
 $cdb = Get-ToolchainPath cdb
 if ($ProcessId -ne 0) { $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue }
 else { $p = Get-Process tab -ErrorAction SilentlyContinue | Select-Object -First 1 }
-if ($p -eq $null) { "no window running" | Set-Content $Log; "no window running"; exit 1 }
+if ($null -eq $p) { "no window running" | Set-Content $Log; "no window running"; exit 1 }
 "watch began {0} pid {1}" -f (Get-Date -Format o), $p.Id | Set-Content $Log
 $until = (Get-Date).AddMinutes($Minutes)
 $before = @{}
@@ -16,7 +16,7 @@ while ((Get-Date) -lt $until)
 {
     Start-Sleep -Seconds $Step
     $p = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
-    if ($p -eq $null) { "window ended" | Add-Content $Log; break }
+    if ($null -eq $p) { "window ended" | Add-Content $Log; break }
     $used = [int]($p.TotalProcessorTime.TotalMilliseconds - $whole)
     $whole = $p.TotalProcessorTime.TotalMilliseconds
     $hot = @()

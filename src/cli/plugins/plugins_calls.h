@@ -43,7 +43,7 @@
 //                           the keys of the secrets that the plugin keeps in the system's keychain, and `*` is every
 //                           key. The plugin gets only these, and only after the reader permits it.
 //
-// The plugins that come with the program are under tabvla/ui/plugins, and the build puts them into the program
+// The plugins that come with the program are under tabvla/share/plugins, and the build puts them into the program
 // (plugins_bundled.c, from bundle/plugins_bundle.c). The reader's plugins are under `plugins/` in the program's own
 // folder. A reader's plugin takes the place of the plugin of the same id that comes with the program.
 //

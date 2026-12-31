@@ -8,7 +8,7 @@
         "test"
       ],
       "src": [
-        "+<../ui/cli/*>"
+        "+<../src/cli/*>"
       ],
       "tests": [
         "src/cli"

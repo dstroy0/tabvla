@@ -6,10 +6,10 @@
 # gave imp with `imp file toolchains use`. Where imp finds none, imp says how to give the folder, and the call gives
 # $null. scripts/toolchain_where.sh is the same call for bash.
 #
-#     . (Join-Path $PSScriptRoot "..\..\ui\cli\toolchain_where.ps1")
+#     . (Join-Path $PSScriptRoot "..\scripts\toolchain_where.ps1")
 #     $nvcc = Get-ToolchainPath cuda
 
-$ToolchainWhereTop = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$ToolchainWhereTop = Split-Path -Parent $PSScriptRoot
 
 # the imp of this tree, built for this machine, as scripts/build.sh names it
 function Get-ToolchainImp {
