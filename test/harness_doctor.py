@@ -166,7 +166,7 @@ def skips_read():
     newest = 0.0
     if not os.path.isdir(RUN):
         return skips, newest
-    present = {os.path.basename(folder) for folder in harness_unity.suite_dirs(findroot.root(), [])}
+    present = {harness_unity.suite_label(findroot.root(), folder) for folder in harness_unity.suite_dirs(findroot.root(), [])}
     for entry in sorted(os.listdir(RUN)):
         if not entry.endswith(".out.txt") or entry[: -len(".out.txt")] not in present:
             continue

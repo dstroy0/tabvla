@@ -128,6 +128,14 @@ def suite_tree(root, suite_dir):
     return os.path.join(root, *parts[:2]) if parts[0] == "deps" else root
 
 
+def suite_label(root, suite_dir):
+    """The name of a suite's program and of its report: its folder's name, after the dep of `root` that has the suite. Two
+    deps can thus have a suite of one name each."""
+    leaf = os.path.basename(suite_dir)
+    tree = suite_tree(root, suite_dir)
+    return leaf if tree == root else os.path.basename(tree) + "-" + leaf
+
+
 def suite_folders(root):
     """The folders that the harness finds its suites in: that of `root`, then that of each dep that has one."""
     deps = os.path.join(root, "deps")
@@ -261,7 +269,8 @@ def compile_words(root):
 
 def suite_dirs(root, names, suites=None, extension=".c"):
     """Each suite's folder, sorted: those named, or every one under `suites`, one folder or a tuple of folders. With no
-    `suites`, those of the tree and of its deps."""
+    `suites`, those of the tree and of its deps. Where two deps have a suite of one name, its name has the dep in front,
+    as export/settings_layers."""
     suites = suites or suite_folders(root)
     bases = (suites,) if isinstance(suites, str) else tuple(suites)
     found = {}
@@ -269,17 +278,28 @@ def suite_dirs(root, names, suites=None, extension=".c"):
         for folder, _, files in os.walk(os.path.join(root, base)):
             leaf = os.path.basename(folder)
             if leaf.startswith("test_") and (leaf + extension) in files:
-                # a suite runs by its name, and two suites of one name would leave one of them unrun
-                name = leaf[len("test_"):]
-                if name in found:
-                    raise SystemExit("unit: two suites named %s, in %s and %s" % (name, found[name], folder))
-                found[name] = folder
+                found.setdefault(leaf[len("test_"):], []).append(folder)
+    placed = {}
+    doubled = {}
+    for name, folders in found.items():
+        if len(folders) == 1:
+            placed[name] = folders[0]
+            continue
+        # a suite runs by its name, and two suites of one name in one repository would leave one of them unrun
+        trees = [suite_tree(root, folder) for folder in folders]
+        if (root in trees) or (len(set(trees)) != len(trees)):
+            raise SystemExit("unit: two suites named %s, in %s" % (name, " and ".join(folders)))
+        doubled[name] = [os.path.basename(tree) + "/" + name for tree in trees]
+        placed.update(zip(doubled[name], folders))
     if not names:
-        return [found[name] for name in sorted(found)]
-    missing = [name for name in names if name not in found]
+        return [placed[name] for name in sorted(placed)]
+    for name in names:
+        if name in doubled:
+            raise SystemExit("unit: more than one suite is named %s: %s" % (name, ", ".join(doubled[name])))
+    missing = [name for name in names if name not in placed]
     if missing:
         raise SystemExit("unit: no suite named %s under %s" % (", ".join(missing), " or ".join(bases)))
-    return [found[name] for name in names]
+    return [placed[name] for name in names]
 
 
 def plain_words(root):
@@ -424,7 +444,7 @@ def suite_built(root, suite_dir, unity, library, target, suffix, libraries, run,
     """The suite's program built in `run` with `flags`: its path and None, or None and the report of why it did not build.
     Where `keys` come from suite_keys, the program's name carries the key of its build. A program of the same key stays,
     and the programs of the suite's other keys go."""
-    name = os.path.basename(suite_dir)
+    name = suite_label(root, suite_dir)
     source = generate_runner(root, suite_dir, unity)
     _, missed = runner_cases(source)
     if missed:
@@ -591,7 +611,7 @@ def run_suites(root, names, library_built, sanitize=""):
     with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as pool:
         builds = [pool.submit(suite_built, root, suite_dir, unity, library, target, suffix, libraries, run, flags, keys) for suite_dir in suites]
         for suite_dir, build in zip(suites, builds):
-            name = os.path.basename(suite_dir)
+            name = suite_label(root, suite_dir)
             program, report = build.result()
             if program is None:
                 print(report, flush=True)
@@ -636,7 +656,7 @@ def coverage_built(root, names, library_built):
             program, report = build.result()
             if program is None:
                 print(report, flush=True)
-                failing.append(os.path.basename(suite_dir))
+                failing.append(suite_label(root, suite_dir))
     print("cli coverage: %d suites built, %d did not%s" % (len(suites) - len(failing), len(failing), (": " + ", ".join(failing)) if failing else ""), flush=True)
     return 1 if failing else 0
 
@@ -663,7 +683,7 @@ def coverage_ran(root, names):
     failing = []
     suites = suite_dirs(root, names)
     for suite_dir in suites:
-        name = os.path.basename(suite_dir)
+        name = suite_label(root, suite_dir)
         program = os.path.join(run, name + suffix)
         if not os.path.isfile(program):
             print("  %s: not built, `cli coverage build` builds it" % name, flush=True)
