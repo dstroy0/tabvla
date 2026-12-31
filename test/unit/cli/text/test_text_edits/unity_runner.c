@@ -90,7 +90,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   {
     if (parse_status < 0)
     {
-      UnityPrint("test/unit/cli/text/test_edits/test_edits.");
+      UnityPrint("test/unit/cli/text/test_text_edits/test_text_edits.");
       UNITY_PRINT_EOL();
       UnityPrint("  test_edits_are_written_by_utf16_columns_the_line_ends_preserved");
       UNITY_PRINT_EOL();
@@ -111,7 +111,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
     return parse_status;
   }
 #endif
-  UnityBegin("test/unit/cli/text/test_edits/test_edits.c");
+  UnityBegin("test/unit/cli/text/test_text_edits/test_text_edits.c");
   run_test(test_edits_are_written_by_utf16_columns_the_line_ends_preserved, "test_edits_are_written_by_utf16_columns_the_line_ends_preserved", 92);
   run_test(test_an_expression_placeholder_writes_its_text_back, "test_an_expression_placeholder_writes_its_text_back", 174);
   run_test(test_a_name_placeholder_matches_one_name_and_the_same_both_times, "test_a_name_placeholder_matches_one_name_and_the_same_both_times", 180);

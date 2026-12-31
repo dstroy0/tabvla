@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// test_document.c: the cases of one source, named below.
+// test_document_edits.c: the cases of one source, named below.
 // Each function of the source gets a case that shows what it does. The source:
 // deps/base/includes/text/document/document.c
 //

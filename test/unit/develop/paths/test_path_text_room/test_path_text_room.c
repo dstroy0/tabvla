@@ -1,6 +1,6 @@
 // tabvla - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
-// test_text_room.c: the cases of include/tabvla/develop/paths/text_room.h, and of each function that refuses a text past
+// test_path_text_room.c: the cases of include/tabvla/develop/paths/text_room.h, and of each function that refuses a text past
 // the room that it copies the text into
 #include "tabvla/develop/paths/text_room.h"
 #include "base/pool/pool.h"

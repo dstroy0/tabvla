@@ -110,7 +110,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   {
     if (parse_status < 0)
     {
-      UnityPrint("test/unit/develop/paths/test_text_room/test_text_room.");
+      UnityPrint("test/unit/develop/paths/test_path_text_room/test_path_text_room.");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_text_that_fills_its_room_goes_in_whole");
       UNITY_PRINT_EOL();
@@ -151,7 +151,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
     return parse_status;
   }
 #endif
-  UnityBegin("test/unit/develop/paths/test_text_room/test_text_room.c");
+  UnityBegin("test/unit/develop/paths/test_path_text_room/test_path_text_room.c");
   run_test(test_a_text_that_fills_its_room_goes_in_whole, "test_a_text_that_fills_its_room_goes_in_whole", 52);
   run_test(test_a_text_past_its_room_is_refused_and_never_cut, "test_a_text_past_its_room_is_refused_and_never_cut", 62);
   run_test(test_maven_runs_from_the_path_for_a_folder_past_the_room, "test_maven_runs_from_the_path_for_a_folder_past_the_room", 71);

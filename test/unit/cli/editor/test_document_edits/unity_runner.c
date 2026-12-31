@@ -98,7 +98,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   {
     if (parse_status < 0)
     {
-      UnityPrint("test/unit/cli/editor/test_document/test_document.");
+      UnityPrint("test/unit/cli/editor/test_document_edits/test_document_edits.");
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units");
       UNITY_PRINT_EOL();
@@ -139,7 +139,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
     return parse_status;
   }
 #endif
-  UnityBegin("test/unit/cli/editor/test_document/test_document.c");
+  UnityBegin("test/unit/cli/editor/test_document_edits/test_document_edits.c");
   run_test(test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units, "test_a_text_is_split_as_the_page_splits_a_file_a_char_end_the_basic_plane_two_units", 107);
   run_test(test_find_with_case, "test_find_with_case", 116);
   run_test(test_find_without_case, "test_find_without_case", 122);

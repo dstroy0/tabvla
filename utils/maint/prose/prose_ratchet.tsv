@@ -77,7 +77,7 @@ test/unit/cli/deploy/test_deploy_jobs/test_deploy_jobs.c	2
 test/unit/cli/deploy/test_deploy_tar/test_deploy_tar.c	2
 test/unit/cli/deploy/test_devcontainer/test_devcontainer.c	2
 test/unit/cli/deploy/test_devcontainer_read/test_devcontainer_read.c	2
-test/unit/cli/editor/test_document/test_document.c	7
+test/unit/cli/editor/test_document_edits/test_document_edits.c	7
 test/unit/cli/editor/test_document_branch_reads/test_document_branch_reads.c	7
 test/unit/cli/editor/test_document_changes/test_document_changes.c	2
 test/unit/cli/editor/test_document_store/test_document_store.c	7
@@ -128,7 +128,7 @@ test/unit/cli/tests/test_testing/test_testing.c	2
 test/unit/cli/tests/test_testing_found/test_testing_found.c	2
 test/unit/cli/tests/test_tests_pane/test_tests_pane.c	2
 test/unit/cli/text/test_base64/test_base64.c	1
-test/unit/cli/text/test_edits/test_edits.c	9
+test/unit/cli/text/test_text_edits/test_text_edits.c	9
 test/unit/cli/text/test_patterns/test_patterns.c	3
 test/unit/cli/toolchains/test_format_width/test_format_width.c	1
 test/unit/cli/toolchains/test_toolchains_chosen/test_toolchains_chosen.c	5
