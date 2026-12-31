@@ -51,7 +51,7 @@
       "rising_edge", "falling_edge", "to_integer", "to_unsigned", "to_signed", "to_stdlogicvector",
       "to_stdulogicvector", "to_bitvector", "to_x01", "to_01", "is_x", "resize", "shift_left", "shift_right",
       "rotate_left", "rotate_right", "std_match", "now", "readline", "writeline", "read", "write", "hread",
-      "hwrite", "to_string", "to_hstring", "to_ostring", "minimum", "max", "finish", "stop", "deallocate",
+      "hwrite", "to_string", "to_hstring", "to_ostring", "minimum", "maximum", "finish", "stop", "deallocate",
       "endfile", "file_open", "file_close", "conv_integer", "conv_std_logic_vector"
     ],
     "tokenizer": {
