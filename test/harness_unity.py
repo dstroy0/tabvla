@@ -228,12 +228,14 @@ def window_suite(root, suite_dir):
     return (relative == WINDOW_SUITES) or relative.startswith((WINDOW_SUITES + os.sep, BODY_SUITES + os.sep))
 
 
-def export_commands(root, suite_dir, library):
-    """The archive of the commands of export's own support beside the library at `library`, as `scripts/build.sh library`
-    writes it, for a suite of the dep export. None for each other suite, and where no such archive is there."""
-    if os.path.relpath(suite_tree(root, suite_dir), root) != os.path.join("deps", "export"):
+def dep_archive(root, suite_dir, library):
+    """The archive that `scripts/build.sh library` writes beside the library at `library` for the suites of one dep. That
+    of export holds the commands of its own support, and that of base the sources that only its suites have. None for each
+    other suite, and where no such archive is there."""
+    tree = suite_tree(root, suite_dir)
+    if tree == root:
         return None
-    archive = os.path.join(os.path.dirname(library), "libexport_suites.a")
+    archive = os.path.join(os.path.dirname(library), "lib" + os.path.basename(tree) + "_suites.a")
     return archive if os.path.isfile(archive) else None
 
 
@@ -483,15 +485,15 @@ def suite_built(root, suite_dir, unity, library, target, suffix, libraries, run,
         linked = [window_archive(root, library), library, *window_libraries(target)]
         if os.path.relpath(suite_dir, root).startswith(BODY_SUITES + os.sep):
             linked.insert(0, library)
-    # a suite of export reads the commands of its own support, and their archive comes ahead of those of tabvla
-    commands = export_commands(root, suite_dir, library)
-    if commands:
-        linked.insert(0, commands)
+    # a suite of a dep takes what its dep gives it alone, and that archive comes ahead of the library
+    own = dep_archive(root, suite_dir, library)
+    if own:
+        linked.insert(0, own)
     command = [os.environ.get("CC", "clang"), "--target=" + target, "-std=c11", *flags, *compile_words(root),
                # Unity's default includes <stdnoreturn.h>, whose `noreturn` macro breaks `__declspec(noreturn)` in the MSVC headers
                "-I", os.path.join(unity, "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *unity_words, source, runner,
                os.path.join(unity, "src", "unity.c"), *(os.path.join(root, path) for path in support_sources(root)), *linked, *libraries]
-    key = suite_key(root, suite_dir, keys, [*command, archive_digest(commands)] if commands else command) if keys is not None else None
+    key = suite_key(root, suite_dir, keys, [*command, archive_digest(own)] if own else command) if keys is not None else None
     program = os.path.join(run, name + (("-" + key) if key else "") + suffix)
     if key and os.path.isfile(program):
         return program, None

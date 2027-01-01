@@ -301,6 +301,15 @@ if [[ "$LIBRARY" = 1 ]]; then
     compiled "$TARGET" "$OUT/export_suites/objects" "$OUT/export_suites/library_bundled.c"
     archived "$OUT/libexport_suites.a" "${OBJECTS[@]}" \
         || { echo "  build failed: the archive of the suites of export was not written"; exit 1; }
+    # The suites of base test sources that no program of tabvla has, and base names them. An archive holds the ones
+    # that the library does not have
+    BASE_SUITE_SOURCES=()
+    while IFS= read -r source; do
+        [[ $'\n'"$(printf '%s\n' "${SOURCES[@]}")"$'\n' == *$'\n'"$source"$'\n'* ]] || BASE_SUITE_SOURCES+=("$source")
+    done < <(TOP="$TOP/deps/base"; SOURCES=(); . "$TOP/utils/test/support/suite_sources.sh"; printf '%s\n' "${SOURCES[@]}")
+    compiled "$TARGET" "$OUT/base_suites/objects" "${BASE_SUITE_SOURCES[@]}"
+    archived "$OUT/libbase_suites.a" "${OBJECTS[@]}" \
+        || { echo "  build failed: the archive of the suites of base was not written"; exit 1; }
 fi
 FOLDER_WORDS=()
 # the library comes with the program too, from the same objects
