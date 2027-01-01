@@ -81,6 +81,8 @@ SANITIZED_LIMIT_S = 4 * SUITE_LIMIT_S
 UNITY_CASE = re.compile(r"^[ \t]*void[ \t]+(test_\w+)[ \t]*\([ \t]*(?:void)?[ \t]*\)", re.M)
 NEAR_MISS = re.compile(r"^[ \t]*void[ \t]+(\w+)[ \t]*\([ \t]*(?:void)?[ \t]*\)[ \t]*\r?\n[ \t]*\{", re.M)
 NOT_A_CASE = ("setUp", "tearDown", "main", "suiteSetUp", "suiteTearDown")
+# The include of a source, as a suite that has the body of a platform in it names one
+SOURCE_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+\.c)"', re.M)
 # Unity's last line of a run: "3 Tests 0 Failures 0 Ignored"
 RESULT = re.compile(r"^(\d+) Tests (\d+) Failures (\d+) Ignored", re.M)
 
@@ -439,10 +441,29 @@ def suite_keys(root, library):
     return ids, shared.hexdigest(), window
 
 
+def included_sources(paths, folders):
+    """The sources that the files at `paths` include, and those that these include. A name is one from the folder of its
+    file, or else from the first of `folders` that has it, as the compiler reads it."""
+    found = set()
+    left = [path for path in paths if path.endswith((".c", ".h")) and os.path.isfile(path)]
+    while left:
+        path = left.pop()
+        with open(path, encoding="utf-8", errors="replace") as source:
+            names = SOURCE_INCLUDE.findall(source.read())
+        for name in names:
+            places = (os.path.normpath(os.path.join(folder, name)) for folder in [os.path.dirname(path), *folders])
+            one = next((place for place in places if os.path.isfile(place)), None)
+            if one and one not in found:
+                found.add(one)
+                left.append(one)
+    return sorted(found)
+
+
 def suite_key(root, suite_dir, keys, command):
     """The key of one suite's build. It holds the shared key, the ids of the suite's files, the support file and the
-    runner's options, and the command's words. A suite of the window's also holds its archive's bytes. The generated
-    runner comes from the source, the options and Unity, and those stand for it."""
+    runner's options, and the command's words. It also holds the bytes of the sources that the suite includes, which can
+    be in no library. A suite of the window's also holds its archive's bytes. The generated runner comes from the source,
+    the options and Unity, and those stand for it."""
     ids, shared, window = keys
     key = hashlib.sha1(shared.encode())
     if window_suite(root, suite_dir):
@@ -452,6 +473,9 @@ def suite_key(root, suite_dir, keys, command):
     support = support_sources(root) + [os.path.join(support_folder(root), "unity_runner.yml")]
     for path in sorted(named) + [one.replace("\\", "/") for one in support]:
         key.update(("%s %s\n" % (path, ids.get(path, ""))).encode("utf-8", "surrogateescape"))
+    folders = [command[at + 1] for at, word in enumerate(command[:-1]) if word == "-I"]
+    for path in included_sources([os.path.join(root, one) for one in sorted(named)], folders):
+        key.update(("%s %s\n" % (os.path.relpath(path, root).replace("\\", "/"), archive_digest(path))).encode("utf-8", "surrogateescape"))
     key.update("\0".join(command).encode("utf-8", "surrogateescape"))
     return key.hexdigest()[:16]
 
