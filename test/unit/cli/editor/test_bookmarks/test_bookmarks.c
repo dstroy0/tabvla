@@ -85,3 +85,31 @@ void test_a_path_past_its_bound_and_a_full_list_refuse(void)
     TEST_ASSERT_NOT_EQUAL(0ULL, s_err_msg.at);
     TEST_ASSERT_EQUAL_UINT(CLI_BOOKMARKS_MAX, cli_bookmarks_count());
 }
+
+// The list begun for the tree `root` with what the home folder holds
+static void begun_from(const char *home, const char *root)
+{
+    StateEntries entries = state_entries_alloc(&(StateEntriesCfg){.folder = home, .owner = g_checks_owner});
+    EMBED_CALL(cli_bookmarks.begin, CliBookmarksCfg, .root = root, .entries = &entries);
+    state_entries_release(&(StateEntriesCfg){.entries = &entries});
+}
+
+void test_the_list_of_a_tree_reads_back_as_it_was_saved(void)
+{
+    char home[PATH_MAX_LEN];
+    cli_unity_folder("bookmarks_home", home);
+    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("TABVLA_HOME", home));
+    begun_from(home, "tree");
+    TEST_ASSERT_EQUAL_UINT(0u, cli_bookmarks_count());
+    TEST_ASSERT_EQUAL_INT(
+        1, EMBED_CALL(cli_bookmarks.toggle, CliBookmarksCfg, .path = "a.c", .line = 4u, .err_msg = &s_err_msg));
+    TEST_ASSERT_EQUAL_INT(1, EMBED_CALL(cli_bookmarks.toggle, CliBookmarksCfg, .path = "a folder/b \"c\".c", .line = 0u,
+                                        .err_msg = &s_err_msg));
+    begun_from(home, "another");
+    TEST_ASSERT_EQUAL_UINT(0u, cli_bookmarks_count());
+    begun_from(home, "tree");
+    TEST_ASSERT_EQUAL_UINT(2u, cli_bookmarks_count());
+    bookmark_is(0u, "a.c", 4u);
+    bookmark_is(1u, "a folder/b \"c\".c", 0u);
+    TEST_ASSERT_EQUAL_UINT64(0ULL, s_err_msg.at);
+}

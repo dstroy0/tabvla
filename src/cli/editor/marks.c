@@ -3,6 +3,7 @@
 // marks.c: the tree's marked files in a list at a fixed bound, each marked, let go and moved up by its path. The list
 // saves its paths as a JSON array in tabvla's folder, and reads them back at the start
 #include "marks.h"
+#include "saved_list.h"
 
 #include "base/pool/pool.h"
 #include "text/json_tree/json_tree.h"
@@ -19,52 +20,32 @@ static char s_root[PATH_MAX_LEN];
 typedef struct
 {
     VerbaLinea *err_msg;
-    const char *text;
-    unsigned long long size;
 } MarksCtx;
 
-// The list saved in tabvla's folder under the tree's key. The JSON is in a cell of the temporary tier for this call
-// alone. A quote can double a path, and each path has its own marks
-EMBED_INLINE void marks_saved(const MarksCtx *args)
+// each text of the list into `json`, with a comma between two of them
+static void marks_put(VerbaLinea *json)
 {
-    char folder[PATH_MAX_LEN];
-    char key[PATH_MAX_LEN + EMBED_SIZEOF(MARKS_KEY)];
-    VerbaLinea keyed = {key, EMBED_SIZEOF(key), 0ULL};
-    mmgr_line_put(&keyed, MARKS_KEY);
-    mmgr_line_put(&keyed, s_root);
-    const unsigned long long bytes = ((unsigned long long)s_count * ((2ULL * PATH_MAX_LEN) + 4ULL)) + 8ULL;
-    char *const text = g_platform_guard->temporary_buf_alloc(bytes, g_editor_owner);
-    if ((s_root[0] == '\0') || (mmgr_line_finish(&keyed) == 0ULL) || (text == EMBED_NULL) ||
-        !EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = folder))
-    {
-        g_platform_guard->buf_release(text, g_editor_owner);
-        return;
-    }
-    VerbaLinea json = {text, bytes, 0ULL};
-    mmgr_line_ch(&json, '[');
     for (unsigned int at = 0u; at < s_count; at += 1u)
     {
-        mmgr_line_put(&json, (at != 0u) ? "," : "");
-        EMBED_CALL(json_tree_text_length.json_quote, JsonTreeTextLengthCfg, .out = &json, .text = s_marks[at],
+        mmgr_line_put(json, (at != 0u) ? "," : "");
+        EMBED_CALL(json_tree_text_length.json_quote, JsonTreeTextLengthCfg, .out = json, .text = s_marks[at],
                    .length = cellul.len(&(CatenaFinitaCfg){.src = s_marks[at], .cap = PATH_MAX_LEN}));
     }
-    mmgr_line_ch(&json, ']');
-    (void)mmgr_line_finish(&json);
-    char why[ERR_MSG_MAX_LEN];
-    VerbaLinea err_msg = {why, EMBED_SIZEOF(why), 0ULL};
-    if (!state_value_save(&(StateValueCfg){.folder = folder, .key = key, .value = text, .err_msg = &err_msg}) &&
-        (args->err_msg != EMBED_NULL) && (mmgr_line_finish(&err_msg) != 0ULL))
-    {
-        mmgr_line_put(args->err_msg, why);
-    }
-    g_platform_guard->buf_release(text, g_editor_owner);
+}
+
+// The list saved in tabvla's folder under the tree's key. A quote can double a path, and each path has its own marks
+EMBED_INLINE void marks_saved(const MarksCtx *args)
+{
+    saved_list_write(&(SavedListCfg){.name = MARKS_KEY,
+                                     .root = s_root,
+                                     .bytes = (unsigned long long)s_count * ((2ULL * PATH_MAX_LEN) + 4ULL),
+                                     .put = marks_put,
+                                     .err_msg = args->err_msg});
 }
 
 // the saved JSON array of `size` bytes of `text` read into the list, each path that fits, CLI_MARKS_MAX at most
-EMBED_INLINE void marks_read(const MarksCtx *args)
+static void marks_read(const char *text, unsigned long long size)
 {
-    const char *const text = args->text;
-    const unsigned long long size = args->size;
     Json json;
     EMBED_CALL(json_tree_node_node.json_begin, JsonTreeNodeNodeCfg, .json = &json, .node_json_node_pointer = EMBED_NULL,
                .nodes_max = 0u, .text_out = EMBED_NULL, .text_max = 0ULL);
@@ -95,27 +76,11 @@ void cli_marks_begin(const CliMarksCfg *args)
     s_count = 0u;
     VerbaLinea root = {s_root, EMBED_SIZEOF(s_root), 0ULL};
     mmgr_line_put(&root, (args->root != EMBED_NULL) ? args->root : "");
-    char key[PATH_MAX_LEN + EMBED_SIZEOF(MARKS_KEY)];
-    VerbaLinea keyed = {key, EMBED_SIZEOF(key), 0ULL};
-    mmgr_line_put(&keyed, MARKS_KEY);
-    mmgr_line_put(&keyed, s_root);
-    if ((mmgr_line_finish(&root) == 0ULL) || (args->entries == EMBED_NULL) || (mmgr_line_finish(&keyed) == 0ULL))
+    if (mmgr_line_finish(&root) != 0ULL)
     {
-        return;
+        saved_list_read(
+            &(SavedListCfg){.name = MARKS_KEY, .root = s_root, .entries = args->entries, .read = marks_read});
     }
-    // the saved text copied out of the entries for this call alone: a cell of the temporary tier
-    const unsigned long long size = state_entry_size(&(StateEntryCfg){.entries = args->entries, .key = key});
-    char *const text = (size != 0ULL) ? g_platform_guard->temporary_buf_alloc(size + 1ULL, g_editor_owner) : EMBED_NULL;
-    const char *const saved = (text != EMBED_NULL)
-                                  ? state_entry_value(&(StateEntryCfg){
-                                        .entries = args->entries, .key = key, .out = text, .capacity = size + 1ULL})
-                                  : EMBED_NULL;
-    if (saved != EMBED_NULL)
-    {
-        EMBED_CALL(marks_read, MarksCtx, .text = saved,
-                   .size = cellul.len(&(CatenaFinitaCfg){.src = saved, .cap = size + 1ULL}));
-    }
-    g_platform_guard->buf_release(text, g_editor_owner);
 }
 
 unsigned int cli_marks_place(const CliMarksCfg *args)

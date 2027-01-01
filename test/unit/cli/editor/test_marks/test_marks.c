@@ -62,3 +62,30 @@ void test_marks_hold_their_order_and_move_up(void)
     mark_is(1u, "b.c");
     TEST_ASSERT_FALSE(EMBED_CALL(cli_marks.at, CliMarksCfg, .at = 2u, .path_out = s_why));
 }
+
+// The list begun for the tree `root` with what the home folder holds
+static void begun_from(const char *home, const char *root)
+{
+    StateEntries entries = state_entries_alloc(&(StateEntriesCfg){.folder = home, .owner = g_checks_owner});
+    EMBED_CALL(cli_marks.begin, CliMarksCfg, .root = root, .entries = &entries);
+    state_entries_release(&(StateEntriesCfg){.entries = &entries});
+}
+
+void test_the_list_of_a_tree_reads_back_as_it_was_saved(void)
+{
+    char home[PATH_MAX_LEN];
+    cli_unity_folder("marks_home", home);
+    TEST_ASSERT_EQUAL_INT(1, platform_environment_set("TABVLA_HOME", home));
+    begun_from(home, "tree");
+    TEST_ASSERT_EQUAL_UINT(0u, cli_marks_count());
+    TEST_ASSERT_EQUAL_INT(1, EMBED_CALL(cli_marks.toggle, CliMarksCfg, .path = "a.c", .err_msg = &s_err_msg));
+    TEST_ASSERT_EQUAL_INT(
+        1, EMBED_CALL(cli_marks.toggle, CliMarksCfg, .path = "a folder/b \"c\".c", .err_msg = &s_err_msg));
+    begun_from(home, "another");
+    TEST_ASSERT_EQUAL_UINT(0u, cli_marks_count());
+    begun_from(home, "tree");
+    TEST_ASSERT_EQUAL_UINT(2u, cli_marks_count());
+    mark_is(0u, "a.c");
+    mark_is(1u, "a folder/b \"c\".c");
+    TEST_ASSERT_EQUAL_UINT64(0ULL, s_err_msg.at);
+}

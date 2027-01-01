@@ -10,6 +10,7 @@ extern void tearDown(void);
 extern void test_a_line_turns_bookmarked_and_let_go(void);
 extern void test_bookmarks_hold_their_order(void);
 extern void test_a_path_past_its_bound_and_a_full_list_refuse(void);
+extern void test_the_list_of_a_tree_reads_back_as_it_was_saved(void);
 
 
 /*=======Mock Management=====*/
@@ -85,6 +86,8 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
       UNITY_PRINT_EOL();
       UnityPrint("  test_a_path_past_its_bound_and_a_full_list_refuse");
       UNITY_PRINT_EOL();
+      UnityPrint("  test_the_list_of_a_tree_reads_back_as_it_was_saved");
+      UNITY_PRINT_EOL();
       return 0;
     }
     return parse_status;
@@ -94,6 +97,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
   run_test(test_a_line_turns_bookmarked_and_let_go, "test_a_line_turns_bookmarked_and_let_go", 40);
   run_test(test_bookmarks_hold_their_order, "test_bookmarks_hold_their_order", 52);
   run_test(test_a_path_past_its_bound_and_a_full_list_refuse, "test_a_path_past_its_bound_and_a_full_list_refuse", 68);
+  run_test(test_the_list_of_a_tree_reads_back_as_it_was_saved, "test_the_list_of_a_tree_reads_back_as_it_was_saved", 97);
 
   return UNITY_END();
 }

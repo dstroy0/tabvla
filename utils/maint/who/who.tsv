@@ -3832,3 +3832,5 @@ number	source
 0x0ef7	deps/LStar/utils/test/includes/platform/posix/linux/test_linux_mmio_read/unity_runner.c
 0x0ef8	deps/LStar/utils/test/includes/text/test_text_order/test_text_order.c
 0x0ef9	deps/LStar/utils/test/includes/text/test_text_order/unity_runner.c
+0x0efa	src/cli/editor/saved_list.c
+0x0efb	src/cli/editor/saved_list.h
