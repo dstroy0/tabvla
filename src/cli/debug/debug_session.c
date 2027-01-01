@@ -1271,6 +1271,21 @@ EMBED_INLINE int start_file(const DebugStartCtx *args)
     return 1;
 }
 
+// The `count` texts of `words` go into the tree `to` as one array, and the call gives its node
+static unsigned int words_array(Json *to, const char *const *words, unsigned int count)
+{
+    const unsigned int array =
+        EMBED_CALL(json_tree_type.json_init, JsonTreeTypeCfg, .json = to, .type = CFG_JSON_ARRAY);
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        EMBED_CALL(json_tree_array.json_append, JsonTreeArrayCfg, .json = to, .array = array,
+                   .value = EMBED_CALL(json_tree_text_length_type.json_string_init, JsonTreeTextLengthTypeCfg,
+                                       .json = to, .text = words[at],
+                                       .length = cellul.len(&(CatenaFinitaCfg){.src = words[at], .cap = POOL_BYTES})));
+    }
+    return array;
+}
+
 // the launch of one test: a Rust test's program, built as cargo test builds it, run for that test alone. Or pytest run
 // on a Python test, in place of a program
 EMBED_INLINE int start_test(const DebugStartCtx *args)
@@ -1305,16 +1320,7 @@ EMBED_INLINE int start_test(const DebugStartCtx *args)
                 EMBED_CALL(json_tree_type.json_init, JsonTreeTypeCfg, .json = to, .type = CFG_JSON_OBJECT);
         }
         const char *const words[4] = {full, "--exact", "--nocapture", "--test-threads=1"};
-        const unsigned int args_local =
-            EMBED_CALL(json_tree_type.json_init, JsonTreeTypeCfg, .json = to, .type = CFG_JSON_ARRAY);
-        for (unsigned int at = 0u; at < 4u; at += 1u)
-        {
-            EMBED_CALL(json_tree_array.json_append, JsonTreeArrayCfg, .json = to, .array = args_local,
-                       .value =
-                           EMBED_CALL(json_tree_text_length_type.json_string_init, JsonTreeTextLengthTypeCfg,
-                                      .json = to, .text = words[at],
-                                      .length = cellul.len(&(CatenaFinitaCfg){.src = words[at], .cap = POOL_BYTES})));
-        }
+        const unsigned int args_local = words_array(to, words, 4u);
         EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = to, .object = args->plan->arguments,
                    .name = "args", .value = args_local);
         EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = to, .object = args->plan->arguments,
@@ -1333,16 +1339,7 @@ EMBED_INLINE int start_test(const DebugStartCtx *args)
     {
         char python[PATH_MAX_LEN];
         const char *const words[4] = {args->plan->id, "-p", "no:cacheprovider", "-q"};
-        const unsigned int args_local =
-            EMBED_CALL(json_tree_type.json_init, JsonTreeTypeCfg, .json = to, .type = CFG_JSON_ARRAY);
-        for (unsigned int at = 0u; at < 4u; at += 1u)
-        {
-            EMBED_CALL(json_tree_array.json_append, JsonTreeArrayCfg, .json = to, .array = args_local,
-                       .value =
-                           EMBED_CALL(json_tree_text_length_type.json_string_init, JsonTreeTextLengthTypeCfg,
-                                      .json = to, .text = words[at],
-                                      .length = cellul.len(&(CatenaFinitaCfg){.src = words[at], .cap = POOL_BYTES})));
-        }
+        const unsigned int args_local = words_array(to, words, 4u);
         EMBED_CALL(json_tree_object_name.json_remove, JsonTreeObjectNameCfg, .json = to,
                    .object = args->plan->arguments, .name = "program");
         EMBED_CALL(json_tree_object_name.json_set, JsonTreeObjectNameCfg, .json = to, .object = args->plan->arguments,

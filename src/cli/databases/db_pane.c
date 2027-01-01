@@ -2159,6 +2159,21 @@ EMBED_INLINE void chosen_set(const DbPaneTreeCtx *args)
     }
 }
 
+// The node of the displayed row `at` goes into `node`, and the call gives its place
+static unsigned int displayed_node(unsigned int at, CliDbPaneNode *node)
+{
+    unsigned int place = CLI_DB_PANE_NONE;
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_cli_db_pane_state.displayed,
+                                                                 .offset = TREE_DISPLAYED_AT(at),
+                                                                 .dst = &place,
+                                                                 .bytes = EMBED_SIZEOF(place)});
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_cli_db_pane_state.node,
+                                                                 .offset = TREE_NODE_AT(place),
+                                                                 .dst = node,
+                                                                 .bytes = EMBED_SIZEOF(CliDbPaneNode)});
+    return place;
+}
+
 static int cli_db_pane_press_run(const CliDbPaneTreeCfg *args)
 {
     CliDbPaneState *const pane = &s_cli_db_pane_state;
@@ -2185,16 +2200,8 @@ static int cli_db_pane_press_run(const CliDbPaneTreeCfg *args)
     {
         return 0;
     }
-    unsigned int place = CLI_DB_PANE_NONE;
-    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_cli_db_pane_state.displayed,
-                                                                 .offset = TREE_DISPLAYED_AT(args->at),
-                                                                 .dst = &place,
-                                                                 .bytes = EMBED_SIZEOF(place)});
     CliDbPaneNode node;
-    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_cli_db_pane_state.node,
-                                                                 .offset = TREE_NODE_AT(place),
-                                                                 .dst = &node,
-                                                                 .bytes = EMBED_SIZEOF(CliDbPaneNode)});
+    const unsigned int place = displayed_node(args->at, &node);
     if (node.leaf || node.failed)
     {
         return 0;
@@ -2285,16 +2292,8 @@ static int cli_db_pane_menu_run(const CliDbPaneTreeCfg *args)
     {
         return 0;
     }
-    unsigned int place = CLI_DB_PANE_NONE;
-    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_cli_db_pane_state.displayed,
-                                                                 .offset = TREE_DISPLAYED_AT(args->at),
-                                                                 .dst = &place,
-                                                                 .bytes = EMBED_SIZEOF(place)});
     CliDbPaneNode node;
-    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_cli_db_pane_state.node,
-                                                                 .offset = TREE_NODE_AT(place),
-                                                                 .dst = &node,
-                                                                 .bytes = EMBED_SIZEOF(CliDbPaneNode)});
+    const unsigned int place = displayed_node(args->at, &node);
     if (node.failed)
     {
         return 0;

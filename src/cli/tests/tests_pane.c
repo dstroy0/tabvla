@@ -163,6 +163,17 @@ EMBED_INLINE unsigned int tests_text_append(const TestsPaneCtx *args)
 }
 
 // a test that the finder found: a file row where its file is not the last file's. Under it goes the test with its
+// whether the run takes the test at `at` of the store, set to `given`
+static void test_given_set(unsigned int at, int given)
+{
+    TestsTest test;
+    (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
+        .cell = s_tests.cell, .offset = TESTS_TEST_AT(at), .dst = &test, .bytes = EMBED_SIZEOF(test)});
+    test.given = given;
+    (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){
+        .cell = s_tests.cell, .offset = TESTS_TEST_AT(at), .src = &test, .bytes = EMBED_SIZEOF(test)});
+}
+
 // label, its class and its name joined as its language joins them
 static void tests_found(const CliTestEachCfg *args)
 {
@@ -506,12 +517,7 @@ int cli_tests_pane_run(const CliTestsPaneCfg *args)
     unsigned int count = 0u;
     for (unsigned int at = 0u; at < s_tests.tests; at += 1u)
     {
-        TestsTest given_test;
-        (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
-            .cell = s_tests.cell, .offset = TESTS_TEST_AT(at), .dst = &given_test, .bytes = EMBED_SIZEOF(given_test)});
-        given_test.given = (int)(0u);
-        (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){
-            .cell = s_tests.cell, .offset = TESTS_TEST_AT(at), .src = &given_test, .bytes = EMBED_SIZEOF(given_test)});
+        test_given_set(at, 0);
     }
     if (args->failed)
     {
@@ -523,16 +529,7 @@ int cli_tests_pane_run(const CliTestsPaneCfg *args)
                 (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){
                     .cell = s_tests.cell, .offset = TESTS_TEST_AT(at), .dst = &test, .bytes = EMBED_SIZEOF(test)});
                 s_supplied[count] = text + test.id;
-                TestsTest given_test;
-                (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_tests.cell,
-                                                                             .offset = TESTS_TEST_AT(at),
-                                                                             .dst = &given_test,
-                                                                             .bytes = EMBED_SIZEOF(given_test)});
-                given_test.given = (int)(1u);
-                (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){.cell = s_tests.cell,
-                                                                              .offset = TESTS_TEST_AT(at),
-                                                                              .src = &given_test,
-                                                                              .bytes = EMBED_SIZEOF(given_test)});
+                test_given_set(at, 1);
                 count += 1u;
             }
         }
@@ -560,16 +557,7 @@ int cli_tests_pane_run(const CliTestsPaneCfg *args)
             count += 1u;
             for (unsigned int at = file.first; at < file.first + file.count; at += 1u)
             {
-                TestsTest given_test;
-                (void)g_platform_guard->movable_buf_read(&(CarcerMovableCfg){.cell = s_tests.cell,
-                                                                             .offset = TESTS_TEST_AT(at),
-                                                                             .dst = &given_test,
-                                                                             .bytes = EMBED_SIZEOF(given_test)});
-                given_test.given = (int)(1u);
-                (void)g_platform_guard->movable_buf_write(&(CarcerMovableCfg){.cell = s_tests.cell,
-                                                                              .offset = TESTS_TEST_AT(at),
-                                                                              .src = &given_test,
-                                                                              .bytes = EMBED_SIZEOF(given_test)});
+                test_given_set(at, 1);
             }
         }
         if (count == 0u)

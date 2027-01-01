@@ -714,6 +714,23 @@ void toolchains_check(const ToolchainsVersionsCfg *args)
     EMBED_CALL(toolchains_json_internal.find_release, ToolchainsJsonCtx, .json = &json);
 }
 
+// the message `key` of the catalog put into `err_msg`: the name of the toolchain, or its `id` where it has none, and
+// this system
+EMBED_INLINE void tool_unmet(const ToolchainsFindCtx *args)
+{
+    const char *const name =
+        EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = args->json,
+                   .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = args->json,
+                                      .object = args->tool, .name = "name"),
+                   .length_pointer = EMBED_NULL);
+    command_line_message_put(
+        &(MessageCfg){.id = args->key,
+                      .out = args->err_msg,
+                      .names = (const char *const[]){"id", "toolchains_system"},
+                      .values = (const char *const[]){(name != EMBED_NULL) ? name : args->id, toolchains_system()},
+                      .count = 2u});
+}
+
 int toolchains_setup_line(const ToolchainsIdErrMsgCfg *args)
 {
     Json json;
@@ -732,17 +749,8 @@ int toolchains_setup_line(const ToolchainsIdErrMsgCfg *args)
             : EMBED_NULL;
     if ((tool != JSON_NONE) && (line == EMBED_NULL))
     {
-        const char *const name =
-            EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = &json,
-                       .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &json,
-                                          .object = tool, .name = "name"),
-                       .length_pointer = EMBED_NULL);
-        command_line_message_put(
-            &(MessageCfg){.id = "toolchains-find.no-way-install",
-                          .out = args->err_msg,
-                          .names = (const char *const[]){"id", "toolchains_system"},
-                          .values = (const char *const[]){(name != EMBED_NULL) ? name : args->id, toolchains_system()},
-                          .count = 2u});
+        EMBED_CALL(tool_unmet, ToolchainsFindCtx, .json = &json, .tool = tool, .id = args->id,
+                   .key = "toolchains-find.no-way-install", .err_msg = args->err_msg);
     }
     if (line != EMBED_NULL)
     {
@@ -771,17 +779,8 @@ int toolchains_open_install(const ToolchainsIdErrMsgCfg *args)
             : EMBED_NULL;
     if ((tool != JSON_NONE) && (page == EMBED_NULL))
     {
-        const char *const name =
-            EMBED_CALL(json_tree_node_length.json_string, JsonTreeNodeLengthCfg, .json_read = &json,
-                       .node = EMBED_CALL(json_tree_object.json_member, JsonTreeObjectCfg, .json_read = &json,
-                                          .object = tool, .name = "name"),
-                       .length_pointer = EMBED_NULL);
-        command_line_message_put(
-            &(MessageCfg){.id = "toolchains-find.no-install-page",
-                          .out = args->err_msg,
-                          .names = (const char *const[]){"id", "toolchains_system"},
-                          .values = (const char *const[]){(name != EMBED_NULL) ? name : args->id, toolchains_system()},
-                          .count = 2u});
+        EMBED_CALL(tool_unmet, ToolchainsFindCtx, .json = &json, .tool = tool, .id = args->id,
+                   .key = "toolchains-find.no-install-page", .err_msg = args->err_msg);
     }
     // a page cut short would open another page
     const int fits = (page != EMBED_NULL) &&

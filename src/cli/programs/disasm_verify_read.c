@@ -377,11 +377,17 @@ EMBED_INLINE int read_ghidra_instruction(const DisasmVerifyReadCtx *args)
     return 1;
 }
 
-int cli_disasm_objdump_read(const CliDisasmVerifySizeCfg *args)
+// the state of the read begun with no unit in it: the length of the symbol that the read looks for
+static unsigned long long read_begun(const CliDisasmVerifySizeCfg *args)
 {
-    const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = args->symbol, .cap = NAME_MAX_LEN});
     args->read_state->count = 0u;
     args->read_state->cut = 0;
+    return cellul.len(&(CatenaFinitaCfg){.src = args->symbol, .cap = NAME_MAX_LEN});
+}
+
+int cli_disasm_objdump_read(const CliDisasmVerifySizeCfg *args)
+{
+    const unsigned long long length = read_begun(args);
     int inside = 0;
     int found = 0;
     for (unsigned long long at = 0ULL; at < args->size;)
@@ -415,9 +421,7 @@ int cli_disasm_objdump_read(const CliDisasmVerifySizeCfg *args)
 
 int cli_disasm_ghidra_read(const CliDisasmVerifySizeCfg *args)
 {
-    const unsigned long long length = cellul.len(&(CatenaFinitaCfg){.src = args->symbol, .cap = NAME_MAX_LEN});
-    args->read_state->count = 0u;
-    args->read_state->cut = 0;
+    const unsigned long long length = read_begun(args);
     int inside = 0;
     int found = 0;
     for (unsigned long long at = 0ULL; at < args->size;)

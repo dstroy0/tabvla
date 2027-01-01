@@ -197,6 +197,26 @@ EMBED_INLINE void values_full_err(const RequestsValuesCtx *args)
     mmgr_line_put(args->err_msg, command_line_message("requests-values.values-environment-larger-than"));
 }
 
+// the names of `environments` given back, with no name in them after it
+static void environment_names_released(CliRequestsEnvironments *environments)
+{
+    g_platform_guard->buf_release(environments->names.text, g_requests_owner);
+    environments->names.text = EMBED_NULL;
+    environments->names.capacity = 0ULL;
+    environments->names.used = 0ULL;
+    environments->names.count = 0u;
+}
+
+// the names and the tree of `environments` given back, with both empty after it
+static void environments_released(CliRequestsEnvironments *environments)
+{
+    environment_names_released(environments);
+    g_platform_guard->buf_release(environments->json.node,
+                                  mmgr_owner_of_buf(platform_pool_series(), environments->json.node));
+    EMBED_CALL(json_tree_node_node.json_begin, JsonTreeNodeNodeCfg, .json = (&environments->json),
+               .node_json_node_pointer = EMBED_NULL, .nodes_max = 0u, .text_out = EMBED_NULL, .text_max = 0ULL);
+}
+
 // the names of the environments of the file at `path`, put in the names of the call. Also the tree's paths of
 // the shared file and the private one into `relative`, where `has` shows it is there. 1, or 0 with why given
 EMBED_INLINE int values_list(const RequestsValuesCtx *args)
@@ -206,11 +226,7 @@ EMBED_INLINE int values_list(const RequestsValuesCtx *args)
     char (*relative)[PATH_MAX_LEN] = args->relative;
     int read = 1;
     int fits = 1;
-    g_platform_guard->buf_release(args->environments->names.text, g_requests_owner);
-    args->environments->names.text = EMBED_NULL;
-    args->environments->names.capacity = 0ULL;
-    args->environments->names.used = 0ULL;
-    args->environments->names.count = 0u;
+    environment_names_released(args->environments);
     unsigned int at = 0u;
     while (read && fits && (at < 2u))
     {
@@ -283,15 +299,7 @@ int cli_requests_environments(const CliRequestsTextCfg *args)
         }
         mmgr_line_ch(args->out, '}');
     }
-    g_platform_guard->buf_release(environments->names.text, g_requests_owner);
-    environments->names.text = EMBED_NULL;
-    environments->names.capacity = 0ULL;
-    environments->names.used = 0ULL;
-    environments->names.count = 0u;
-    g_platform_guard->buf_release(environments->json.node,
-                                  mmgr_owner_of_buf(platform_pool_series(), environments->json.node));
-    EMBED_CALL(json_tree_node_node.json_begin, JsonTreeNodeNodeCfg, .json = (&environments->json),
-               .node_json_node_pointer = EMBED_NULL, .nodes_max = 0u, .text_out = EMBED_NULL, .text_max = 0ULL);
+    environments_released(environments);
     return list_entries;
 }
 
@@ -562,15 +570,7 @@ int cli_requests_private_init(const CliRequestsTextCfg *args)
         done = EMBED_CALL(values_private_write, RequestsValuesCtx, .environments = environments, .file = file);
         failed = done ? EMBED_NULL : file;
     }
-    g_platform_guard->buf_release(environments->names.text, g_requests_owner);
-    environments->names.text = EMBED_NULL;
-    environments->names.capacity = 0ULL;
-    environments->names.used = 0ULL;
-    environments->names.count = 0u;
-    g_platform_guard->buf_release(environments->json.node,
-                                  mmgr_owner_of_buf(platform_pool_series(), environments->json.node));
-    EMBED_CALL(json_tree_node_node.json_begin, JsonTreeNodeNodeCfg, .json = (&environments->json),
-               .node_json_node_pointer = EMBED_NULL, .nodes_max = 0u, .text_out = EMBED_NULL, .text_max = 0ULL);
+    environments_released(environments);
     if (failed != EMBED_NULL)
     {
         command_line_message_put(&(MessageCfg){.id = "requests-values.cannot-write",

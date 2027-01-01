@@ -318,17 +318,21 @@ int command_line_toolchains_words(const CommandLineWordsCountCtx *args)
                                              .err_msg = &err_msg),
                           .out = &out, .err_msg = &err_msg);
     }
-    if ((args->count == 2u) && (cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "remove", .cap = POOL_BYTES})))
+    const int removes = cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "remove", .cap = POOL_BYTES});
+    if ((args->count == 2u) &&
+        (removes || cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "forget", .cap = POOL_BYTES})))
     {
-        command_line_message_put(&(MessageCfg){.id = "command-line-toolchains.took-out",
+        command_line_message_put(&(MessageCfg){.id = removes ? "command-line-toolchains.took-out"
+                                                             : "command-line-toolchains.impero-looks-path-again",
                                                .out = &out,
                                                .names = (const char *const[]){"second"},
                                                .values = (const char *const[]){second},
                                                .count = 1u});
-        return EMBED_CALL(
-            toolchains_finish, CommandLineToolchainsCtx,
-            .done = EMBED_CALL(toolchains_id_err_msg.remove, ToolchainsIdErrMsgCfg, .id = second, .err_msg = &err_msg),
-            .out = &out, .err_msg = &err_msg);
+        const int done =
+            removes
+                ? EMBED_CALL(toolchains_id_err_msg.remove, ToolchainsIdErrMsgCfg, .id = second, .err_msg = &err_msg)
+                : EMBED_CALL(toolchains_id_err_msg.forget, ToolchainsIdErrMsgCfg, .id = second, .err_msg = &err_msg);
+        return EMBED_CALL(toolchains_finish, CommandLineToolchainsCtx, .done = done, .out = &out, .err_msg = &err_msg);
     }
     if ((args->count == 2u) &&
         (cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "remove-group", .cap = POOL_BYTES})))
@@ -381,18 +385,6 @@ int command_line_toolchains_words(const CommandLineWordsCountCtx *args)
                                              .program = (args->count == 3u) ? args->words[2] : EMBED_NULL, .out = &out,
                                              .err_msg = &err_msg),
                           .out = &out, .err_msg = &err_msg);
-    }
-    if ((args->count == 2u) && (cellul.eq(&(CatenaFinitaCfg){.src = first, .other = "forget", .cap = POOL_BYTES})))
-    {
-        command_line_message_put(&(MessageCfg){.id = "command-line-toolchains.impero-looks-path-again",
-                                               .out = &out,
-                                               .names = (const char *const[]){"second"},
-                                               .values = (const char *const[]){second},
-                                               .count = 1u});
-        return EMBED_CALL(
-            toolchains_finish, CommandLineToolchainsCtx,
-            .done = EMBED_CALL(toolchains_id_err_msg.forget, ToolchainsIdErrMsgCfg, .id = second, .err_msg = &err_msg),
-            .out = &out, .err_msg = &err_msg);
     }
     EMBED_CALL(command_line_internal.err, CommandLineCommandLineCtx,
                .text = command_line_message("command-line-toolchains.usage"));

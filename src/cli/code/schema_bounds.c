@@ -115,6 +115,22 @@ void cli_schema_number_check(const CliSchemaBaseMapCtx *args)
     }
 }
 
+// a finding on the text of the node `one`: the message `id` with the text's length and the bound that it fails, the two
+// `numbers`
+static void length_found(const CliSchemaBaseMapCtx *args, const CliSchemaNode *one, const char *id,
+                         const unsigned long long *numbers)
+{
+    VerbaLinea msg = EMBED_CALL(cli_builds_lines.build_msg_line, CliBuildsLinesCfg, .found = args->check->found);
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = &msg,
+                                           .number_names = (const char *const[]){"length", "bound"},
+                                           .numbers = numbers,
+                                           .number_count = 2u});
+    (void)EMBED_CALL(cli_builds_lines.build_finding, CliBuildsLinesCfg, .found = args->check->found, .message = &msg,
+                     .lines = args->check->lines, .from = one->from, .to = one->to, .severity = CLI_BUILD_WARNING,
+                     .code = "schema-length");
+}
+
 void cli_schema_text_check(const CliSchemaBaseMapCtx *args)
 {
     const Json *const json = &args->check->store->json;
@@ -130,16 +146,7 @@ void cli_schema_text_check(const CliSchemaBaseMapCtx *args)
                    .value_u64s = &bound) &&
         (length < bound))
     {
-        VerbaLinea msg = EMBED_CALL(cli_builds_lines.build_msg_line, CliBuildsLinesCfg, .found = args->check->found);
-        command_line_message_put(&(MessageCfg){
-            .id = "schema-bounds.string-long-shorter-than",
-            .out = &msg,
-            .number_names = (const char *const[]){"length", "bound"},
-            .numbers = (const unsigned long long[]){(unsigned long long)(length), (unsigned long long)(bound)},
-            .number_count = 2u});
-        (void)EMBED_CALL(cli_builds_lines.build_finding, CliBuildsLinesCfg, .found = args->check->found,
-                         .message = &msg, .lines = args->check->lines, .from = one->from, .to = one->to,
-                         .severity = CLI_BUILD_WARNING, .code = "schema-length");
+        length_found(args, one, "schema-bounds.string-long-shorter-than", (const unsigned long long[2]){length, bound});
     }
     if (EMBED_CALL(cli_schema_json_node_value_u_64s_internal.u64, CliSchemaJsonNodeValueU64sCtx, .json = json,
                    .node = EMBED_CALL(cli_schema_json_internal.get, CliSchemaJsonCtx, .work = args->work, .json = json,
@@ -147,16 +154,7 @@ void cli_schema_text_check(const CliSchemaBaseMapCtx *args)
                    .value_u64s = &bound) &&
         (length > bound))
     {
-        VerbaLinea msg = EMBED_CALL(cli_builds_lines.build_msg_line, CliBuildsLinesCfg, .found = args->check->found);
-        command_line_message_put(&(MessageCfg){
-            .id = "schema-bounds.string-long-longer-than",
-            .out = &msg,
-            .number_names = (const char *const[]){"length", "bound"},
-            .numbers = (const unsigned long long[]){(unsigned long long)(length), (unsigned long long)(bound)},
-            .number_count = 2u});
-        (void)EMBED_CALL(cli_builds_lines.build_finding, CliBuildsLinesCfg, .found = args->check->found,
-                         .message = &msg, .lines = args->check->lines, .from = one->from, .to = one->to,
-                         .severity = CLI_BUILD_WARNING, .code = "schema-length");
+        length_found(args, one, "schema-bounds.string-long-longer-than", (const unsigned long long[2]){length, bound});
     }
     unsigned long long size = 0ULL;
     const char *const pattern = EMBED_CALL(cli_schema_json_internal.string, CliSchemaJsonCtx, .work = args->work,

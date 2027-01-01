@@ -905,6 +905,18 @@ static void rows_keyed_written(const DebugPaneRowsCtx *args, DebugPaneEntry *ent
                                                                   .bytes = EMBED_SIZEOF(DebugPaneEntry)});
 }
 
+// The answer in `out` goes into `tree`, and the call gives the cell of `out` back. The return is the root of the
+// answer, or JSON_NONE where the call was not `answered` or its answer passed the cell
+static unsigned int rows_answered(Json *tree, const VerbaLinea *out, int answered)
+{
+    const unsigned int root = (answered && mmgr_line_ok(out))
+                                  ? EMBED_CALL(debug_pane_rows_answer_read, DebugPaneRowsCtx, .tree = tree,
+                                               .text = out->out, .length = out->at)
+                                  : JSON_NONE;
+    g_platform_guard->buf_release(out->out, g_debug_pane_owner);
+    return root;
+}
+
 // the variables of `reference` put after the store's rows at `depth`. Each key is `length` bytes of `text`, a slash and
 // its name. Under each open one go its own, to DEBUG_DEPTH levels
 EMBED_INLINE void rows_variables_under(const DebugPaneRowsCtx *args)
@@ -920,11 +932,7 @@ EMBED_INLINE void rows_variables_under(const DebugPaneRowsCtx *args)
     const int answered = s_debug_pane.requests->variables(
         &(DebugOutCfg){.out = &out, .err_msg = &err_msg, .id = args->read->session, .reference = args->reference});
     Json json = {0};
-    const unsigned int root = (answered && mmgr_line_ok(&out))
-                                  ? EMBED_CALL(debug_pane_rows_answer_read, DebugPaneRowsCtx, .tree = &json,
-                                               .text = scratch, .length = out.at)
-                                  : JSON_NONE;
-    g_platform_guard->buf_release(scratch, g_debug_pane_owner);
+    const unsigned int root = rows_answered(&json, &out, answered);
     unsigned int past = 0u;
     for (unsigned int one = rows_next(&json, root, &past); one != JSON_NONE; one = rows_next(&json, root, &past))
     {
@@ -1057,11 +1065,7 @@ EMBED_INLINE void rows_scopes(const DebugPaneRowsCtx *args)
     const int answered = s_debug_pane.requests->scopes(&(DebugOutErrMsgCfg){
         .out = &out, .err_msg = &err_msg, .id = args->read->session, .frame = args->reference, .has_frame = 1});
     Json json = {0};
-    const unsigned int root = (answered && mmgr_line_ok(&out))
-                                  ? EMBED_CALL(debug_pane_rows_answer_read, DebugPaneRowsCtx, .tree = &json,
-                                               .text = scratch, .length = out.at)
-                                  : JSON_NONE;
-    g_platform_guard->buf_release(scratch, g_debug_pane_owner);
+    const unsigned int root = rows_answered(&json, &out, answered);
     unsigned int past = 0u;
     for (unsigned int one = rows_next(&json, root, &past); one != JSON_NONE; one = rows_next(&json, root, &past))
     {

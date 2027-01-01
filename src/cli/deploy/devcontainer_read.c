@@ -20,6 +20,17 @@ typedef struct
     const char *root;
     CliDevcontainerDescription *description;
 } DevcontainerReadCtx;
+// the message `id` with the description's file as why the plan has no source: 0
+static int source_refused(const DevcontainerReadCtx *args, const char *id)
+{
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = args->err_msg,
+                                           .names = (const char *const[]){"file"},
+                                           .values = (const char *const[]){args->file},
+                                           .count = 1u});
+    return 0;
+}
+
 // what the description says to build the container from, into the plan. 1, or 0 with why
 EMBED_INLINE int cli_source_read(const DevcontainerReadCtx *args)
 {
@@ -37,12 +48,7 @@ EMBED_INLINE int cli_source_read(const DevcontainerReadCtx *args)
                                             .description = args->description, .name = "service"),
                         .out = text_read))
         {
-            command_line_message_put(&(MessageCfg){.id = "devcontainer-read.names-dockercomposefile-no-service",
-                                                   .out = args->err_msg,
-                                                   .names = (const char *const[]){"file"},
-                                                   .values = (const char *const[]){args->file},
-                                                   .count = 1u});
-            return 0;
+            return source_refused(args, "devcontainer-read.names-dockercomposefile-no-service");
         }
         plan->source = SOURCE_COMPOSE;
         plan->service = EMBED_CALL(cli_devcontainer_plan_text_internal.plan_append, CliDevcontainerPlanTextCtx,
@@ -103,12 +109,7 @@ EMBED_INLINE int cli_source_read(const DevcontainerReadCtx *args)
                                         .description = args->description, .name = "dockerFile"),
                     .out = text_read))
     {
-        command_line_message_put(&(MessageCfg){.id = "devcontainer-read.no-image-build-dockerfile",
-                                               .out = args->err_msg,
-                                               .names = (const char *const[]){"file"},
-                                               .values = (const char *const[]){args->file},
-                                               .count = 1u});
-        return 0;
+        return source_refused(args, "devcontainer-read.no-image-build-dockerfile");
     }
     plan->source = SOURCE_BUILD;
     EMBED_CALL(cli_devcontainer_out_internal.plan_expand, CliDevcontainerOutCtx, .description = args->description,
