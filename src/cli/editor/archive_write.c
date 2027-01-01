@@ -196,7 +196,7 @@ int cli_archive_write(const CliArchiveSizeDataCfg *args)
     {
         return 0;
     }
-    CliParts *const parts = &levels->parts;
+    const CliParts *const parts = &levels->parts;
     unsigned long long written = 0ULL;
     int done = EMBED_CALL(cli_replace, ArchiveWriteCtx, .depth = 0u, .bytes = descent.bytes, .bytes_size = descent.size,
                           .type = descent.type, .name = descent.name, .parts = parts, .from = 0u, .data = args->data,

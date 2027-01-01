@@ -489,7 +489,7 @@ int cli_archive_list(const CliArchiveErrMsgRootCfg *args)
     {
         return 0;
     }
-    CliParts *const parts = &levels->parts;
+    const CliParts *const parts = &levels->parts;
     const unsigned char *const mapped = descent.bytes;
     const int done = EMBED_CALL(cli_archive_err_msg_parts_internal.descend, CliArchiveErrMsgPartsCtx,
                                 .descent = &descent, .parts_read = parts, .err_msg = args->err_msg, .levels = levels);
@@ -523,7 +523,7 @@ int cli_archive_each(const CliArchiveErrMsgCfg *args)
     {
         return 0;
     }
-    CliParts *const parts = &levels->parts;
+    const CliParts *const parts = &levels->parts;
     const unsigned char *const mapped = descent.bytes;
     int done = EMBED_CALL(cli_archive_err_msg_parts_internal.descend, CliArchiveErrMsgPartsCtx, .descent = &descent,
                           .parts_read = parts, .err_msg = args->err_msg, .levels = levels);
